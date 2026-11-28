@@ -1,0 +1,19 @@
+[Unit]
+Description=OpenTurath Manuskrip Daily H+30 Reaper, Unpaid Reminders & Encrypted Ledger Backup
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/openturath-manuskrip/releases/current
+EnvironmentFile=/home/ubuntu/openturath-manuskrip/secrets/manuskrip.env
+ExecStart=/home/ubuntu/openturath-manuskrip/venv/bin/python -m cron.reaper_30d --apply
+ExecStartPost=/home/ubuntu/openturath-manuskrip/venv/bin/python -m cron.backup_ledger
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/ubuntu/openturath-manuskrip/data /home/ubuntu/openturath-manuskrip/storage
+UMask=0077
+MemoryMax=512M

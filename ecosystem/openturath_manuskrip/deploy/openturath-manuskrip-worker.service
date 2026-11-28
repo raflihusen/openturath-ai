@@ -1,0 +1,28 @@
+[Unit]
+Description=OpenTurath Manuskrip Worker + Hermes AI Studio Driver
+After=network-online.target openturath-manuskrip-api.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/openturath-manuskrip/releases/current
+EnvironmentFile=/home/ubuntu/openturath-manuskrip/secrets/manuskrip.env
+ExecStart=/home/ubuntu/openturath-manuskrip/venv/bin/python -m worker.runner
+Restart=always
+RestartSec=10
+TimeoutStopSec=120
+KillMode=control-group
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/ubuntu/openturath-manuskrip/data /home/ubuntu/openturath-manuskrip/storage
+UMask=0077
+MemoryMax=1G
+CPUQuota=75%
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

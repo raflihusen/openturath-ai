@@ -1,0 +1,1 @@
+"""OpenTurath Manuskrip application package."""
