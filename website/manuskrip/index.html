@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OpenTurath Manuskrip: salin ulang naskah Arab tulisan tangan ke teks digital</title>
-<meta name="description" content="Tak perlu lagi mengetik ulang naskah Arab secara manual. AI khusus manuskrip Arab: ayat, syair dua syatr, dan catatan kaki ditata rapi, bagian buram ditandai, gratis formatting Word. Coba 3 halaman dan konsultasi gratis.">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="description" content="AI khusus manuskrip Arab menyalin foto tulisan tangan menjadi Word, PDF, dan teks polos rapi. Uji coba 3 halaman pertama gratis, DP 50% di muka, Zero AI Training, dan berkas dihapus 30 hari.">
+<meta name="theme-color" content="#FAFAFA">
 <meta property="og:title" content="OpenTurath Manuskrip: setia pada naskah">
-<meta property="og:description" content="Ubah foto naskah Arab tulisan tangan menjadi teks digital yang rapi dan siap disunting. Satu kitab uji 400 halaman selesai dalam sekitar dua jam.">
+<meta property="og:description" content="Ubah pindaian naskah Arab tulisan tangan menjadi Word, PDF, dan teks siap sunting. Gratis uji coba 3 halaman pertama dan konsultasi.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://manuskrip.openturath.id/">
 <meta property="og:locale" content="id_ID">
@@ -20,8 +20,7 @@
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/img/og.png">
 <link rel="preload" href="assets/fonts/googlesansflex.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css">
-<link rel="stylesheet" href="assets/css/m.css">
+<link rel="stylesheet" href="assets/css/manuskrip.css">
 <script src="assets/js/boot.js" defer></script>
 <script type="application/ld+json">
 {
@@ -36,24 +35,13 @@
         "@type": "Organization",
         "name": "OpenTurath",
         "url": "https://openturath.id/",
-        "email": "support@openturath.id"
+        "email": "manuskrip@openturath.id"
       },
       "areaServed": "ID",
       "offers": [
-        {
-          "@type": "Offer",
-          "name": "Transkripsi Naskah Cetak",
-          "price": "20",
-          "priceCurrency": "IDR",
-          "unitText": "per kata"
-        },
-        {
-          "@type": "Offer",
-          "name": "Transkripsi Tulisan Tangan",
-          "price": "30",
-          "priceCurrency": "IDR",
-          "unitText": "per kata"
-        }
+        { "@type": "Offer", "name": "Transkripsi Naskah Cetak", "price": "20", "priceCurrency": "IDR", "unitText": "per kata" },
+        { "@type": "Offer", "name": "Transkripsi Tulisan Tangan", "price": "30", "priceCurrency": "IDR", "unitText": "per kata" },
+        { "@type": "Offer", "name": "Paket Lengkap (Add-on Deskripsi + Catatan Kaki)", "price": "10", "priceCurrency": "IDR", "unitText": "per kata tambahan" }
       ]
     },
     {
@@ -62,26 +50,17 @@
         {
           "@type": "Question",
           "name": "Apakah isi naskah diubah?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Tidak. Isi dan ejaan naskah disalin dengan setia apa adanya. Tambahan penataan hanya mencakup harakat, nama surat, dan nomor ayat Al-Qur'an, serta catatan kaki bila Anda memilih Paket Lengkap."
-          }
+          "acceptedAnswer": { "@type": "Answer", "text": "Tidak. Isi dan ejaan naskah disalin setia apa adanya. Tambahan penataan hanya mencakup harakat, nama surat, dan nomor ayat Al-Qur'an, serta catatan kaki bila Anda memilih Paket Lengkap." }
         },
         {
           "@type": "Question",
-          "name": "Bagaimana dengan bagian yang buram atau rusak?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Bagian yang tidak terbaca ditandai di tempatnya, tidak dikarang, dan tidak ikut ditagih."
-          }
+          "name": "Bagaimana skema pembayarannya?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Semua pesanan berbayar menggunakan skema DP 50% di muka (minimal Rp 50.000) via Midtrans (QRIS, Virtual Account, atau transfer bank) setelah sampling 5 halaman, lalu pelunasan sisa sesuai jumlah kata aktual dengan plafon maksimal perkiraan + 10%." }
         },
         {
           "@type": "Question",
           "name": "Apakah aman untuk naskah wakaf atau milik pribadi?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Naskah Anda tidak dipublikasikan, tidak digunakan untuk melatih model AI, dan seluruh berkas dihapus 30 hari setelah hasil dikirim atau lebih cepat atas permintaan Anda."
-          }
+          "acceptedAnswer": { "@type": "Answer", "text": "Ya. Proses AI menggunakan Google AI Studio Paid Tier sehingga naskah Anda tidak digunakan untuk melatih model AI. Seluruh berkas dihapus otomatis 30 hari setelah selesai atau seketika melalui tombol hapus di halaman status." }
         }
       ]
     }
@@ -92,290 +71,732 @@
 <body>
 <a class="skip" href="#main">Lewati ke konten</a>
 
-<header class="site"><div class="hbar">
-  <a class="wordmark" href="./" aria-label="OpenTurath Manuskrip"><span>OpenTurath</span><span class="wm-sub">Manuskrip</span></a>
-  <nav class="main" aria-label="Utama">
-    <a href="#demo">Hasil</a><a href="#bukti">Bukti</a><a href="#harga">Harga</a><a href="#faq">Tanya jawab</a>
-  </nav>
-  <div class="hactions">
-    <a class="btn primary sm hideS" href="#pesan">Coba 3 halaman gratis</a>
-    <button class="iconbtn menu-btn" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="sheet"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button>
+<header class="site">
+  <div class="hbar">
+    <a class="wordmark" href="./" aria-label="OpenTurath Manuskrip">
+      <img src="assets/mark.svg" alt="" width="22" height="24">
+      <span>OpenTurath</span><span class="wm-sub">Manuskrip</span>
+    </a>
+    <nav class="main" aria-label="Navigasi utama">
+      <a href="#demo">Hasil</a>
+      <a href="#bukti">Bukti</a>
+      <a href="#harga">Harga</a>
+      <a href="#faq">Tanya jawab</a>
+    </nav>
+    <div class="hactions">
+      <button class="h-track" id="open-track" type="button">Lacak pesanan</button>
+      <a class="btn primary sm" href="#pesan">Coba 3 halaman gratis</a>
+      <button class="menu-btn" type="button" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="sheet">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <span>Menu</span>
+      </button>
+    </div>
   </div>
-</div></header>
+</header>
 
-<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Menu navigasi">
-  <a class="l" href="#demo">Hasil</a><a class="l" href="#bukti">Bukti</a><a class="l" href="#harga">Harga</a><a class="l" href="#faq">Tanya jawab</a>
-  <a class="btn primary" href="#pesan">Coba 3 halaman gratis</a>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Menu navigasi" aria-hidden="true">
+  <a class="sl" href="#demo">Hasil</a>
+  <a class="sl" href="#bukti">Bukti</a>
+  <a class="sl" href="#harga">Harga</a>
+  <a class="sl" href="#faq">Tanya jawab</a>
+  <div class="sheet-actions">
+    <a class="btn primary full" href="#pesan">Coba 3 halaman gratis</a>
+    <button class="btn outline full" id="open-track-mobile" type="button">Lacak pesanan</button>
+  </div>
 </div>
 
 <main id="main">
 
-<!-- 1. HERO -->
-<section class="welcome hero-m" id="hero">
-  <canvas id="dots" aria-hidden="true"></canvas>
-  <h1 class="hero hero-wide rv"><span class="tl">Tak perlu lagi mengetik ulang</span> <span class="tl">naskah Arab secara manual.</span><span class="hero-sub">AI khusus untuk membaca dan menyalin manuskrip Arab.</span></h1>
-  <p class="lede rv d1">Mengetik manual memakan waktu berminggu-minggu, sedangkan OCR biasa sering berantakan saat membaca tulisan tangan. Cukup kirim foto atau pindaian naskah Anda: AI kami menyalinnya dengan setia, menata ayat, syair, dan catatan kaki, serta menandai bagian yang buram tanpa mengarangnya. Sudah termasuk formatting Word standar secara gratis.</p>
-  <div class="cta-row rv d2"><a class="btn primary" href="#pesan">Coba 3 halaman gratis</a><a class="btn tonal" href="#demo">Lihat perbandingan hasil</a></div>
-  <button class="motion-btn rv d3" id="motion-toggle" type="button" aria-pressed="false">Jeda latar</button>
+<!-- 1. HERO EDITORIAL -->
+<section class="hero" id="hero">
+  <div class="wrap hero-inner hero-stagger">
+    <div class="hero-mark" aria-hidden="true">
+      <img src="assets/mark.svg" alt="" width="30" height="33">
+    </div>
+    <h1>
+      <span class="tl">Tak perlu lagi mengetik ulang</span>
+      <span class="tl">naskah Arab secara manual.</span>
+    </h1>
+    <p class="hero-lede">AI khusus manuskrip Arab menyalin foto tulisan tangan menjadi Word, PDF, dan teks siap sunting dengan tata letak rapi.</p>
+    <div class="cta-row">
+      <a class="btn primary" href="#pesan">Coba 3 halaman gratis</a>
+      <a class="btn tonal" href="#demo">Lihat perbandingan hasil</a>
+    </div>
+    <ul class="proof-strip" aria-label="Ringkasan layanan">
+      <li><strong>±2 jam</strong> untuk satu kitab uji 400 halaman</li>
+      <li><strong>Gratis 3 halaman</strong> pertama termasuk formatting Word</li>
+      <li><strong>Zero AI Training</strong> &amp; berkas dihapus otomatis 30 hari</li>
+    </ul>
+  </div>
 </section>
 
-<!-- 2. DEMO GESER -->
-<section class="sec" id="demo"><div class="wrap">
-  <div class="sec-head rv center"><div class="kicker">Lihat sendiri</div><h2>Dari goresan pena ke teks digital yang rapi.</h2><p class="lead">Geser garis pemisah ke kiri atau kanan. Sisi kiri adalah pindaian naskah asli, sisi kanan adalah hasil salinannya.</p></div>
-  <div class="ba-wrap rv">
-    <div class="ba" id="ba">
-      <div class="ba-layer ba-after" lang="ar" dir="rtl" aria-label="Hasil teks Arab yang sudah ditata dari halaman yang sama">
-        <div class="txt">
-          <p>شكر نعمة البصر. وقال أيضا رضي الله عنه: إذا جاء في المذاكرة شيء من سير السلف فاكتبوه، لا تستسهلون، إذا ما انتفعتم به أنتم انتفع به غيركم، لا تقعون رتوش<sup class="fn">(١)</sup>، وقد وصفوكم بالرثاثة سلفكم في عدم نقلكم سير سلفكم، بخلاف أهل اليمن وغيرهم تراهم دونوا سير سلفهم. وقد قيل:</p>
-          <div class="vs"><span>تموت الخبايا في الزوايا وما لها</span><span>من الناس بين الناس في الناس ذاكر</span></div>
-          <div class="vs"><span>تفوت كرامات الرجال شواردا</span><span>إذا لم تقيدها علينا الدفاتر</span></div>
-          <p class="end">اهـ.<br>وهذا أوان الشروع في المقصود فأقول:</p>
-          <p class="hd">قال سيدي رضي الله عنه في مدرس<sup class="fn">(٢)</sup> الرباط في شهر رجب سنة ١٣٦٩هـ</p>
-          <p>العلم هذا شريف ولا شيء أشرف منه، قال الله تعالى: ﴿شَهِدَ اللَّهُ أَنَّهُ لَا إِلَٰهَ إِلَّا هُوَ وَالْمَلَائِكَةُ وَأُولُو الْعِلْمِ﴾ [آل عمران: ١٨]، ثلث بأهل العلم، وقال تعالى: ﴿قُلْ هَلْ يَسْتَوِي الَّذِينَ يَعْلَمُونَ وَالَّذِينَ لَا يَعْلَمُونَ﴾ [الزمر: ٩]، والإنسان يمتثل الأوامر ويجتنب النواهي، وقد قال تعالى: ﴿أَمْ يَحْسَبُونَ أَنَّا لَا نَسْمَعُ سِرَّهُمْ وَنَجْوَاهُمْ بَلَىٰ وَرُسُلُنَا لَدَيْهِمْ يَكْتُبُونَ﴾ [الزخرف: ٨٠]، وقال تعالى: ﴿يَوْمَئِذٍ تُعْرَضُونَ لَا تَخْفَىٰ مِنْكُمْ خَافِيَةٌ﴾ [الحاقة: ١٨]، وقال</p>
-          <div class="fns">
-            <p>(١) رتوش: جمع رتش، تعبير حضرمي دارج بمعنى الإهمال أو عدم المبالاة.</p>
-            <p>(٢) مدرس الرباط: مجلس التدريس والمذاكرة العلمية في الرباط.</p>
+<!-- 2. DEMO SLIDER SPLIT 2-KOLOM INTERAKTIF -->
+<section class="sec sec-surface" id="demo">
+  <div class="wrap demo-split">
+    <div class="demo-copy rv">
+      <div class="kicker">Lihat sendiri</div>
+      <h2>Dari goresan pena ke teks digital yang setia pada naskah.</h2>
+      <p class="lead">Geser garis pemisah di kanan. Kiri adalah pindaian naskah asli halaman 3 kitab <span class="ar" lang="ar">كشف الحجاب</span>, kanan adalah hasil transkripsi hidup.</p>
+
+      <span class="hl-label" id="hl-lbl">Sorot fitur pada teks hasil:</span>
+      <div class="hl-group" role="group" aria-labelledby="hl-lbl">
+        <button class="hl-btn" type="button" data-hl="all" aria-pressed="true">Semua</button>
+        <button class="hl-btn" type="button" data-hl="ayat" aria-pressed="false">Ayat berharakat</button>
+        <button class="hl-btn" type="button" data-hl="syair" aria-pressed="false">Syair 2 syatr</button>
+        <button class="hl-btn" type="button" data-hl="catatan" aria-pressed="false">Catatan kaki</button>
+      </div>
+      <p class="hl-explain" id="hl-explain" aria-live="polite">Ejaan asli naskah tetap dipertahankan (misalnya <span class="ar" lang="ar">لا تستسهلون</span> tidak diganti), sementara ayat, bait syair, dan catatan kaki ditata rapi.</p>
+
+      <div class="demo-meta">
+        <a class="btn outline sm" href="assets/samples/kasyf-al-hijab-hal-3.txt" download="contoh-kasyf-al-hijab-hal-3.txt">Unduh contoh teks (.txt)</a>
+        <span>Naskah bertarikh 1369 H, contoh Paket Lengkap.</span>
+      </div>
+    </div>
+
+    <div class="ba-stage rv d1">
+      <div class="ba" id="ba" data-hl="all">
+        <div class="ba-layer ba-after" lang="ar" dir="rtl">
+          <div class="ba-txt">
+            <p>شكر نعمة البصر. وقال أيضا رضي الله عنه: إذا جاء في المذاكرة شيء من سير السلف فاكتبوه، لا تستسهلون، إذا ما انتفعتم به أنتم انتفع به غيركم، لا تقعون رتوش<sup class="fn">(١)</sup>، وقد وصفوكم بالرثاثة سلفكم في عدم نقلكم سير سلفكم، بخلاف أهل اليمن وغيرهم تراهم دونوا سير سلفهم. وقد قيل:</p>
+            <div class="ba-verse"><span>تموت الخبايا في الزوايا وما لها</span><span>من الناس بين الناس في الناس ذاكر</span></div>
+            <div class="ba-verse"><span>تفوت كرامات الرجال شواردا</span><span>إذا لم تقيدها علينا الدفاتر</span></div>
+            <p>اهـ.<br>وهذا أوان الشروع في المقصود فأقول:</p>
+            <p class="ba-hd">قال سيدي رضي الله عنه في مدرس<sup class="fn">(٢)</sup> الرباط في شهر رجب سنة ١٣٦٩هـ</p>
+            <p>العلم هذا شريف ولا شيء أشرف منه، قال الله تعالى: <span class="ba-ayah">﴿شَهِدَ اللَّهُ أَنَّهُ لَا إِلَٰهَ إِلَّا هُوَ وَالْمَلَائِكَةُ وَأُولُو الْعِلْمِ﴾ [آل عمران: ١٨]</span>، ثلث بأهل العلم، وقال تعالى: <span class="ba-ayah">﴿قُلْ هَلْ يَسْتَوِي الَّذِينَ يَعْلَمُونَ وَالَّذِينَ لَا يَعْلَمُونَ﴾ [الزمر: ٩]</span>، والإنسان يمتثل الأوامر ويجتنب النواهي، وقد قال تعالى: <span class="ba-ayah">﴿أَمْ يَحْسَبُونَ أَنَّا لَا نَسْمَعُ سِرَّهُمْ وَنَجْوَاهُمْ بَلَىٰ وَرُسُلُنَا لَدَيْهِمْ يَكْتُبُونَ﴾ [الزخرف: ٨٠]</span>، وقال تعالى: <span class="ba-ayah">﴿يَوْمَئِذٍ تُعْرَضُونَ لَا تَخْفَىٰ مِنْكُمْ خَافِيَةٌ﴾ [الحاقة: ١٨]</span>، وقال</p>
+            <div class="ba-fns">
+              <p>(١) رتوش: جمع رتش، تعبير حضرمي دارج بمعنى الإهمال أو عدم المبالاة.</p>
+              <p>(٢) مدرس الرباط: مجلس التدريس والمذاكرة العلمية في الرباط.</p>
+            </div>
           </div>
         </div>
+        <div class="ba-layer ba-before">
+          <img id="img-scan" src="assets/img/scan-p7.webp" width="1858" height="2568" decoding="async" alt="Pindaian naskah asli halaman 3 kitab Kasyf al-Hijab tulisan tangan sebelum diproses" draggable="false">
+        </div>
+        <span class="ba-label l" aria-hidden="true">Naskah asli</span>
+        <span class="ba-label r" aria-hidden="true">Hasil</span>
+        <div class="ba-handle" id="ba-handle" role="slider" tabindex="0" aria-label="Geser untuk membandingkan naskah asli dan hasil transkripsi" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="46" aria-valuetext="Naskah asli 46 persen">
+          <span class="knob" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg>
+          </span>
+        </div>
       </div>
-      <div class="ba-layer ba-before"><img id="img-scan" src="assets/img/scan-p7.webp" width="1858" height="2568" decoding="async" alt="Naskah asli: halaman 3 kitab Kasyf al-Hijab tulisan tangan sebelum diproses" draggable="false"></div>
-      <span class="ba-label l" aria-hidden="true">Naskah asli</span>
-      <span class="ba-label r" aria-hidden="true">Hasil</span>
-      <div class="ba-handle" id="ba-handle" role="slider" tabindex="0" aria-label="Geser untuk membandingkan naskah asli dan hasil" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="Naskah asli 50 persen"><span class="knob"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg></span></div>
+      <p class="ba-cap small">Gunakan tetikus, sentuhan, atau tombol panah kiri/kanan pada pegangan slider.</p>
     </div>
-    <p class="ba-cap small">Kitab <span lang="ar" dir="rtl">كشف الحجاب</span>, halaman 3 naskah. Menampilkan penataan ayat berharakat, bait syair dua syatr sejajar, dan contoh catatan kaki (paket Lengkap).</p>
   </div>
-</div></section>
+</section>
 
-<!-- 3. BARIS BUKTI SINGKAT -->
-<section class="sec sec-tight"><div class="wrap">
-  <ul class="facts rv">
-    <li><b>±2 jam</b><span>untuk satu kitab uji 400 halaman</span></li>
-    <li><b>Ayat, hadis, syair</b><span>ditata rapi, bait dua syatr sejajar</span></li>
-    <li><b>Catatan kaki</b><span>penjelasan kata dan istilah di bawah halaman</span></li>
-    <li><b>Word, PDF, teks</b><span>formatting standar sudah termasuk gratis</span></li>
-  </ul>
-</div></section>
+<!-- 3. ISI HASIL BERBASIS SPESIMEN NYATA -->
+<section class="sec" id="hasil">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <div class="kicker">Isi hasil</div>
+      <h2>Halaman yang siap dibaca dan disunting, bukan deretan huruf mentah.</h2>
+      <p class="lead">Setiap berkas dikirim dalam Word (.docx RTL), PDF, dan teks polos UTF-8. Isi asli naskah tidak diubah; harakat ayat, catatan kaki, dan laporan kondisi merupakan bantuan penyusunan berbantuan AI.</p>
+    </div>
 
-<!-- 4. AI KHUSUS -->
-<section class="sec band" id="ai-khusus"><div class="wrap">
-  <div class="cols2">
-    <div class="rv"><div class="kicker">AI khusus manuskrip</div><h2>Bukan chatbot umum yang sekadar membaca gambar.</h2><p class="lead">Kami merancang alur kerja AI khusus untuk naskah Arab dengan kaidah yang ketat. Tujuannya satu: menghasilkan salinan yang setia pada naskah asli.</p></div>
-    <ol class="rules rv d1">
-      <li><b>Menyalin dengan setia.</b> Isi dan susunan kalimat naskah dipertahankan; kata yang meragukan tidak ditebak sendiri.</li>
-      <li><b>Menandai bagian yang buram.</b> Bagian yang pudar atau rusak diberi tanda khusus di tempatnya, bukan dikarang.</li>
-      <li><b>Menata struktur teks.</b> Ayat Al-Qur'an diberi harakat lengkap dengan nama surat dan nomor ayat. Hadis dan bait syair dua syatr ditata sejajar.</li>
-      <li><b>Mencatat kondisi naskah.</b> Halaman yang terduplikasi, terlewat, atau salah nomor dilaporkan secara terpisah (paket Lengkap).</li>
+    <div class="specimen-grid">
+      <article class="spec-card featured rv">
+        <h3>Ayat Al-Qur'an terverifikasi mushaf</h3>
+        <p>Setiap kutipan ayat dilengkapi harakat penuh, nama surat, dan nomor ayat, lalu diperiksa ulang secara otomatis terhadap data mushaf lokal.</p>
+        <div class="micro-box">
+          <span class="ar-sample" lang="ar">﴿شَهِدَ اللَّهُ أَنَّهُ لَا إِلَٰهَ إِلَّا هُوَ وَالْمَلَائِكَةُ وَأُولُو الْعِلْمِ﴾ [آل عمران: ١٨]</span>
+        </div>
+      </article>
+
+      <article class="spec-card rv d1">
+        <h3>Bait syair dua syatr sejajar</h3>
+        <p>Setiap bait ditata dalam dua kolom kanan-kiri sebagaimana kitab cetak, dengan pemeriksaan otomatis agar tidak ada kata atau belahan bait yang hilang.</p>
+        <div class="micro-box">
+          <div class="micro-verse" lang="ar"><span>تموت الخبايا في الزوايا وما لها</span><span>من الناس بين الناس في الناس ذاكر</span></div>
+        </div>
+      </article>
+
+      <article class="spec-card rv">
+        <h3>Catatan kaki &amp; penanda bagian buram</h3>
+        <p>Istilah khusus dijelaskan di kaki halaman (Paket Lengkap). Bagian yang pudar atau rusak ditandai jujur tanpa dikarang dan tidak masuk tagihan.</p>
+        <div class="micro-box">
+          <div class="small">Contoh penanda bagian rusak: <span class="micro-tag" lang="ar">[غير مقروء]</span></div>
+          <div class="micro-fn" lang="ar">(١) رتوش: تعبير حضرمي دارج بمعنى الإهمال أو عدم المبالاة.</div>
+        </div>
+      </article>
+
+      <article class="spec-card rv d1">
+        <h3>Laporan kondisi naskah</h3>
+        <p>Halaman yang terduplikasi, terlewat, salah nomor, atau memuat catatan pinggir kompleks dicatat terpisah agar muhaqqiq mudah memeriksa ulang (Paket Lengkap).</p>
+        <div class="micro-box">
+          <ul class="micro-log" aria-label="Contoh format laporan kondisi naskah">
+            <li><span>Hal. 042</span><span>Terdeteksi duplikat (sama dengan hal. 041)</span></li>
+            <li><span>Hal. 118</span><span>Catatan pinggir (hasyiyah) 3 sisi</span></li>
+            <li><span>Hal. 204</span><span>2 segmen [غير مقروء] ditandai</span></li>
+          </ul>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- 4. BUKTI TERUKUR RINGKAS -->
+<section class="sec sec-subtle" id="bukti">
+  <div class="wrap">
+    <div class="proof-panel rv">
+      <div>
+        <div class="kicker">Bukti terukur</div>
+        <span class="status-pill">Uji formal 45 halaman sedang disiapkan</span>
+        <h2>Kami hanya memasang angka setelah diuji pemeriksa mandiri.</h2>
+        <p class="lead mt-12">Rencana metodologinya terbuka: 45 halaman dipilih acak dari kitab uji 400 halaman dalam tiga kelompok (cetak, tulisan tangan bersih, dan halaman sulit), lalu dikoreksi huruf demi huruf oleh dua pemeriksa mandiri sebelum angka dipublikasikan di sini.</p>
+        <p class="small mt-14">Sambil menunggu hasil uji formal tersebut terbit, Anda dapat menilai langsung mutu bacaan dari demo interaktif di atas, mengunduh berkas contohnya, atau menguji 3 halaman dari naskah Anda sendiri tanpa biaya.</p>
+      </div>
+      <div>
+        <ul class="proof-axes" aria-label="Empat metrik uji akurasi">
+          <li>
+            <div><strong>Akurasi huruf</strong><span class="desc">Persentase huruf tepat tanpa menghitung harakat.</span></div>
+            <span class="val">Menunggu uji</span>
+          </li>
+          <li>
+            <div><strong>Akurasi kata</strong><span class="desc">Persentase kata tersalin utuh sesuai naskah.</span></div>
+            <span class="val">Menunggu uji</span>
+          </li>
+          <li>
+            <div><strong>Akurasi harakat</strong><span class="desc">Diukur terpisah: harakat dalam kata dan akhir kata.</span></div>
+            <span class="val">Menunggu uji</span>
+          </li>
+          <li>
+            <div><strong>Urutan baca</strong><span class="desc">Teks utama, spread dua halaman, dan catatan pinggir tidak tertukar.</span></div>
+            <span class="val">Menunggu uji</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. CARA KERJA -->
+<section class="sec sec-surface" id="cara">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <div class="kicker">Cara kerja</div>
+      <h2>Empat tahap dari uji coba hingga berkas siap sunting.</h2>
+    </div>
+    <ol class="flow4">
+      <li class="rv">
+        <span class="step-n">01</span>
+        <h3>Unggah 1–3 halaman contoh</h3>
+        <p>Unggah foto JPG/PNG atau pilih 3 halaman isi dari PDF langsung di browser. Verifikasi lewat OTP email, gratis tanpa kewajiban.</p>
+      </li>
+      <li class="rv d1">
+        <span class="step-n">02</span>
+        <h3>Periksa sampel &amp; unggah kitab</h3>
+        <p>Setelah puas dengan hasil 3 halaman, unggah berkas kitab penuh (mendukung file besar bertahap atau ID Google Drive) di tautan status Anda.</p>
+      </li>
+      <li class="rv d2">
+        <span class="step-n">03</span>
+        <h3>Sampling 5 halaman &amp; DP 50%</h3>
+        <p>Sistem menyampel 5 halaman acak untuk mengunci estimasi dan plafon +10%. Anda membayar DP 50% via Midtrans (QRIS/VA/Transfer).</p>
+      </li>
+      <li class="rv d3">
+        <span class="step-n">04</span>
+        <h3>Pelunasan aktual &amp; unduh ZIP</h3>
+        <p>Pantau progres halaman secara langsung. Setelah audit selesai, lunasi sisa berdasarkan kata aktual lalu unduh Word, PDF, teks polos, dan kuitansi resmi.</p>
+      </li>
     </ol>
   </div>
-</div></section>
+</section>
 
-<!-- 5. YANG ADA DI HASIL -->
-<section class="sec" id="hasil"><div class="wrap">
-  <div class="sec-head rv"><div class="kicker">Isi hasil</div><h2>Bukan sekadar deretan huruf, melainkan halaman yang siap dibaca.</h2></div>
-  <div class="pillars four">
-    <div class="pillar rv"><h3>Ayat Al-Qur'an</h3><p>Dilengkapi harakat, nama surat, dan nomor ayat.</p></div>
-    <div class="pillar rv d1"><h3>Bait syair</h3><p>Ditata dua syatr sejajar sebagaimana lazimnya kitab cetak.</p></div>
-    <div class="pillar rv d2"><h3>Catatan kaki</h3><p>Penjelasan kosakata dan istilah ditempatkan rapi di bawah halaman.</p></div>
-    <div class="pillar rv d3"><h3>Deskripsi naskah</h3><p>Halaman terduplikasi, hilang, atau salah nomor dicatat dan dilaporkan.</p></div>
-  </div>
-  <p class="small rv mt-20">Penambahan harakat ayat, catatan kaki, dan deskripsi adalah pelengkap penyusunan berbantuan AI. Isi asli naskah tidak diubah.</p>
-</div></section>
-
-<!-- 6. BUKTI TERUKUR -->
-<section class="sec sec-alt" id="bukti"><div class="wrap">
-  <div class="sec-head rv"><div class="kicker">Bukti terukur</div><h2>Kami tidak sekadar mengklaim. Kami mengujinya.</h2><p class="lead">Metode ujinya terbuka untuk diperiksa siapa saja: 45 halaman dipilih acak dari kitab uji 400 halaman dalam tiga kelompok (cetak, tulisan tangan bersih, dan halaman sulit). Dua pemeriksa mandiri mengoreksi hasilnya huruf demi huruf, lalu angkanya kami umumkan di sini apa adanya.</p></div>
-  <div class="metrics">
-    <div class="metric rv"><span class="chip">Menunggu uji</span><h3>Akurasi huruf</h3><p>Persentase huruf yang tepat tanpa menghitung harakat.</p></div>
-    <div class="metric rv d1"><span class="chip">Menunggu uji</span><h3>Akurasi kata</h3><p>Persentase kata yang tersalin utuh dan benar.</p></div>
-    <div class="metric rv d2"><span class="chip">Menunggu uji</span><h3>Akurasi harakat</h3><p>Diukur terpisah antara harakat di dalam kata dan harakat akhir.</p></div>
-    <div class="metric rv d3"><span class="chip">Menunggu uji</span><h3>Urutan baca</h3><p>Memastikan teks utama dan catatan pinggir tidak tertukar.</p></div>
-  </div>
-  <p class="small rv mt-20">Selama hasil uji formal belum terbit, Anda dapat menilai langsung lewat demo perbandingan di atas dan layanan uji coba 3 halaman gratis dari naskah Anda sendiri. Testimoni hanya kami tampilkan bila ada kutipan asli dengan izin.</p>
-</div></section>
-
-<!-- 7. CARA KERJA -->
-<section class="sec" id="cara"><div class="wrap">
-  <div class="sec-head rv"><div class="kicker">Cara kerja</div><h2>Empat langkah sederhana.</h2></div>
-  <div class="steps4">
-    <div class="rv"><div class="n">01</div><h3>Kirim 3 halaman contoh</h3><p>Gratis tanpa kewajiban, termasuk konsultasi. Kirim foto JPG/PNG, PDF, atau tautan Google Drive.</p></div>
-    <div class="rv d1"><div class="n">02</div><h3>Terima perkiraan biaya</h3><p>Estimasi biaya dan durasi pengerjaan dihitung dari kepadatan kata pada contoh Anda.</p></div>
-    <div class="rv d2"><div class="n">03</div><h3>Naskah mulai dikerjakan</h3><p>Anda mengetahui jadwal selesai secara jelas sebelum pengerjaan dimulai.</p></div>
-    <div class="rv d3"><div class="n">04</div><h3>Terima berkas siap sunting</h3><p>Hasil dikirim dalam format Word (.docx), PDF, dan teks polos UTF-8.</p></div>
-  </div>
-</div></section>
-
-<!-- 8. HARGA -->
-<section class="sec sec-alt" id="harga"><div class="wrap">
-  <div class="sec-head rv"><div class="kicker">Harga</div><h2>Bandingkan dulu dengan harga pasar.</h2><p class="lead">Simulasi biaya satu kitab 400 halaman dibandingkan dengan jasa pengetikan Arab lain di Indonesia.</p></div>
-
-  <div class="rules-fair rv">
-    <p class="small">Data harga pasar pengetikan Arab di Indonesia dicek pada 29 Oktober 2026. Karena ukuran halaman tiap penyedia berbeda, angka di bawah adalah kisaran perbandingan, bukan hitungan mutlak.</p>
-  </div>
-  <div class="cmp price rv" role="region" aria-label="Perbandingan harga" tabindex="0">
-    <table>
-      <thead><tr><th>Layanan</th><th>Tarif per halaman</th><th>Kitab 400 halaman</th><th>Catatan</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Pengetik lepas (Fastwork)</th><td>Rp 2.000, atau Rp 2.500 dengan harakat</td><td>Rp 800.000 sampai Rp 1.000.000</td><td>Minimal 16–20 halaman. Umumnya untuk teks cetak; kemampuan membaca manuskrip tulisan tangan dan formatting tidak dicantumkan.</td></tr>
-        <tr><th scope="row">Jasa ketik profesional (5 hari)</th><td>Rp 10.000, harakat +Rp 3.000</td><td>Rp 4.000.000 (dengan harakat Rp 5.200.000)</td><td>Tenggat 5 hari untuk dokumen umum; kitab 400 halaman biasanya memerlukan penawaran dan waktu khusus.</td></tr>
-        <tr><th scope="row">Jasa ketik profesional (1 hari)</th><td>Rp 25.000, harakat +Rp 3.000</td><td>Rp 10.000.000 (dengan harakat Rp 11.200.000)</td><td>Tarif kilat. Kemampuan membaca manuskrip tulisan tangan tidak dicantumkan.</td></tr>
-        <tr class="us"><th scope="row">OpenTurath Manuskrip</th><td>Rp 20/kata cetak, Rp 30/kata tulisan tangan (setara Rp 5.000 dan Rp 7.500 per 250 kata)</td><td>Rp 2.000.000 cetak, Rp 3.000.000 tulisan tangan</td><td>Gratis formatting Word standar, gratis uji coba 3 halaman pertama, gratis konsultasi, dan plafon tagihan maksimal perkiraan + 10%.</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <p class="small rv src-links mt-12">Sumber acuan tarif: <a href="https://jagoketik.com/jasa-pengetikan-bahasa-arab/" target="_blank" rel="noopener noreferrer">Jagoketik</a> dan <a href="https://fastwork.id/user/nafiah/typing-94270220" target="_blank" rel="noopener noreferrer">Fastwork</a>. Pengetik lepas memang bisa lebih murah di atas kertas; nilai tambah kami ada pada pembacaan tulisan tangan, ketepatan ayat dan syair, serta formatting yang sudah termasuk.</p>
-
-  <div class="rules-fair rv mt-40">
-    <h3>Perbandingan fitur layanan</h3>
-    <p class="small">Perbandingan objektif berdasarkan informasi layanan yang umum tersedia di pasar.</p>
-  </div>
-  <div class="cmp matrix rv" role="region" aria-label="Perbandingan fitur" tabindex="0">
-    <table>
-      <thead><tr><th>Fitur</th><th>Jasa ketik manual</th><th>OCR gratis</th><th>OpenTurath Manuskrip</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Membaca manuskrip tulisan tangan</th><td><span class="paid">Tergantung pengetik</span></td><td><span class="no" aria-hidden="true">–</span><span class="sr">Umumnya tidak memadai</span></td><td class="usc"><span class="yes"><span class="sr">Ya</span></span></td></tr>
-        <tr><th scope="row">AI khusus naskah dan kaidah Arab</th><td><span class="no" aria-hidden="true">–</span><span class="sr">Tidak</span></td><td><span class="no" aria-hidden="true">–</span><span class="sr">Tidak</span></td><td class="usc"><span class="yes"><span class="sr">Ya</span></span></td></tr>
-        <tr><th scope="row">Bagian tak terbaca ditandai tanpa ditebak</th><td><span class="paid">Tergantung kesepakatan</span></td><td><span class="no" aria-hidden="true">–</span><span class="sr">Tidak</span></td><td class="usc"><span class="yes"><span class="sr">Ya</span></span></td></tr>
-        <tr><th scope="row">Ayat berharakat dengan nama surat dan nomor ayat</th><td><span class="paid">Harakat berbayar tambahan</span></td><td><span class="no" aria-hidden="true">–</span><span class="sr">Tidak</span></td><td class="usc"><span class="yes"><span class="sr">Ya</span></span></td></tr>
-        <tr><th scope="row">Bait syair ditata dua syatr sejajar</th><td><span class="paid">Biasanya biaya tambahan</span></td><td><span class="no" aria-hidden="true">–</span><span class="sr">Tidak</span></td><td class="usc"><span class="yes"><span class="sr">Ya</span></span></td></tr>
-        <tr><th scope="row">Catatan kaki penjelas kosakata dan istilah</th><td><span class="no" aria-hidden="true">–</span><span class="sr">Tidak termasuk</span></td><td><span class="no" aria-hidden="true">–</span><span class="sr">Tidak</span></td><td class="usc"><span class="yes"><span class="sr">Ya</span></span> <small class="chip">paket Lengkap</small></td></tr>
-        <tr><th scope="row">Deskripsi naskah (duplikasi, hilang, salah nomor)</th><td><span class="no" aria-hidden="true">–</span><span class="sr">Tidak termasuk</span></td><td><span class="no" aria-hidden="true">–</span><span class="sr">Tidak</span></td><td class="usc"><span class="yes"><span class="sr">Ya</span></span> <small class="chip">paket Lengkap</small></td></tr>
-        <tr><th scope="row">Formatting Word standar gratis</th><td><span class="paid">Bervariasi</span></td><td><span class="no" aria-hidden="true">–</span><span class="sr">Tidak</span></td><td class="usc"><span class="yes"><span class="sr">Ya</span></span></td></tr>
-        <tr><th scope="row">Berkas Word, PDF, dan teks polos UTF-8</th><td><span class="paid">Umumnya Word/PDF</span></td><td><span class="paid">Teks polos saja</span></td><td class="usc"><span class="yes"><span class="sr">Ya</span></span></td></tr>
-        <tr><th scope="row">Jaminan plafon tagihan maksimal perkiraan + 10%</th><td><span class="no" aria-hidden="true">–</span><span class="sr">Tidak dicantumkan</span></td><td><span class="no" aria-hidden="true">–</span><span class="sr">Tidak berlaku</span></td><td class="usc"><span class="yes"><span class="sr">Ya</span></span></td></tr>
-        <tr><th scope="row">Uji coba 3 halaman pertama gratis</th><td><span class="no" aria-hidden="true">–</span><span class="sr">Jarang tersedia</span></td><td><span class="paid">Gratis terbatas</span></td><td class="usc"><span class="yes"><span class="sr">Ya</span></span></td></tr>
-        <tr><th scope="row">Konsultasi naskah gratis</th><td><span class="paid">Bervariasi</span></td><td><span class="no" aria-hidden="true">–</span><span class="sr">Tidak ada</span></td><td class="usc"><span class="yes"><span class="sr">Ya</span></span></td></tr>
-        <tr><th scope="row">Perjanjian kerahasiaan (NDA) bila diminta</th><td><span class="paid">Tergantung penyedia</span></td><td><span class="no" aria-hidden="true">–</span><span class="sr">Tidak ada</span></td><td class="usc"><span class="yes"><span class="sr">Ya</span></span></td></tr>
-        <tr><th scope="row">Kuitansi resmi untuk laporan hibah</th><td><span class="paid">Tergantung penyedia</span></td><td><span class="no" aria-hidden="true">–</span><span class="sr">Tidak ada</span></td><td class="usc"><span class="yes"><span class="sr">Ya</span></span></td></tr>
-      </tbody>
-    </table>
-  </div>
-
-  <div class="sec-head rv mt-64"><h2>Transparan: dihitung per kata.</h2><p class="lead">Satu halaman standar berisi 250 kata, sehingga Rp 5.000 per halaman standar setara dengan Rp 20 per kata.</p></div>
-  <div class="plans">
-    <article class="plan rv"><span class="plan-tag">Layanan utama</span><h3>Naskah cetak</h3><p class="price"><b>Rp 20</b><span>per kata (Rp 5.000 per 250 kata)</span></p><ul class="tick"><li>Transkripsi kitab atau naskah cetak</li><li>Formatting Word standar gratis</li><li>Berkas hasil: Word, PDF, dan teks polos</li></ul></article>
-    <article class="plan rv d1"><span class="plan-tag">Layanan utama</span><h3>Tulisan tangan</h3><p class="price"><b>Rp 30</b><span>per kata (Rp 7.500 per 250 kata)</span></p><ul class="tick"><li>Transkripsi manuskrip tulisan tangan</li><li>Formatting Word standar gratis</li><li>Bagian tak terbaca ditandai dan tidak ditagih</li></ul></article>
-    <article class="plan addon rv d2"><span class="plan-tag">Opsi tambahan (add-on)</span><h3>Paket Lengkap</h3><p class="price"><b>+ Rp 10</b><span>per kata (+ Rp 2.500 per 250 kata)</span></p><ul class="tick"><li>Laporan deskripsi kondisi naskah</li><li>Catatan kaki penjelas kata dan istilah</li><li>Ditambahkan ke layanan Naskah cetak atau Tulisan tangan</li></ul></article>
-  </div>
-  <p class="small rv mt-18">Tata letak khusus siap cetak (ukuran buku tertentu atau InDesign) ditawarkan terpisah. Formatting standar adalah dokumen Word yang rapi dan siap disunting.</p>
-
-  <div class="calc rv" id="calc">
-    <h3>Simulasi perkiraan biaya</h3>
-    <div class="calc-grid">
-      <label for="c-pages">Jumlah halaman<input id="c-pages" type="number" min="1" step="1" value="400" inputmode="numeric"></label>
-      <label for="c-words">Rata-rata kata per halaman<input id="c-words" type="number" min="20" step="10" value="250" inputmode="numeric"></label>
-      <fieldset><legend>Jenis naskah</legend>
-        <label class="radio"><input type="radio" name="c-type" value="20" checked> Naskah cetak</label>
-        <label class="radio"><input type="radio" name="c-type" value="30"> Tulisan tangan</label>
-      </fieldset>
-      <label class="radio check"><input id="c-plus" type="checkbox"> Tambah Paket Lengkap (deskripsi + catatan kaki)</label>
+<!-- 6. HARGA, MATRIKS 7 KUNCI & KALKULATOR 2-KOLOM -->
+<section class="sec sec-subtle" id="harga">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <div class="kicker">Harga &amp; perbandingan</div>
+      <h2>Transparan per kata, bisa dicek sendiri di Microsoft Word.</h2>
+      <p class="lead">Simulasi satu kitab 400 halaman dibanding kisaran tarif pasar jasa ketik Arab di Indonesia (dicek 29 Oktober 2026).</p>
     </div>
-    <div class="calc-out" aria-live="polite">
+
+    <div class="tbl-wrap rv" role="region" aria-label="Perbandingan harga pasar" tabindex="0">
+      <table>
+        <thead>
+          <tr><th>Layanan</th><th>Tarif per halaman</th><th>Kitab 400 halaman</th><th>Catatan</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Pengetik lepas (Fastwork)</th>
+            <td>Rp 2.000 (Rp 2.500 berharakat)</td>
+            <td>Rp 800.000 – Rp 1.000.000</td>
+            <td>Umumnya teks cetak; kemampuan membaca tulisan tangan dan formatting tidak dicantumkan.</td>
+          </tr>
+          <tr>
+            <th scope="row">Jasa ketik profesional (5 hari)</th>
+            <td>Rp 10.000 (+Rp 3.000 harakat)</td>
+            <td>Rp 4.000.000 (Rp 5.200.000 berharakat)</td>
+            <td>Dokumen umum; kitab 400 halaman biasanya membutuhkan waktu dan penawaran khusus.</td>
+          </tr>
+          <tr>
+            <th scope="row">Jasa ketik profesional (1 hari)</th>
+            <td>Rp 25.000 (+Rp 3.000 harakat)</td>
+            <td>Rp 10.000.000 (Rp 11.200.000 berharakat)</td>
+            <td>Tarif kilat untuk teks cetak; pembacaan tulisan tangan tidak dicantumkan.</td>
+          </tr>
+          <tr class="us">
+            <th scope="row">OpenTurath Manuskrip</th>
+            <td>Rp 20/kata cetak, Rp 30/kata tulisan tangan (Rp 5.000 &amp; Rp 7.500 per 250 kata)</td>
+            <td>Rp 2.000.000 cetak, Rp 3.000.000 tulisan tangan</td>
+            <td>Gratis formatting Word, gratis uji coba 3 halaman, DP 50% di muka, dan plafon maksimal perkiraan + 10%.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small rv mt-12">Sumber acuan pasar: <a class="inline-link" href="https://jagoketik.com/jasa-pengetikan-bahasa-arab/" target="_blank" rel="noopener noreferrer">Jagoketik</a> dan <a class="inline-link" href="https://fastwork.id/user/nafiah/typing-94270220" target="_blank" rel="noopener noreferrer">Fastwork</a>.</p>
+
+    <div class="pricing-head rv">
+      <h3>7 pembeda kunci</h3>
+      <p class="small">Ringkasan objektif terhadap kebutuhan nyata peneliti dan pemilik manuskrip.</p>
+    </div>
+    <div class="tbl-wrap tbl-matrix rv" role="region" aria-label="Matriks 7 pembeda layanan" tabindex="0">
+      <table>
+        <thead>
+          <tr><th>Aspek</th><th>Jasa ketik manual</th><th>OCR gratis</th><th>OpenTurath Manuskrip</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Membaca manuskrip tulisan tangan &amp; spread 2 halaman</th>
+            <td><span class="note-cell">Tergantung pengetik</span></td>
+            <td><span class="dash" aria-hidden="true">–</span><span class="sr">Tidak memadai</span></td>
+            <td><span class="check-mark" aria-hidden="true"></span><span class="sr">Ya</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Bagian buram ditandai [غير مقروء] tanpa ditebak &amp; tidak ditagih</th>
+            <td><span class="note-cell">Perlu kesepakatan</span></td>
+            <td><span class="dash" aria-hidden="true">–</span><span class="sr">Tidak</span></td>
+            <td><span class="check-mark" aria-hidden="true"></span><span class="sr">Ya</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Ayat berharakat terverifikasi mushaf + nomor ayat</th>
+            <td><span class="note-cell">Biaya harakat tambahan</span></td>
+            <td><span class="dash" aria-hidden="true">–</span><span class="sr">Tidak</span></td>
+            <td><span class="check-mark" aria-hidden="true"></span><span class="sr">Ya</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Bait syair dua syatr sejajar &amp; formatting Word gratis</th>
+            <td><span class="note-cell">Bervariasi</span></td>
+            <td><span class="dash" aria-hidden="true">–</span><span class="sr">Tidak</span></td>
+            <td><span class="check-mark" aria-hidden="true"></span><span class="sr">Ya</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Catatan kaki istilah &amp; laporan kondisi naskah</th>
+            <td><span class="dash" aria-hidden="true">–</span><span class="sr">Tidak termasuk</span></td>
+            <td><span class="dash" aria-hidden="true">–</span><span class="sr">Tidak</span></td>
+            <td><span class="check-mark" aria-hidden="true"></span><span class="sr">Ya</span><span class="chip-sm">Paket Lengkap</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Plafon tagihan maksimal perkiraan + 10% (DP 50%, tanpa refund)</th>
+            <td><span class="dash" aria-hidden="true">–</span><span class="sr">Tidak dicantumkan</span></td>
+            <td><span class="dash" aria-hidden="true">–</span><span class="sr">Tidak berlaku</span></td>
+            <td><span class="check-mark" aria-hidden="true"></span><span class="sr">Ya</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Zero AI Training (Paid Tier) + hapus berkas H+30 / instan</th>
+            <td><span class="note-cell">Tergantung penyedia</span></td>
+            <td><span class="dash" aria-hidden="true">–</span><span class="sr">Tidak dijamin</span></td>
+            <td><span class="check-mark" aria-hidden="true"></span><span class="sr">Ya</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pricing-head rv">
+      <h3>Pilih layanan dasar, tambah Paket Lengkap bila perlu</h3>
+      <p class="small">Satu halaman standar rata-rata berisi 250 kata. Formatting Word standar sudah termasuk gratis di semua layanan.</p>
+    </div>
+
+    <div class="plans-core">
+      <article class="plan-card core rv">
+        <span class="plan-tag">Layanan inti manuskrip</span>
+        <h4>Tulisan tangan</h4>
+        <div class="plan-price"><b>Rp 30</b><span>per kata (Rp 7.500 per 250 kata)</span></div>
+        <ul class="tick-list">
+          <li>Transkripsi manuskrip tulisan tangan dan naskah tua</li>
+          <li>Pembelahan otomatis pindaian dua halaman (kanan lalu kiri)</li>
+          <li>Formatting Word (.docx RTL), PDF, dan teks polos UTF-8 gratis</li>
+          <li>Bagian tak terbaca ditandai dan tidak masuk hitungan tagihan</li>
+        </ul>
+      </article>
+
+      <article class="plan-card rv d1">
+        <span class="plan-tag">Layanan dasar</span>
+        <h4>Naskah cetak</h4>
+        <div class="plan-price"><b>Rp 20</b><span>per kata (Rp 5.000 per 250 kata)</span></div>
+        <ul class="tick-list">
+          <li>Transkripsi kitab cetak lama, litografi, atau pindaian non-OCR</li>
+          <li>Verifikasi ayat berharakat dan penataan bait syair dua syatr</li>
+          <li>Formatting Word (.docx RTL), PDF, dan teks polos UTF-8 gratis</li>
+          <li>Garansi perbaikan salah baca langsung dari halaman status</li>
+        </ul>
+      </article>
+    </div>
+
+    <div class="addon-strip rv">
+      <div class="addon-price">+ Rp 10/kata<small>+ Rp 2.500 per 250 kata</small></div>
       <div>
-        <p class="calc-total" id="c-total">Rp 2.000.000</p>
-        <p class="small" id="c-formula">400 × 250 = 100.000 kata × Rp 20</p>
-        <p class="small" id="c-max">Tagihan akhir tidak melebihi Rp 2.200.000 (perkiraan + 10%).</p>
+        <h4>Opsi tambahan: Paket Lengkap</h4>
+        <p class="small">Tambahkan ke layanan Tulisan tangan atau Naskah cetak untuk mendapatkan <strong>catatan kaki penjelas kosakata &amp; istilah</strong> serta <strong>laporan deskripsi kondisi naskah</strong> (halaman duplikat, hilang, atau salah nomor).</p>
       </div>
-      <button class="btn primary" id="calc-apply" type="button">Gunakan perkiraan ini</button>
     </div>
-  </div>
 
-  <div class="why-head rv"><div class="kicker">Mengapa per kata</div><h3>Satuan yang adil dan bisa Anda periksa sendiri.</h3></div>
-  <div class="why">
-    <article class="rv"><span class="n">01</span><h4>Hitungan halaman tidak adil</h4><p>Kepadatan teks antarhalaman sangat berbeda. Satuan kata jauh lebih objektif karena dapat Anda cek sendiri menggunakan fitur hitung kata di Microsoft Word.</p></article>
-    <article class="rv d1"><span class="n">02</span><h4>Apa saja yang dihitung</h4><p>Hanya kata pada teks hasil. Harakat tidak menambah hitungan. Nomor halaman, header, footer berulang, halaman kosong, dan sampul tidak dihitung. Catatan pinggir dihitung.</p></article>
-    <article class="rv d2"><span class="n">03</span><h4>Bagian yang tak terbaca</h4><p>Bagian yang buram atau rusak ditandai dan tidak ditagih. Kesalahan ketik dari pihak kami diperbaiki tanpa biaya tambahan.</p></article>
-    <article class="rv"><span class="n">04</span><h4>Perkiraan dan plafon biaya</h4><p>Estimasi dihitung dari 3 halaman contoh. Tagihan akhir mengikuti jumlah kata aktual: jika lebih sedikit, tagihan ikut turun; jika lebih padat, tidak pernah melebihi perkiraan + 10%.</p></article>
-    <article class="rv d1 free"><span class="n">05</span><h4>Uji coba gratis</h4><p>Tiga halaman pertama gratis (satu kali per pengguna), lengkap dengan konsultasi gratis.</p></article>
-  </div>
-</div></section>
+    <!-- KALKULATOR 2-KOLOM MODERN -->
+    <div class="calc-wrap rv" id="calc">
+      <div class="calc-left">
+        <div>
+          <h3>Simulasi perkiraan biaya &amp; DP 50%</h3>
+          <p class="small">Pilih ukuran kitab atau masukkan perkiraan halaman Anda sendiri.</p>
+        </div>
 
-<!-- 9. LEMBAGA -->
-<section class="sec" id="lembaga"><div class="wrap">
-  <div class="cols2">
-    <div class="rv"><div class="kicker">Untuk lembaga dan peneliti</div><h2>Kuitansi resmi, volume besar, dan kerahasiaan.</h2></div>
-    <div class="rv d1"><p class="lead">Tersedia kuitansi resmi untuk laporan pertanggungjawaban hibah, penawaran khusus untuk proyek volume besar, serta perjanjian kerahasiaan (NDA) untuk naskah sensitif. Sampaikan kebutuhan Anda melalui formulir di bawah.</p><p class="mt-20"><a class="btn tonal" href="#pesan">Minta penawaran lembaga</a></p></div>
-  </div>
-</div></section>
+        <div>
+          <span class="hl-label" id="preset-lbl">Preset ukuran kitab:</span>
+          <div class="preset-row" role="group" aria-labelledby="preset-lbl">
+            <button class="preset-btn" type="button" data-pages="50" aria-pressed="false">50 halaman</button>
+            <button class="preset-btn" type="button" data-pages="200" aria-pressed="false">200 halaman</button>
+            <button class="preset-btn" type="button" data-pages="400" aria-pressed="true">400 halaman</button>
+          </div>
+        </div>
 
-<!-- 10. BATAS LAYANAN -->
-<section class="sec" id="batas"><div class="wrap">
-  <div class="cols2">
-    <div class="rv"><div class="kicker">Batas layanan</div><h2>Yang kami kerjakan, dan yang tetap di tangan Anda.</h2></div>
-    <div class="rv d1">
-      <h3 class="sub">Yang Anda terima</h3>
-      <p>Salinan teks naskah yang setia dan tertata rapi dalam berkas digital yang siap disunting.</p>
-      <h3 class="sub">Yang tetap di tangan Anda</h3>
-      <p>Tahqiq, muqabalah, penilaian ilmiah, dan keputusan penerbitan. Catatan kaki maupun deskripsi naskah bersifat bantuan penyusunan berbasis AI, bukan keputusan ilmiah atau tashih resmi.</p>
-    </div>
-  </div>
-</div></section>
+        <div class="field-grid">
+          <label class="field" for="c-pages">Jumlah halaman
+            <input id="c-pages" type="number" min="1" max="5000" step="1" value="400" inputmode="numeric">
+          </label>
+          <label class="field" for="c-words">Rata-rata kata / halaman
+            <input id="c-words" type="number" min="20" max="1500" step="10" value="250" inputmode="numeric">
+          </label>
+        </div>
 
-<!-- 11. PRIVASI -->
-<section class="sec sec-tight sec-alt" id="privasi"><div class="wrap">
-  <div class="cols2">
-    <div class="rv"><h2>Naskah Anda tetap milik Anda.</h2></div>
-    <div class="rv d1"><p>Kami tidak mempublikasikan naskah Anda, tidak membagikannya kepada pihak lain, dan tidak menggunakannya untuk melatih model AI. Seluruh berkas dihapus 30 hari setelah hasil dikirim, atau lebih cepat atas permintaan Anda. Pastikan Anda memiliki hak untuk memproses naskah tersebut, terutama bila menyangkut milik pihak lain, wakaf, atau edisi berhak cipta.</p><p class="small mt-12">Karya ulama yang wafat lebih dari 70 tahun lalu umumnya telah masuk ranah publik, tetapi tata letak dan catatan penyunting edisi modern tetap dilindungi. Ketentuan lengkap tersedia di halaman <a class="inline-link" href="https://openturath.id/id/hak-cipta">Hak cipta OpenTurath</a>.</p></div>
-  </div>
-</div></section>
+        <fieldset class="choice-fieldset">
+          <legend>Jenis naskah</legend>
+          <div class="choice-row">
+            <label class="choice"><input type="radio" name="c-type" value="30" checked> Tulisan tangan (Rp 30/kata)</label>
+            <label class="choice"><input type="radio" name="c-type" value="20"> Naskah cetak (Rp 20/kata)</label>
+          </div>
+        </fieldset>
 
-<!-- 12. FAQ -->
-<section class="sec" id="faq"><div class="wrap">
-  <div class="sec-head rv"><div class="kicker">Tanya jawab</div><h2>Yang sering ditanyakan.</h2></div>
-  <div class="faq rv">
-    <details><summary><span>Apakah isi naskah diubah?</span><span class="pm" aria-hidden="true"></span></summary><div class="a">Tidak. Isi dan ejaan naskah disalin dengan setia apa adanya. Tambahan penataan hanya mencakup harakat, nama surat, dan nomor ayat Al-Qur'an, serta catatan kaki bila Anda memilih Paket Lengkap.</div></details>
-    <details><summary><span>Bagaimana dengan bagian yang buram atau rusak?</span><span class="pm" aria-hidden="true"></span></summary><div class="a">Bagian tersebut diberi tanda khusus di tempatnya, tidak ditebak atau dikarang, dan tidak masuk dalam hitungan tagihan.</div></details>
-    <details><summary><span>Jenis tulisan tangan apa saja yang bisa dikerjakan?</span><span class="pm" aria-hidden="true"></span></summary><div class="a">Contoh pada halaman ini berasal dari kitab tulisan tangan bertarikh 1369 H. Untuk gaya khat atau kondisi naskah lain, kami uji lebih dulu lewat 3 halaman gratis, lalu kami sampaikan secara jujur apakah hasilnya layak dilanjutkan.</div></details>
-    <details><summary><span>Apakah bisa untuk naskah Pegon atau Jawi?</span><span class="pm" aria-hidden="true"></span></summary><div class="a">Saat ini belum kami nyatakan didukung secara penuh. Silakan kirim 3 halaman contoh agar kami uji dulu dan sampaikan hasilnya secara terbuka sebelum Anda membayar apa pun.</div></details>
-    <details><summary><span>Format berkas apa yang perlu dikirim?</span><span class="pm" aria-hidden="true"></span></summary><div class="a">Anda dapat mengirim foto beresolusi jelas (JPG/PNG), berkas pindaian PDF, atau tautan Google Drive yang dapat diakses.</div></details>
-    <details><summary><span>Apakah konsultasi dikenakan biaya?</span><span class="pm" aria-hidden="true"></span></summary><div class="a">Tidak, konsultasi sepenuhnya gratis. Anda bebas menanyakan jenis naskah maupun perkiraan biaya lewat formulir di bawah, email ke support@openturath.id, atau DM Instagram @openturath.id.</div></details>
-    <details><summary><span>Berapa lama waktu pengerjaannya?</span><span class="pm" aria-hidden="true"></span></summary><div class="a">Estimasi waktu disampaikan bersama penawaran biaya. Pada kitab uji 400 halaman, prosesnya sekitar dua jam. Durasi untuk naskah Anda dapat lebih cepat atau lebih lama bergantung kondisi tulisan dan antrean.</div></details>
-    <details><summary><span>Berkas apa saja yang akan saya terima?</span><span class="pm" aria-hidden="true"></span></summary><div class="a">Anda menerima berkas Word (.docx), PDF, dan teks polos UTF-8. Untuk keperluan pencarian dan penyuntingan, gunakan berkas Word atau teks polos, karena menyalin teks Arab langsung dari PDF kerap membuat urutan huruf terbalik.</div></details>
-    <details><summary><span>Bagaimana mekanisme pembayarannya?</span><span class="pm" aria-hidden="true"></span></summary><div class="a">Pembayaran dilakukan via transfer bank atau QRIS setelah Anda menyetujui estimasi biaya. Untuk pesanan di atas 100 halaman, DP 50% dibayar di muka dan pelunasan saat hasil dikirim. Kuitansi resmi tersedia atas permintaan.</div></details>
-    <details><summary><span>Apakah aman untuk naskah wakaf atau koleksi pribadi?</span><span class="pm" aria-hidden="true"></span></summary><div class="a">Ya. Naskah tidak dipublikasikan, tidak dipakai melatih model AI, dan seluruh file dihapus 30 hari setelah hasil dikirim. Jika memerlukan perjanjian kerahasiaan (NDA), cukup sebutkan di formulir.</div></details>
-  </div>
-</div></section>
-
-<!-- 13. FORM PESAN -->
-<section class="sec band" id="pesan"><div class="wrap">
-  <div class="cols2">
-    <div class="rv">
-      <div class="kicker">Mulai sekarang</div>
-      <h2>Punya naskah yang ingin dicoba?</h2>
-      <p class="lead">Coba 3 halaman pertama secara gratis, termasuk konsultasi. Isi formulir ini, lalu lampirkan foto (JPG/PNG), pindaian PDF, atau tautan Google Drive naskah Anda.</p>
-      <p class="alt-contact">Memakai webmail atau lebih nyaman lewat media sosial? Klik <strong>Salin isi formulir</strong> lalu kirim manual ke <a href="mailto:support@openturath.id">support@openturath.id</a> atau DM Instagram <a href="https://instagram.com/openturath.id" target="_blank" rel="noopener noreferrer">@openturath.id</a>.</p>
-    </div>
-    <form class="order rv d1" id="order" novalidate>
-      <label for="f-nama">Nama<input id="f-nama" name="nama" type="text" autocomplete="name" required></label>
-      <label for="f-email">Email<input id="f-email" name="email" type="email" autocomplete="email" required></label>
-      <label for="f-jenis">Jenis naskah
-        <select id="f-jenis" name="jenis"><option>Cetak</option><option>Tulisan tangan</option><option>Belum tahu</option><option>Pegon atau Jawi</option></select>
-      </label>
-      <label for="f-halaman">Perkiraan jumlah halaman<input id="f-halaman" name="halaman" type="number" min="1" inputmode="numeric"></label>
-      <label for="f-catatan">Catatan atau pertanyaan konsultasi<textarea id="f-catatan" name="catatan" rows="3"></textarea></label>
-      <label class="radio check"><input name="izin" type="checkbox" required><span>Saya berhak memproses naskah ini dan menyetujui <a href="https://openturath.id/id/ketentuan">ketentuan layanan</a>.</span></label>
-      <div class="order-actions">
-        <button class="btn primary" type="submit">Kirim lewat email</button>
-        <button class="btn inv-o" id="order-copy" type="button">Salin isi formulir</button>
+        <label class="choice">
+          <input id="c-plus" type="checkbox">
+          <span>Tambah Paket Lengkap (+ Rp 10/kata: deskripsi naskah + catatan kaki)</span>
+        </label>
       </div>
-      <p class="small form-status" id="order-note" role="status" aria-live="polite"></p>
-    </form>
+
+      <div class="calc-right inverse" aria-live="polite">
+        <div>
+          <div class="kicker">Perkiraan total biaya</div>
+          <div class="calc-total" id="c-total">Rp 3.000.000</div>
+          <p class="calc-formula" id="c-formula">400 × 250 = 100.000 kata × Rp 30</p>
+        </div>
+
+        <div class="calc-breakdown">
+          <div class="calc-line">
+            <span>DP 50% di muka (min. Rp 50.000)</span>
+            <strong id="c-dp">Rp 1.500.000</strong>
+          </div>
+          <div class="calc-line">
+            <span>Perkiraan pelunasan (kata aktual)</span>
+            <strong id="c-bal">Rp 1.500.000</strong>
+          </div>
+          <div class="calc-line">
+            <span>Plafon maksimal (+10%)</span>
+            <strong id="c-max">Rp 3.300.000</strong>
+          </div>
+        </div>
+
+        <div>
+          <p class="calc-note mb-14">Jika kata aktual lebih sedikit, tagihan pelunasan langsung berkurang. Jika lebih padat, total tidak pernah melampaui plafon +10%.</p>
+          <button class="btn inv full" id="calc-apply" type="button">Gunakan perkiraan ini untuk uji 3 halaman</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ledger-grid rv">
+      <article class="ledger-item"><span class="n">01</span><h4>Objektif di Microsoft Word</h4><p>Hanya kata pada teks hasil yang dihitung. Harakat, nomor halaman, header/footer berulang, sampul, dan halaman kosong tidak dihitung. Catatan pinggir dihitung.</p></article>
+      <article class="ledger-item"><span class="n">02</span><h4>Sampling 5 halaman sebelum DP</h4><p>Setelah kitab penuh diunggah, sistem mengambil 5 halaman acak (10%, 30%, 50%, 70%, 90%) agar estimasi benar-benar mewakili isi kitab sebelum invoice DP diterbitkan.</p></article>
+      <article class="ledger-item"><span class="n">03</span><h4>Garansi perbaikan salah baca</h4><p>Kesalahan ketik dari pihak kami diperbaiki tanpa biaya tambahan langsung melalui tombol Lapor Revisi di halaman status pesanan Anda.</p></article>
+    </div>
   </div>
-</div></section>
+</section>
+
+<!-- 7. LEMBAGA, BATAS LAYANAN & PRIVASI TERPADU -->
+<section class="sec sec-surface" id="privasi">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <div class="kicker">Kepercayaan, batas ilmiah &amp; privasi</div>
+      <h2>Dirancang untuk peneliti, pesantren, dan pemilik koleksi wakaf.</h2>
+    </div>
+
+    <div class="trust-grid">
+      <article class="trust-col rv">
+        <div class="kicker">Untuk lembaga</div>
+        <h3>Kuitansi resmi, NDA &amp; proyek besar</h3>
+        <p class="small">Setiap pesanan lunas otomatis disertai kuitansi resmi berformat PDF untuk pertanggungjawaban hibah atau instansi.</p>
+        <ul class="trust-list">
+          <li>Perjanjian kerahasiaan (NDA) tersedia atas permintaan</li>
+          <li>Penawaran khusus untuk digitalisasi beberapa jilid</li>
+          <li>Konsultasi langsung via WhatsApp atau email</li>
+        </ul>
+      </article>
+
+      <article class="trust-col rv d1">
+        <div class="kicker">Batas layanan</div>
+        <h3>Tahqiq tetap di tangan ulama dan peneliti</h3>
+        <p class="small">Kami memisahkan dengan tegas antara penyalinan teknis dan otoritas ilmiah.</p>
+        <ul class="trust-list">
+          <li><strong>Yang kami kerjakan:</strong> salinan teks setia, penataan ayat/syair, dan berkas digital siap sunting</li>
+          <li><strong>Yang tetap di tangan Anda:</strong> tahqiq, muqabalah, penilaian ilmiah, dan keputusan tashih atau penerbitan</li>
+        </ul>
+      </article>
+
+      <article class="trust-col privacy rv d2">
+        <div class="kicker">Komitmen privasi</div>
+        <h3>Zero AI Training &amp; retensi 30 hari</h3>
+        <p class="small">Pemrosesan dijalankan di Google AI Studio <strong>Paid Tier</strong> berbayar yang secara kontraktual melarang penggunaan data pelanggan untuk melatih model AI.</p>
+        <ul class="trust-list">
+          <li>Naskah tidak pernah dipublikasikan atau dibagikan ke pihak lain</li>
+          <li>Seluruh pindaian &amp; hasil dihapus otomatis 30 hari setelah selesai</li>
+          <li>Tersedia tombol <strong>Hapus Berkas Sekarang</strong> di halaman status Anda</li>
+        </ul>
+        <p class="small mt-auto">Pastikan Anda memiliki hak memproses naskah. Rujukan lengkap: <a class="inline-link" href="https://openturath.id/id/hak-cipta">Hak cipta OpenTurath</a>.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- 8. FAQ 2-KOLOM -->
+<section class="sec sec-subtle" id="faq">
+  <div class="wrap faq-split">
+    <div class="faq-sticky rv">
+      <div class="kicker">Tanya jawab</div>
+      <h2>Pertanyaan yang paling sering diajukan pemilik naskah.</h2>
+      <p class="lead mt-12">Masih ragu soal kondisi tulisan tangan atau format berkas? Uji dulu 3 halaman gratis atau konsultasi langsung.</p>
+    </div>
+
+    <div class="faq-list rv d1">
+      <details>
+        <summary><span>Apakah isi atau ejaan naskah diubah?</span><span class="pm" aria-hidden="true"></span></summary>
+        <div class="faq-a">Tidak. Isi, dialek, dan ejaan naskah disalin apa adanya. Tambahan penataan hanya mencakup harakat, nama surat, dan nomor ayat Al-Qur'an, serta catatan kaki dan deskripsi bila Anda memilih Paket Lengkap.</div>
+      </details>
+      <details>
+        <summary><span>Bagaimana mekanisme pembayarannya?</span><span class="pm" aria-hidden="true"></span></summary>
+        <div class="faq-a">Seluruh pesanan berbayar menggunakan skema seragam <strong>DP 50% di muka</strong> (minimal Rp 50.000) melalui Midtrans (QRIS, Virtual Account, atau transfer bank) setelah sampling 5 halaman disetujui. Sisa pelunasan dihitung dari jumlah kata aktual (plafon maksimal perkiraan + 10%). Jika kata aktual lebih sedikit, tagihan pelunasan langsung berkurang tanpa perlu proses refund manual.</div>
+      </details>
+      <details>
+        <summary><span>Bagaimana bila PDF saya berisi ratusan halaman dan punya sampul?</span><span class="pm" aria-hidden="true"></span></summary>
+        <div class="faq-a">Pada formulir uji coba di bawah, jika Anda memilih berkas PDF lebih dari 3 halaman, pemilih halaman akan tampil langsung di browser. Anda cukup memilih 3 halaman isi (misalnya hal. 12, 13, 14) agar hanya 3 halaman tersebut yang dikirim, bukan halaman sampul kosong.</div>
+      </details>
+      <details>
+        <summary><span>Bagaimana dengan bagian yang buram, robek, atau tidak terbaca?</span><span class="pm" aria-hidden="true"></span></summary>
+        <div class="faq-a">Bagian yang tidak terbaca ditandai dengan <span class="ar" lang="ar">[غير مقروء]</span> tepat di tempatnya, tidak dikarang, dan tidak dimasukkan dalam hitungan biaya.</div>
+      </details>
+      <details>
+        <summary><span>Apakah mendukung naskah Pegon, Jawi, atau pindaian dua halaman sekaligus?</span><span class="pm" aria-hidden="true"></span></summary>
+        <div class="faq-a">Pindaian dua halaman terbuka (spread) otomatis kami belah berurutan kanan lalu kiri. Untuk naskah Pegon atau Jawi belum kami nyatakan dukungan penuh; kirim dulu 3 halaman contoh gratis agar kami uji dan sampaikan hasilnya secara jujur.</div>
+      </details>
+      <details>
+        <summary><span>Berapa lama waktu pengerjaannya?</span><span class="pm" aria-hidden="true"></span></summary>
+        <div class="faq-a">Pada kitab uji 400 halaman, pemrosesan memakan waktu sekitar dua jam. Di halaman status pesanan, estimasi waktu dihitung secara dinamis mengikuti total halaman yang sedang antre saat itu.</div>
+      </details>
+      <details>
+        <summary><span>Berkas apa saja yang saya terima dan bagaimana jika ada salah baca?</span><span class="pm" aria-hidden="true"></span></summary>
+        <div class="faq-a">Anda menerima paket ZIP berisi Word (.docx RTL), PDF, teks polos UTF-8, dan kuitansi resmi PDF. Bila menemukan salah baca setelah pengiriman, cukup klik tombol Lapor Revisi di halaman status dan sebutkan nomor halamannya untuk kami perbaiki gratis.</div>
+      </details>
+      <details>
+        <summary><span>Apakah aman untuk naskah wakaf atau koleksi pribadi yang belum terbit?</span><span class="pm" aria-hidden="true"></span></summary>
+        <div class="faq-a">Ya. Pemrosesan menggunakan Google AI Studio Paid Tier (Zero AI Training). Tautan status pesanan tidak memerlukan login tetapi dilindungi token unik dan kebijakan tanpa rujukan (no-referrer), serta berkas dapat Anda hapus seketika setelah diunduh atau otomatis terhapus pada H+30.</div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- 9. FORM UNGGAH 1-3 HALAMAN + PDF.JS + OTP + WA PEMILIK -->
+<section class="sec order-band" id="pesan">
+  <div class="wrap">
+    <div class="order-shell">
+      <div class="rv">
+        <div class="kicker">Uji coba gratis 3 halaman</div>
+        <h2>Kirim 1–3 halaman naskah Anda sekarang.</h2>
+        <p class="lead">Unggah foto JPG/PNG atau pilih 3 halaman isi dari PDF. Setelah verifikasi OTP email, Anda mendapat tautan status khusus untuk memantau hasil tanpa perlu membuat akun.</p>
+
+        <div class="contact-box">
+          <strong>Ingin konsultasi dulu sebelum mengunggah?</strong>
+          <p class="small">Tanyakan kondisi tulisan tangan, kebutuhan lembaga/NDA, atau estimasi kitab berjilid langsung kepada pengelola OpenTurath Manuskrip.</p>
+          <div class="form-actions mt-8">
+            <a class="btn inv sm" id="wa-consult-btn" href="mailto:manuskrip@openturath.id?subject=Konsultasi%20OpenTurath%20Manuskrip">Konsultasi langsung</a>
+            <button class="btn inv-o sm" id="open-track-inline" type="button">Lacak pesanan eksisting</button>
+          </div>
+          <p class="small" id="wa-consult-note">Email resmi: <a class="inline-link" href="mailto:manuskrip@openturath.id">manuskrip@openturath.id</a> · Instagram: <a class="inline-link" href="https://instagram.com/openturath.id" target="_blank" rel="noopener noreferrer">@openturath.id</a></p>
+        </div>
+      </div>
+
+      <form class="order-form rv d1" id="trial-form" novalidate>
+        <div class="field-grid">
+          <label class="field" for="f-nama">Nama lengkap
+            <input id="f-nama" name="nama" type="text" autocomplete="name" placeholder="Nama Anda" required>
+          </label>
+          <label class="field" for="f-email">Email aktif (untuk OTP &amp; tautan hasil)
+            <input id="f-email" name="email" type="email" autocomplete="email" placeholder="nama@email.com" required>
+          </label>
+        </div>
+
+        <div class="field-grid">
+          <label class="field" for="f-wa">Nomor WhatsApp (opsional)
+            <input id="f-wa" name="wa" type="text" autocomplete="tel" placeholder="0812..." inputmode="tel">
+          </label>
+          <label class="field" for="f-jenis">Jenis naskah
+            <select id="f-jenis" name="jenis">
+              <option value="handwritten">Tulisan tangan (Rp 30/kata)</option>
+              <option value="printed">Naskah cetak (Rp 20/kata)</option>
+              <option value="unsure">Belum tahu, mohon dicek</option>
+              <option value="pegon">Pegon atau Jawi (uji coba dulu)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="field-grid">
+          <label class="field" for="f-halaman">Perkiraan total halaman kitab
+            <input id="f-halaman" name="halaman" type="number" min="1" max="5000" placeholder="Mis. 200" inputmode="numeric">
+          </label>
+          <label class="field" for="f-paket">Pilihan penataan
+            <select id="f-paket" name="paket">
+              <option value="standard">Standar (gratis formatting Word)</option>
+              <option value="complete">Paket Lengkap (+ Rp 10/kata: catatan kaki + deskripsi)</option>
+            </select>
+          </label>
+        </div>
+
+        <!-- Source switcher: Direct upload vs Google Drive -->
+        <div>
+          <span class="hl-label text-inv">Sumber 1–3 halaman contoh</span>
+          <div class="src-tabs" role="tablist" aria-label="Pilih cara kirim contoh">
+            <button class="src-tab" id="tab-upload" type="button" role="tab" aria-selected="true" aria-controls="panel-upload">Unggah JPG / PNG / PDF</button>
+            <button class="src-tab" id="tab-drive" type="button" role="tab" aria-selected="false" aria-controls="panel-drive">Tautan Google Drive</button>
+          </div>
+        </div>
+
+        <div id="panel-upload" role="tabpanel" aria-labelledby="tab-upload">
+          <div class="dropzone" id="trial-dropzone">
+            <input id="f-files" type="file" accept=".pdf,image/jpeg,image/png,image/webp" multiple aria-label="Pilih maksimal 3 gambar atau 1 berkas PDF">
+            <strong>Seret berkas ke sini atau klik untuk memilih</strong>
+            <span>Maksimal 3 gambar (JPG/PNG) atau 1 berkas PDF (jika > 3 halaman, Anda bisa memilih 3 halaman isi di browser).</span>
+          </div>
+          <ul class="file-list" id="trial-file-list" hidden></ul>
+
+          <!-- PDF.js 3-page visual picker (rendered on-demand only when PDF > 3 pages) -->
+          <div class="pdf-picker" id="pdf-picker" hidden>
+            <div class="pdf-picker-head">
+              <strong id="pdf-picker-title">Pilih tepat 1–3 halaman isi</strong>
+              <span class="small text-inv-muted" id="pdf-picker-count">0 / 3 dipilih</span>
+            </div>
+            <p class="small text-inv-muted">Lewati halaman sampul atau daftar isi. Hanya halaman yang Anda pilih yang akan dipotong di browser dan dikirim.</p>
+            <div class="pdf-thumbs" id="pdf-thumbs" role="group" aria-label="Daftar halaman PDF"></div>
+          </div>
+        </div>
+
+        <div id="panel-drive" role="tabpanel" aria-labelledby="tab-drive" hidden>
+          <label class="field" for="f-drive">Tautan Google Drive (pastikan akses: Siapa saja dengan tautan)
+            <input id="f-drive" name="drive_url" type="url" placeholder="https://drive.google.com/file/d/...">
+          </label>
+          <p class="small text-inv-muted mt-8" id="drive-check-note">Sistem hanya mengekstrak ID berkas resmi Google Drive (batas ukuran 500 MB).</p>
+        </div>
+
+        <label class="field" for="f-catatan">Catatan atau pertanyaan konsultasi (opsional)
+          <textarea id="f-catatan" name="catatan" rows="2" placeholder="Mis. butuh NDA lembaga, atau catatan tentang halaman yang buram"></textarea>
+        </label>
+
+        <!-- Cloudflare Turnstile mount (auto-rendered when site key is configured) -->
+        <div id="turnstile-mount" hidden></div>
+
+        <label class="choice">
+          <input id="f-izin" name="izin" type="checkbox" required>
+          <span>Saya berhak memproses naskah ini dan menyetujui <a href="https://openturath.id/id/ketentuan">ketentuan layanan</a> serta penghapusan berkas H+30.</span>
+        </label>
+
+        <div class="form-actions">
+          <button class="btn inv" id="trial-submit" type="submit">Kirim &amp; minta kode OTP</button>
+          <button class="btn inv-o" id="trial-copy" type="button">Salin ringkasan formulir</button>
+        </div>
+
+        <!-- Step 2: Inline 6-digit OTP verification -->
+        <div class="otp-box" id="otp-box" hidden>
+          <strong>Masukkan kode OTP 6 digit</strong>
+          <p class="small text-inv-muted" id="otp-hint">Kami telah mengirim kode 6 digit ke email Anda. Berlaku 15 menit.</p>
+          <div class="otp-row">
+            <label class="sr" for="f-otp">Kode OTP 6 digit</label>
+            <input id="f-otp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000" autocomplete="one-time-code">
+            <button class="btn inv" id="otp-verify-btn" type="button">Verifikasi &amp; buka status</button>
+          </div>
+        </div>
+
+        <p class="form-status" id="order-note" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>
+</section>
 
 </main>
 
-<footer class="site"><div class="wrap">
-  <div class="fgrid">
-    <div class="fbrand"><a class="wordmark" href="./"><span>OpenTurath</span><span class="wm-sub">Manuskrip</span></a><p class="small mt-12">Setia pada naskah.</p></div>
-    <div><h2 class="fh">Layanan</h2><ul><li><a href="#harga">Harga</a></li><li><a href="#cara">Cara kerja</a></li><li><a href="#bukti">Bukti terukur</a></li></ul></div>
-    <div><h2 class="fh">Bantuan</h2><ul><li><a href="#faq">Tanya jawab</a></li><li><a href="mailto:support@openturath.id"><bdi class="ltr">support@openturath.id</bdi></a></li><li><a href="https://instagram.com/openturath.id" target="_blank" rel="noopener noreferrer">@openturath.id</a></li><li><a href="https://openturath.id/id/ketentuan">Ketentuan</a></li><li><a href="https://openturath.id/id/privasi">Privasi</a></li><li><a href="https://openturath.id/id/hak-cipta">Hak cipta</a></li></ul></div>
-    <div><h2 class="fh">OpenTurath</h2><ul><li><a href="https://openturath.id/id">Beranda</a></li><li><a href="https://openturath.id/id/unduh">OpenTurath AI</a></li><li><a href="https://openturath.id/id/tentang">Tentang</a></li></ul></div>
+<footer class="site">
+  <div class="wrap">
+    <div class="fgrid">
+      <div class="fbrand">
+        <a class="wordmark" href="./">
+          <img src="assets/mark.svg" alt="" width="22" height="24">
+          <span>OpenTurath</span><span class="wm-sub">Manuskrip</span>
+        </a>
+        <p class="small fbrand-desc">Salin ulang naskah Arab tulisan tangan dengan setia, transparan per kata, dan ramah privasi naskah wakaf.</p>
+      </div>
+      <div>
+        <h2 class="fh">Layanan</h2>
+        <ul>
+          <li><a href="#demo">Perbandingan hasil</a></li>
+          <li><a href="#harga">Harga &amp; kalkulator</a></li>
+          <li><a href="#bukti">Bukti terukur</a></li>
+          <li><a href="order.html">Lacak pesanan</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2 class="fh">Kontak &amp; Legal</h2>
+        <ul>
+          <li><a href="mailto:manuskrip@openturath.id">manuskrip@openturath.id</a></li>
+          <li><a href="https://instagram.com/openturath.id" target="_blank" rel="noopener noreferrer">@openturath.id</a></li>
+          <li><a href="https://openturath.id/id/ketentuan">Ketentuan layanan</a></li>
+          <li><a href="https://openturath.id/id/privasi">Privasi</a></li>
+          <li><a href="https://openturath.id/id/hak-cipta">Hak cipta</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="fbar">
+      <span>&copy; OpenTurath Manuskrip</span>
+      <span>manuskrip.openturath.id · bagian dari <a class="inline-link" href="https://openturath.id/id">OpenTurath</a></span>
+    </div>
   </div>
-  <div class="fbar"><span>&copy; OpenTurath Manuskrip</span><span>manuskrip.openturath.id</span></div>
-</div></footer>
+</footer>
 
-<script src="assets/js/site.js" defer></script>
-<script src="assets/js/m.js" defer></script>
+<!-- Quick Order Tracking Dialog -->
+<dialog class="ot-dialog" id="track-dialog" aria-labelledby="track-title">
+  <div class="dialog-head">
+    <h3 id="track-title">Lacak status pesanan</h3>
+    <button class="dialog-close" id="track-close" type="button" aria-label="Tutup dialog">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <p class="small mb-16">Masukkan kode pesanan dan token dari email Magic Link Anda, atau buka langsung tautan yang dikirim ke email Anda.</p>
+  <form id="track-form" class="stack-md" novalidate>
+    <label class="field" for="t-id">Kode pesanan
+      <input id="t-id" type="text" placeholder="OTM-20261202-001" required>
+    </label>
+    <label class="field" for="t-token">Token akses
+      <input id="t-token" type="text" placeholder="Tempel token dari email" required>
+    </label>
+    <p class="small text-danger" id="track-err" role="status" aria-live="polite"></p>
+    <div class="form-actions">
+      <button class="btn primary full" type="submit">Buka halaman status</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="assets/js/config.js" defer></script>
+<script src="assets/js/manuskrip.js" defer></script>
 </body>
 </html>

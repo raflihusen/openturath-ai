@@ -217,25 +217,25 @@ Tetap berpegang pada DNA **Monochrome Editorial OpenTurath** (palet kertas netra
 ## 7. Roadmap Eksekusi (Menyambut 2 Desember 2026)
 
 ### Fase 1 — Rombakan UI/UX Frontend + Halaman Status (28–29 Nov 2026)
-- [ ] Rombak total `website/manuskrip/` (Hero, Demo Split 2-Kolom interaktif, Spesimen Isi Hasil, Bukti ringkas, Harga & Kalkulator 2-Kolom dengan preset, FAQ 2-Kolom selaras DP 50%, Dropzone upload + PDF.js pemilih 3 halaman + tombol WA Pemilik).
-- [ ] Bangun halaman status pesanan (`order.html`) dengan *state* lengkap (trial, sampling, DP, progress halaman dinamis, pelunasan, unduh ZIP, revisi, hapus berkas).
-- [ ] Uji Playwright lintas viewport (`320px–1440px`), WCAG 2.2, kontras, dan kelancaran animasi bertahap.
+- [x] Rombak total `website/manuskrip/` (Hero, Demo Split 2-Kolom interaktif, Spesimen Isi Hasil, Bukti ringkas, Harga & Kalkulator 2-Kolom dengan preset, FAQ 2-Kolom selaras DP 50%, Dropzone upload + PDF.js pemilih 3 halaman + tombol WA Pemilik).
+- [x] Bangun halaman status pesanan (`order.html`) dengan *state* lengkap (trial, sampling, DP, progress halaman dinamis, pelunasan, unduh ZIP, revisi, hapus berkas).
+- [x] Uji Playwright lintas viewport (`320px–1440px`), WCAG 2.2, kontras, dan kelancaran animasi bertahap.
 
 ### Fase 2 — Backend API + Pre-Processing + Midtrans + Compiler (30 Nov–1 Des 2026)
-- [ ] Bangun `ecosystem/openturath_manuskrip/`: FastAPI (`:8092`), SQLite WAL, chunked upload + Google Drive `file_id` downloader anti-SSRF, OTP email + normalisasi Gmail + Turnstile + circuit breaker harian.
-- [ ] Bangun `preprocess.py` (streaming render, auto-rotate, *double-page spread split*, deteksi *hasyiyah*), `auto_qc.py` (verifikasi `quran_mushaf.json`, cek 2 syatr, anomali tinta/kata, Kartu Audit 30 Detik), dan `compiler.py` (`.docx` RTL + native footnotes, uji banding renderer `.pdf` Arab, `.txt`, Kuitansi PDF).
-- [ ] Integrasi Midtrans Snap (DP 50% + pelunasan kata aktual + cap +10% + expiry 24j + webhook SHA-512 idempoten) & callback Telegram Owner Bot (1-Klik ACC + alur revisi).
-- [ ] Unit test: kalkulasi tarif/plafon +10%, sampling deviasi >20%, idempotensi Midtrans, split spread, dan state machine order.
+- [x] Bangun `ecosystem/openturath_manuskrip/`: FastAPI (`:8092`), SQLite WAL, chunked upload + Google Drive `file_id` downloader anti-SSRF, OTP email + normalisasi Gmail + Turnstile + circuit breaker harian.
+- [x] Bangun `preprocess.py` (streaming render, auto-rotate, *double-page spread split*, deteksi *hasyiyah*), `auto_qc.py` (verifikasi `quran_mushaf.json`, cek 2 syatr, anomali tinta/kata, Kartu Audit 30 Detik), dan `compiler.py` (`.docx` RTL + native footnotes, renderer `.pdf` Arab, `.txt`, Kuitansi PDF).
+- [x] Integrasi Midtrans Snap (DP 50% + pelunasan kata aktual + cap +10% + expiry 24j + webhook SHA-512 idempoten) & callback Telegram Owner Bot (`@claudehus_bot`: 1-Klik ACC + alur revisi).
+- [x] Unit test: kalkulasi tarif/plafon +10%, sampling deviasi >20%, idempotensi Midtrans, split spread, Auto-QC, reaper/backup, dan state machine order (end-to-end).
 
 ### Fase 3 — Integrasi Hermes → AI Studio & Deploy VPS (2–3 Des 2026)
-- [ ] Hubungkan `hermes_driver.py` ke **Google AI Studio Paid Tier (Gemini 4 Hydrogen)** dengan konteks lintas halaman (`prev_page_tail`) + aktifkan **Google OAuth pada Hermes** di VPS pada 2 Desember 2026.
-- [ ] Pasang hardened systemd services (`api`, `worker`, `reaper.timer`), Nginx (`Referrer-Policy: no-referrer`, tanpa log `?t=`), dan SSL Cloudflare untuk `manuskrip.openturath.id` (menyelesaikan HTTP 525).
-- [ ] Uji *end-to-end* 1 kitab uji penuh: trial PDF.js → OTP → Hermes/AI Studio → Kartu Audit 30s → 1-Klik ACC → unggah full (chunked) → sampling 5 hal → DP Midtrans → batch ber-checkpoint → Auto-QC → 1-Klik ACC → pelunasan → unduh ZIP & Kuitansi → uji tombol revisi 1 halaman.
+- [ ] Hubungkan `hermes_driver.py` (kode driver + hook OAuth siap) ke **Google AI Studio Paid Tier (Gemini 4 Hydrogen)** dengan kunci produksi + aktifkan **Google OAuth pada Hermes** di VPS pada 2 Desember 2026.
+- [ ] Pasang hardened systemd services (`api`, `worker`, `reaper.timer`), Nginx (`Referrer-Policy: no-referrer`, tanpa log `?t=`), dan SSL Cloudflare untuk `manuskrip.openturath.id` (berkas siap di `deploy/`, menunggu instruksi deploy & kredensial VPS).
+- [ ] Uji *end-to-end* 1 kitab uji penuh di VPS produksi.
 
 ### Fase 4 — Hardening & Soft Launch (4 Des 2026+)
-- [ ] Verifikasi `reaper_30d.py` (dry-run + tombol hapus mandiri) dan `backup_ledger.py` (backup terenkripsi DB + kuitansi).
+- [x] Bangun & uji lokal `reaper_30d.py` (dry-run + `--apply` + tombol hapus mandiri) dan `backup_ledger.py` (backup terenkripsi Fernet HANYA DB + kuitansi).
 - [ ] Selesaikan uji akurasi formal 45 halaman oleh 2 pemeriksa mandiri dan perbarui angka di seksi Bukti Terukur.
-- [ ] Arahkan / selaraskan tautan dari `openturath.id/*/ai-manuskrip` ke `https://manuskrip.openturath.id/`.
+- [ ] Arahkan / selaraskan tautan dari `openturath.id/*/ai-manuskrip` ke `https://manuskrip.openturath.id/` (atas instruksi rilis publik pemilik).
 
 ---
 
