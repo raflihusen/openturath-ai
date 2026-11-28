@@ -9,6 +9,7 @@ from typing import Any
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app.config import Settings, load_settings
@@ -523,6 +524,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    # In local/development mode, serve website/manuskrip directly on the same origin (:8092)
+    if cfg.env != "production" and cfg.web_dir.exists():
+        @app.get("/order/{order_id}")
+        def dev_order_page(order_id: str):
+            return FileResponse(path=str(cfg.web_dir / "order.html"))
+
+        app.mount("/", StaticFiles(directory=str(cfg.web_dir), html=True), name="web")
 
     return app
 
