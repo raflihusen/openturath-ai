@@ -354,4 +354,28 @@ void main() {
     expect(platform.cookies.deletions, 0);
     await close(tester);
   });
+
+  testWidgets(
+      'main-frame WebView load error drops shield and shows verification recovery',
+      (tester) async {
+    await open(tester);
+    expect(find.text(Loc.tr('verifyingSessionTitle')), findsOneWidget);
+
+    platform.lastView!.params.onReceivedError!(
+      InAppWebViewController.fromPlatform(platform: _Controller()),
+      WebResourceRequest(
+        url: WebUri('https://accounts.google.com/ServiceLogin'),
+        isForMainFrame: true,
+      ),
+      WebResourceError(
+        type: WebResourceErrorType.HOST_LOOKUP,
+        description: 'ERR_NAME_NOT_RESOLVED',
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text(Loc.tr('googleSessionUnverifiedTitle')), findsOneWidget);
+    expect(find.text(Loc.tr('verifyingSessionTitle')), findsNothing);
+    await close(tester);
+  });
 }

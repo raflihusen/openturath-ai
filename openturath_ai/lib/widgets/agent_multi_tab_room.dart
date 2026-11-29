@@ -1346,9 +1346,11 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
 
   InAppWebViewSettings _buildWebViewSettings(bool isDark) =>
       InAppWebViewSettings(
-        userAgent: AppPlatform.isDesktop
-            ? AppConstants.desktopUserAgent
-            : AppConstants.chromeMobileUserAgent,
+        userAgent: AppPlatform.isWindows
+            ? null
+            : (AppPlatform.isDesktop
+                ? AppConstants.desktopUserAgent
+                : AppConstants.chromeMobileUserAgent),
         incognito: false,
         javaScriptEnabled: true,
         domStorageEnabled: true,

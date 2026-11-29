@@ -23,6 +23,7 @@ import '../services/auth_service.dart';
 import '../services/desktop_webview_runtime.dart';
 import '../services/persistent_google_session.dart';
 import '../widgets/app_loader.dart';
+import '../widgets/desktop_webview_gate.dart';
 import '../widgets/diagnostic_report_action.dart';
 
 import 'package:openturath_ai/core/design/ot_typography.dart';
@@ -97,7 +98,9 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
   bool _googleRejected = false;
   String _lastPage = '';
   bool _isConfirmOpen = false;
+  bool _didFallbackToMyAccount = false;
   Timer? _watchdog;
+  Timer? _shieldFailsafeTimer;
 
   /// Skrip pelindung awal (AT_DOCUMENT_START) yang HANYA menyembunyikan host
   /// Notebook & myaccount agar tidak pernah melukis satu frame pun saat transisi.
@@ -143,6 +146,8 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
 
   void _showVerificationRecovery() {
     if (!mounted || _isCancelDialogOpen || _connectionCancelled) return;
+    _shieldFailsafeTimer?.cancel();
+    _shieldFailsafeTimer = null;
     setState(() {
       _connectionEpoch++;
       _verificationFailed = true;
@@ -151,16 +156,78 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
     });
   }
 
+  void _setShieldActive(bool active) {
+    if (active) {
+      _armShieldFailsafe();
+    } else {
+      _shieldFailsafeTimer?.cancel();
+      _shieldFailsafeTimer = null;
+    }
+    if (mounted && _isShieldActive != active) {
+      setState(() => _isShieldActive = active);
+    }
+  }
+
+  void _armShieldFailsafe() {
+    _shieldFailsafeTimer?.cancel();
+    final epoch = _connectionEpoch;
+    _shieldFailsafeTimer = Timer(const Duration(seconds: 15), () async {
+      if (!_isCurrentVerification(epoch) ||
+          !_isShieldActive ||
+          _isSessionReady ||
+          _isCompletingSession ||
+          _isMismatchDialogOpen ||
+          _isConfirmOpen) {
+        return;
+      }
+      final controller = _webController;
+      if (controller == null) {
+        _showVerificationRecovery();
+        return;
+      }
+      try {
+        final current =
+            await controller.getUrl().timeout(const Duration(seconds: 3));
+        if (!_isCurrentVerification(epoch) || !_isShieldActive) return;
+        if (current == null) {
+          _showVerificationRecovery();
+          return;
+        }
+        final uri = current.uriValue;
+        if (_isCloakedHost(uri)) {
+          final hasSession = await _hasGoogleSession();
+          if (!_isCurrentVerification(epoch)) return;
+          if (hasSession == false) {
+            await controller.loadUrl(
+              urlRequest: URLRequest(url: WebUri(_targetLoginUrl)),
+            );
+          } else {
+            _showVerificationRecovery();
+          }
+          return;
+        }
+        // Halaman masuk Google tidak kunjung selesai di WebView2: buka pelindung
+        // agar pengguna tetap dapat melihat halaman dan berinteraksi / ulangi.
+        _setShieldActive(false);
+      } catch (_) {
+        if (_isCurrentVerification(epoch)) {
+          _showVerificationRecovery();
+        }
+      }
+    });
+  }
+
   void _retryVerification() {
     if (!mounted || _isCancelDialogOpen || _connectionCancelled) return;
     _connectionEpoch++;
+    _didFallbackToMyAccount = false;
     if (_verificationFailed) {
       setState(() {
         _verificationFailed = false;
-        _isShieldActive = true;
       });
+      _setShieldActive(true);
     } else {
-      setState(() => _isShieldActive = true);
+      _setShieldActive(true);
       _webController?.loadUrl(
         urlRequest: URLRequest(url: WebUri(_targetLoginUrl)),
       );
@@ -283,7 +350,7 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
         if (NotebookNavigation.isInteractiveGoogleSignIn(uri) &&
             _isShieldActive &&
             mounted) {
-          setState(() => _isShieldActive = false);
+          _setShieldActive(false);
         }
       } catch (_) {}
     });
@@ -303,6 +370,7 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
     WebUri? url, {
     required bool pageFinished,
   }) {
+    _webController ??= controller;
     if (!identical(controller.platform, _webController?.platform)) return;
     if (!mounted ||
         url == null ||
@@ -313,9 +381,7 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
     final uri = url.uriValue;
 
     if (_isCloakedHost(uri)) {
-      if (!_isShieldActive && mounted) {
-        setState(() => _isShieldActive = true);
-      }
+      _setShieldActive(true);
       // Suntikkan style pelindung cadangan untuk navigasi SPA sisi-klien agar UI web tidak pernah bocor ke layar pengguna
       controller.evaluateJavascript(source: _stealthCloakUserScript);
       // Jika karena alasan apa pun WebView berhenti di `notebook.google.com/login`,
@@ -349,9 +415,7 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
         _scheduleRevealIfStillSignIn(controller, _connectionEpoch);
         return;
       }
-      if (_isShieldActive && mounted) {
-        setState(() => _isShieldActive = false);
-      }
+      _setShieldActive(false);
     }
   }
 
@@ -361,6 +425,11 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
     _authService = widget.authService ?? AuthService();
     if (_authService.hasAuthenticatedSession) {
       _openingUid = _authService.cachedCurrentUser?.uid;
+    }
+    if (_isShieldActive &&
+        (widget.webViewBuilder != null ||
+            DesktopWebViewRuntime.problem == null)) {
+      _armShieldFailsafe();
     }
     // Verifikasi tidak boleh bergantung pada peristiwa pemuatan halaman saja: SPA
     // NotebookLM bisa selesai tanpa peristiwa baru, dan satu panggilan JavaScript yang
@@ -388,9 +457,7 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
       if (!mounted || url == null || _isSessionReady) return;
       final uri = url.uriValue;
       if (_isCloakedHost(uri)) {
-        if (!_isShieldActive && mounted) {
-          setState(() => _isShieldActive = true);
-        }
+        _setShieldActive(true);
         await _checkAccountVerification(controller);
       } else if (_isShieldActive &&
           NotebookNavigation.isInteractiveGoogleSignIn(uri) &&
@@ -398,7 +465,7 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
           _loadProgress.value >= 0.85) {
         // Halaman masuk interaktif Google sudah selesai dimuat di bawah
         // pelindung: tampilkan agar pengguna dapat langsung masuk.
-        setState(() => _isShieldActive = false);
+        _setShieldActive(false);
       }
     } catch (_) {}
   }
@@ -406,6 +473,7 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
   @override
   void dispose() {
     _watchdog?.cancel();
+    _shieldFailsafeTimer?.cancel();
     _loadProgress.dispose();
     _webController = null;
     super.dispose();
@@ -547,7 +615,10 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
         _showVerificationRecovery();
         return;
       }
+      final uri = currentWebUrl.uriValue;
       final urlStr = currentWebUrl.toString();
+      final isNotebook = NotebookNavigation.notebook(uri);
+      final isMyAccount = GoogleConnectionNavigation.isAccountPage(uri);
 
       // Jangan lakukan verifikasi jika masih di formulir login Google
       if (urlStr.contains('accounts.google') ||
@@ -556,13 +627,11 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
           urlStr.contains('signin/v2') ||
           urlStr.contains('identifier') ||
           urlStr.contains('challenge') ||
-          !NotebookNavigation.notebook(currentWebUrl.uriValue)) {
+          (!isNotebook && !isMyAccount)) {
         return;
       }
 
-      if (!_isShieldActive && mounted) {
-        setState(() => _isShieldActive = true);
-      }
+      _setShieldActive(true);
 
       final currentEmail = (AuthService().cachedCurrentUser?.email ??
               AuthService().currentUser?.email ??
@@ -570,8 +639,36 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
           .trim()
           .toLowerCase();
 
+      // Cek cookie sesi lebih dulu sebelum membuang waktu polling DOM hingga 8 detik.
+      final initialSession = await _hasGoogleSession();
+      if (!_isCurrentVerification(epoch) || _isSessionReady) return;
+      if (initialSession == null) {
+        _showVerificationRecovery();
+        return;
+      }
+      if (initialSession == false) {
+        // Jika mendarat di halaman publik tanpa cookie & DOM juga tak punya email,
+        // langsung arahkan ke ServiceLogin daripada menunggu polling habis.
+        final probeEmail = await _detectGoogleEmail(controller);
+        if (!_isCurrentVerification(epoch) || _isSessionReady) return;
+        if (probeEmail == null || probeEmail.isEmpty) {
+          await controller.loadUrl(
+            urlRequest: URLRequest(url: WebUri(_targetLoginUrl)),
+          );
+          return;
+        }
+        // DOM punya email tapi cookie kosong -> lanjut ke _onSessionAuthenticated
+        // atau mismatch check (yang menjaga integritas verifikasi cookie).
+        if (currentEmail.isNotEmpty && probeEmail != currentEmail) {
+          await _showAccountMismatchDialog(probeEmail, currentEmail);
+          return;
+        }
+        await _onSessionAuthenticated();
+        return;
+      }
+
       // Siklus polling: periksa setiap 250ms hingga 32 kali (~8s). WebView
-      // Android dengan tata letak seluler memuat SPA NotebookLM lebih lambat.
+      // Android/Windows dengan tata letak seluler memuat SPA NotebookLM lebih lambat.
       for (var attempt = 0; attempt < _maxVerificationAttempts; attempt++) {
         if (!_isCurrentVerification(epoch) || _isSessionReady) return;
 
@@ -585,6 +682,17 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
           }
           // Email Google cocok
           await _onSessionAuthenticated();
+          return;
+        }
+
+        // Jika cookie sesi hidup tetapi DOM NotebookLM belum menampakkan email
+        // sesudah 8 percobaan (~2 detik), alihkan sekali ke myaccount.google.com
+        // untuk membaca email aktif secara langsung sebelum menyerah.
+        if (attempt == 7 && isNotebook && !_didFallbackToMyAccount) {
+          _didFallbackToMyAccount = true;
+          await controller.loadUrl(
+            urlRequest: URLRequest(url: WebUri('https://myaccount.google.com/')),
+          );
           return;
         }
 
@@ -735,6 +843,8 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
         _connectionCancelled) {
       return;
     }
+    _shieldFailsafeTimer?.cancel();
+    _shieldFailsafeTimer = null;
     _connectionEpoch++;
     _isCompletingSession = true;
     Navigator.pushNamedAndRemoveUntil(
@@ -1125,10 +1235,13 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
       final url =
           await controller?.getUrl().timeout(const Duration(seconds: 5));
       if (!_isCurrentVerification(epoch)) return;
+      final uri = url?.uriValue;
+      final isValidDestination = uri != null &&
+          (NotebookNavigation.notebook(uri) ||
+              GoogleConnectionNavigation.isAccountPage(uri));
       if (controller == null ||
           email.isEmpty ||
-          url == null ||
-          !NotebookNavigation.notebook(url.uriValue)) {
+          !isValidDestination) {
         _showVerificationRecovery();
         return;
       }
@@ -1162,6 +1275,8 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
         _showVerificationRecovery();
         return;
       }
+      _shieldFailsafeTimer?.cancel();
+      _shieldFailsafeTimer = null;
       setState(() => _isSessionReady = true);
       await Future.delayed(const Duration(milliseconds: 600));
       if (!mounted || !_isCurrentVerification(epoch)) return;
@@ -1541,17 +1656,38 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
                     clipBehavior: Clip.antiAlias,
                     child: _verificationFailed
                         ? _buildVerificationRecovery(isDark)
-                        : Stack(
-                            children: [
+                        : widget.webViewBuilder == null
+                            ? DesktopWebViewGate(
+                                onClose: _confirmCancelConnection,
+                                builder: (_) => _buildWebViewStack(
+                                    context, isDark, canvas),
+                              )
+                            : _buildWebViewStack(context, isDark, canvas),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWebViewStack(BuildContext context, bool isDark, Color canvas) =>
+      Stack(
+        children: [
                               Positioned.fill(
                                 child: widget.webViewBuilder != null
                                     ? widget.webViewBuilder!(
                                         context,
                                         InAppWebViewSettings(
-                                          userAgent: AppPlatform.isDesktop
-                                              ? AppConstants.desktopUserAgent
-                                              : AppConstants
-                                                  .chromeMobileUserAgent,
+                                          userAgent: AppPlatform.isWindows
+                                              ? null
+                                              : (AppPlatform.isDesktop
+                                                  ? AppConstants
+                                                      .desktopUserAgent
+                                                  : AppConstants
+                                                      .chromeMobileUserAgent),
                                           incognito: false,
                                           sharedCookiesEnabled:
                                               WebViewCookiePolicy
@@ -1575,10 +1711,13 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
                                           ),
                                         ]),
                                         initialSettings: InAppWebViewSettings(
-                                          userAgent: AppPlatform.isDesktop
-                                              ? AppConstants.desktopUserAgent
-                                              : AppConstants
-                                                  .chromeMobileUserAgent,
+                                          userAgent: AppPlatform.isWindows
+                                              ? null
+                                              : (AppPlatform.isDesktop
+                                                  ? AppConstants
+                                                      .desktopUserAgent
+                                                  : AppConstants
+                                                      .chromeMobileUserAgent),
                                           incognito: false,
                                           javaScriptEnabled: true,
                                           domStorageEnabled: true,
@@ -1632,12 +1771,14 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
                                             _webController = controller,
                                         onProgressChanged:
                                             (controller, progress) {
+                                          _webController ??= controller;
                                           if (mounted) {
                                             _loadProgress.value =
                                                 progress / 100;
                                           }
                                         },
                                         onLoadStart: (controller, url) {
+                                          _webController ??= controller;
                                           _handleUrlNavigation(
                                             controller,
                                             url,
@@ -1684,6 +1825,19 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
                                                 stage: 'login-webview',
                                                 code:
                                                     'load-${error.type.toNativeValue() ?? 'unknown'}');
+                                            final desc = error.description
+                                                .toLowerCase();
+                                            final isCancelled = error.type ==
+                                                    WebResourceErrorType
+                                                        .CANCELLED ||
+                                                desc.contains('cancel') ||
+                                                desc.contains('interrupted');
+                                            if (!isCancelled &&
+                                                _isShieldActive &&
+                                                !_isSessionReady &&
+                                                !_isCompletingSession) {
+                                              _showVerificationRecovery();
+                                            }
                                           }
                                         },
                                       ),
@@ -1749,14 +1903,5 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
                                   ),
                                 ),
                             ],
-                          ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+                          );
 }

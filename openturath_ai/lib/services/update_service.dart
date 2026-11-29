@@ -1,8 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 import '../core/app_config.dart';
@@ -154,6 +155,30 @@ class UpdateService extends ChangeNotifier {
     await retry();
   }
 
+  static Future<Map<String, dynamic>?> _fetchUpdateManifest() async {
+    try {
+      final resp = await http.get(
+        Uri.parse('https://maktabah.openturath.id/api/v1/config/update'),
+        headers: const {'Accept': 'application/json'},
+      ).timeout(const Duration(seconds: 6));
+      if (resp.statusCode == 200) {
+        final decoded = jsonDecode(resp.body);
+        if (decoded is Map) {
+          final map = Map<String, dynamic>.from(decoded);
+          if (map['data'] is Map) {
+            return Map<String, dynamic>.from(map['data'] as Map);
+          }
+          return map;
+        }
+      }
+    } catch (_) {}
+    return FirestorePublicDoc.fetch(
+      'app_config',
+      'version',
+      timeout: const Duration(seconds: 12),
+    );
+  }
+
   Future<void> retry() async {
     _lastCheckedAt = null;
     await checkForUpdatesSilently();
@@ -178,15 +203,7 @@ class UpdateService extends ChangeNotifier {
               PackageInfo.fromPlatform()
                   .then((info) => int.tryParse(info.buildNumber) ?? 0))
           .timeout(const Duration(seconds: 15));
-      final data = await (_manifestLoader?.call() ??
-              (FirestorePublicDoc.preferRestOnCurrentPlatform
-                  ? FirestorePublicDoc.fetch('app_config', 'version',
-                      timeout: const Duration(seconds: 15))
-                  : FirebaseFirestore.instance
-                      .collection('app_config')
-                      .doc('version')
-                      .get()
-                      .then((doc) => doc.data())))
+      final data = await (_manifestLoader?.call() ?? _fetchUpdateManifest())
           .timeout(const Duration(seconds: 20));
       final release = data == null
           ? null

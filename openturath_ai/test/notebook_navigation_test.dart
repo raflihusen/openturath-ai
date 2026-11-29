@@ -63,6 +63,16 @@ void main() {
             Uri.parse('https://consent.google.com/ml')),
         isTrue,
       );
+      expect(
+        NotebookNavigation.isInteractiveGoogleSignIn(
+            Uri.parse('https://consent.youtube.com/m')),
+        isTrue,
+      );
+      expect(
+        NotebookNavigation.isInteractiveGoogleSignIn(
+            Uri.parse('https://gds.google.com/web/chip')),
+        isTrue,
+      );
     });
 
     test('directGoogleLoginUrl goes straight to accounts.google.com/ServiceLogin',

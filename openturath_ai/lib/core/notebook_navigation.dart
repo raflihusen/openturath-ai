@@ -49,6 +49,7 @@ class NotebookNavigation {
         host.endsWith('.gstatic.com') ||
         host.endsWith('.googleusercontent.com') ||
         host == 'accounts.youtube.com' ||
+        host == 'consent.youtube.com' ||
         host.endsWith('.googleapis.com') ||
         host.endsWith('.recaptcha.net') ||
         RegExp(r'^accounts\.google\.[a-z.]{2,6}$').hasMatch(host);
@@ -104,6 +105,8 @@ class NotebookNavigation {
         host == 'accounts.google.co.id' ||
         host == 'accounts.youtube.com' ||
         host == 'consent.google.com' ||
+        host == 'consent.youtube.com' ||
+        host == 'gds.google.com' ||
         RegExp(r'^accounts\.google\.[a-z.]{2,6}$').hasMatch(host);
   }
 

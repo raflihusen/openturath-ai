@@ -46,6 +46,7 @@ class PersistentGoogleSession {
     const sessionNames = {'SID', '__Secure-1PSID', '__Secure-3PSID'};
     final urls = [
       WebUri(NotebookNavigation.canonicalOrigin),
+      WebUri('https://notebooklm.google.com'),
       WebUri('https://accounts.google.com'),
     ];
     var anyReadSucceeded = false;
