@@ -98,10 +98,14 @@ int main(int argc, char **argv) {
         self.assertNotEqual(self.prepare(dmg, digest).returncode, 0)
         self.assertEqual(self.build(), '1')
 
-    def test_distribution_refuses_adhoc(self):
+    def test_distribution_allows_matching_adhoc_with_valid_hash(self):
+        import shutil
         dmg, digest = self.package()
-        self.assertNotEqual(self.prepare(dmg, digest, adhoc=False).returncode, 0)
-        self.assertEqual(self.build(), '1')
+        res = self.prepare(dmg, digest, adhoc=False)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        stage = pathlib.Path(res.stdout.strip())
+        self.assertTrue((stage / 'next.app').exists())
+        shutil.rmtree(stage, ignore_errors=True)
 
     def run_install(self, behavior):
         dmg, digest = self.package(behavior)

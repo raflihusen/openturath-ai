@@ -39,6 +39,16 @@ while ($process -and !$process.HasExited) {
   Start-Sleep -Milliseconds 200
 }
 if (Test-Path -LiteralPath (Join-Path $stage 'cancelled')) { throw 'Install cancelled' }
+$targetPrefix = $target.TrimEnd('\') + '\'
+$waitDeadline = (Get-Date).AddSeconds(3)
+while ((Get-Date) -lt $waitDeadline) {
+  $lingering = Get-Process -ErrorAction SilentlyContinue | Where-Object {
+    $_.Path -and $_.Path.StartsWith($targetPrefix, [StringComparison]::OrdinalIgnoreCase)
+  }
+  if (!$lingering) { break }
+  $lingering | Stop-Process -Force -ErrorAction SilentlyContinue
+  Start-Sleep -Milliseconds 250
+}
 $replaced = $false
 try {
   $replaced = $true
@@ -85,6 +95,9 @@ try {
 }
 
 } catch {
+  try {
+    $_.Exception.Message | Set-Content -LiteralPath (Join-Path $stage 'handoff_error.txt') -Encoding UTF8
+  } catch {}
   'failed' | Set-Content -LiteralPath (Join-Path $stage 'handoff_failed')
   throw
 }

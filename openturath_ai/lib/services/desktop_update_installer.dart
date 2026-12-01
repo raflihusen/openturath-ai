@@ -7,6 +7,21 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+class OtaInstallException implements Exception {
+  const OtaInstallException(
+    this.code,
+    this.message, {
+    this.canOpenPackage = false,
+  });
+
+  final String code;
+  final String message;
+  final bool canOpenPackage;
+
+  @override
+  String toString() => 'OtaInstallException($code): $message';
+}
+
 /// A detached installer outlives the application. Readiness is acknowledged
 /// before the running app exits; startup confirmation enables rollback.
 class DesktopUpdateInstaller {
@@ -120,9 +135,14 @@ class DesktopUpdateInstaller {
     if (target.contains('\n') ||
         target.contains('\r') ||
         (Platform.isMacOS &&
-            (!target.endsWith('.app') || target.startsWith('/Volumes/')))) {
-      throw const FormatException(
-          'Run the installed application before updating');
+            (!target.endsWith('.app') ||
+                target.startsWith('/Volumes/') ||
+                target.contains('/AppTranslocation/')))) {
+      throw const OtaInstallException(
+        'app_location',
+        'Run the installed application from Applications before updating',
+        canOpenPackage: true,
+      );
     }
     final dir = await updateDirectory();
     await dir.create(recursive: true);
@@ -133,8 +153,16 @@ class DesktopUpdateInstaller {
         flush: true);
     String stage;
     if (windows) {
-      stage =
-          (await Directory(p.dirname(target)).createTemp('.ot-update-')).path;
+      try {
+        stage =
+            (await Directory(p.dirname(target)).createTemp('.ot-update-')).path;
+      } on FileSystemException catch (e) {
+        throw OtaInstallException(
+          'not_writable',
+          'Destination folder is not writable: ${e.message}',
+          canOpenPackage: true,
+        );
+      }
     } else {
       final result = await Process.run('/bin/sh', [
         helper.path,
@@ -146,13 +174,18 @@ class DesktopUpdateInstaller {
         allowAdhocForTesting ? '1' : '0'
       ]).timeout(const Duration(minutes: 3));
       if (result.exitCode != 0) {
-        debugPrint('[Updater] Preparation rejected: ${result.stderr}');
-        throw const FileSystemException('Update package could not be prepared');
+        final stderrText = (result.stderr as String? ?? '').trim();
+        debugPrint('[Updater] Preparation rejected: $stderrText');
+        throw _mapPrepareError(stderrText);
       }
       stage = (result.stdout as String).trim();
       if (!p.equals(p.dirname(stage), p.dirname(target)) ||
           !p.basename(stage).startsWith('.ot-update.')) {
-        throw const FormatException('Invalid update staging result');
+        throw const OtaInstallException(
+          'invalid_stage',
+          'Invalid update staging result',
+          canOpenPackage: true,
+        );
       }
     }
     final plan = {
@@ -206,7 +239,15 @@ class DesktopUpdateInstaller {
       final deadline = DateTime.now().add(const Duration(minutes: 2));
       while (!await ready.exists()) {
         if (await File(p.join(stage, 'handoff_failed')).exists()) {
-          throw const FileSystemException('Installer preparation failed');
+          final detailFile = File(p.join(stage, 'handoff_error.txt'));
+          final detail = await detailFile.exists()
+              ? (await detailFile.readAsString()).trim()
+              : 'Installer preparation failed';
+          throw OtaInstallException(
+            'handoff_failed',
+            detail.isEmpty ? 'Installer preparation failed' : detail,
+            canOpenPackage: true,
+          );
         }
         if (DateTime.now().isAfter(deadline)) {
           await File(p.join(stage, 'cancelled')).writeAsString('cancelled');
@@ -229,5 +270,57 @@ class DesktopUpdateInstaller {
       } catch (_) {}
       rethrow;
     }
+  }
+
+  static OtaInstallException _mapPrepareError(String stderr) {
+    final lower = stderr.toLowerCase();
+    if (lower.contains('not writable') || lower.contains('writable folder')) {
+      return OtaInstallException(
+        'not_writable',
+        stderr,
+        canOpenPackage: true,
+      );
+    }
+    if (lower.contains('signing team') ||
+        lower.contains('signed distribution')) {
+      return OtaInstallException(
+        'signature_mismatch',
+        stderr,
+        canOpenPackage: true,
+      );
+    }
+    if (lower.contains('checksum')) {
+      return OtaInstallException('checksum_changed', stderr);
+    }
+    return OtaInstallException(
+      'prepare_failed',
+      stderr.isEmpty ? 'Update package could not be prepared' : stderr,
+      canOpenPackage: true,
+    );
+  }
+
+  static Future<bool> openDownloadedPackage(File package) async {
+    if (!await package.exists()) return false;
+    try {
+      if (Platform.isMacOS) {
+        await Process.start(
+          '/usr/bin/open',
+          [package.path],
+          mode: ProcessStartMode.detached,
+        );
+        return true;
+      }
+      if (Platform.isWindows) {
+        await Process.start(
+          package.path,
+          const [],
+          mode: ProcessStartMode.detached,
+        );
+        return true;
+      }
+    } catch (e) {
+      debugPrint('[Updater] Failed to open package manually: $e');
+    }
+    return false;
   }
 }

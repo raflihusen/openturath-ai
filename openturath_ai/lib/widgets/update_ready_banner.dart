@@ -141,6 +141,13 @@ class UpdateReadyBanner extends StatelessWidget {
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                       content: Text(updateService.lastError ??
                           Loc.tr('updateReadyOpenFailed')),
+                      action: updateService.canOpenPackageManually
+                          ? SnackBarAction(
+                              label: Loc.tr('updateOpenPackageManually'),
+                              onPressed: () =>
+                                  updateService.openDownloadedPackageManually(),
+                            )
+                          : null,
                     ));
                   }
                 },

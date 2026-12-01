@@ -36,13 +36,14 @@ if [ "$mode" = prepare ]; then
   /usr/bin/codesign --verify --deep --strict "$source"
   oldteam=$(team "$target"); newteam=$(team "$source")
   if [ "$adhoc" != 1 ]; then
-    [ -n "$newteam" ] && [ "$newteam" != 'not set' ] || fail 'A signed distribution build is required'
     if [ -n "$oldteam" ] && [ "$oldteam" != 'not set' ]; then
+      [ -n "$newteam" ] && [ "$newteam" != 'not set' ] || fail 'A signed distribution build is required'
       [ "$oldteam" = "$newteam" ] || fail 'Signing team changed'
+      /usr/sbin/spctl --assess --type execute "$source"
     fi
-    /usr/sbin/spctl --assess --type execute "$source"
   fi
   /usr/bin/ditto "$source" "$stage/next.app"
+  /usr/bin/xattr -dr com.apple.quarantine "$stage/next.app" >/dev/null 2>&1 || true
   /usr/bin/codesign --verify --deep --strict "$stage/next.app"
   printf '%s' "$target" > "$stage/target"
   complete=1

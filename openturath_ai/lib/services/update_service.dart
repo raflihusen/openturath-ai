@@ -11,6 +11,7 @@ import '../core/firestore_public_doc.dart';
 import '../core/platform_release.dart';
 import '../core/localization.dart';
 import 'desktop_update_installer.dart';
+import 'telemetry_service.dart';
 import 'update_package_store.dart';
 
 enum UpdateStatus {
@@ -109,6 +110,8 @@ class UpdateService extends ChangeNotifier {
   UpdateInfo? get updateInfo => _updateInfo;
   String? _lastError;
   String? get lastError => _lastError;
+  bool _canOpenPackageManually = false;
+  bool get canOpenPackageManually => _canOpenPackageManually;
   bool get isInstalling => _status == UpdateStatus.installing;
   bool get isUpdateReady =>
       _status == UpdateStatus.readyToInstall &&
@@ -275,11 +278,18 @@ class UpdateService extends ChangeNotifier {
     }
   }
 
+  Future<bool> openDownloadedPackageManually() async {
+    final path = _updateInfo?.localFilePath;
+    if (path == null || path.isEmpty) return false;
+    return DesktopUpdateInstaller.openDownloadedPackage(File(path));
+  }
+
   Future<bool> installNow() async {
     if (!isUpdateReady) return false;
     final info = _updateInfo!;
     _status = UpdateStatus.installing;
     _lastError = null;
+    _canOpenPackageManually = false;
     notifyListeners();
     var handedOff = false;
     try {
@@ -310,15 +320,65 @@ class UpdateService extends ChangeNotifier {
           rethrow;
         }
       } else {
-        await const MethodChannel('com.openturath.ai/updater')
+        final outcome = await const MethodChannel('com.openturath.ai/updater')
             .invokeMethod<String>('install',
                 {'path': file.path, 'build': info.latestVersionCode});
+        if (outcome == 'permission_required') {
+          _lastError = Loc.tr('updatePermissionUnknownSources');
+          return false;
+        }
       }
       return true;
-    } catch (error) {
+    } on OtaInstallException catch (error, stack) {
+      debugPrint(
+          '[Updater] Installation could not start (${error.code}): ${error.message}');
+      _canOpenPackageManually = error.canOpenPackage && _desktop;
+      _lastError = switch (error.code) {
+        'app_location' => Loc.tr('updateInstallLocationMac'),
+        'not_writable' => Loc.tr('updateInstallNotWritable'),
+        'signature_mismatch' => Loc.tr('updateSignatureMismatch'),
+        'checksum_changed' => Loc.tr('updatePackageChanged'),
+        _ => Loc.tr('updateInstallFailed'),
+      };
+      unawaited(TelemetryService.instance.reportError(
+        error,
+        stack,
+        context: 'ota_install_failed',
+        extra: {'code': error.code, 'platform': platform.name},
+      ));
+      return false;
+    } on PlatformException catch (error, stack) {
+      debugPrint(
+          '[Updater] Platform install failed (${error.code}): ${error.message}');
+      _lastError = switch (error.code) {
+        'ERR_SIGNATURE_MISMATCH' ||
+        'ERR_PACKAGE_MISMATCH' =>
+          Loc.tr('updateSignatureMismatch'),
+        'ERR_FILE_INVALID' ||
+        'ERR_VERSION_MISMATCH' =>
+          (error.message?.trim().isNotEmpty == true)
+              ? error.message!
+              : Loc.tr('updateInstallFailed'),
+        _ => Loc.tr('updateInstallFailed'),
+      };
+      unawaited(TelemetryService.instance.reportError(
+        error,
+        stack,
+        context: 'ota_install_failed',
+        extra: {'code': error.code, 'platform': platform.name},
+      ));
+      return false;
+    } catch (error, stack) {
       debugPrint(
           '[Updater] Installation could not start: ${error.runtimeType}');
+      _canOpenPackageManually = _desktop;
       _lastError = Loc.tr('updateInstallFailed');
+      unawaited(TelemetryService.instance.reportError(
+        error,
+        stack,
+        context: 'ota_install_failed',
+        extra: {'platform': platform.name},
+      ));
       return false;
     } finally {
       if (_status == UpdateStatus.installing && !handedOff) {

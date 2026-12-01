@@ -30,8 +30,12 @@ class MainActivity : FlutterActivity() {
                         (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).isActiveNetworkMetered)
                     else -> result.notImplemented()
                 }
-            } catch (_: Exception) {
-                result.error("UPDATE_INSTALL_FAILED", "Paket pembaruan tidak dapat dipasang.", null)
+            } catch (e: Exception) {
+                val raw = e.message ?: ""
+                val parts = raw.split(":", limit = 2)
+                val code = if (parts.size == 2 && parts[0].startsWith("ERR_")) parts[0] else "UPDATE_INSTALL_FAILED"
+                val detail = if (parts.size == 2 && parts[0].startsWith("ERR_")) parts[1] else "Paket pembaruan tidak dapat dipasang."
+                result.error(code, detail, null)
             }
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->

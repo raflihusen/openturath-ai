@@ -2921,6 +2921,31 @@ const copyCatalog = <String, List<String>>{
     "The update could not be installed. The package is saved; retry from the installed application.",
     "تعذر تثبيت التحديث. الحزمة محفوظة؛ حاول من التطبيق المثبّت."
   ],
+  "updateInstallLocationMac": [
+    "Pindahkan OpenTurath AI ke folder Applications, lalu jalankan ulang aplikasi sebelum memperbarui.",
+    "Move OpenTurath AI to Applications and reopen it before updating.",
+    "انقل OpenTurath AI إلى مجلد التطبيقات وأعد تشغيله قبل التحديث."
+  ],
+  "updateInstallNotWritable": [
+    "Folder aplikasi tidak dapat ditulis otomatis. Buka berkas penginstal yang sudah diunduh untuk memperbarui secara manual.",
+    "The application folder is not writable automatically. Open the downloaded installer to update manually.",
+    "مجلد التطبيق غير قابل للكتابة تلقائيًا. افتح ملف التثبيت المُنزَّل للتحديث يدويًا."
+  ],
+  "updatePermissionUnknownSources": [
+    "Aktifkan izin 'Instal aplikasi tidak dikenal' di Pengaturan, lalu ketuk Pasang lagi.",
+    "Enable 'Install unknown apps' in Settings, then tap Install again.",
+    "فعّل إذن «تثبيت التطبيقات غير المعروفة» من الإعدادات ثم اضغط تثبيت مجددًا."
+  ],
+  "updateSignatureMismatch": [
+    "Tanda tangan paket tidak cocok dengan aplikasi terpasang. Unduh ulang versi resmi dari openturath.id.",
+    "The update signature does not match the installed app. Download the official build from openturath.id.",
+    "توقيع الحزمة لا يطابق التطبيق المثبّت. نزّل الإصدار الرسمي من openturath.id."
+  ],
+  "updateOpenPackageManually": [
+    "Buka berkas",
+    "Open file",
+    "فتح الملف"
+  ],
   "updateDownloading": [
     "Mengunduh pembaruan…",
     "Downloading update…",

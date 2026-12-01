@@ -1,12 +1,18 @@
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openturath_ai/core/canonical_notebook_catalog.dart';
 import 'package:openturath_ai/core/entitlement_keys.dart';
+import 'package:openturath_ai/core/localization.dart';
 import 'package:openturath_ai/models/agent_model.dart';
 import 'package:openturath_ai/models/field_model.dart';
 import 'package:openturath_ai/models/user_model.dart';
 import 'package:openturath_ai/services/auth_failure_reporter.dart';
+import 'package:openturath_ai/services/desktop_update_installer.dart';
 import 'package:openturath_ai/services/diagnostic_report_service.dart';
 import 'package:openturath_ai/services/research_notes_service.dart';
+import 'package:openturath_ai/services/update_package_store.dart';
+import 'package:openturath_ai/services/update_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -130,6 +136,58 @@ void main() {
       expect(scoped, isNotNull);
       expect(scoped, contains('Catatan Uji'));
       expect(prefs.getString('openturath_research_notes_v1'), isNull);
+    });
+
+    test(
+        'UpdateService surfaces actionable OtaInstallException reason and manual open fallback on desktop',
+        () async {
+      final tmp = await Directory.systemTemp.createTemp('ot_ota_svc_');
+      addTearDown(() => tmp.delete(recursive: true));
+      const hash =
+          'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+      final dmg = File('${tmp.path}/OpenTurath_macos_standard_93_$hash.dmg');
+      await dmg.writeAsString('fixture-dmg');
+
+      final store = UpdatePackageStore(
+        tmp,
+        minBytes: 1,
+        allowUrl: (_) => true,
+      );
+      final dmgHash = await UpdatePackageStore.digest(dmg);
+      final exactDmg = File(
+          '${tmp.path}/OpenTurath_macos_standard_93_${dmgHash.toLowerCase()}.dmg');
+      await dmg.rename(exactDmg.path);
+
+      final svc = UpdateService.test(
+        platform: TargetPlatform.macOS,
+        buildLoader: () async => 92,
+        manifestLoader: () async => {
+          'platforms': {
+            'macos': {
+              'build': 93,
+              'version': '2.0.0',
+              'url': 'https://openturath.id/OpenTurath_AI_macOS.dmg',
+              'sha256': dmgHash,
+            }
+          }
+        },
+        store: store,
+        installer: (_) async {
+          throw const OtaInstallException(
+            'not_writable',
+            'Application folder is not writable',
+            canOpenPackage: true,
+          );
+        },
+      );
+
+      await svc.checkForUpdatesSilently();
+      expect(svc.isUpdateReady, isTrue);
+      final ok = await svc.installNow();
+      expect(ok, isFalse);
+      expect(svc.canOpenPackageManually, isTrue);
+      expect(svc.lastError, Loc.tr('updateInstallNotWritable'));
+      expect(Loc.tr('updateOpenPackageManually'), 'Buka berkas');
     });
   });
 }

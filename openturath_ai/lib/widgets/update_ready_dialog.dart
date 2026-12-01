@@ -178,6 +178,14 @@ class UpdateReadyDialog extends StatelessWidget {
                                       .showSnackBar(SnackBar(
                                     content: Text(updateService.lastError ??
                                         Loc.tr('updateReadyOpenFailed')),
+                                    action: updateService.canOpenPackageManually
+                                        ? SnackBarAction(
+                                            label: Loc.tr(
+                                                'updateOpenPackageManually'),
+                                            onPressed: () => updateService
+                                                .openDownloadedPackageManually(),
+                                          )
+                                        : null,
                                   ));
                                 }
                               },

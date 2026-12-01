@@ -17,23 +17,32 @@ class AndroidUpdateInstaller(private val activity: Activity) {
     @Suppress("DEPRECATION")
     private fun validate(path: String, expected: Long): File {
         val file = File(path).canonicalFile
-        require(file.path.startsWith(File(activity.filesDir, "updates").canonicalPath + File.separator))
-        require(file.isFile && file.extension == "apk")
+        if (!file.path.startsWith(File(activity.filesDir, "updates").canonicalPath + File.separator) ||
+            !file.isFile || file.extension != "apk") {
+            throw IllegalArgumentException("ERR_FILE_INVALID:Berkas APK tidak ditemukan atau jalur tidak sah.")
+        }
         val pm = activity.packageManager
         val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
-        val candidate = requireNotNull(pm.getPackageArchiveInfo(file.path, flags))
+        val candidate = pm.getPackageArchiveInfo(file.path, flags)
+            ?: throw IllegalStateException("ERR_FILE_INVALID:Berkas APK tidak dapat dibaca oleh sistem Android.")
         val current = pm.getPackageInfo(activity.packageName, flags)
-        require(candidate.packageName == activity.packageName)
+        if (candidate.packageName != activity.packageName) {
+            throw SecurityException("ERR_PACKAGE_MISMATCH:Identitas paket APK berbeda.")
+        }
         val candidateVersion = if (Build.VERSION.SDK_INT >= 28) candidate.longVersionCode else candidate.versionCode.toLong()
         val currentVersion = if (Build.VERSION.SDK_INT >= 28) current.longVersionCode else current.versionCode.toLong()
-        require(candidateVersion == expected && candidateVersion > currentVersion)
+        if (candidateVersion != expected || candidateVersion <= currentVersion) {
+            throw IllegalStateException("ERR_VERSION_MISMATCH:Versi APK ($candidateVersion) tidak lebih baru dari terpasang ($currentVersion) atau tidak sesuai manifes ($expected).")
+        }
         val currentSigners = if (Build.VERSION.SDK_INT >= 28) current.signingInfo?.apkContentsSigners else current.signatures
         val candidateSigners = if (Build.VERSION.SDK_INT >= 28) {
             val info = candidate.signingInfo
             if (info?.hasMultipleSigners() == true) info.apkContentsSigners else info?.signingCertificateHistory
         } else candidate.signatures
-        require(!currentSigners.isNullOrEmpty() && !candidateSigners.isNullOrEmpty())
-        require(currentSigners.all { candidateSigners.contains(it) })
+        if (currentSigners.isNullOrEmpty() || candidateSigners.isNullOrEmpty() ||
+            !currentSigners.all { candidateSigners.contains(it) }) {
+            throw SecurityException("ERR_SIGNATURE_MISMATCH:Tanda tangan APK pembaruan tidak cocok dengan aplikasi terpasang.")
+        }
         return file
     }
 
@@ -46,13 +55,25 @@ class AndroidUpdateInstaller(private val activity: Activity) {
             return "permission_required"
         }
         val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", file)
-        val intent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
-            data = uri
+        val mime = "application/vnd.android.package-archive"
+        val installIntent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
+            setDataAndType(uri, mime)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             putExtra(Intent.EXTRA_RETURN_RESULT, true)
         }
-        activity.startActivityForResult(intent, INSTALL)
-        return "started"
+        if (installIntent.resolveActivity(activity.packageManager) != null) {
+            activity.startActivityForResult(installIntent, INSTALL)
+            return "started"
+        }
+        val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, mime)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        if (viewIntent.resolveActivity(activity.packageManager) != null) {
+            activity.startActivity(viewIntent)
+            return "started"
+        }
+        throw IllegalStateException("ERR_NO_INSTALLER:Pemasang paket Android tidak ditemukan di perangkat ini.")
     }
 
     fun onResult(request: Int, result: Int) {
