@@ -1,0 +1,183 @@
+{
+  "status": "local-review-awaiting-visual-acceptance",
+  "revision": "2026-10-07",
+  "source": "lib/core/design",
+  "brand": "OpenTurath",
+  "direction": "Calm scholarly interfaces, neutral tonal surfaces, soft corners",
+  "colors": {
+    "textPrimaryLight": "#171717",
+    "textSecondaryLight": "#606060",
+    "textTertiaryLight": "#6B6B6B",
+    "borderLight": "#DADADA",
+    "borderSubtleLight": "#EBEBEB",
+    "borderStrongLight": "#767676",
+    "accentLight": "#171717",
+    "primaryContainerLight": "#F0F0F0",
+    "onPrimaryContainerLight": "#171717",
+    "canvasDark": "#151515",
+    "surfaceDark": "#292929",
+    "surfaceSubtleDark": "#353535",
+    "textPrimaryDark": "#F5F5F5",
+    "textSecondaryDark": "#B8B8B8",
+    "textTertiaryDark": "#9A9A9A",
+    "borderDark": "#454545",
+    "borderSubtleDark": "#2D2D2D",
+    "borderStrongDark": "#808080",
+    "accentDark": "#F5F5F5",
+    "primaryContainerDark": "#222222",
+    "onPrimaryContainerDark": "#F5F5F5",
+    "onAccentDark": "#171717",
+    "inverseSurfaceDark": "#2B2B2B",
+    "onInverseSurface": "#F5F5F5",
+    "marjaLight": "#4A4A4A",
+    "errorLight": "#B91C1C",
+    "errorDark": "#F87171",
+    "errorContainerLight": "#FEF2F2",
+    "errorContainerDark": "#2F1616",
+    "shadow": "#000000"
+  },
+  "radii": {
+    "hero": 32.0,
+    "xs": 8.0,
+    "input": 28.0,
+    "card": 24.0,
+    "sheet": 32.0,
+    "dialog": 28.0,
+    "chip": 999.0,
+    "button": 999.0
+  },
+  "typography": {
+    "interface": "NativeOutfit",
+    "editorial": "NativeNewsreader",
+    "arabicText": "NativeArabic",
+    "arabicInterface": "NativeArabicUI",
+    "scale": [
+      11,
+      12,
+      14,
+      16,
+      18,
+      20,
+      22,
+      26,
+      36
+    ],
+    "weights": [
+      400,
+      600,
+      700
+    ],
+    "arabicUi": {
+      "family": "Cairo",
+      "assetFamily": "NativeArabicUI",
+      "weights": [
+        400,
+        600,
+        700
+      ],
+      "delivery": "bundled OFL; no runtime download"
+    },
+    "calendarDay": 32
+  },
+  "spacing": [
+    2,
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    32,
+    40,
+    48,
+    64
+  ],
+  "layout": {
+    "maxDashboardWidth": 1040,
+    "maxReadingWidth": 800,
+    "railBreakpoint": 600,
+    "extendedRailBreakpoint": 1100,
+    "railWidth": 88
+  },
+  "contracts": {
+    "border": "Use tonal separation for cards; keep visible keyboard focus",
+    "bilingual": "Paragraph base direction with isolated Arabic phrases in Latin prose",
+    "sourceText": "Keep raw evidence and clipboard text unchanged",
+    "verification": "Passing tests do not establish live authentication or payment success"
+  },
+  "flagshipReview": {
+    "heroRadius": 36,
+    "compactHeroRadius": 28,
+    "panelRadius": 24,
+    "heroSurface": "#171717",
+    "loaderLoopMs": 1800,
+    "calendarPriority": "equal",
+    "fieldComposition": "background watermark without reserved space",
+    "assistantSubtitles": false,
+    "diagram": "imagegen-monochrome-3d-sculpture-with-textual-controls",
+    "source": "lib/core/design/ot_expressive.dart",
+    "artwork": "assets/images/tahawwulat-sculpture-v2.png",
+    "heroBackground": "low-contrast-architectural-curves"
+  },
+  "aiRefinement": {
+    "date": "2026-10-07",
+    "flagshipPlacement": "AI page only; entry opens five-AI function picker",
+    "scienceCards": {
+      "surface": "#171717",
+      "arabicWatermarkOpacity": 0.08,
+      "semantic": "decorative, excluded",
+      "composition": "Cairo 700 measured to 85% width behind content, no reserved footer"
+    },
+    "languageOrder": [
+      "id",
+      "en",
+      "ar"
+    ],
+    "profile": "compact identity and factual expiry; icon-only appearance, labelled ID EN AR languages",
+    "pricing": "recorded regularAmount struck through",
+    "loader": "four rounded folios, 1800ms linear phase with theta - .45 sin(theta); painter listens directly",
+    "catalog": "paired natural-height reading cards at content width 800+ and scale below 150%; one column otherwise; identity plus grouped tonal facts; optional bounded grid",
+    "calendar": "structured day/month/year from one snapshot; equal columns and divider",
+    "webview": "error replaces entire viewport; readiness retains four samples, minimum 3000ms and 250ms stabilization",
+    "dashboard": "greeting card contains last-session resume; full-width statistics panel separate from adab",
+    "paymentSuccess": "receipt with confirmed invoice and amount; no unverified access activation claim",
+    "generalAiActions": "centered 72x48 icon pill plus separate 48x48 reference circle; native icon semantic labels and independent keyboard focus",
+    "legal": "stable document and section IDs, full offline ID/EN/AR, live locale resolver",
+    "sidebarLogo": "40 inside 56 square"
+  },
+  "readingRefinement": {
+    "search": "text-only AI results, one opening target",
+    "adab": "tonal reading cards with icon beside title in UI direction and full body",
+    "flagshipTitle": "AI Fikih Tahawwulat"
+  },
+  "webviewComposer": {
+    "date": "2026-10-09",
+    "layout": "closest shared transcript/composer parent; transcript fills remaining viewport; input-only branch uses natural height",
+    "bottomGapPx": 22,
+    "generating": "visible disabled composer retains layout; readiness checks remain separate",
+    "placeholder": "removed visually; accessible name preserved",
+    "validation": "WebKit regression passed; authenticated NotebookLM runtime still pending"
+  },
+  "notebookEndpoint": {
+    "canonicalOrigin": "https://notebook.google.com",
+    "legacyOrigin": "https://notebooklm.google.com",
+    "selection": "validate server assignment; normalize only host to verified Google redirect destination",
+    "preserved": "notebook ID/path, server entitlement, strict HTTPS allowlist, WebView lifecycle",
+    "reason": "legacy-host TCP timeout observed locally; canonical-host HTTPS succeeded"
+  },
+  "macosSessionPersistence": {
+    "date": "2026-10-10",
+    "startup": "preserve Firebase SDK persisted session; no automatic credential-key purge",
+    "release": "owner-selected local ad-hoc mode; no expiring profile or restricted Keychain entitlement",
+    "packagingGate": "verify signature, current version, both architectures, and no expiring/restricted local profile",
+    "authority": "Firebase SDK authenticates; cached profile is not a replacement credential",
+    "validation": "SDK synthetic fallback survives fresh native processes; local app launched; real authenticated close/reopen pending",
+    "distribution": "Apple-verified public release requires Developer ID and notarization"
+  },
+  "accountSubscription": {
+    "placement": "visible labelled subscription button below user identity on home and profile",
+    "statusPriority": "server VIP first; active paid PRO; trial TRIAL; pending or expired never PRO",
+    "authorization": "presentation only; existing per-module rights preserved",
+    "responsive": "Wrap at narrow widths and enlarged text"
+  }
+}

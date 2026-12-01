@@ -1,0 +1,97 @@
+name: ngaji_tahawwulat
+description: "Ngaji Tahawwulat - Maktabah Digital Fikih Tahawwulat Offline-First"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  flutter_localizations:
+    sdk: flutter
+
+  # Encrypted Offline Reader & Search
+  pdfrx: ^1.0.101
+  cryptography: ^2.7.0
+  cryptography_flutter: ^2.3.2
+  flutter_secure_storage: ^9.2.2
+  sqlite3: ^2.4.6
+  sqlite3_flutter_libs: ^0.5.24
+  screen_protector: ^1.4.2
+  wakelock_plus: ^1.2.8
+  dio: ^5.7.0
+
+  # Midtrans Checkout Modal (in-app)
+  flutter_inappwebview: ^6.0.0
+
+  # UI & UX
+  flutter_svg: ^2.0.10+1
+
+  # Utils
+  http: ^1.6.0
+  path: ^1.9.1
+  shared_preferences: ^2.2.3
+  url_launcher: ^6.3.0
+  package_info_plus: ^8.0.2
+  crypto: ^3.0.7
+  intl: ^0.20.2
+  path_provider: ^2.1.6
+  open_filex: ^4.7.0
+  device_info_plus: ^12.4.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+dependency_overrides:
+  path_provider_foundation: 2.4.4
+
+flutter:
+  uses-material-design: true
+  fonts:
+    - family: NativeInter
+      fonts:
+        - asset: assets/native_fonts/NativeInter.ttf
+    - family: NativeOutfit
+      fonts:
+        - asset: assets/native_fonts/NativeOutfit.ttf
+          weight: 400
+        - asset: assets/native_fonts/NativeOutfit-600.ttf
+          weight: 600
+        - asset: assets/native_fonts/NativeOutfit-700.ttf
+          weight: 700
+    - family: NativeNewsreader
+      fonts:
+        - asset: assets/native_fonts/NativeNewsreader-400.ttf
+          weight: 400
+        - asset: assets/native_fonts/NativeNewsreader.ttf
+          weight: 600
+    - family: NativeArabic
+      fonts:
+        - asset: assets/native_fonts/NativeArabic.ttf
+          weight: 400
+        - asset: assets/native_fonts/NativeArabic-700.ttf
+          weight: 700
+    - family: NativeArabicUI
+      fonts:
+        - asset: assets/native_fonts/Cairo-400.ttf
+          weight: 400
+        - asset: assets/native_fonts/Cairo-600.ttf
+          weight: 600
+        - asset: assets/native_fonts/Cairo-700.ttf
+          weight: 700
+    - family: NativeLotus
+      fonts:
+        - asset: assets/native_fonts/_LotusLotfi-Regular.ttf
+          weight: 400
+        - asset: assets/native_fonts/_LotusLotfi-Bold.ttf
+          weight: 700
+  assets:
+    - assets/updater/
+    - assets/native_fonts/Cairo-OFL.txt
+    - assets/images/
+    - assets/data/
