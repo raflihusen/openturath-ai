@@ -283,7 +283,7 @@ def build_otbook_container(
         header_bytes = _make_header(real_base)
 
     prefix = struct.pack(
-        "<4sHHIIQI",
+        "<4sHHIQII",
         OTBOOK_MAGIC,
         OTBOOK_VERSION,
         flags,
@@ -318,7 +318,7 @@ class OtbookReader:
         if len(otbook_bytes) < 28 or otbook_bytes[:4] != OTBOOK_MAGIC:
             raise ValueError("Bukan berkas .otbook yang valid.")
         magic, version, flags, chunk_size, orig_size, total_chunks, header_len = struct.unpack(
-            "<4sHHIIQI", otbook_bytes[:28]
+            "<4sHHIQII", otbook_bytes[:28]
         )
         if version != OTBOOK_VERSION:
             raise ValueError(f"Versi .otbook tidak didukung: {version}")
