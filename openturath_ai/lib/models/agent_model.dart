@@ -470,14 +470,14 @@ class AgentModel {
         ),
         AgentModel(
           id: 'fiqh_muqaran',
-          title: 'Perbandingan Mazhab & Fatwa',
-          titleArabic: 'الفقه المقارن والفتاوى',
+          title: 'Perbandingan Mazhab',
+          titleArabic: 'الفقه المقارن',
           description:
-              'Bandingkan dalil dan konstruksi hukum antarmazhab melalui Al-Isyraf dan Al-Awsath karya Ibnu al-Mundzir serta Al-Fiqh al-Islami wa Adillatuh. Telusuri fatwa dan nawazil, siyasah syar\'iyyah, serta pembagian faraidh.',
+              'Bandingkan dalil dan konstruksi hukum antarmazhab melalui Al-Isyraf dan Al-Awsath karya Ibnu al-Mundzir serta Al-Fiqh al-Islami wa Adillatuh.',
           emoji: '⚖️',
           category: 'Fikih',
           fieldId: 'fiqh',
-          subtitleAcademic: 'Perbandingan Mazhab, Fatwa & Nawazil',
+          subtitleAcademic: 'Perbandingan Mazhab Empat & Tarjih Dalil',
           suggestedPrompts: [
             'Bagaimana pandangan empat mazhab mengenai rukun nikah?',
             'Apa dalil perbedaan ulama tentang batas menyentuh bukan mahram?',
@@ -623,14 +623,14 @@ class AgentModel {
         // ── 4. USUL FIQH ──────────────────────────────────────
         AgentModel(
           id: 'ushul_fiqh',
-          title: 'Ushul & Kaidah Fikih',
-          titleArabic: 'أصول الفقه والقواعد الفقهية',
+          title: 'Usul Fikih',
+          titleArabic: 'أصول الفقه',
           description:
-              'Kaji dalalatul alfaz, qiyas, dan metode istinbath melalui Al-Mustashfa, Al-Luma\', dan Al-Burhan, beserta kaidah fikih dan Al-Asybah wan-Nazha\'ir.',
+              'Kaji dalalatul alfaz, qiyas, dan metode istinbath melalui Al-Mustashfa, Al-Luma\', dan Al-Burhan dalam kitab rujukan usul fikih.',
           emoji: '📐',
           category: 'Usul Fikih',
           fieldId: 'usul',
-          subtitleAcademic: 'Kaidah Istinbath & Qawa\'id Fiqhiyyah',
+          subtitleAcademic: 'Kaidah Istinbath & Maqashid Syariah',
           suggestedPrompts: [
             'Apa perbedaan Mafhum Mukhalafah dan Mafhum Muwafaqah?',
             'Bagaimana kaidah "Al-Amru ba\'dan-nahyi yufidul ibahah"?',
@@ -801,6 +801,50 @@ class AgentModel {
         ),
 
         // ── 9. SPESIALIS TAMBAHAN KATALOG MASTER ───────────────
+        AgentModel(
+          id: 'qawaid_fiqhiyyah',
+          title: 'Qawaid Fiqhiyyah',
+          titleArabic: 'القواعد الفقهية',
+          description:
+              'Pendalaman kaidah-kaidah asasiyah fikih, kulliyyah, dan furu\'iyyah lintas mazhab.',
+          emoji: '⚖️',
+          category: 'Usul Fikih',
+          fieldId: 'usul',
+          subtitleAcademic: 'Asybah wan-Nazhair & Kaidah Asasiyyah',
+          suggestedPrompts: [
+            'Bagaimana lima kaidah asasiyah (al-qawa\'id al-kubra) dalam fikih beserta contoh penerapannya?',
+            'Bagaimana kaidah "Al-Yaqinu la yazulu bisy-syakk" diterapkan dalam shalat?',
+            'Kutipan dari Al-Asybah wan-Nazhair Imam As-Suyuthi.',
+          ],
+          catalogId: 'canonical_qawaid_fiqhiyyah',
+          status: 'active',
+          sortOrder: 15,
+          price1m: 49000,
+          price6m: 249000,
+          price1y: 499000,
+        ),
+        AgentModel(
+          id: 'fatawa_masail',
+          title: 'Fatawa & Masail Fiqhiyyah',
+          titleArabic: 'الفتاوى والمسائل الفقهية',
+          description:
+              'Kompilasi fatwa ulama kibar dan pemecahan masail waqi\'iyyah kekinian.',
+          emoji: '📜',
+          category: 'Fikih',
+          fieldId: 'fiqh',
+          subtitleAcademic: 'Fatawa Kubra & Nawadzil Mu\'ashirah',
+          suggestedPrompts: [
+            'Bagaimana fatwa ulama tentang hukum transaksi online dan e-wallet?',
+            'Penjelasan fatwa kontemporer mengenai rekayasa genetika dan bioetika.',
+            'Bagaimana kompilasi fatwa Fatawa Al-Kubra Ibnu Taimiyyah dan Ibnu Hajar?',
+          ],
+          catalogId: 'canonical_fatawa_masail',
+          status: 'active',
+          sortOrder: 16,
+          price1m: 49000,
+          price6m: 249000,
+          price1y: 499000,
+        ),
         AgentModel(
           id: 'tajwid_qiraat',
           title: 'Tajwid & Qira\'at',

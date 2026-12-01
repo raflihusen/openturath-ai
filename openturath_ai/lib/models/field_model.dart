@@ -36,13 +36,14 @@ class FieldModel {
       description:
           'Hukum ibadah dan muamalah, fatwa masa kini, dan perbandingan mazhab.',
       icon: Icons.balance_rounded,
-      specialistCount: 5,
+      specialistCount: 6,
       agentIds: [
         'fiqh_syafii',
         'fiqh_hanafi',
         'fiqh_maliki',
         'fiqh_hanbali',
         'fiqh_muqaran',
+        'fatawa_masail',
       ],
     ),
     FieldModel(
@@ -86,9 +87,10 @@ class FieldModel {
       description:
           'Cara menggali hukum dari dalil, maqashid syariah, dan kaidah fikih.',
       icon: Icons.architecture_rounded,
-      specialistCount: 1,
+      specialistCount: 2,
       agentIds: [
         'ushul_fiqh',
+        'qawaid_fiqhiyyah',
       ],
     ),
     FieldModel(

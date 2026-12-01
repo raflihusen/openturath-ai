@@ -31,14 +31,19 @@ class ModuleEntitlement {
       return false;
     }
     return RegExp(
-            r'^(trial|tholib(?:_1m|_6m)?|bahits(?:_1y)?|premium|permanent|paid|all_access|all_ai.*|all_specialists(?:_.*)?|all_disciplines(?:_.*)?|single|sultan|pro|voucher(?:_.*)?|redeem(?:_.*)?|custom|full|[a-z0-9_]+_(?:1m|6m|1y))$')
+            r'^(trial|vip|vip_permanent|tholib(?:_1m|_6m)?|bahits(?:_1y)?|premium|permanent|paid|all_access|all_ai.*|all_specialists(?:_.*)?|all_disciplines(?:_.*)?|single|sultan|pro|voucher(?:_.*)?|redeem(?:_.*)?|custom|full|[a-z0-9_]+_(?:1m|6m|1y))$')
         .hasMatch(normalized);
   }
 
   bool get isActive {
     final st = status.trim().toLowerCase();
     if (st != 'active' && st != 'trial') return false;
-    if (plan.trim().toLowerCase() == 'permanent') return true;
+    final normalizedPlan = plan.trim().toLowerCase();
+    if (normalizedPlan == 'permanent' ||
+        normalizedPlan == 'vip_permanent' ||
+        (normalizedPlan == 'vip' && expiry == null)) {
+      return true;
+    }
     return expiry != null && expiry!.isAfter(DateTime.now());
   }
 
