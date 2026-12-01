@@ -1,6 +1,7 @@
 #include <ctime>
 #include <nlohmann/json.hpp>
 #include <Shlwapi.h>
+#include <wil/wrl.h>
 #include <winrt/base.h>
 #include <wrl/event.h>
 
@@ -12,6 +13,73 @@
 namespace flutter_inappwebview_plugin
 {
   using namespace Microsoft::WRL;
+
+  namespace
+  {
+    wil::com_ptr<ICoreWebView2CookieManager> getNativeCookieManager(WebViewEnvironment* webViewEnvironment)
+    {
+      auto webView = webViewEnvironment ? webViewEnvironment->getWebView() : nullptr;
+      if (!webView) {
+        return nullptr;
+      }
+      wil::com_ptr<ICoreWebView2_2> webView2;
+      if (FAILED(webView->QueryInterface(IID_PPV_ARGS(&webView2))) || !webView2) {
+        return nullptr;
+      }
+      wil::com_ptr<ICoreWebView2CookieManager> cookieManager;
+      if (FAILED(webView2->get_CookieManager(&cookieManager)) || !cookieManager) {
+        return nullptr;
+      }
+      return cookieManager;
+    }
+
+    flutter::EncodableMap cookieToEncodableMap(ICoreWebView2Cookie* cookie)
+    {
+      wil::unique_cotaskmem_string cookieName;
+      wil::unique_cotaskmem_string cookieValue;
+      wil::unique_cotaskmem_string cookieDomain;
+      wil::unique_cotaskmem_string cookiePath;
+      double expires = -1;
+      BOOL isHttpOnly = FALSE;
+      BOOL isSecure = FALSE;
+      BOOL isSession = FALSE;
+      COREWEBVIEW2_COOKIE_SAME_SITE_KIND sameSite = COREWEBVIEW2_COOKIE_SAME_SITE_KIND_LAX;
+
+      cookie->get_Name(&cookieName);
+      cookie->get_Value(&cookieValue);
+      cookie->get_Domain(&cookieDomain);
+      cookie->get_Path(&cookiePath);
+      cookie->get_Expires(&expires);
+      cookie->get_IsHttpOnly(&isHttpOnly);
+      cookie->get_IsSecure(&isSecure);
+      cookie->get_IsSession(&isSession);
+      cookie->get_SameSite(&sameSite);
+
+      std::string sameSiteStr = "Lax";
+      if (sameSite == COREWEBVIEW2_COOKIE_SAME_SITE_KIND_NONE) {
+        sameSiteStr = "None";
+      }
+      else if (sameSite == COREWEBVIEW2_COOKIE_SAME_SITE_KIND_STRICT) {
+        sameSiteStr = "Strict";
+      }
+
+      const int64_t expiresVal = (!isSession && expires > 0)
+        ? static_cast<int64_t>(expires)
+        : -1;
+
+      return flutter::EncodableMap{
+        {"name", cookieName ? wide_to_utf8(cookieName.get()) : std::string{}},
+        {"value", cookieValue ? wide_to_utf8(cookieValue.get()) : std::string{}},
+        {"domain", cookieDomain ? wide_to_utf8(cookieDomain.get()) : std::string{}},
+        {"path", cookiePath ? wide_to_utf8(cookiePath.get()) : std::string{}},
+        {"expiresDate", expiresVal},
+        {"isHttpOnly", isHttpOnly == TRUE},
+        {"isSecure", isSecure == TRUE},
+        {"isSessionOnly", isSession == TRUE},
+        {"sameSite", flutter::EncodableValue(sameSiteStr)}
+      };
+    }
+  }
 
   CookieManager::CookieManager(const FlutterInappwebviewWindowsPlugin* plugin)
     : plugin(plugin), ChannelDelegate(plugin->registrar->messenger(), CookieManager::METHOD_CHANNEL_NAME_PREFIX)
@@ -168,125 +236,65 @@ namespace flutter_inappwebview_plugin
 
   void CookieManager::getCookie(WebViewEnvironment* webViewEnvironment, const std::string& url, const std::string& name, std::function<void(const flutter::EncodableValue&)> completionHandler) const
   {
-    auto webView = webViewEnvironment ? webViewEnvironment->getWebView() : nullptr;
-    if (!plugin || !plugin->webViewEnvironmentManager || !webView) {
-      if (completionHandler) {
-        completionHandler(make_fl_value());
-      }
-      return;
-    }
-
-    nlohmann::json parameters = {
-      {"urls", std::vector<std::string>{url}}
-    };
-
-    auto hr = webView->CallDevToolsProtocolMethod(L"Network.getCookies", utf8_to_wide(parameters.dump()).c_str(), Callback<ICoreWebView2CallDevToolsProtocolMethodCompletedHandler>(
-      [completionHandler, name](HRESULT errorCode, LPCWSTR returnObjectAsJson)
+    getCookies(webViewEnvironment, url, [name, completionHandler](const flutter::EncodableList& cookies)
       {
-        if (succeededOrLog(errorCode) && returnObjectAsJson != nullptr) {
-          try {
-            nlohmann::json json = nlohmann::json::parse(wide_to_utf8(returnObjectAsJson));
-            if (json.is_object() && json.contains("cookies") && json["cookies"].is_array()) {
-              for (auto& jsonCookie : json["cookies"]) {
-                if (!jsonCookie.is_object() || !jsonCookie.contains("name") || !jsonCookie["name"].is_string()) {
-                  continue;
-                }
-                auto cookieName = jsonCookie["name"].get<std::string>();
-                if (string_equals(name, cookieName)) {
-                  int64_t expiresVal = (jsonCookie.contains("expires") && jsonCookie["expires"].is_number())
-                    ? static_cast<int64_t>(jsonCookie["expires"].get<double>()) : -1;
-                  flutter::EncodableValue sameSiteVal = (jsonCookie.contains("sameSite") && jsonCookie["sameSite"].is_string())
-                    ? flutter::EncodableValue(jsonCookie["sameSite"].get<std::string>()) : make_fl_value();
-                  if (completionHandler) {
-                    completionHandler(flutter::EncodableMap{
-                      {"name", cookieName},
-                      {"value", jsonCookie.contains("value") && jsonCookie["value"].is_string() ? jsonCookie["value"].get<std::string>() : std::string{}},
-                      {"domain", jsonCookie.contains("domain") && jsonCookie["domain"].is_string() ? jsonCookie["domain"].get<std::string>() : std::string{}},
-                      {"path", jsonCookie.contains("path") && jsonCookie["path"].is_string() ? jsonCookie["path"].get<std::string>() : std::string{}},
-                      {"expiresDate", expiresVal},
-                      {"isHttpOnly", jsonCookie.contains("httpOnly") && jsonCookie["httpOnly"].is_boolean() ? jsonCookie["httpOnly"].get<bool>() : false},
-                      {"isSecure", jsonCookie.contains("secure") && jsonCookie["secure"].is_boolean() ? jsonCookie["secure"].get<bool>() : false},
-                      {"isSessionOnly", jsonCookie.contains("session") && jsonCookie["session"].is_boolean() ? jsonCookie["session"].get<bool>() : false},
-                      {"sameSite", sameSiteVal}
-                      });
-                  }
-                  return S_OK;
-                }
+        for (const auto& entry : cookies) {
+          const auto* cookieMap = std::get_if<flutter::EncodableMap>(&entry);
+          if (!cookieMap) {
+            continue;
+          }
+          auto it = cookieMap->find(flutter::EncodableValue("name"));
+          if (it != cookieMap->end()) {
+            const auto* cookieName = std::get_if<std::string>(&it->second);
+            if (cookieName && string_equals(name, *cookieName)) {
+              if (completionHandler) {
+                completionHandler(entry);
               }
+              return;
             }
-          } catch (const std::exception& e) {
-            debugLog(std::string("CookieManager::getCookie JSON error: ") + e.what());
-          } catch (...) {
-            debugLog("CookieManager::getCookie unknown error");
           }
         }
         if (completionHandler) {
           completionHandler(make_fl_value());
         }
-        return S_OK;
-      }
-    ).Get());
-
-    if (failedAndLog(hr) && completionHandler) {
-      completionHandler(make_fl_value());
-    }
+      });
   }
 
   void CookieManager::getCookies(WebViewEnvironment* webViewEnvironment, const std::string& url, std::function<void(const flutter::EncodableList&)> completionHandler) const
   {
-    auto webView = webViewEnvironment ? webViewEnvironment->getWebView() : nullptr;
-    if (!plugin || !plugin->webViewEnvironmentManager || !webView) {
+    auto cookieManager = getNativeCookieManager(webViewEnvironment);
+    if (!plugin || !plugin->webViewEnvironmentManager || !cookieManager) {
       if (completionHandler) {
         completionHandler({});
       }
       return;
     }
 
-    nlohmann::json parameters = {
-      {"urls", std::vector<std::string>{url}}
-    };
-
-    auto hr = webView->CallDevToolsProtocolMethod(L"Network.getCookies", utf8_to_wide(parameters.dump()).c_str(), Callback<ICoreWebView2CallDevToolsProtocolMethodCompletedHandler>(
-      [completionHandler](HRESULT errorCode, LPCWSTR returnObjectAsJson)
-      {
-        std::vector<flutter::EncodableValue> cookies = {};
-        if (succeededOrLog(errorCode) && returnObjectAsJson != nullptr) {
-          try {
-            nlohmann::json json = nlohmann::json::parse(wide_to_utf8(returnObjectAsJson));
-            if (json.is_object() && json.contains("cookies") && json["cookies"].is_array()) {
-              for (auto& jsonCookie : json["cookies"]) {
-                if (!jsonCookie.is_object() || !jsonCookie.contains("name") || !jsonCookie["name"].is_string()) {
-                  continue;
+    const std::wstring wideUrl = utf8_to_wide(url);
+    auto hr = cookieManager->GetCookies(
+      url.empty() ? nullptr : wideUrl.c_str(),
+      Callback<ICoreWebView2GetCookiesCompletedHandler>(
+        [completionHandler](HRESULT errorCode, ICoreWebView2CookieList* list) -> HRESULT
+        {
+          std::vector<flutter::EncodableValue> cookies = {};
+          if (succeededOrLog(errorCode) && list != nullptr) {
+            UINT count = 0;
+            if (SUCCEEDED(list->get_Count(&count))) {
+              cookies.reserve(count);
+              for (UINT i = 0; i < count; i++) {
+                wil::com_ptr<ICoreWebView2Cookie> cookie;
+                if (SUCCEEDED(list->GetValueAtIndex(i, &cookie)) && cookie) {
+                  cookies.push_back(cookieToEncodableMap(cookie.get()));
                 }
-                int64_t expiresVal = (jsonCookie.contains("expires") && jsonCookie["expires"].is_number())
-                  ? static_cast<int64_t>(jsonCookie["expires"].get<double>()) : -1;
-                flutter::EncodableValue sameSiteVal = (jsonCookie.contains("sameSite") && jsonCookie["sameSite"].is_string())
-                  ? flutter::EncodableValue(jsonCookie["sameSite"].get<std::string>()) : make_fl_value();
-                cookies.push_back(flutter::EncodableMap{
-                  {"name", jsonCookie["name"].get<std::string>()},
-                  {"value", jsonCookie.contains("value") && jsonCookie["value"].is_string() ? jsonCookie["value"].get<std::string>() : std::string{}},
-                  {"domain", jsonCookie.contains("domain") && jsonCookie["domain"].is_string() ? jsonCookie["domain"].get<std::string>() : std::string{}},
-                  {"path", jsonCookie.contains("path") && jsonCookie["path"].is_string() ? jsonCookie["path"].get<std::string>() : std::string{}},
-                  {"expiresDate", expiresVal},
-                  {"isHttpOnly", jsonCookie.contains("httpOnly") && jsonCookie["httpOnly"].is_boolean() ? jsonCookie["httpOnly"].get<bool>() : false},
-                  {"isSecure", jsonCookie.contains("secure") && jsonCookie["secure"].is_boolean() ? jsonCookie["secure"].get<bool>() : false},
-                  {"isSessionOnly", jsonCookie.contains("session") && jsonCookie["session"].is_boolean() ? jsonCookie["session"].get<bool>() : false},
-                  {"sameSite", sameSiteVal}
-                  });
               }
             }
-          } catch (const std::exception& e) {
-            debugLog(std::string("CookieManager::getCookies JSON error: ") + e.what());
-          } catch (...) {
-            debugLog("CookieManager::getCookies unknown error");
           }
+          if (completionHandler) {
+            completionHandler(cookies);
+          }
+          return S_OK;
         }
-        if (completionHandler) {
-          completionHandler(cookies);
-        }
-        return S_OK;
-      }
-    ).Get());
+      ).Get());
 
     if (failedAndLog(hr) && completionHandler) {
       completionHandler({});
@@ -295,35 +303,29 @@ namespace flutter_inappwebview_plugin
 
   void CookieManager::deleteCookie(WebViewEnvironment* webViewEnvironment, const std::string& url, const std::string& name, const std::string& path, const std::optional<std::string>& domain, std::function<void(const bool&)> completionHandler) const
   {
-    auto webView = webViewEnvironment ? webViewEnvironment->getWebView() : nullptr;
-    if (!plugin || !plugin->webViewEnvironmentManager || !webView) {
+    auto cookieManager = getNativeCookieManager(webViewEnvironment);
+    if (!plugin || !plugin->webViewEnvironmentManager || !cookieManager) {
       if (completionHandler) {
         completionHandler(false);
       }
       return;
     }
 
-    nlohmann::json parameters = {
-      {"url", url},
-      {"name", name},
-      {"path", path}
-    };
+    HRESULT hr = E_FAIL;
     if (domain.has_value()) {
-      parameters["domain"] = domain.value();
+      hr = cookieManager->DeleteCookiesWithDomainAndPath(
+        utf8_to_wide(name).c_str(),
+        utf8_to_wide(domain.value()).c_str(),
+        utf8_to_wide(path).c_str());
+    }
+    else {
+      hr = cookieManager->DeleteCookies(
+        utf8_to_wide(name).c_str(),
+        utf8_to_wide(url).c_str());
     }
 
-    auto hr = webView->CallDevToolsProtocolMethod(L"Network.deleteCookies", utf8_to_wide(parameters.dump()).c_str(), Callback<ICoreWebView2CallDevToolsProtocolMethodCompletedHandler>(
-      [completionHandler](HRESULT errorCode, LPCWSTR returnObjectAsJson)
-      {
-        if (completionHandler) {
-          completionHandler(succeededOrLog(errorCode));
-        }
-        return S_OK;
-      }
-    ).Get());
-
-    if (failedAndLog(hr) && completionHandler) {
-      completionHandler(false);
+    if (completionHandler) {
+      completionHandler(succeededOrLog(hr));
     }
   }
 
@@ -366,26 +368,17 @@ namespace flutter_inappwebview_plugin
 
   void CookieManager::deleteAllCookies(WebViewEnvironment* webViewEnvironment, std::function<void(const bool&)> completionHandler) const
   {
-    auto webView = webViewEnvironment ? webViewEnvironment->getWebView() : nullptr;
-    if (!plugin || !plugin->webViewEnvironmentManager || !webView) {
+    auto cookieManager = getNativeCookieManager(webViewEnvironment);
+    if (!plugin || !plugin->webViewEnvironmentManager || !cookieManager) {
       if (completionHandler) {
         completionHandler(false);
       }
       return;
     }
 
-    auto hr = webView->CallDevToolsProtocolMethod(L"Network.clearBrowserCookies", L"{}", Callback<ICoreWebView2CallDevToolsProtocolMethodCompletedHandler>(
-      [completionHandler](HRESULT errorCode, LPCWSTR returnObjectAsJson)
-      {
-        if (completionHandler) {
-          completionHandler(succeededOrLog(errorCode));
-        }
-        return S_OK;
-      }
-    ).Get());
-
-    if (failedAndLog(hr) && completionHandler) {
-      completionHandler(false);
+    auto hr = cookieManager->DeleteAllCookies();
+    if (completionHandler) {
+      completionHandler(succeededOrLog(hr));
     }
   }
 

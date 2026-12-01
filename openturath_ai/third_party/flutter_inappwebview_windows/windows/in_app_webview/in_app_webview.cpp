@@ -812,7 +812,9 @@ namespace flutter_inappwebview_plugin
                   if (plugin && plugin->inAppWebViewManager && map_contains(plugin->inAppWebViewManager->windowWebViews, windowId)) {
                     plugin->inAppWebViewManager->windowWebViews.erase(windowId);
                   }
-                  loadUrl(urlRequest);
+                  if (!handledByClient.has_value()) {
+                    loadUrl(urlRequest);
+                  }
                 }
                 if (argsRef) {
                   failedLog(argsRef->put_Handled(TRUE));

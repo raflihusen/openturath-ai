@@ -55,8 +55,13 @@ namespace flutter_inappwebview_plugin
   void InAppWebViewManager::HandleMethodCall(const flutter::MethodCall<flutter::EncodableValue>& method_call,
     std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result)
   {
-    auto* arguments = std::get_if<flutter::EncodableMap>(method_call.arguments());
     auto& methodName = method_call.method_name();
+    if (string_equals(methodName, "isSupported")) {
+      result->Success(isSupported());
+      return;
+    }
+
+    auto* arguments = std::get_if<flutter::EncodableMap>(method_call.arguments());
     if (!arguments) {
       result->Error("0", "Invalid method arguments");
       return;
@@ -109,6 +114,20 @@ namespace flutter_inappwebview_plugin
     auto keepAliveId = get_optional_fl_map_value<std::string>(*arguments, "keepAliveId");
     auto windowId = get_optional_fl_map_value<int64_t>(*arguments, "windowId");
 
+    if (keepAliveId.has_value() && map_contains(keepAliveWebViews, keepAliveId.value())) {
+      auto webView = std::move(keepAliveWebViews.at(keepAliveId.value())->view);
+      keepAliveWebViews.erase(keepAliveId.value());
+      auto customPlatformView = std::make_unique<CustomPlatformView>(plugin->registrar->messenger(),
+        plugin->registrar->texture_registrar(),
+        graphics_context(),
+        nullptr,
+        std::move(webView));
+      auto textureId = customPlatformView->texture_id();
+      keepAliveWebViews.insert({ keepAliveId.value(), std::move(customPlatformView) });
+      result_->Success(textureId);
+      return;
+    }
+
     RECT bounds;
     GetClientRect(plugin->registrar->GetView()->GetNativeWindow(), &bounds);
 
@@ -117,18 +136,8 @@ namespace flutter_inappwebview_plugin
       plugin->registrar->GetView()->GetNativeWindow(),
       nullptr,
       windowClass_.hInstance, nullptr);
-
-    if (keepAliveId.has_value() && map_contains(keepAliveWebViews, keepAliveId.value())) {
-      auto webView = std::move(keepAliveWebViews.at(keepAliveId.value())->view);
-      keepAliveWebViews.erase(keepAliveId.value());
-      auto customPlatformView = std::make_unique<CustomPlatformView>(plugin->registrar->messenger(),
-        plugin->registrar->texture_registrar(),
-        graphics_context(),
-        hwnd,
-        std::move(webView));
-      auto textureId = customPlatformView->texture_id();
-      keepAliveWebViews.insert({ keepAliveId.value(), std::move(customPlatformView) });
-      result_->Success(textureId);
+    if (!hwnd) {
+      result_->Error("0", "Cannot create the InAppWebView host window!");
       return;
     }
 

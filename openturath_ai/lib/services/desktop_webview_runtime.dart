@@ -1,11 +1,14 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 class DesktopWebViewRuntime {
+  static const _managerChannel =
+      MethodChannel('com.pichillilorenzo/flutter_inappwebview_manager');
   static WebViewEnvironment? environment;
   static String? problem;
   static Future<void>? _preparing;
@@ -28,6 +31,18 @@ class DesktopWebViewRuntime {
         problem =
             'Pasang Microsoft Edge WebView2 Runtime untuk membuka ruang percakapan di aplikasi.';
         return;
+      }
+      try {
+        final supported = await _managerChannel
+            .invokeMethod<bool>('isSupported', const <String, dynamic>{})
+            .timeout(const Duration(seconds: 5));
+        if (supported == false) {
+          problem =
+              'Sistem Windows ini tidak mendukung Graphics Capture untuk merender WebView2. Buka melalui desktop lokal dengan driver GPU aktif.';
+          return;
+        }
+      } on MissingPluginException {
+        // Test atau host non-Windows tidak menyediakan channel manager.
       }
       final support = await getApplicationSupportDirectory();
       final profile = Directory(p.join(support.path, 'webview2'));
