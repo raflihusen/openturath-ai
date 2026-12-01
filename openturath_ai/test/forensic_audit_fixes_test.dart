@@ -212,25 +212,51 @@ void main() {
 
       final scholar = AgentModel.defaultAgents
           .firstWhere((agent) => agent.id == 'habib_umar');
-      var tapped = false;
-      await tester.pumpWidget(MaterialApp(
-        home: Scaffold(
-          body: Center(
-            child: SizedBox(
-              width: 390,
-              child: ScholarPopoutCard(
-                agent: scholar,
-                onOpen: () => tapped = true,
+      for (final slotWidth in [1120.0, 390.0]) {
+        tester.view.physicalSize = Size(slotWidth + 80, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        var tapped = false;
+        await tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topCenter,
+              child: SizedBox(
+                width: slotWidth,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ScholarPopoutCard(
+                      agent: scholar,
+                      onOpen: () => tapped = true,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      ));
-      expect(find.text('AI Habib Umar'), findsOneWidget);
-      expect(find.text('الحبيب عمر بن حفيظ'), findsOneWidget);
-      await tester.tap(find.text('AI Habib Umar'));
-      expect(tapped, isTrue);
-      expect(tester.takeException(), isNull);
+        ));
+        await tester.pump();
+        expect(find.text('AI Habib Umar'), findsOneWidget);
+        expect(find.text('الحبيب عمر بن حفيظ'), findsOneWidget);
+
+        final cardRect = tester.getRect(
+          find.byKey(const ValueKey('scholar_popout_card_surface')),
+        );
+        final portraitRect = tester.getRect(
+          find.byKey(const ValueKey('scholar_popout_card_portrait')),
+        );
+        expect(cardRect.width, closeTo(slotWidth, 0.5));
+        expect(portraitRect.top, lessThan(cardRect.top));
+        expect(portraitRect.right, lessThanOrEqualTo(cardRect.right));
+        expect(portraitRect.left, greaterThanOrEqualTo(cardRect.left));
+
+        await tester.tap(find.text('AI Habib Umar'));
+        expect(tapped, isTrue);
+        expect(tester.takeException(), isNull);
+      }
     });
   });
 }

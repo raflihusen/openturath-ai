@@ -9,8 +9,9 @@ import '../core/scholarly_fonts.dart';
 import '../models/agent_model.dart';
 
 /// Kartu unggulan Khazanah Ulama dengan efek 3D pop-out:
-/// bingkai kartu monokrom bersudut membulat, sedangkan potongan foto transparan
-/// menyembul keluar melewati tepi atas bingkai dan rata di tepi bawah.
+/// bingkai kartu monokrom penuh lebar slot bersudut membulat,
+/// sedangkan potret ulama menyembul keluar melewati tepi atas bingkai
+/// dan membaur halus pada tepi bawah kartu.
 class ScholarPopoutCard extends StatefulWidget {
   const ScholarPopoutCard({
     super.key,
@@ -39,9 +40,9 @@ class _ScholarPopoutCardState extends State<ScholarPopoutCard> {
     final cardColor = isDark ? OTColors.surface(true) : OTExpressive.hero;
     const ink = OTExpressive.white;
     const muted = OTExpressive.whiteMuted;
-    final cardBorderColor = isDark
-        ? Colors.white.withValues(alpha: _hovered ? 0.24 : 0.14)
-        : Colors.black.withValues(alpha: _hovered ? 0.28 : 0.14);
+    final borderColor = isDark
+        ? OTColors.border(true).withValues(alpha: _hovered ? 0.92 : 0.65)
+        : OTColors.borderStrongLight.withValues(alpha: _hovered ? 0.55 : 0.28);
 
     final badgeKicker = Loc.isArabic
         ? 'تراث العلماء'
@@ -55,6 +56,7 @@ class _ScholarPopoutCardState extends State<ScholarPopoutCard> {
     final statsText = widget.agent.subtitleAcademic.isNotEmpty
         ? widget.agent.subtitleAcademic
         : '410 Ceramah · 2,7 Juta Kata';
+    final descriptionText = widget.agent.description.trim();
 
     return Semantics(
       button: true,
@@ -66,237 +68,381 @@ class _ScholarPopoutCardState extends State<ScholarPopoutCard> {
         child: GestureDetector(
           behavior: HitTestBehavior.translucent,
           onTap: widget.onOpen,
-          child: Padding(
-            // Ruang atas agar bagian imamah dapat menyembul keluar dari kartu tanpa terpotong.
-            padding: const EdgeInsets.only(top: 32),
+          child: SizedBox(
+            width: double.infinity,
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final isCompact = constraints.maxWidth < 430;
-                final portraitWidth = isCompact ? 130.0 : 160.0;
-                final trailingPad = isCompact ? 134.0 : 172.0;
+                final maxW = constraints.maxWidth.isFinite
+                    ? constraints.maxWidth
+                    : 600.0;
+                final isWide = maxW >= 680;
+                final isCompact = maxW < 440;
 
-                return Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    // 1. Bingkai kartu utama bersudut membulat
-                    Material(
-                      color: cardColor,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: OTRadius.cardBorder,
-                        side: BorderSide(color: cardBorderColor, width: 1),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: widget.onOpen,
-                        child: Stack(
-                          children: [
-                            // Sorotan radial halus di belakang posisi foto
-                            Positioned.fill(
-                              child: IgnorePointer(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    gradient: RadialGradient(
-                                      center: const Alignment(0.76, -0.15),
-                                      radius: 0.95,
-                                      colors: [
-                                        ink.withValues(alpha: 0.12),
-                                        ink.withValues(alpha: 0.0),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            // Watermark kaligrafi Arab tipis
-                            PositionedDirectional(
-                              bottom: -8,
-                              end: portraitWidth * 0.55,
-                              child: IgnorePointer(
-                                child: ExcludeSemantics(
-                                  child: Text(
-                                    'الحبيب عمر',
-                                    textDirection: TextDirection.rtl,
-                                    style: TextStyle(
-                                      fontFamily: 'NativeArabicUI',
-                                      fontSize: 48,
-                                      fontWeight: FontWeight.w700,
-                                      height: 1.3,
-                                      color: ink.withValues(alpha: 0.06),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            // Konten teks & tombol aksi
-                            ConstrainedBox(
+                final popOutTop = isWide ? 44.0 : (isCompact ? 26.0 : 34.0);
+                final cardMinHeight =
+                    isWide ? 216.0 : (isCompact ? 160.0 : 192.0);
+                final portraitWidth =
+                    isWide ? 204.0 : (isCompact ? 140.0 : 176.0);
+                final portraitEnd = isWide ? 36.0 : (isCompact ? 6.0 : 20.0);
+                final trailingPad = portraitWidth + portraitEnd +
+                    (isWide ? 28.0 : (isCompact ? 8.0 : 18.0));
+                final horizontalStartPad =
+                    isWide ? 32.0 : (isCompact ? 16.0 : 24.0);
+                final verticalPad = isWide ? 26.0 : (isCompact ? 18.0 : 20.0);
+
+                return Padding(
+                  // Ruang atas menyediakan tempat bagi bagian kepala/imamah untuk menyembul.
+                  padding: EdgeInsets.only(top: popOutTop),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      // 1. Bingkai kartu penuh selebar kontainer
+                      SizedBox(
+                        width: double.infinity,
+                        child: Material(
+                          key: const ValueKey('scholar_popout_card_surface'),
+                          color: cardColor,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: OTRadius.cardBorder,
+                            side: BorderSide(color: borderColor, width: 1),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: widget.onOpen,
+                            child: ConstrainedBox(
                               constraints:
-                                  const BoxConstraints(minHeight: 176),
-                              child: Padding(
-                                padding: EdgeInsetsDirectional.fromSTEB(
-                                  isCompact ? 18 : 24,
-                                  20,
-                                  trailingPad,
-                                  20,
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Wrap(
-                                      spacing: 6,
-                                      runSpacing: 6,
-                                      crossAxisAlignment:
-                                          WrapCrossAlignment.center,
-                                      children: [
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 9, vertical: 3),
-                                          decoration: BoxDecoration(
-                                            color: ink.withValues(alpha: 0.13),
-                                            borderRadius:
-                                                BorderRadius.circular(999),
-                                          ),
-                                          child: Text(
-                                            badgeKicker.toUpperCase(),
-                                            style: OTTypography.caption(
-                                                    color: ink)
-                                                .copyWith(
-                                              fontSize: 10.5,
-                                              fontWeight: FontWeight.w700,
-                                              letterSpacing: 0.6,
-                                            ),
+                                  BoxConstraints(minHeight: cardMinHeight),
+                              child: Stack(
+                                children: [
+                                  // Kurva arsitektural halus & sorotan studio di balik potret
+                                  Positioned.fill(
+                                    child: IgnorePointer(
+                                      child: ExcludeSemantics(
+                                        child: CustomPaint(
+                                          painter: _ScholarCardBackdropPainter(
+                                            glowFocalX: isWide ? 0.80 : 0.74,
+                                            lineColor: ink.withValues(
+                                                alpha: 0.045),
+                                            glowColor:
+                                                ink.withValues(alpha: 0.11),
+                                            edgeFadeColor:
+                                                OTExpressive.transparent,
                                           ),
                                         ),
-                                        if (widget.isFree)
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 8, vertical: 3),
-                                            decoration: BoxDecoration(
-                                              border: Border.all(
-                                                  color: ink.withValues(
-                                                      alpha: 0.35)),
-                                              borderRadius:
-                                                  BorderRadius.circular(999),
-                                            ),
+                                      ),
+                                    ),
+                                  ),
+                                  // Kaligrafi Arab utuh di sebelah potret sebagai jembatan visual
+                                  if (maxW >= 740 &&
+                                      widget.agent.titleArabic.isNotEmpty)
+                                    PositionedDirectional(
+                                      end: portraitWidth + portraitEnd + 24,
+                                      top: 16,
+                                      bottom: 16,
+                                      child: IgnorePointer(
+                                        child: ExcludeSemantics(
+                                          child: Center(
                                             child: Text(
-                                              freeLabel.toUpperCase(),
-                                              style: OTTypography.caption(
-                                                      color: ink)
-                                                  .copyWith(
-                                                fontSize: 10,
-                                                fontWeight: FontWeight.w600,
-                                                letterSpacing: 0.5,
+                                              'الحبيب عمر',
+                                              textDirection: TextDirection.rtl,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.clip,
+                                              style: TextStyle(
+                                                fontFamily: 'NativeArabicUI',
+                                                fontSize: 44,
+                                                fontWeight: FontWeight.w700,
+                                                height: 1.5,
+                                                color:
+                                                    ink.withValues(alpha: 0.055),
                                               ),
                                             ),
                                           ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 10),
-                                    Text(
-                                      Loc.text(widget.agent.title),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: ScholarlyFonts.outfit(
-                                        fontSize: isCompact ? 19 : 22,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: -0.3,
-                                        color: ink,
+                                        ),
                                       ),
                                     ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      widget.agent.titleArabic,
-                                      textDirection: TextDirection.rtl,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontFamily: 'NativeArabicUI',
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w600,
-                                        color: Color(0xCCFFFFFF),
+                                  // Konten utama kartu rata kiri
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: Padding(
+                                      padding: EdgeInsetsDirectional.fromSTEB(
+                                        horizontalStartPad,
+                                        verticalPad,
+                                        trailingPad,
+                                        verticalPad,
                                       ),
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      statsText,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: OTTypography.caption(color: muted)
-                                          .copyWith(fontSize: 12),
-                                    ),
-                                    const SizedBox(height: 14),
-                                    DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        color: ink,
-                                        borderRadius:
-                                            BorderRadius.circular(999),
-                                      ),
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 14, vertical: 8),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Flexible(
-                                              child: Text(
-                                                ctaLabel,
+                                      child: Align(
+                                        alignment:
+                                            AlignmentDirectional.centerStart,
+                                        child: ConstrainedBox(
+                                          constraints: BoxConstraints(
+                                            maxWidth:
+                                                isWide ? 540 : double.infinity,
+                                          ),
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Wrap(
+                                                spacing: 8,
+                                                runSpacing: 6,
+                                                crossAxisAlignment:
+                                                    WrapCrossAlignment.center,
+                                                children: [
+                                                  Container(
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
+                                                      horizontal: 10,
+                                                      vertical: 4,
+                                                    ),
+                                                    decoration: BoxDecoration(
+                                                      color: ink.withValues(
+                                                          alpha: 0.13),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              999),
+                                                    ),
+                                                    child: Text(
+                                                      badgeKicker.toUpperCase(),
+                                                      style: OTTypography
+                                                          .caption(
+                                                        color: ink,
+                                                      ).copyWith(
+                                                        fontSize: 10.5,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        letterSpacing: 0.7,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  if (widget.isFree)
+                                                    Container(
+                                                      padding: const EdgeInsets
+                                                          .symmetric(
+                                                        horizontal: 9,
+                                                        vertical: 4,
+                                                      ),
+                                                      decoration: BoxDecoration(
+                                                        border: Border.all(
+                                                          color: ink.withValues(
+                                                              alpha: 0.36),
+                                                        ),
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(999),
+                                                      ),
+                                                      child: Text(
+                                                        freeLabel.toUpperCase(),
+                                                        style: OTTypography
+                                                            .caption(
+                                                          color: ink,
+                                                        ).copyWith(
+                                                          fontSize: 10,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          letterSpacing: 0.6,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                ],
+                                              ),
+                                              SizedBox(
+                                                  height: isWide ? 14 : 10),
+                                              Text(
+                                                Loc.text(widget.agent.title),
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
-                                                style: OTTypography.caption(
-                                                  color: OTExpressive.hero,
-                                                ).copyWith(
+                                                style: ScholarlyFonts.outfit(
+                                                  fontSize: isWide
+                                                      ? 26
+                                                      : (isCompact ? 19 : 22),
                                                   fontWeight: FontWeight.w700,
+                                                  letterSpacing: -0.4,
+                                                  height: 1.15,
+                                                  color: ink,
                                                 ),
                                               ),
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Icon(
-                                              Loc.isArabic
-                                                  ? Icons.arrow_back_rounded
-                                                  : Icons.arrow_forward_rounded,
-                                              size: 14,
-                                              color: OTExpressive.hero,
-                                            ),
-                                          ],
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                widget.agent.titleArabic,
+                                                textDirection:
+                                                    TextDirection.rtl,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontFamily: 'NativeArabicUI',
+                                                  fontSize: isWide ? 18 : 15,
+                                                  fontWeight: FontWeight.w600,
+                                                  height: 1.35,
+                                                  color: muted,
+                                                ),
+                                              ),
+                                              if (isWide &&
+                                                  descriptionText
+                                                      .isNotEmpty) ...[
+                                                const SizedBox(height: 8),
+                                                Text(
+                                                  descriptionText,
+                                                  maxLines: 2,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: OTTypography.body(
+                                                    color: muted,
+                                                  ).copyWith(
+                                                    fontSize: 13.5,
+                                                    height: 1.45,
+                                                  ),
+                                                ),
+                                              ] else ...[
+                                                const SizedBox(height: 6),
+                                                Text(
+                                                  statsText,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: OTTypography.caption(
+                                                    color: muted,
+                                                  ).copyWith(fontSize: 12),
+                                                ),
+                                              ],
+                                              SizedBox(
+                                                  height: isWide ? 18 : 14),
+                                              Wrap(
+                                                spacing: 14,
+                                                runSpacing: 8,
+                                                crossAxisAlignment:
+                                                    WrapCrossAlignment.center,
+                                                children: [
+                                                  DecoratedBox(
+                                                    decoration: BoxDecoration(
+                                                      color: ink,
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              999),
+                                                    ),
+                                                    child: Padding(
+                                                      padding: EdgeInsets
+                                                          .symmetric(
+                                                        horizontal:
+                                                            isWide ? 18 : 14,
+                                                        vertical:
+                                                            isWide ? 10 : 8,
+                                                      ),
+                                                      child: Row(
+                                                        mainAxisSize:
+                                                            MainAxisSize.min,
+                                                        children: [
+                                                          Flexible(
+                                                            child: Text(
+                                                              ctaLabel,
+                                                              maxLines: 1,
+                                                              overflow:
+                                                                  TextOverflow
+                                                                      .ellipsis,
+                                                              style: OTTypography
+                                                                  .caption(
+                                                                color:
+                                                                    OTExpressive
+                                                                        .hero,
+                                                              ).copyWith(
+                                                                fontSize: isWide
+                                                                    ? 13
+                                                                    : 12,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w700,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                              width: 6),
+                                                          Icon(
+                                                            Loc.isArabic
+                                                                ? Icons
+                                                                    .arrow_back_rounded
+                                                                : Icons
+                                                                    .arrow_forward_rounded,
+                                                            size: 15,
+                                                            color: OTExpressive
+                                                                .hero,
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  if (isWide)
+                                                    Text(
+                                                      statsText,
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style:
+                                                          OTTypography.caption(
+                                                        color: muted,
+                                                      ).copyWith(
+                                                        fontSize: 12.5,
+                                                        fontWeight:
+                                                            FontWeight.w500,
+                                                      ),
+                                                    ),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
                                         ),
                                       ),
                                     ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      // 2. Potret transparan 3D pop-out: kepala menyembul di atas kartu,
+                      //    bagian paling bawah memudar lembut menyatu dengan dasar kartu.
+                      PositionedDirectional(
+                        end: portraitEnd,
+                        top: -popOutTop,
+                        bottom: 0,
+                        width: portraitWidth,
+                        child: IgnorePointer(
+                          child: ClipRRect(
+                            borderRadius: const BorderRadiusDirectional.only(
+                              bottomEnd: Radius.circular(OTRadius.card),
+                            ),
+                            child: AnimatedScale(
+                              scale: _hovered ? 1.035 : 1.0,
+                              duration: const Duration(milliseconds: 180),
+                              curve: Curves.easeOutCubic,
+                              alignment: Alignment.bottomCenter,
+                              child: ShaderMask(
+                                shaderCallback: (bounds) => const LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  stops: [0.0, 0.87, 1.0],
+                                  colors: [
+                                    OTExpressive.white,
+                                    OTExpressive.white,
+                                    OTExpressive.transparent,
                                   ],
+                                ).createShader(bounds),
+                                blendMode: BlendMode.dstIn,
+                                child: Image.asset(
+                                  widget.imageAsset,
+                                  key: const ValueKey(
+                                      'scholar_popout_card_portrait'),
+                                  fit: BoxFit.contain,
+                                  alignment: Alignment.bottomCenter,
+                                  filterQuality: FilterQuality.high,
                                 ),
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    // 2. Potongan foto transparan menyembul ke atas keluar dari frame kartu
-                    PositionedDirectional(
-                      end: isCompact ? 6 : 14,
-                      top: -32,
-                      bottom: 1,
-                      width: portraitWidth,
-                      child: IgnorePointer(
-                        child: ClipRRect(
-                          borderRadius: const BorderRadiusDirectional.only(
-                            bottomEnd: Radius.circular(OTRadius.card),
-                          ),
-                          child: AnimatedScale(
-                            scale: _hovered ? 1.03 : 1.0,
-                            duration: const Duration(milliseconds: 180),
-                            alignment: Alignment.bottomCenter,
-                            child: Image.asset(
-                              widget.imageAsset,
-                              fit: BoxFit.contain,
-                              alignment: Alignment.bottomCenter,
-                              filterQuality: FilterQuality.high,
-                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 );
               },
             ),
@@ -305,4 +451,53 @@ class _ScholarPopoutCardState extends State<ScholarPopoutCard> {
       ),
     );
   }
+}
+
+class _ScholarCardBackdropPainter extends CustomPainter {
+  const _ScholarCardBackdropPainter({
+    required this.glowFocalX,
+    required this.lineColor,
+    required this.glowColor,
+    required this.edgeFadeColor,
+  });
+
+  final double glowFocalX;
+  final Color lineColor;
+  final Color glowColor;
+  final Color edgeFadeColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final glowCenter = Offset(size.width * glowFocalX, size.height * 0.45);
+    final glowRadius = (size.height * 1.15).clamp(120.0, 280.0);
+    final glowPaint = Paint()
+      ..shader = RadialGradient(
+        colors: [glowColor, edgeFadeColor],
+      ).createShader(Rect.fromCircle(center: glowCenter, radius: glowRadius));
+    canvas.drawCircle(glowCenter, glowRadius, glowPaint);
+
+    final foldPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0
+      ..color = lineColor;
+    for (var i = 0; i < 3; i++) {
+      final path = Path()
+        ..moveTo(size.width * (0.28 + i * 0.14), -24)
+        ..cubicTo(
+          size.width * 0.72,
+          size.height * 0.15,
+          size.width * 0.32,
+          size.height * 0.78,
+          size.width * (0.86 + i * 0.10),
+          size.height + 24,
+        );
+      canvas.drawPath(path, foldPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ScholarCardBackdropPainter oldDelegate) =>
+      oldDelegate.glowFocalX != glowFocalX ||
+      oldDelegate.lineColor != lineColor ||
+      oldDelegate.glowColor != glowColor;
 }
