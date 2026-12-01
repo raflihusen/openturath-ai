@@ -190,9 +190,9 @@ class _ScholarPopoutCardState extends State<ScholarPopoutCard> {
                                                     WrapCrossAlignment.center,
                                                 children: [
                                                   Container(
-                                                    padding: const EdgeInsets
-                                                        .symmetric(
-                                                      horizontal: 10,
+                                                    padding: EdgeInsets.symmetric(
+                                                      horizontal:
+                                                          isCompact ? 8 : 10,
                                                       vertical: 4,
                                                     ),
                                                     decoration: BoxDecoration(
@@ -204,22 +204,29 @@ class _ScholarPopoutCardState extends State<ScholarPopoutCard> {
                                                     ),
                                                     child: Text(
                                                       badgeKicker.toUpperCase(),
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
                                                       style: OTTypography
                                                           .caption(
                                                         color: ink,
                                                       ).copyWith(
-                                                        fontSize: 10.5,
+                                                        fontSize: isCompact
+                                                            ? 9.5
+                                                            : 10.5,
                                                         fontWeight:
                                                             FontWeight.w700,
-                                                        letterSpacing: 0.7,
+                                                        letterSpacing:
+                                                            isCompact ? 0.5 : 0.7,
                                                       ),
                                                     ),
                                                   ),
                                                   if (widget.isFree)
                                                     Container(
-                                                      padding: const EdgeInsets
-                                                          .symmetric(
-                                                        horizontal: 9,
+                                                      padding:
+                                                          EdgeInsets.symmetric(
+                                                        horizontal:
+                                                            isCompact ? 7 : 9,
                                                         vertical: 4,
                                                       ),
                                                       decoration: BoxDecoration(
@@ -233,14 +240,17 @@ class _ScholarPopoutCardState extends State<ScholarPopoutCard> {
                                                       ),
                                                       child: Text(
                                                         freeLabel.toUpperCase(),
+                                                        maxLines: 1,
                                                         style: OTTypography
                                                             .caption(
                                                           color: ink,
                                                         ).copyWith(
-                                                          fontSize: 10,
+                                                          fontSize: isCompact
+                                                              ? 9.5
+                                                              : 10,
                                                           fontWeight:
                                                               FontWeight.w600,
-                                                          letterSpacing: 0.6,
+                                                          letterSpacing: 0.5,
                                                         ),
                                                       ),
                                                     ),
