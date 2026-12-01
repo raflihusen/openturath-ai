@@ -1,0 +1,588 @@
+import 'dart:convert';
+
+class MaktabahBook {
+  final String bookId;
+  final int bookVersion;
+  final String seriesId;
+  final String seriesTitleId;
+  final String seriesTitleAr;
+  final String titleAr;
+  final String titleId;
+  final String titleEn;
+  final String authorAr;
+  final String authorId;
+  final String editorAr;
+  final String publisherAr;
+  final String language;
+  final String synopsisAr;
+  final String synopsisId;
+  final int pageCount;
+  final int printedPageOffset;
+  final int samplePages;
+  final String dimensionsCm;
+  final int lessonsCount;
+  final int footnotesCount;
+  final int tocCount;
+  final bool hasReflow;
+  final bool isFree;
+  final bool isOwned;
+  final int priceIdr;
+  final int regularPriceIdr;
+  final double priceUsd;
+  final int otbookSize;
+  final String otbookSha256;
+  final String sampleUrl;
+  final String coverUrl;
+
+  const MaktabahBook({
+    required this.bookId,
+    this.bookVersion = 1,
+    this.seriesId = 'fikih_tahawwulat',
+    this.seriesTitleId = 'Seri Fikih Tahawwulat',
+    this.seriesTitleAr = 'سلسلة فقه التحولات',
+    required this.titleAr,
+    required this.titleId,
+    this.titleEn = '',
+    required this.authorAr,
+    this.authorId = '',
+    this.editorAr = '',
+    this.publisherAr = '',
+    this.language = 'ar',
+    this.synopsisAr = '',
+    this.synopsisId = '',
+    required this.pageCount,
+    this.printedPageOffset = 0,
+    this.samplePages = 30,
+    this.dimensionsCm = '17 × 24 cm',
+    this.lessonsCount = 0,
+    this.footnotesCount = 0,
+    this.tocCount = 0,
+    this.hasReflow = false,
+    this.isFree = false,
+    this.isOwned = false,
+    this.priceIdr = 0,
+    this.regularPriceIdr = 0,
+    this.priceUsd = 0,
+    this.otbookSize = 0,
+    this.otbookSha256 = '',
+    this.sampleUrl = '',
+    this.coverUrl = '',
+  });
+
+  int toPrintedPage(int pdfPage) {
+    if (pdfPage <= printedPageOffset) return pdfPage;
+    return pdfPage - printedPageOffset;
+  }
+
+  int toPdfPage(int printedPage) {
+    final target = printedPage + printedPageOffset;
+    if (target < 1) return 1;
+    if (target > pageCount) return pageCount;
+    return target;
+  }
+
+  MaktabahBook copyWith({bool? isOwned}) => MaktabahBook(
+        bookId: bookId,
+        bookVersion: bookVersion,
+        seriesId: seriesId,
+        seriesTitleId: seriesTitleId,
+        seriesTitleAr: seriesTitleAr,
+        titleAr: titleAr,
+        titleId: titleId,
+        titleEn: titleEn,
+        authorAr: authorAr,
+        authorId: authorId,
+        editorAr: editorAr,
+        publisherAr: publisherAr,
+        language: language,
+        synopsisAr: synopsisAr,
+        synopsisId: synopsisId,
+        pageCount: pageCount,
+        printedPageOffset: printedPageOffset,
+        samplePages: samplePages,
+        dimensionsCm: dimensionsCm,
+        lessonsCount: lessonsCount,
+        footnotesCount: footnotesCount,
+        tocCount: tocCount,
+        hasReflow: hasReflow,
+        isFree: isFree,
+        isOwned: isOwned ?? this.isOwned,
+        priceIdr: priceIdr,
+        regularPriceIdr: regularPriceIdr,
+        priceUsd: priceUsd,
+        otbookSize: otbookSize,
+        otbookSha256: otbookSha256,
+        sampleUrl: sampleUrl,
+        coverUrl: coverUrl,
+      );
+
+  factory MaktabahBook.fromJson(Map<String, dynamic> j) {
+    return MaktabahBook(
+      bookId: (j['book_id'] ?? '').toString(),
+      bookVersion: (j['book_version'] as num?)?.toInt() ?? 1,
+      seriesId: (j['series_id'] ?? 'fikih_tahawwulat').toString(),
+      seriesTitleId:
+          (j['series_title_id'] ?? 'Seri Fikih Tahawwulat').toString(),
+      seriesTitleAr: (j['series_title_ar'] ?? 'سلسلة فقه التحولات').toString(),
+      titleAr: (j['title_ar'] ?? '').toString(),
+      titleId: (j['title_id'] ?? '').toString(),
+      titleEn: (j['title_en'] ?? '').toString(),
+      authorAr: (j['author_ar'] ?? '').toString(),
+      authorId: (j['author_id'] ?? '').toString(),
+      editorAr: (j['editor_ar'] ?? '').toString(),
+      publisherAr: (j['publisher_ar'] ?? '').toString(),
+      language: (j['language'] ?? 'ar').toString(),
+      synopsisAr: (j['synopsis_ar'] ?? '').toString(),
+      synopsisId: (j['synopsis_id'] ?? '').toString(),
+      pageCount: (j['page_count'] as num?)?.toInt() ?? 0,
+      printedPageOffset: (j['printed_page_offset'] as num?)?.toInt() ?? 0,
+      samplePages: (j['sample_pages'] as num?)?.toInt() ?? 30,
+      dimensionsCm: (j['dimensions_cm'] ?? '17 × 24 cm').toString(),
+      lessonsCount: (j['lessons_count'] as num?)?.toInt() ?? 0,
+      footnotesCount: (j['footnotes_count'] as num?)?.toInt() ?? 0,
+      tocCount: (j['toc_count'] as num?)?.toInt() ?? 0,
+      hasReflow: j['has_reflow'] == true,
+      isFree: j['is_free'] == true,
+      isOwned: j['is_owned'] == true,
+      priceIdr: (j['price_idr'] as num?)?.toInt() ?? 0,
+      regularPriceIdr: (j['regular_price_idr'] as num?)?.toInt() ?? 0,
+      priceUsd: (j['price_usd'] as num?)?.toDouble() ?? 0,
+      otbookSize: (j['otbook_size'] as num?)?.toInt() ?? 0,
+      otbookSha256: (j['otbook_sha256'] ?? '').toString(),
+      sampleUrl: (j['sample_url'] ?? '').toString(),
+      coverUrl: (j['cover_url'] ?? '').toString(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'book_id': bookId,
+        'book_version': bookVersion,
+        'series_id': seriesId,
+        'series_title_id': seriesTitleId,
+        'series_title_ar': seriesTitleAr,
+        'title_ar': titleAr,
+        'title_id': titleId,
+        'title_en': titleEn,
+        'author_ar': authorAr,
+        'author_id': authorId,
+        'editor_ar': editorAr,
+        'publisher_ar': publisherAr,
+        'language': language,
+        'synopsis_ar': synopsisAr,
+        'synopsis_id': synopsisId,
+        'page_count': pageCount,
+        'printed_page_offset': printedPageOffset,
+        'sample_pages': samplePages,
+        'dimensions_cm': dimensionsCm,
+        'lessons_count': lessonsCount,
+        'footnotes_count': footnotesCount,
+        'toc_count': tocCount,
+        'has_reflow': hasReflow,
+        'is_free': isFree,
+        'is_owned': isOwned,
+        'price_idr': priceIdr,
+        'regular_price_idr': regularPriceIdr,
+        'price_usd': priceUsd,
+        'otbook_size': otbookSize,
+        'otbook_sha256': otbookSha256,
+        'sample_url': sampleUrl,
+        'cover_url': coverUrl,
+      };
+
+  static const MaktabahBook syarhAlUsusFallback = MaktabahBook(
+    bookId: 'syarh_al_usus',
+    bookVersion: 1,
+    seriesId: 'fikih_tahawwulat',
+    seriesTitleId: 'Seri Fikih Tahawwulat',
+    seriesTitleAr: 'سلسلة فقه التحولات',
+    titleAr: 'شرح الأسس والمنطلقات',
+    titleId: 'Syarh al-Usus wa al-Munthalaqat',
+    titleEn: 'Explanation of al-Usus wa al-Munthalaqat',
+    authorAr: 'الحبيب أبو بكر العدني بن علي المشهور',
+    authorId: "Al-Habib Abu Bakr al-'Adni ibn 'Ali al-Masyhur",
+    editorAr: 'رفلي حسين',
+    publisherAr: 'مكتبة التراث المفتوح',
+    language: 'ar',
+    synopsisAr:
+        'تسعةٌ وثلاثون درسًا علميًّا مستفيضًا في شرح كتاب «الأسس والمنطلقات» في فقه التحولات، مع ٧٧٨ حاشيةً محقّقةً و١١ مخططًا توضيحيًّا وخمسة فهارس علمية.',
+    synopsisId:
+        'Tiga puluh sembilan pelajaran ilmiah mendalam yang mensyarah kitab al-Usus wa al-Munthalaqat dalam disiplin Fikih Tahawwulat, lengkap dengan 778 catatan kaki tahkik, 11 infografis berwarna, dan 5 indeks ilmiah.',
+    pageCount: 1207,
+    printedPageOffset: 1,
+    samplePages: 30,
+    dimensionsCm: '17 × 24 cm',
+    lessonsCount: 39,
+    footnotesCount: 778,
+    tocCount: 1110,
+    hasReflow: true,
+    isFree: false,
+    isOwned: false,
+    priceIdr: 99000,
+    regularPriceIdr: 149000,
+    priceUsd: 9.0,
+    otbookSize: 23289189,
+  );
+}
+
+class MaktabahBundle {
+  final String bundleId;
+  final String titleId;
+  final String titleAr;
+  final String titleEn;
+  final String descriptionId;
+  final List<String> bookIds;
+  final List<String> remainingBookIds;
+  final int priceIdr;
+  final int basePriceIdr;
+  final int regularPriceIdr;
+  final bool isFullyOwned;
+
+  const MaktabahBundle({
+    required this.bundleId,
+    required this.titleId,
+    this.titleAr = '',
+    this.titleEn = '',
+    this.descriptionId = '',
+    required this.bookIds,
+    required this.remainingBookIds,
+    required this.priceIdr,
+    required this.basePriceIdr,
+    this.regularPriceIdr = 0,
+    this.isFullyOwned = false,
+  });
+
+  factory MaktabahBundle.fromJson(Map<String, dynamic> j) => MaktabahBundle(
+        bundleId: (j['bundle_id'] ?? '').toString(),
+        titleId: (j['title_id'] ?? '').toString(),
+        titleAr: (j['title_ar'] ?? '').toString(),
+        titleEn: (j['title_en'] ?? '').toString(),
+        descriptionId: (j['description_id'] ?? '').toString(),
+        bookIds: (j['book_ids'] as List? ?? []).map((e) => e.toString()).toList(),
+        remainingBookIds: (j['remaining_book_ids'] as List? ?? [])
+            .map((e) => e.toString())
+            .toList(),
+        priceIdr: (j['price_idr'] as num?)?.toInt() ?? 0,
+        basePriceIdr: (j['base_price_idr'] as num?)?.toInt() ?? 0,
+        regularPriceIdr: (j['regular_price_idr'] as num?)?.toInt() ?? 0,
+        isFullyOwned: j['is_fully_owned'] == true,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'bundle_id': bundleId,
+        'title_id': titleId,
+        'title_ar': titleAr,
+        'title_en': titleEn,
+        'description_id': descriptionId,
+        'book_ids': bookIds,
+        'remaining_book_ids': remainingBookIds,
+        'price_idr': priceIdr,
+        'base_price_idr': basePriceIdr,
+        'regular_price_idr': regularPriceIdr,
+        'is_fully_owned': isFullyOwned,
+      };
+}
+
+class TocEntry {
+  final int id;
+  final int level;
+  final String title;
+  final int pdfPage;
+  final int printedPage;
+
+  const TocEntry({
+    required this.id,
+    required this.level,
+    required this.title,
+    required this.pdfPage,
+    required this.printedPage,
+  });
+
+  factory TocEntry.fromJson(Map<String, dynamic> j) => TocEntry(
+        id: (j['id'] as num?)?.toInt() ?? 0,
+        level: (j['level'] as num?)?.toInt() ?? 1,
+        title: (j['title'] ?? '').toString(),
+        pdfPage: (j['pdf_page'] as num?)?.toInt() ?? 1,
+        printedPage: (j['printed_page'] as num?)?.toInt() ?? 1,
+      );
+}
+
+class BookSearchHit {
+  final String bookId;
+  final String bookTitle;
+  final int pdfPage;
+  final int printedPage;
+  final String chapter;
+  final String snippet;
+
+  const BookSearchHit({
+    required this.bookId,
+    required this.bookTitle,
+    required this.pdfPage,
+    required this.printedPage,
+    required this.chapter,
+    required this.snippet,
+  });
+}
+
+class ReflowBlock {
+  final String type; // 'heading' | 'paragraph' | 'quote' | 'table' | 'image'
+  final int level;
+  final String text;
+  final List<String> fnRefs;
+  final List<List<String>> rows;
+  final String imageSrc;
+  final String imageAlt;
+  final int pdfPage;
+  final int printedPage;
+
+  const ReflowBlock({
+    required this.type,
+    this.level = 1,
+    this.text = '',
+    this.fnRefs = const [],
+    this.rows = const [],
+    this.imageSrc = '',
+    this.imageAlt = '',
+    this.pdfPage = 1,
+    this.printedPage = 1,
+  });
+
+  factory ReflowBlock.fromJson(Map<String, dynamic> j) => ReflowBlock(
+        type: (j['type'] ?? 'paragraph').toString(),
+        level: (j['level'] as num?)?.toInt() ?? 1,
+        text: (j['text'] ?? '').toString(),
+        fnRefs: (j['fn_refs'] as List? ?? []).map((e) => e.toString()).toList(),
+        rows: (j['rows'] as List? ?? [])
+            .map((r) => (r as List).map((c) => c.toString()).toList())
+            .toList(),
+        imageSrc: (j['src'] ?? '').toString(),
+        imageAlt: (j['alt'] ?? '').toString(),
+        pdfPage: (j['pdf_page'] as num?)?.toInt() ?? 1,
+        printedPage: (j['printed_page'] as num?)?.toInt() ?? 1,
+      );
+}
+
+class ReflowDocument {
+  final List<ReflowBlock> blocks;
+  final Map<String, String> footnotes;
+  final Map<String, String> imagesBase64;
+
+  const ReflowDocument({
+    required this.blocks,
+    required this.footnotes,
+    required this.imagesBase64,
+  });
+
+  factory ReflowDocument.fromJson(Map<String, dynamic> j) {
+    final rawBlocks = j['blocks'] as List? ?? [];
+    final rawFn = j['footnotes'] as Map? ?? {};
+    final rawImgs = j['images'] as Map? ?? {};
+    return ReflowDocument(
+      blocks: rawBlocks
+          .whereType<Map>()
+          .map((e) => ReflowBlock.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+      footnotes: rawFn.map((k, v) => MapEntry(k.toString(), v.toString())),
+      imagesBase64: rawImgs.map((k, v) => MapEntry(k.toString(), v.toString())),
+    );
+  }
+}
+
+class BookPageBookmark {
+  final String id;
+  final String bookId;
+  final String bookTitle;
+  final int pdfPage;
+  final int printedPage;
+  final String chapterTitle;
+  final String label;
+  final DateTime createdAt;
+
+  const BookPageBookmark({
+    required this.id,
+    required this.bookId,
+    required this.bookTitle,
+    required this.pdfPage,
+    required this.printedPage,
+    required this.chapterTitle,
+    this.label = '',
+    required this.createdAt,
+  });
+
+  factory BookPageBookmark.fromJson(Map<String, dynamic> j) => BookPageBookmark(
+        id: (j['id'] ?? '').toString(),
+        bookId: (j['book_id'] ?? '').toString(),
+        bookTitle: (j['book_title'] ?? '').toString(),
+        pdfPage: (j['pdf_page'] as num?)?.toInt() ?? 1,
+        printedPage: (j['printed_page'] as num?)?.toInt() ?? 1,
+        chapterTitle: (j['chapter_title'] ?? '').toString(),
+        label: (j['label'] ?? '').toString(),
+        createdAt: DateTime.tryParse((j['created_at'] ?? '').toString()) ??
+            DateTime.now(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'book_id': bookId,
+        'book_title': bookTitle,
+        'pdf_page': pdfPage,
+        'printed_page': printedPage,
+        'chapter_title': chapterTitle,
+        'label': label,
+        'created_at': createdAt.toIso8601String(),
+      };
+}
+
+class BookPageNote {
+  final String id;
+  final String bookId;
+  final String bookTitle;
+  final int pdfPage;
+  final int printedPage;
+  final String chapterTitle;
+  final String title;
+  final String body;
+  final DateTime updatedAt;
+
+  const BookPageNote({
+    required this.id,
+    required this.bookId,
+    required this.bookTitle,
+    required this.pdfPage,
+    required this.printedPage,
+    required this.chapterTitle,
+    required this.title,
+    required this.body,
+    required this.updatedAt,
+  });
+
+  factory BookPageNote.fromJson(Map<String, dynamic> j) => BookPageNote(
+        id: (j['id'] ?? '').toString(),
+        bookId: (j['book_id'] ?? '').toString(),
+        bookTitle: (j['book_title'] ?? '').toString(),
+        pdfPage: (j['pdf_page'] as num?)?.toInt() ?? 1,
+        printedPage: (j['printed_page'] as num?)?.toInt() ?? 1,
+        chapterTitle: (j['chapter_title'] ?? '').toString(),
+        title: (j['title'] ?? '').toString(),
+        body: (j['body'] ?? '').toString(),
+        updatedAt: DateTime.tryParse((j['updated_at'] ?? '').toString()) ??
+            DateTime.now(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'book_id': bookId,
+        'book_title': bookTitle,
+        'pdf_page': pdfPage,
+        'printed_page': printedPage,
+        'chapter_title': chapterTitle,
+        'title': title,
+        'body': body,
+        'updated_at': updatedAt.toIso8601String(),
+      };
+}
+
+class BookReadingProgress {
+  final String bookId;
+  final String bookTitle;
+  final int pdfPage;
+  final int printedPage;
+  final int totalPages;
+  final String chapterTitle;
+  final DateTime updatedAt;
+
+  const BookReadingProgress({
+    required this.bookId,
+    required this.bookTitle,
+    required this.pdfPage,
+    required this.printedPage,
+    required this.totalPages,
+    required this.chapterTitle,
+    required this.updatedAt,
+  });
+
+  double get fraction =>
+      totalPages <= 0 ? 0.0 : (pdfPage / totalPages).clamp(0.0, 1.0);
+
+  factory BookReadingProgress.fromJson(Map<String, dynamic> j) =>
+      BookReadingProgress(
+        bookId: (j['book_id'] ?? '').toString(),
+        bookTitle: (j['book_title'] ?? '').toString(),
+        pdfPage: (j['pdf_page'] as num?)?.toInt() ?? 1,
+        printedPage: (j['printed_page'] as num?)?.toInt() ?? 1,
+        totalPages: (j['total_pages'] as num?)?.toInt() ?? 1,
+        chapterTitle: (j['chapter_title'] ?? '').toString(),
+        updatedAt: DateTime.tryParse((j['updated_at'] ?? '').toString()) ??
+            DateTime.now(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'book_id': bookId,
+        'book_title': bookTitle,
+        'pdf_page': pdfPage,
+        'printed_page': printedPage,
+        'total_pages': totalPages,
+        'chapter_title': chapterTitle,
+        'updated_at': updatedAt.toIso8601String(),
+      };
+}
+
+class DeviceSessionInfo {
+  final String deviceHash;
+  final String brand;
+  final String model;
+  final String platform;
+  final String lastSeenAt;
+
+  const DeviceSessionInfo({
+    required this.deviceHash,
+    required this.brand,
+    required this.model,
+    required this.platform,
+    required this.lastSeenAt,
+  });
+
+  factory DeviceSessionInfo.fromJson(Map<String, dynamic> j) =>
+      DeviceSessionInfo(
+        deviceHash: (j['device_hash'] ?? '').toString(),
+        brand: (j['brand'] ?? '').toString(),
+        model: (j['model'] ?? '').toString(),
+        platform: (j['platform'] ?? '').toString(),
+        lastSeenAt: (j['last_seen_at'] ?? '').toString(),
+      );
+}
+
+String toArabicIndicDigits(int value) {
+  const digits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+  return value.toString().split('').map((c) {
+    final code = c.codeUnitAt(0) - 48;
+    return (code >= 0 && code <= 9) ? digits[code] : c;
+  }).join();
+}
+
+int? parseFlexiblePageNumber(String input) {
+  const arabicIndic = '٠١٢٣٤٥٦٧٨٩';
+  const extArabicIndic = '۰۱۲۳۴۵۶۷۸۹';
+  final buf = StringBuffer();
+  for (final rune in input.trim().runes) {
+    final ch = String.fromCharCode(rune);
+    final idxA = arabicIndic.indexOf(ch);
+    if (idxA >= 0) {
+      buf.write(idxA);
+      continue;
+    }
+    final idxE = extArabicIndic.indexOf(ch);
+    if (idxE >= 0) {
+      buf.write(idxE);
+      continue;
+    }
+    if (rune >= 48 && rune <= 57) {
+      buf.write(ch);
+    }
+  }
+  if (buf.isEmpty) return null;
+  return int.tryParse(buf.toString());
+}
+
+String serializeBookmarkList(List<BookPageBookmark> items) =>
+    jsonEncode(items.map((e) => e.toJson()).toList());

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'design/ot_typography.dart';
+import 'scholarly_fonts.dart';
 
 /// Preset tema kertas pembaca & matriks warna cerdas untuk PDF 2 warna (hitam + merah marun)
 /// serta 11 infografis berwarna. Seluruh nilai warna terkurung di sini agar
@@ -219,5 +221,35 @@ abstract final class ReaderPaperTheme {
       m[10] * c, m[11] * c, m[12] * c, m[13], m[14] * c + t,
       0, 0, 0, 1, 0,
     ];
+  }
+
+  static TextStyle reflowStyle({
+    required ReaderArabicFont font,
+    required Color color,
+    required double scale,
+    required bool bold,
+    int headingLevel = 0,
+  }) {
+    final baseSize = switch (headingLevel) {
+      1 => OTFontSize.s26,
+      2 => OTFontSize.s22,
+      3 => OTFontSize.s20,
+      _ => OTFontSize.s18,
+    };
+    final weight = (headingLevel > 0 || bold) ? FontWeight.w700 : FontWeight.w400;
+    final size = baseSize * scale;
+    return font == ReaderArabicFont.lotusLotfi
+        ? ScholarlyFonts.lotusLotfi(
+            fontSize: size,
+            fontWeight: weight,
+            color: color,
+            height: headingLevel > 0 ? 1.55 : 1.95,
+          )
+        : ScholarlyFonts.scheherazadeNew(
+            fontSize: size,
+            fontWeight: weight,
+            color: color,
+            height: headingLevel > 0 ? 1.55 : 1.9,
+          );
   }
 }

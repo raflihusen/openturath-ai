@@ -1,0 +1,246 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:cryptography/cryptography.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ngaji_tahawwulat/core/reader_paper_theme.dart';
+import 'package:ngaji_tahawwulat/models/maktabah_book.dart';
+import 'package:ngaji_tahawwulat/services/device_key_service.dart';
+import 'package:ngaji_tahawwulat/services/offline_license_service.dart';
+import 'package:ngaji_tahawwulat/services/otbook_crypto.dart';
+import 'package:ngaji_tahawwulat/services/otbook_search_service.dart';
+import 'package:ngaji_tahawwulat/services/otbook_vault_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  SharedPreferences.setMockInitialValues({});
+
+  group('OtbookCrypto, DeviceKey, & OfflineLicenseService', () {
+    test('X25519 CEK wrap/unwrap + Ed25519 signature verification + zeroFill',
+        () async {
+      final store = InMemoryKeyValueStore();
+      final keyService = DeviceKeyService(store: store);
+      final licenseService = OfflineLicenseService(
+        store: store,
+        deviceKeyService: keyService,
+      );
+
+      final deviceKp = await keyService.getOrCreateDeviceKeyPair();
+      final ed25519 = Ed25519();
+      final serverEdKp = await ed25519.newKeyPair();
+      final serverPub = await serverEdKp.extractPublicKey();
+      final serverPubB64 = OtbookCrypto.b64uEncode(serverPub.bytes);
+
+      final x25519 = X25519();
+      final ephKp = await x25519.newKeyPair();
+      final ephPub = await ephKp.extractPublicKey();
+
+      final cekPlain = Uint8List.fromList(List<int>.generate(32, (i) => i + 7));
+      final shared = await x25519.sharedSecretKey(
+        keyPair: ephKp,
+        remotePublicKey: deviceKp.publicKey,
+      );
+      final wrapKey = await Hkdf(hmac: Hmac.sha256(), outputLength: 32)
+          .deriveKey(
+        secretKey: shared,
+        nonce: utf8.encode('otbook-wrap-v1'),
+        info: utf8.encode('santri@example.com:dev123:syarh_al_usus:1'),
+      );
+      final nonce = Uint8List.fromList(List<int>.generate(12, (i) => i + 1));
+      final sealed = await AesGcm.with256bits().encrypt(
+        cekPlain,
+        secretKey: wrapKey,
+        nonce: nonce,
+        aad: utf8.encode('LIC-TEST-001'),
+      );
+      final wrappedBytes =
+          Uint8List.fromList([...sealed.cipherText, ...sealed.mac.bytes]);
+
+      final payload = <String, dynamic>{
+        'license_id': 'LIC-TEST-001',
+        'user_email': 'santri@example.com',
+        'book_id': 'syarh_al_usus',
+        'book_version': 1,
+        'device_hash': 'dev123',
+        'eph_pub_b64': OtbookCrypto.b64uEncode(ephPub.bytes),
+        'wrap_nonce_b64': OtbookCrypto.b64uEncode(nonce),
+        'wrapped_cek_b64': OtbookCrypto.b64uEncode(wrappedBytes),
+        'watermark_label': 'Santri · san***@example.com',
+        'otbook_sha256': 'abc',
+        'otbook_size': 123,
+        'issued_at': '2026-12-01T00:00:00Z',
+        'valid_until': '2027-06-01T00:00:00Z',
+      };
+
+      final sig = await ed25519.sign(
+        utf8.encode(OtbookCrypto.canonicalJsonString(payload)),
+        keyPair: serverEdKp,
+      );
+      final sigB64 = OtbookCrypto.b64uEncode(sig.bytes);
+
+      await licenseService.saveLicense(
+        payload: payload,
+        signatureB64: sigB64,
+        serverPubB64: serverPubB64,
+      );
+
+      // 1. Valid
+      final ok = await licenseService.verifyAndUnwrapLicense(
+        bookId: 'syarh_al_usus',
+        overrideDeviceHash: 'dev123',
+        nowOverride: DateTime.utc(2026, 12, 10),
+      );
+      expect(ok.isValid, isTrue);
+      expect(ok.cekBytes, equals(cekPlain));
+
+      // zeroFill clears RAM buffer
+      OtbookCrypto.zeroFill(ok.cekBytes);
+      expect(ok.cekBytes!.every((b) => b == 0), isTrue);
+
+      // 2. Device mismatch ditolak
+      final mismatch = await licenseService.verifyAndUnwrapLicense(
+        bookId: 'syarh_al_usus',
+        overrideDeviceHash: 'other_device',
+        nowOverride: DateTime.utc(2026, 12, 10),
+      );
+      expect(mismatch.status, LicenseValidationStatus.deviceMismatch);
+
+      // 3. Expired ditolak
+      final expired = await licenseService.verifyAndUnwrapLicense(
+        bookId: 'syarh_al_usus',
+        overrideDeviceHash: 'dev123',
+        nowOverride: DateTime.utc(2028, 1, 1),
+      );
+      expect(expired.status, LicenseValidationStatus.expired);
+
+      // 4. Clock rollback ditolak
+      final rollback = await licenseService.verifyAndUnwrapLicense(
+        bookId: 'syarh_al_usus',
+        overrideDeviceHash: 'dev123',
+        nowOverride: DateTime.utc(2026, 11, 1),
+      );
+      expect(rollback.status, LicenseValidationStatus.clockRollback);
+
+      // 5. Tampered signature ditolak
+      await licenseService.saveLicense(
+        payload: {...payload, 'watermark_label': 'Hacker'},
+        signatureB64: sigB64,
+        serverPubB64: serverPubB64,
+      );
+      final tampered = await licenseService.verifyAndUnwrapLicense(
+        bookId: 'syarh_al_usus',
+        overrideDeviceHash: 'dev123',
+        nowOverride: DateTime.utc(2026, 12, 11),
+      );
+      expect(tampered.status, LicenseValidationStatus.invalidSignature);
+    });
+  });
+
+  group('In-Memory FTS5 Arabic Search & Book Model Helpers', () {
+    test('FTS5 finds harakat Arabic text using un-vocalized query', () {
+      final search = OtbookSearchService();
+      search.loadFromPagesList(
+        bookId: 'syarh_al_usus',
+        bookTitle: 'شرح الأسس والمنطلقات',
+        pages: [
+          {
+            'pdf_page': 24,
+            'printed_page': 23,
+            'chapter': 'المبحث الثاني: المطلع النبوي',
+            'display_text': 'فِقْهُ التَّحَوُّلَاتِ وَأَسْرَارُ الدَّجَّالِ في آخر الزمان',
+            'norm_text': OtbookSearchService.normalizeArabicSearch(
+              'فِقْهُ التَّحَوُّلَاتِ وَأَسْرَارُ الدَّجَّالِ في آخر الزمان',
+            ),
+          },
+        ],
+      );
+
+      final hits = search.search('فقه التحولات');
+      expect(hits.length, 1);
+      expect(hits.first.printedPage, 23);
+      expect(hits.first.pdfPage, 24);
+      search.dispose();
+    });
+
+    test('Printed page offset & Arabic-Indic numeral parsing', () {
+      const book = MaktabahBook.syarhAlUsusFallback;
+      expect(book.toPrintedPage(4), 3);
+      expect(book.toPdfPage(3), 4);
+      expect(toArabicIndicDigits(1205), '١٢٠٥');
+      expect(parseFlexiblePageNumber('١٢٣'), 123);
+      expect(parseFlexiblePageNumber(' 450 '), 450);
+    });
+
+    test('Smart Dark Mode matrix preserves red hue while inverting paper/ink',
+        () {
+      final m = ReaderPaperTheme.composePdfMatrix(
+        ReaderPaperTheme.smartDark,
+        ReaderInkBoldness.bold,
+      )!;
+      expect(m.length, 20);
+
+      // Simulate applying 4x5 color matrix to RGB
+      List<double> apply(int r, int g, int b) {
+        return [
+          (m[0] * r + m[1] * g + m[2] * b + m[4]).clamp(0, 255),
+          (m[5] * r + m[6] * g + m[7] * b + m[9]).clamp(0, 255),
+          (m[10] * r + m[11] * g + m[12] * b + m[14]).clamp(0, 255),
+        ];
+      }
+
+      // Putih (255,255,255) jadi latar gelap, Hitam (0,0,0) jadi terang, Merah marun tetap dominan R > G,B!
+      final whiteMapped = apply(255, 255, 255);
+      final blackMapped = apply(0, 0, 0);
+      final maroonMapped = apply(140, 20, 20);
+      expect(whiteMapped[0], lessThan(40));
+      expect(blackMapped[0], greaterThan(210));
+      expect(maroonMapped[0], greaterThan(maroonMapped[1] + 50));
+      expect(maroonMapped[0], greaterThan(maroonMapped[2] + 50));
+    });
+  });
+
+  group('Real Syarh al-Usus .otbook Cross-Language Compatibility', () {
+    test('Dart decrypts real Python-packed syarh_al_usus_v1.otbook TOC, FTS5, & Reflow',
+        () async {
+      final otbFile = File(
+        '/Users/apple/Downloads/ramadhan/ecosystem/openturath_maktabah/storage/books/syarh_al_usus/syarh_al_usus_v1.otbook',
+      );
+      final manifestFile = File(
+        '/Users/apple/Downloads/ramadhan/ecosystem/openturath_maktabah/storage/books/syarh_al_usus/syarh_al_usus_v1_manifest.secret.json',
+      );
+      if (!await otbFile.exists() || !await manifestFile.exists()) {
+        return;
+      }
+      final manifest =
+          jsonDecode(await manifestFile.readAsString()) as Map<String, dynamic>;
+      final cek = OtbookCrypto.b64uDecode(manifest['cek_b64'].toString());
+
+      final vault = OtbookVaultService(vaultDirOverride: otbFile.parent);
+      final header = await vault.readHeader(otbFile);
+      expect(header.bookId, 'syarh_al_usus');
+      expect(header.pageCount, 1207);
+      expect(header.originalPdfSize, 19274001);
+
+      final toc = await vault.readToc(otbookFile: otbFile, cekBytes: cek);
+      expect(toc.length, 1110);
+
+      final reflow =
+          await vault.readReflowDocument(otbookFile: otbFile, cekBytes: cek);
+      expect(reflow, isNotNull);
+      expect(reflow!.footnotes.length, 778);
+      expect(reflow.imagesBase64.length, 11);
+
+      final search = OtbookSearchService();
+      await search.loadBookIndex(
+        vault: vault,
+        book: MaktabahBook.syarhAlUsusFallback,
+        cekBytes: cek,
+      );
+      final hits = search.search('فقه التحولات');
+      expect(hits.length, greaterThan(20));
+      search.dispose();
+    });
+  });
+}

@@ -7,15 +7,14 @@ import '../core/design/ot_motion.dart';
 import '../core/routes.dart';
 import '../services/auth_service.dart';
 import '../services/language_gate.dart';
+import '../services/maktabah_api_service.dart';
 import '../services/onboarding_gate.dart';
-import '../services/persistent_google_session.dart';
 import '../widgets/ot_arch_motion.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key, this.resolveInitialRoute, this.authService});
 
   final AuthService? authService;
-
   final String Function()? resolveInitialRoute;
 
   @override
@@ -48,54 +47,34 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    // Navigator's initial route must finish mounting before it is replaced.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _checkAuthAndNavigate();
     });
   }
 
   Future<void> _checkAuthAndNavigate() async {
-    // Pembuka terlihat sejenak, tetapi tidak pernah menahan lebih lama.
     final still = mounted && MediaQuery.disableAnimationsOf(context);
     _holdTimer =
         Timer(still ? OTMotion.splashHoldStill : OTMotion.splashHold, _release);
     final hold = _held.future;
     var targetRoute = AppRoutes.login;
+
     try {
       if (widget.resolveInitialRoute != null) {
         targetRoute = widget.resolveInitialRoute!();
       } else {
         final auth = widget.authService ?? AuthService();
-        try {
-          await auth.restoreSession().timeout(const Duration(seconds: 16));
-        } catch (_) {
-          // A stored Firebase session can still be used when a profile read fails.
-        }
-        final firebaseUser = auth.currentUser;
-        if (auth.hasAuthenticatedSession) {
-          final currentEmail = (auth.cachedCurrentUser?.email ??
-                  firebaseUser?.email ??
-                  '')
-              .trim()
-              .toLowerCase();
-          if (currentEmail.isNotEmpty) {
-            try {
-              await PersistentGoogleSession.instance
-                  .restoreSessionIfAvailable(currentEmail)
-                  .timeout(const Duration(seconds: 4));
-            } catch (_) {
-              // Google readiness is checked separately when opening the AI.
-            }
-          }
+        final user = await auth.restoreUser();
+        if (user != null && user.email.isNotEmpty) {
           targetRoute = AppRoutes.dashboard;
+          // Silent background refresh tanpa memblokir mode offline
+          unawaited(MaktabahApiService.instance.refreshMe().catchError((_) => null));
         }
       }
     } catch (_) {
-      // Reading auth state may fail, but must not leave an endless splash.
       targetRoute = AppRoutes.login;
     }
-    // Pemasangan baru (belum masuk akun): pilih bahasa dulu, lalu pengenalan
-    // aplikasi, baru masuk akun. Masing-masing hanya sekali.
+
     var showLanguage = false, showIntro = false;
     if (widget.resolveInitialRoute == null && targetRoute == AppRoutes.login) {
       showLanguage = !await LanguageGate.chosen()
@@ -103,6 +82,7 @@ class _SplashScreenState extends State<SplashScreen> {
       showIntro = !await OnboardingGate.seen()
           .timeout(const Duration(seconds: 2), onTimeout: () => false);
     }
+
     await hold;
     if (!mounted) return;
     if (showLanguage) {
@@ -118,26 +98,29 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Mengikuti tema aplikasi, sama seperti layar luncur sistem.
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final bg = OTColors.canvas(dark);
+    final canvas = OTColors.canvas(dark);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
-        systemNavigationBarColor: bg,
+        statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+        systemNavigationBarColor: canvas,
         systemNavigationBarIconBrightness:
             dark ? Brightness.light : Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: bg,
+        backgroundColor: canvas,
         body: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: _onTap,
           child: Center(
-              child:
-                  OTSplashIntro(ink: OTColors.textPrimary(dark), skip: _skip)),
+            child: OTSplashIntro(
+              ink: OTColors.textPrimary(dark),
+              skip: _skip,
+            ),
+          ),
         ),
       ),
     );

@@ -7,7 +7,6 @@ import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 import '../core/app_config.dart';
-import '../core/firestore_public_doc.dart';
 import '../core/platform_release.dart';
 import '../core/localization.dart';
 import 'desktop_update_installer.dart';
@@ -175,11 +174,7 @@ class UpdateService extends ChangeNotifier {
         }
       }
     } catch (_) {}
-    return FirestorePublicDoc.fetch(
-      'app_config',
-      'version',
-      timeout: const Duration(seconds: 12),
-    );
+    return null;
   }
 
   Future<void> retry() async {

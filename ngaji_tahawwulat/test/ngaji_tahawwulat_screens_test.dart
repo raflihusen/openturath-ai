@@ -1,0 +1,165 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ngaji_tahawwulat/core/design/ot_typography.dart';
+import 'package:ngaji_tahawwulat/core/reader_paper_theme.dart';
+import 'package:ngaji_tahawwulat/core/theme.dart';
+import 'package:ngaji_tahawwulat/models/maktabah_book.dart';
+import 'package:ngaji_tahawwulat/screens/book_catalog_screen.dart';
+import 'package:ngaji_tahawwulat/screens/book_detail_screen.dart';
+import 'package:ngaji_tahawwulat/screens/login_screen.dart';
+import 'package:ngaji_tahawwulat/services/otbook_search_service.dart';
+import 'package:ngaji_tahawwulat/services/reading_progress_service.dart';
+import 'package:ngaji_tahawwulat/widgets/reader_overlays.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  OTTypography.useSystemFontFallback = true;
+  SharedPreferences.setMockInitialValues({});
+
+  Widget wrap(Widget child) => MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(body: child),
+      );
+
+  testWidgets('LoginScreen renders Ngaji Tahawwulat OTP login & guest button',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ngaji Tahawwulat'), findsOneWidget);
+    expect(find.text('Kirim Kode Masuk'), findsOneWidget);
+    expect(find.text('Jelajahi Katalog & Sampel Gratis'), findsOneWidget);
+  });
+
+  testWidgets('BookCatalogScreen renders Syarh al-Usus fallback and filters',
+      (tester) async {
+    await tester.pumpWidget(wrap(const BookCatalogScreen()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Katalog & Rak Kitab'), findsOneWidget);
+    expect(find.text('شرح الأسس والمنطلقات'), findsOneWidget);
+    expect(find.text('Milik Saya'), findsOneWidget);
+    expect(find.text('Tersedia Offline'), findsOneWidget);
+  });
+
+  testWidgets('BookDetailScreen shows specs, sample 30p, and preorder CTA',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: BookDetailScreen(book: MaktabahBook.syarhAlUsusFallback),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('شرح الأسس والمنطلقات'), findsOneWidget);
+    expect(find.text('1207 halaman'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Baca Sampel Gratis (30 Hal.)'),
+      200,
+    );
+    expect(find.text('Baca Sampel Gratis (30 Hal.)'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Minat Versi Cetak Fisik? Daftar Pre-Order'),
+      200,
+    );
+    expect(find.text('Minat Versi Cetak Fisik? Daftar Pre-Order'), findsOneWidget);
+  });
+
+  testWidgets('ReaderTocSheet searches Arabic chapters ignoring harakat',
+      (tester) async {
+    TocEntry? picked;
+    await tester.pumpWidget(
+      wrap(
+        ReaderTocSheet(
+          entries: const [
+            TocEntry(
+                id: 1,
+                level: 1,
+                title: 'القسمُ الأوّل: التأصيلُ',
+                pdfPage: 12,
+                printedPage: 11),
+            TocEntry(
+                id: 2,
+                level: 2,
+                title: 'المبحث الأول: المطلعُ القرآني',
+                pdfPage: 14,
+                printedPage: 13),
+          ],
+          currentPdfPage: 12,
+          onSelectEntry: (e) => picked = e,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'المطلع القراني');
+    await tester.pumpAndSettle();
+
+    expect(find.text('المبحث الأول: المطلعُ القرآني'), findsOneWidget);
+    await tester.tap(find.text('المبحث الأول: المطلعُ القرآني'));
+    expect(picked?.pdfPage, 14);
+  });
+
+  testWidgets('ReaderSearchSheet executes FTS5 search and returns hit',
+      (tester) async {
+    final search = OtbookSearchService();
+    search.loadFromPagesList(
+      bookId: 'syarh_al_usus',
+      bookTitle: 'شرح الأسس',
+      pages: [
+        {
+          'pdf_page': 50,
+          'printed_page': 49,
+          'chapter': 'باب التحولات',
+          'display_text': 'عِلْمُ فِقْهِ التَّحَوُّلَاتِ مُهِمٌّ جِدًّا',
+          'norm_text': OtbookSearchService.normalizeArabicSearch(
+              'عِلْمُ فِقْهِ التَّحَوُّلَاتِ مُهِمٌّ جِدًّا'),
+        }
+      ],
+    );
+    BookSearchHit? selected;
+    await tester.pumpWidget(
+      wrap(
+        ReaderSearchSheet(
+          searchService: search,
+          onSelectHit: (h) => selected = h,
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'فقه التحولات');
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 hasil ditemukan'), findsOneWidget);
+    await tester.tap(find.text('باب التحولات'));
+    expect(selected?.pdfPage, 50);
+    search.dispose();
+  });
+
+  testWidgets('ReaderSettingsSheet switches paper preset, layout, and boldness',
+      (tester) async {
+    var prefs = const ReaderPreferences();
+    await tester.pumpWidget(
+      wrap(
+        StatefulBuilder(
+          builder: (ctx, setState) => ReaderSettingsSheet(
+            prefs: prefs,
+            engineMode: ReaderEngineMode.printedPdf,
+            hasReflow: true,
+            onPrefsChanged: (next) => setState(() => prefs = next),
+            onEngineChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Malam Cerdas'));
+    await tester.pumpAndSettle();
+    expect(prefs.paperPreset, ReaderPaperPreset.smartDark);
+
+    await tester.tap(find.text('Ekstra Tebal'));
+    await tester.pumpAndSettle();
+    expect(prefs.inkBoldness, ReaderInkBoldness.extraBold);
+  });
+}

@@ -14,7 +14,7 @@ import '../core/routes.dart';
 import '../services/onboarding_gate.dart';
 import '../widgets/onboarding_art.dart';
 import '../widgets/onboarding_promise_art.dart';
-import '../widgets/tahawwulat_slide_motion.dart';
+import '../widgets/ot_motion_widgets.dart';
 
 /// Pengenalan aplikasi: empat slide singkat tentang OpenTurath, dengan grafik
 /// gerak monokrom. Tampil sekali setelah pemasangan; bisa diputar ulang dari
@@ -236,9 +236,9 @@ class _OnboardingPage extends StatelessWidget {
         .copyWith(fontSize: OTFontSize.s18, height: 1.6);
 
     var step = 0;
-    Widget r(Widget w) => SlideReveal(step: step++, child: w);
+    Widget r(Widget w) => OTReveal(delayMs: (step++) * 60, child: w);
     Widget words(String t, TextStyle s) =>
-        SlideWords(t, style: s, step: step++);
+        OTReveal(delayMs: (step++) * 60, child: Text(t, style: s));
 
     late final Widget art;
     late final List<Widget> text;

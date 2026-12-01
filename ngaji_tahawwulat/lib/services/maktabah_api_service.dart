@@ -1,0 +1,471 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../core/constants.dart';
+import '../models/maktabah_book.dart';
+import 'device_key_service.dart';
+import 'device_service.dart';
+import 'offline_license_service.dart';
+import 'otbook_vault_service.dart';
+
+class MaktabahApiException implements Exception {
+  final int statusCode;
+  final String reason;
+  final String message;
+
+  const MaktabahApiException({
+    required this.statusCode,
+    required this.reason,
+    required this.message,
+  });
+
+  @override
+  String toString() => 'MaktabahApiException($statusCode/$reason): $message';
+}
+
+class MaktabahSessionUser {
+  final String email;
+  final String name;
+  final String role;
+  final bool isVip;
+  final int maxDevices;
+  final List<String> ownedBookIds;
+
+  const MaktabahSessionUser({
+    required this.email,
+    required this.name,
+    this.role = 'reader',
+    this.isVip = false,
+    this.maxDevices = 2,
+    this.ownedBookIds = const [],
+  });
+
+  factory MaktabahSessionUser.fromJson(Map<String, dynamic> j) =>
+      MaktabahSessionUser(
+        email: (j['email'] ?? '').toString().trim().toLowerCase(),
+        name: (j['name'] ?? '').toString(),
+        role: (j['role'] ?? 'reader').toString(),
+        isVip: j['is_vip'] == true,
+        maxDevices: (j['max_devices'] as num?)?.toInt() ?? 2,
+        ownedBookIds: (j['owned_book_ids'] as List? ?? [])
+            .map((e) => e.toString())
+            .toList(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'email': email,
+        'name': name,
+        'role': role,
+        'is_vip': isVip,
+        'max_devices': maxDevices,
+        'owned_book_ids': ownedBookIds,
+      };
+}
+
+class MaktabahCatalogSnapshot {
+  final List<MaktabahBook> books;
+  final List<MaktabahBundle> bundles;
+  final String ed25519PubB64;
+
+  const MaktabahCatalogSnapshot({
+    required this.books,
+    required this.bundles,
+    required this.ed25519PubB64,
+  });
+}
+
+class MaktabahApiService {
+  MaktabahApiService({
+    String? baseUrl,
+    http.Client? httpClient,
+    SecureKeyValueStore? secureStore,
+  })  : _baseUrl = (baseUrl ?? AppConstants.maktabahBaseUrl).replaceAll(RegExp(r'/+$'), ''),
+        _client = httpClient ?? http.Client(),
+        _secureStore = secureStore ?? FlutterSecureKeyValueStore();
+
+  static final MaktabahApiService instance = MaktabahApiService();
+
+  static const _tokenKey = 'ntw_session_token_v1';
+  static const _userJsonKey = 'ntw_session_user_v1';
+  static const _catalogCacheKey = 'ntw_catalog_cache_v1';
+
+  final String _baseUrl;
+  final http.Client _client;
+  final SecureKeyValueStore _secureStore;
+
+  final ValueNotifier<MaktabahSessionUser?> currentUserNotifier =
+      ValueNotifier<MaktabahSessionUser?>(null);
+
+  String? _cachedToken;
+
+  Uri _uri(String path) => Uri.parse('$_baseUrl/api/v1/maktabah$path');
+
+  Future<String?> getToken() async {
+    if (_cachedToken != null && _cachedToken!.isNotEmpty) return _cachedToken;
+    try {
+      _cachedToken = await _secureStore.read(_tokenKey);
+      if (_cachedToken != null && _cachedToken!.isNotEmpty) return _cachedToken;
+    } catch (_) {}
+    final prefs = await SharedPreferences.getInstance();
+    _cachedToken = prefs.getString(_tokenKey);
+    return _cachedToken;
+  }
+
+  Future<void> _saveSession(String token, MaktabahSessionUser user) async {
+    _cachedToken = token;
+    currentUserNotifier.value = user;
+    try {
+      await _secureStore.write(_tokenKey, token);
+    } catch (_) {}
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_tokenKey, token);
+    await prefs.setString(_userJsonKey, jsonEncode(user.toJson()));
+  }
+
+  Future<MaktabahSessionUser?> restoreCachedUser() async {
+    if (currentUserNotifier.value != null) return currentUserNotifier.value;
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_userJsonKey);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final u = MaktabahSessionUser.fromJson(
+          jsonDecode(raw) as Map<String, dynamic>);
+      currentUserNotifier.value = u;
+      return u;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> logout() async {
+    _cachedToken = null;
+    currentUserNotifier.value = null;
+    try {
+      await _secureStore.delete(_tokenKey);
+    } catch (_) {}
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_tokenKey);
+    await prefs.remove(_userJsonKey);
+  }
+
+  Future<Map<String, String>> _headers({bool withAuth = true}) async {
+    final token = withAuth ? await getToken() : null;
+    return {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      'User-Agent': 'NgajiTahawwulat/1.0',
+      if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
+    };
+  }
+
+  Map<String, dynamic> _parseBodyOrThrow(http.Response res) {
+    Map<String, dynamic> decoded = {};
+    try {
+      final raw = jsonDecode(res.body);
+      if (raw is Map<String, dynamic>) decoded = raw;
+    } catch (_) {}
+
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      return decoded;
+    }
+    final detail = decoded['detail'];
+    if (detail is Map) {
+      throw MaktabahApiException(
+        statusCode: res.statusCode,
+        reason: (detail['reason'] ?? 'server_error').toString(),
+        message: (detail['message'] ?? 'Permintaan gagal diproses.').toString(),
+      );
+    }
+    throw MaktabahApiException(
+      statusCode: res.statusCode,
+      reason: 'http_${res.statusCode}',
+      message: detail?.toString() ?? 'Layanan belum merespons (${res.statusCode}).',
+    );
+  }
+
+  Future<({bool success, String? devOtp})> requestOtp(String email) async {
+    final res = await _client
+        .post(
+          _uri('/auth/request-otp'),
+          headers: await _headers(withAuth: false),
+          body: jsonEncode({'email': email.trim().toLowerCase()}),
+        )
+        .timeout(const Duration(seconds: 12));
+    final data = _parseBodyOrThrow(res);
+    return (
+      success: data['success'] == true,
+      devOtp: data['dev_otp']?.toString(),
+    );
+  }
+
+  Future<MaktabahSessionUser> verifyOtp({
+    required String email,
+    required String code,
+    String name = '',
+  }) async {
+    final res = await _client
+        .post(
+          _uri('/auth/verify-otp'),
+          headers: await _headers(withAuth: false),
+          body: jsonEncode({
+            'email': email.trim().toLowerCase(),
+            'code': code.trim(),
+            'name': name.trim(),
+          }),
+        )
+        .timeout(const Duration(seconds: 12));
+    final data = _parseBodyOrThrow(res);
+    final token = (data['token'] ?? '').toString();
+    final pub = (data['ed25519_pub_b64'] ?? '').toString();
+    if (pub.isNotEmpty) {
+      await OfflineLicenseService(store: _secureStore).saveServerPublicKey(pub);
+    }
+    final user = MaktabahSessionUser.fromJson(
+        Map<String, dynamic>.from(data['user'] as Map));
+    await _saveSession(token, user);
+    return user;
+  }
+
+  Future<MaktabahSessionUser?> refreshMe() async {
+    final token = await getToken();
+    if (token == null || token.isEmpty) return null;
+    try {
+      final res = await _client
+          .get(_uri('/me'), headers: await _headers())
+          .timeout(const Duration(seconds: 10));
+      final data = _parseBodyOrThrow(res);
+      final pub = (data['ed25519_pub_b64'] ?? '').toString();
+      if (pub.isNotEmpty) {
+        await OfflineLicenseService(store: _secureStore).saveServerPublicKey(pub);
+      }
+      final user = MaktabahSessionUser.fromJson(
+          Map<String, dynamic>.from(data['user'] as Map));
+      await _saveSession(token, user);
+      return user;
+    } catch (_) {
+      return restoreCachedUser();
+    }
+  }
+
+  Future<MaktabahCatalogSnapshot> fetchCatalog({bool allowCacheFallback = true}) async {
+    try {
+      final res = await _client
+          .get(_uri('/catalog'), headers: await _headers())
+          .timeout(const Duration(seconds: 12));
+      final data = _parseBodyOrThrow(res);
+      final pub = (data['ed25519_pub_b64'] ?? '').toString();
+      if (pub.isNotEmpty) {
+        await OfflineLicenseService(store: _secureStore).saveServerPublicKey(pub);
+      }
+      final books = (data['books'] as List? ?? [])
+          .whereType<Map>()
+          .map((e) => MaktabahBook.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+      final bundles = (data['bundles'] as List? ?? [])
+          .whereType<Map>()
+          .map((e) => MaktabahBundle.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_catalogCacheKey, jsonEncode(data));
+
+      return MaktabahCatalogSnapshot(
+        books: books,
+        bundles: bundles,
+        ed25519PubB64: pub,
+      );
+    } catch (e) {
+      if (!allowCacheFallback) rethrow;
+      final cached = await loadCachedCatalog();
+      if (cached != null) return cached;
+      return const MaktabahCatalogSnapshot(
+        books: [MaktabahBook.syarhAlUsusFallback],
+        bundles: [],
+        ed25519PubB64: '',
+      );
+    }
+  }
+
+  Future<MaktabahCatalogSnapshot?> loadCachedCatalog() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_catalogCacheKey);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      final books = (data['books'] as List? ?? [])
+          .whereType<Map>()
+          .map((e) => MaktabahBook.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+      final bundles = (data['bundles'] as List? ?? [])
+          .whereType<Map>()
+          .map((e) => MaktabahBundle.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+      return MaktabahCatalogSnapshot(
+        books: books,
+        bundles: bundles,
+        ed25519PubB64: (data['ed25519_pub_b64'] ?? '').toString(),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<List<String>> redeemCode(String code) async {
+    final fp = await DeviceService().getDeviceFingerprint();
+    final res = await _client
+        .post(
+          _uri('/redeem-code'),
+          headers: await _headers(),
+          body: jsonEncode({'code': code.trim(), 'device_hash': fp.deviceId}),
+        )
+        .timeout(const Duration(seconds: 12));
+    final data = _parseBodyOrThrow(res);
+    await refreshMe();
+    return (data['granted_books'] as List? ?? [])
+        .map((e) => e.toString())
+        .toList();
+  }
+
+  Future<({String downloadUrl, Map<String, dynamic> license, String signatureB64})>
+      requestBookLicense(String bookId) async {
+    final fp = await DeviceService().getDeviceFingerprint();
+    final keyService = DeviceKeyService(store: _secureStore);
+    final pubKey = await keyService.getDevicePublicKeyB64();
+    final platform = kIsWeb
+        ? 'web'
+        : Platform.isAndroid
+            ? 'android'
+            : Platform.isMacOS
+                ? 'macos'
+                : Platform.isIOS
+                    ? 'ios'
+                    : 'windows';
+
+    final res = await _client
+        .post(
+          _uri('/license'),
+          headers: await _headers(),
+          body: jsonEncode({
+            'book_id': bookId,
+            'device_hash': fp.deviceId,
+            'device_pub_key': pubKey,
+            'brand': fp.brand,
+            'model': fp.model,
+            'platform': platform,
+          }),
+        )
+        .timeout(const Duration(seconds: 15));
+    final data = _parseBodyOrThrow(res);
+    final license = Map<String, dynamic>.from(data['license'] as Map);
+    final sig = (data['signature_b64'] ?? '').toString();
+    final downloadUrl = (data['download_url'] ?? '').toString();
+
+    await OfflineLicenseService(
+      store: _secureStore,
+      deviceKeyService: keyService,
+    ).saveLicense(payload: license, signatureB64: sig);
+
+    return (downloadUrl: downloadUrl, license: license, signatureB64: sig);
+  }
+
+  /// Pastikan lisensi valid + file `.otbook` sudah ada di vault, lalu buka PDF terenkripsi & metadata.
+  Future<void> downloadAndActivateBook({
+    required MaktabahBook book,
+    required OtbookVaultService vault,
+    void Function(int received, int total)? onProgress,
+  }) async {
+    final lic = await requestBookLicense(book.bookId);
+    final sha = (lic.license['otbook_sha256'] ?? book.otbookSha256).toString();
+    await vault.downloadOtbook(
+      url: lic.downloadUrl,
+      bookId: book.bookId,
+      bookVersion: book.bookVersion,
+      expectedSha256: sha,
+      onProgress: onProgress,
+    );
+  }
+
+  Future<({int maxDevices, List<DeviceSessionInfo> devices})> fetchDevices() async {
+    final res = await _client
+        .get(_uri('/devices'), headers: await _headers())
+        .timeout(const Duration(seconds: 10));
+    final data = _parseBodyOrThrow(res);
+    return (
+      maxDevices: (data['max_devices'] as num?)?.toInt() ?? 2,
+      devices: (data['devices'] as List? ?? [])
+          .whereType<Map>()
+          .map((e) => DeviceSessionInfo.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+    );
+  }
+
+  Future<void> revokeDevice(String deviceHash) async {
+    final res = await _client
+        .post(
+          _uri('/devices/revoke'),
+          headers: await _headers(),
+          body: jsonEncode({'device_hash': deviceHash}),
+        )
+        .timeout(const Duration(seconds: 10));
+    _parseBodyOrThrow(res);
+  }
+
+  Future<Map<String, dynamic>> createCheckout({
+    required String itemType,
+    required String itemId,
+    String customerName = '',
+    String customerPhone = '',
+  }) async {
+    final res = await _client
+        .post(
+          _uri('/checkout'),
+          headers: await _headers(),
+          body: jsonEncode({
+            'item_type': itemType,
+            'item_id': itemId,
+            'customer_name': customerName,
+            'customer_phone': customerPhone,
+          }),
+        )
+        .timeout(const Duration(seconds: 15));
+    return _parseBodyOrThrow(res);
+  }
+
+  Future<Map<String, dynamic>> checkPaymentStatus(String orderId) async {
+    final res = await _client
+        .get(
+          _uri('/payment/status?order_id=${Uri.encodeQueryComponent(orderId)}'),
+          headers: await _headers(),
+        )
+        .timeout(const Duration(seconds: 10));
+    return _parseBodyOrThrow(res);
+  }
+
+  Future<void> registerPreorder({
+    required String bookId,
+    required String fullName,
+    required String whatsapp,
+    required String city,
+    int quantity = 1,
+  }) async {
+    final res = await _client
+        .post(
+          _uri('/preorder'),
+          headers: await _headers(),
+          body: jsonEncode({
+            'book_id': bookId,
+            'full_name': fullName,
+            'whatsapp': whatsapp,
+            'city': city,
+            'quantity': quantity,
+          }),
+        )
+        .timeout(const Duration(seconds: 12));
+    _parseBodyOrThrow(res);
+  }
+}

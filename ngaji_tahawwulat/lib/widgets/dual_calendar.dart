@@ -6,7 +6,12 @@ import 'package:flutter/material.dart';
 import '../core/hijri_date_utils.dart';
 import '../core/localization.dart';
 import '../core/scholarly_fonts.dart';
-import 'tahawwulat_hero.dart';
+
+String reviewCopy(String id, String ar, String en) => switch (Loc.language) {
+      'ar' => ar,
+      'en' => en,
+      _ => id,
+    };
 
 /// Both dates always use one clock snapshot; refresh at midnight and resume.
 class DualCalendar extends StatefulWidget {

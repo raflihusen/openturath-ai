@@ -1,0 +1,360 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart';
+import 'package:dio/dio.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:pdfrx/pdfrx.dart';
+
+import '../models/maktabah_book.dart';
+import 'otbook_crypto.dart';
+
+class OtbookVaultService {
+  OtbookVaultService({Directory? vaultDirOverride, Dio? dio})
+      : _vaultDirOverride = vaultDirOverride,
+        _dio = dio ?? Dio();
+
+  final Directory? _vaultDirOverride;
+  final Dio _dio;
+
+  Future<Directory> getVaultDirectory() async {
+    final override = _vaultDirOverride;
+    if (override != null) {
+      if (!await override.exists()) {
+        await override.create(recursive: true);
+      }
+      return override;
+    }
+    final supportDir = await getApplicationSupportDirectory();
+    final dir = Directory(p.join(supportDir.path, 'vault'));
+    if (!await dir.exists()) {
+      await dir.create(recursive: true);
+    }
+    return dir;
+  }
+
+  Future<File> getOtbookFile(String bookId, int bookVersion) async {
+    final dir = await getVaultDirectory();
+    return File(p.join(dir.path, '${bookId}_v$bookVersion.otbook'));
+  }
+
+  Future<File> getSamplePdfFile(String bookId, int bookVersion) async {
+    final dir = await getVaultDirectory();
+    return File(p.join(dir.path, '${bookId}_v${bookVersion}_sample.pdf'));
+  }
+
+  Future<bool> hasLocalOtbook(String bookId, int bookVersion) async {
+    final file = await getOtbookFile(bookId, bookVersion);
+    return file.exists();
+  }
+
+  Future<int> getLocalVaultTotalBytes() async {
+    final dir = await getVaultDirectory();
+    if (!await dir.exists()) return 0;
+    int total = 0;
+    await for (final entity in dir.list()) {
+      if (entity is File) {
+        total += await entity.length();
+      }
+    }
+    return total;
+  }
+
+  Future<void> deleteLocalBookFiles(String bookId) async {
+    final dir = await getVaultDirectory();
+    if (!await dir.exists()) return;
+    await for (final entity in dir.list()) {
+      if (entity is File && p.basename(entity.path).startsWith('${bookId}_v')) {
+        await entity.delete();
+      }
+    }
+  }
+
+  Future<String> _computeFileSha256(File file) async {
+    final digest = await sha256.bind(file.openRead()).first;
+    return digest.toString();
+  }
+
+  /// Unduhan resumable file `.otbook` terenkripsi dengan verifikasi SHA-256 & replace atomik.
+  Future<File> downloadOtbook({
+    required String url,
+    required String bookId,
+    required int bookVersion,
+    required String expectedSha256,
+    void Function(int received, int total)? onProgress,
+    CancelToken? cancelToken,
+  }) async {
+    final target = await getOtbookFile(bookId, bookVersion);
+    if (await target.exists() && expectedSha256.isNotEmpty) {
+      final existingHash = await _computeFileSha256(target);
+      if (existingHash.toLowerCase() == expectedSha256.toLowerCase()) {
+        return target;
+      }
+    }
+
+    final partFile = File('${target.path}.part');
+    int existingBytes = 0;
+    if (await partFile.exists()) {
+      existingBytes = await partFile.length();
+    }
+
+    final options = Options(
+      responseType: ResponseType.stream,
+      headers: existingBytes > 0 ? {'Range': 'bytes=$existingBytes-'} : null,
+    );
+    final resp = await _dio.get<ResponseBody>(
+      url,
+      options: options,
+      cancelToken: cancelToken,
+    );
+
+    final isPartial = resp.statusCode == 206 && existingBytes > 0;
+    final mode = isPartial ? FileMode.append : FileMode.write;
+    final baseOffset = isPartial ? existingBytes : 0;
+    final contentLen =
+        int.tryParse(resp.headers.value('content-length') ?? '') ?? 0;
+    final total = contentLen > 0 ? baseOffset + contentLen : 0;
+
+    final sink = partFile.openWrite(mode: mode);
+    int received = baseOffset;
+    try {
+      await for (final chunk in resp.data!.stream) {
+        if (cancelToken?.isCancelled == true) {
+          throw DioException.requestCancelled(
+            requestOptions: resp.requestOptions,
+            reason: 'Dibatalkan pengguna',
+          );
+        }
+        sink.add(chunk);
+        received += chunk.length;
+        onProgress?.call(received, total);
+      }
+      await sink.flush();
+    } finally {
+      await sink.close();
+    }
+
+    if (expectedSha256.isNotEmpty) {
+      final actualHash = await _computeFileSha256(partFile);
+      if (actualHash.toLowerCase() != expectedSha256.toLowerCase()) {
+        await partFile.delete();
+        throw StateError('Verifikasi integritas SHA-256 gagal untuk $bookId.');
+      }
+    }
+
+    if (await target.exists()) {
+      await target.delete();
+    }
+    return partFile.rename(target.path);
+  }
+
+  /// Unduh PDF sampel 30 halaman (tidak terenkripsi).
+  Future<File> downloadSamplePdf({
+    required String url,
+    required String bookId,
+    required int bookVersion,
+    void Function(int received, int total)? onProgress,
+  }) async {
+    final target = await getSamplePdfFile(bookId, bookVersion);
+    if (await target.exists() && await target.length() > 1024) {
+      return target;
+    }
+    final partFile = File('${target.path}.part');
+    await _dio.download(
+      url,
+      partFile.path,
+      onReceiveProgress: onProgress,
+    );
+    if (await target.exists()) {
+      await target.delete();
+    }
+    return partFile.rename(target.path);
+  }
+
+  Future<OtbookHeader> readHeader(File otbookFile) async {
+    final raf = await otbookFile.open(mode: FileMode.read);
+    try {
+      return await OtbookHeader.parseFromRandomAccess(raf);
+    } finally {
+      await raf.close();
+    }
+  }
+
+  Future<dynamic> readStreamJson({
+    required File otbookFile,
+    required Uint8List cekBytes,
+    required String streamName,
+  }) async {
+    final raf = await otbookFile.open(mode: FileMode.read);
+    try {
+      final header = await OtbookHeader.parseFromRandomAccess(raf);
+      final meta = header.streams[streamName];
+      if (meta == null) return null;
+      await raf.setPosition(meta.offset);
+      final enc = await raf.read(meta.length);
+      final key = await OtbookCrypto.deriveStreamKey(
+        cekBytes: cekBytes,
+        bookId: header.bookId,
+        bookVersion: header.bookVersion,
+        streamName: streamName,
+      );
+      final aad = utf8.encode('${header.bookId}:${header.bookVersion}:$streamName');
+      final gzBytes = await OtbookCrypto.decryptBlob(
+        key: key,
+        blob: enc,
+        aad: aad,
+      );
+      try {
+        final rawBytes = gzip.decode(gzBytes);
+        return jsonDecode(utf8.decode(rawBytes));
+      } finally {
+        OtbookCrypto.zeroFill(gzBytes);
+      }
+    } finally {
+      await raf.close();
+    }
+  }
+
+  Future<List<TocEntry>> readToc({
+    required File otbookFile,
+    required Uint8List cekBytes,
+  }) async {
+    final data = await readStreamJson(
+      otbookFile: otbookFile,
+      cekBytes: cekBytes,
+      streamName: 'toc',
+    );
+    if (data is! List) return const [];
+    return data
+        .whereType<Map>()
+        .map((e) => TocEntry.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<ReflowDocument?> readReflowDocument({
+    required File otbookFile,
+    required Uint8List cekBytes,
+  }) async {
+    final data = await readStreamJson(
+      otbookFile: otbookFile,
+      cekBytes: cekBytes,
+      streamName: 'reflow',
+    );
+    if (data is! Map) return null;
+    return ReflowDocument.fromJson(Map<String, dynamic>.from(data));
+  }
+
+  /// Membuka PDF terenkripsi secara streaming random-access 64 KB lewat `PdfDocument.openCustom`.
+  /// PDF utuh TIDAK PERNAH ditulis ke disk maupun ditampung utuh di RAM.
+  /// Cache LRU RAM dibatasi maks 16 blok (~1 MB) dan langsung di-zero-fill saat tergusur/dispose.
+  Future<PdfDocument> openEncryptedPdfDocument({
+    required File otbookFile,
+    required Uint8List cekBytes,
+    int maxCachedChunks = 16,
+  }) async {
+    final raf = await otbookFile.open(mode: FileMode.read);
+    final header = await OtbookHeader.parseFromRandomAccess(raf);
+    final pdfMeta = header.streams['pdf'];
+    if (pdfMeta == null) {
+      await raf.close();
+      throw const FormatException('Stream PDF tidak ditemukan dalam .otbook.');
+    }
+
+    final pdfKey = await OtbookCrypto.deriveStreamKey(
+      cekBytes: cekBytes,
+      bookId: header.bookId,
+      bookVersion: header.bookVersion,
+      streamName: 'pdf',
+    );
+
+    final lru = <int, Uint8List>{};
+    Future<void> ioLock = Future<void>.value();
+    bool disposed = false;
+
+    Future<T> runSerialized<T>(Future<T> Function() op) {
+      final completer = Completer<T>();
+      ioLock = ioLock.then((_) async {
+        try {
+          completer.complete(await op());
+        } catch (e, st) {
+          completer.completeError(e, st);
+        }
+      });
+      return completer.future;
+    }
+
+    Future<Uint8List> loadChunk(int chunkIdx) async {
+      final existing = lru.remove(chunkIdx);
+      if (existing != null) {
+        lru[chunkIdx] = existing;
+        return existing;
+      }
+
+      final fullEncLen = header.chunkSize + header.chunkOverhead;
+      final chunkStart = pdfMeta.offset + chunkIdx * fullEncLen;
+      final encLen = (chunkIdx < header.totalPdfChunks - 1)
+          ? fullEncLen
+          : (header.originalPdfSize - chunkIdx * header.chunkSize) +
+              header.chunkOverhead;
+
+      await raf.setPosition(chunkStart);
+      final encBlob = await raf.read(encLen);
+      final aad = utf8.encode(
+          '${header.bookId}:${header.bookVersion}:pdf:$chunkIdx');
+      final plainChunk = await OtbookCrypto.decryptBlob(
+        key: pdfKey,
+        blob: encBlob,
+        aad: aad,
+      );
+
+      while (lru.length >= maxCachedChunks) {
+        final oldestKey = lru.keys.first;
+        final evicted = lru.remove(oldestKey);
+        OtbookCrypto.zeroFill(evicted);
+      }
+      lru[chunkIdx] = plainChunk;
+      return plainChunk;
+    }
+
+    return PdfDocument.openCustom(
+      sourceName: 'otbook://${header.bookId}/v${header.bookVersion}',
+      fileSize: header.originalPdfSize,
+      maxSizeToCacheOnMemory: 1024 * 1024,
+      read: (Uint8List buffer, int position, int size) {
+        return runSerialized(() async {
+          if (disposed || size <= 0 || position >= header.originalPdfSize) {
+            return 0;
+          }
+          final maxReadable =
+              (position + size > header.originalPdfSize)
+                  ? (header.originalPdfSize - position)
+                  : size;
+          int written = 0;
+          while (written < maxReadable) {
+            final absPos = position + written;
+            final chunkIdx = absPos ~/ header.chunkSize;
+            final chunkOffset = absPos % header.chunkSize;
+            final chunkBytes = await loadChunk(chunkIdx);
+            final avail = chunkBytes.length - chunkOffset;
+            final needed = maxReadable - written;
+            final copyLen = avail < needed ? avail : needed;
+            buffer.setRange(written, written + copyLen, chunkBytes, chunkOffset);
+            written += copyLen;
+          }
+          return written;
+        });
+      },
+      onDispose: () {
+        disposed = true;
+        for (final buf in lru.values) {
+          OtbookCrypto.zeroFill(buf);
+        }
+        lru.clear();
+        unawaited(runSerialized(() => raf.close()));
+      },
+    );
+  }
+}

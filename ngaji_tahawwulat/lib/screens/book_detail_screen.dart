@@ -1,429 +1,440 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+
 import '../core/app_snackbar.dart';
-import '../core/arabic_catalog.dart';
-import '../core/localization.dart';
-import '../widgets/book_detail_parts.dart';
-import '../widgets/ot_motion_widgets.dart';
-import '../core/catalog_section_label.dart';
-import '../core/scholarly_fonts.dart';
 import '../core/design/ot_colors.dart';
-import '../core/design/ot_typography.dart';
+import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
-import '../models/agent_model.dart';
-import '../models/book_model.dart';
-import '../models/bookmark_model.dart';
-import '../services/bookmark_service.dart';
-import '../services/research_notes_service.dart';
+import '../core/design/ot_typography.dart';
+import '../core/product_pricing.dart';
+import '../core/routes.dart';
+import '../models/maktabah_book.dart';
+import '../services/maktabah_api_service.dart';
+import '../services/otbook_vault_service.dart';
+import '../services/payment_service.dart';
+import '../widgets/payment_checkout_sheet.dart';
+import '../widgets/payment_success_dialog.dart';
+import '../widgets/promo_price.dart';
+import '../widgets/redeem_code_sheet.dart';
+import 'secure_book_reader_screen.dart';
 
-/// Halaman Detail Edisi Kitab Mandiri (Full-Screen Route).
-/// Chrome follows the app locale; source titles and names retain Arabic RTL.
 class BookDetailScreen extends StatefulWidget {
-  final CanonicalBookPresentation book;
-  final AgentModel? agent;
-
-  const BookDetailScreen({
-    super.key,
-    required this.book,
-    this.agent,
-  });
+  const BookDetailScreen({super.key, required this.book});
+  final MaktabahBook book;
 
   @override
   State<BookDetailScreen> createState() => _BookDetailScreenState();
 }
 
 class _BookDetailScreenState extends State<BookDetailScreen> {
-  final ResearchNotesService _notesService = ResearchNotesService();
-  bool _isSaving = false;
-  bool _isSaved = false;
+  final OtbookVaultService _vault = OtbookVaultService();
+  final PaymentService _paymentService = PaymentService();
+
+  late MaktabahBook _book = widget.book;
+  bool _isVip = false;
+  bool _isDownloaded = false;
+  bool _downloading = false;
+  bool _downloadingSample = false;
+  double _downloadProgress = 0.0;
+  bool _purchasing = false;
 
   @override
   void initState() {
     super.initState();
-    _checkIfSaved();
+    _refreshStatus();
   }
 
-  Future<void> _checkIfSaved() async {
+  Future<void> _refreshStatus() async {
+    final user = await MaktabahApiService.instance.restoreCachedUser();
+    final catalog = await MaktabahApiService.instance.fetchCatalog();
+    final updated = catalog.books.firstWhere(
+      (b) => b.bookId == _book.bookId,
+      orElse: () => _book,
+    );
+    final hasFile =
+        await _vault.hasLocalOtbook(updated.bookId, updated.bookVersion);
+    if (!mounted) return;
+    setState(() {
+      _book = updated;
+      _isVip = user?.isVip == true;
+      _isDownloaded = hasFile;
+    });
+  }
+
+  bool get _hasAccess => _book.isOwned || _book.isFree || _isVip;
+
+  Future<void> _readSample() async {
+    if (_book.sampleUrl.isEmpty) {
+      AppSnackBar.show(context,
+          message: 'Sampel PDF belum tersedia untuk kitab ini.');
+      return;
+    }
+    setState(() => _downloadingSample = true);
     try {
-      final noteId = 'book_${widget.book.editionId}';
-      final isBookmarked = await BookmarkService().isBookmarked(noteId);
+      final sampleFile = await _vault.downloadSamplePdf(
+        url: _book.sampleUrl,
+        bookId: _book.bookId,
+        bookVersion: _book.bookVersion,
+      );
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => SecureBookReaderScreen(
+            book: _book,
+            isSampleOnly: true,
+            sampleFile: sampleFile,
+          ),
+        ),
+      );
+    } catch (_) {
       if (mounted) {
-        setState(() => _isSaved = isBookmarked);
+        AppSnackBar.show(context, message: 'Gagal mengunduh sampel gratis.');
       }
-    } catch (_) {}
+    } finally {
+      if (mounted) setState(() => _downloadingSample = false);
+    }
   }
 
-  Future<void> _toggleSaveBook() async {
-    if (_isSaving) return;
-    setState(() => _isSaving = true);
+  Future<void> _downloadAndRead() async {
+    if (_isDownloaded) {
+      await Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => SecureBookReaderScreen(book: _book)),
+      );
+      return;
+    }
 
+    setState(() {
+      _downloading = true;
+      _downloadProgress = 0.0;
+    });
     try {
-      final noteId = 'book_${widget.book.editionId}';
-      if (_isSaved) {
-        await _notesService.deleteNote(noteId);
-        await BookmarkService().deleteBookmark(noteId);
-        if (mounted) {
-          setState(() {
-            _isSaved = false;
-            _isSaving = false;
-          });
-          AppSnackBar.show(context, message: Loc.tr('bookmarkDeleted'));
-        }
-      } else {
-        final agent = _resolveTargetAgent();
-        final deathYearStr = widget.book.verifiedDeathYearHijri != null
-            ? ' (ت: ${widget.book.verifiedDeathYearHijri} هـ)'
-            : '';
-        final publisherStr = widget.book.publisher != null
-            ? '، دار النشر: ${widget.book.publisher}'
-            : '';
-        final muhaqqiqStr = widget.book.muhaqqiq != null
-            ? '، تحقيق: ${widget.book.muhaqqiq}'
-            : '';
+      await MaktabahApiService.instance.downloadAndActivateBook(
+        book: _book,
+        vault: _vault,
+        onProgress: (received, total) {
+          if (mounted && total > 0) {
+            setState(() => _downloadProgress = received / total);
+          }
+        },
+      );
+      if (!mounted) return;
+      setState(() {
+        _isDownloaded = true;
+        _downloading = false;
+      });
+      await Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => SecureBookReaderScreen(book: _book)),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _downloading = false);
+      AppSnackBar.show(
+        context,
+        message: e is MaktabahApiException
+            ? e.message
+            : 'Unduhan atau aktivasi lisensi belum berhasil.',
+      );
+    }
+  }
 
-        final newNote = ResearchNote(
-          id: noteId,
-          agentId: agent.id,
-          agentTitle: agent.title,
-          title: widget.book.titleArabic,
-          excerpt:
-              'كتاب ${widget.book.titleArabic}، للمؤلف ${widget.book.authorArabic}$deathYearStr$publisherStr$muhaqqiqStr.',
-          bookTitle: widget.book.titleArabic,
-          bookVolume: widget.book.volumesCount?.toString(),
-          tags: [
-            'بطاقة كتاب',
-            if (widget.book.reviewedTypeLabel != null)
-              widget.book.reviewedTypeLabel!,
-            if (widget.book.reviewedEraLabel != null)
-              widget.book.reviewedEraLabel!,
-          ],
-          createdAt: DateTime.now(),
+  Future<void> _buyBook() async {
+    final user = await MaktabahApiService.instance.restoreCachedUser();
+    if (user == null || user.email.isEmpty) {
+      if (mounted) Navigator.of(context).pushNamed(AppRoutes.login);
+      return;
+    }
+    setState(() => _purchasing = true);
+    try {
+      final session = await _paymentService.createCheckoutSession(
+        itemType: 'book',
+        itemId: _book.bookId,
+        name: user.name,
+      );
+      if (!mounted) return;
+      final paid = await PaymentCheckoutSheet.show(
+        context,
+        paymentUrl: session['paymentUrl'].toString(),
+        invoiceNumber: session['invoiceNumber'].toString(),
+        trxId: session['trxId']?.toString(),
+        planTitle: _book.titleId,
+        amount: _book.priceIdr,
+        regularAmount: _book.regularPriceIdr,
+      );
+      if (paid == true && mounted) {
+        await _refreshStatus();
+        if (!mounted) return;
+        await PaymentSuccessDialog.show(
+          context,
+          title: 'Kitab Berhasil Diaktifkan',
+          subtitle: _book.titleId,
         );
-
-        final newBookmark = BookmarkModel(
-          id: noteId,
-          title: widget.book.titleArabic,
-          agentId: agent.id,
-          agentTitle: agent.title,
-          fieldName: 'بطاقة كتاب',
-          fieldId: agent.fieldId.isNotEmpty ? agent.fieldId : 'fiqh',
-          arabicExcerpt: widget.book.titleArabic,
-          fullAnswer:
-              'كتاب ${widget.book.titleArabic}، للمؤلف ${widget.book.authorArabic}$deathYearStr$publisherStr$muhaqqiqStr.',
-          bookReference: widget.book.titleArabic,
-          pageNumber: '',
-          author: widget.book.authorArabic,
-          createdAt: DateTime.now(),
-          documentKind: BookmarkDocumentKind.bookReference,
-          verificationStatus: BookmarkVerificationStatus.needsReview,
-        );
-
-        await _notesService.saveNote(newNote);
-        await BookmarkService().addBookmark(newBookmark);
-        if (mounted) {
-          setState(() {
-            _isSaved = true;
-            _isSaving = false;
-          });
-          HapticFeedback.mediumImpact();
-          AppSnackBar.success(context, Loc.trAr('savedSuccess'));
-        }
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _isSaving = false);
-        AppSnackBar.error(context, Loc.trAr('saveFailed'));
+        AppSnackBar.show(context,
+            message: 'Belum dapat memulai pembayaran saat ini.');
+      }
+    } finally {
+      if (mounted) setState(() => _purchasing = false);
+    }
+  }
+
+  Future<void> _openPreorderDialog() async {
+    final user = await MaktabahApiService.instance.restoreCachedUser();
+    if (!mounted) return;
+    final nameCtrl = TextEditingController(text: user?.name ?? '');
+    final waCtrl = TextEditingController();
+    final cityCtrl = TextEditingController();
+    final qtyCtrl = TextEditingController(text: '1');
+
+    final submit = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Daftar Minat Versi Cetak (PO)'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Jika kuota cetak offset tercapai, kami akan menghubungi Anda melalui WhatsApp.',
+                style: OTTypography.caption(
+                    color: OTColors.textSecondary(
+                        Theme.of(ctx).brightness == Brightness.dark)),
+              ),
+              const SizedBox(height: OTSpacing.md),
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(labelText: 'Nama Lengkap'),
+              ),
+              const SizedBox(height: OTSpacing.sm),
+              TextField(
+                controller: waCtrl,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(labelText: 'Nomor WhatsApp'),
+              ),
+              const SizedBox(height: OTSpacing.sm),
+              TextField(
+                controller: cityCtrl,
+                decoration: const InputDecoration(labelText: 'Kota / Pesantren'),
+              ),
+              const SizedBox(height: OTSpacing.sm),
+              TextField(
+                controller: qtyCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Jumlah Eksemplar'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Kirim Minat'),
+          ),
+        ],
+      ),
+    );
+
+    if (submit == true) {
+      final messengerContext = context;
+      try {
+        await MaktabahApiService.instance.registerPreorder(
+          bookId: _book.bookId,
+          fullName: nameCtrl.text,
+          whatsapp: waCtrl.text,
+          city: cityCtrl.text,
+          quantity: int.tryParse(qtyCtrl.text) ?? 1,
+        );
+        if (mounted && messengerContext.mounted) {
+          AppSnackBar.show(messengerContext,
+              message: 'Minat cetak fisik Anda telah dicatat.');
+        }
+      } catch (_) {
+        if (mounted && messengerContext.mounted) {
+          AppSnackBar.show(messengerContext,
+              message: 'Silakan masuk terlebih dahulu untuk mendaftar PO.');
+        }
       }
     }
-  }
-
-  AgentModel _resolveTargetAgent() {
-    if (widget.agent != null) return widget.agent!;
-    try {
-      return AgentModel.defaultAgents.firstWhere(
-        (a) => a.catalogId == 'canonical_syafii' || a.id == 'fiqh',
-        orElse: () => AgentModel.defaultAgents.first,
-      );
-    } catch (_) {
-      return AgentModel.defaultAgents.first;
-    }
-  }
-
-  void _copyScholarlyCitation() {
-    final deathYearStr = widget.book.verifiedDeathYearHijri != null
-        ? ' (ت: ${widget.book.verifiedDeathYearHijri} هـ)'
-        : '';
-    final publisherStr = widget.book.publisher != null
-        ? '، دار النشر: ${widget.book.publisher}'
-        : '';
-    final muhaqqiqStr =
-        widget.book.muhaqqiq != null ? '، تحقيق: ${widget.book.muhaqqiq}' : '';
-    final volStr = (widget.book.volumesDescription != null &&
-            widget.book.volumesDescription!.isNotEmpty)
-        ? '، ${widget.book.volumesDescription}'
-        : (widget.book.volumesCount != null
-            ? '، ${widget.book.volumesCount} أجزاء'
-            : '');
-    final printYearStr =
-        (widget.book.printYear != null && widget.book.printYear != '-')
-            ? '، سنة الطبع: ${widget.book.printYear}'
-            : '';
-
-    final citation =
-        '${widget.book.authorArabic}$deathYearStr، ${widget.book.titleArabic}$muhaqqiqStr$publisherStr$printYearStr$volStr.';
-
-    Clipboard.setData(ClipboardData(text: citation));
-    HapticFeedback.selectionClick();
-    AppSnackBar.success(context, Loc.trAr('ui_e150b5de89'));
-  }
-
-  String _translateType(String? type) {
-    if (type == null || type.isEmpty) return Loc.trAr('bookTypeWork');
-    final l = type.toLowerCase();
-    if (l.contains('matn') || l.contains('matan')) {
-      return Loc.trAr('bookTypeMatn');
-    }
-    if (l.contains('syarah') || l.contains('sharh')) {
-      return Loc.trAr('bookTypeSharh');
-    }
-    if (l.contains('hasyiyah') || l.contains('hashiyah')) {
-      return Loc.trAr('bookTypeHashiyah');
-    }
-    if (l.contains('mukhtasar') || l.contains('ringkasan')) {
-      return Loc.trAr('bookTypeSummary');
-    }
-    if (l.contains('ensiklopedia') || l.contains('mausuah')) {
-      return Loc.trAr('bookTypeEncyclopedia');
-    }
-    if (l.contains('manzhumah') || l.contains('nazham')) {
-      return Loc.trAr('bookTypePoem');
-    }
-    return Loc.textAr(type);
-  }
-
-  String _translateEra(String? era) {
-    if (era == null || era.isEmpty) return Loc.trAr('bookEraHeritage');
-    final l = era.toLowerCase();
-    if (l.contains('mutaqaddim') || l.contains('awal')) {
-      return Loc.trAr('bookEraEarly');
-    }
-    if (l.contains('mutawassith') || l.contains('pertengahan')) {
-      return Loc.trAr('bookEraMiddle');
-    }
-    if (l.contains('muta\'akhkhir') ||
-        l.contains('mutaakhir') ||
-        l.contains('lanjut')) {
-      return Loc.trAr('bookEraLate');
-    }
-    if (l.contains('mu\'ashir') ||
-        l.contains('kontemporer') ||
-        l.contains('modern')) {
-      return Loc.trAr('bookEraModern');
-    }
-    return Loc.textAr(era);
-  }
-
-  String? _volumes() {
-    final vd = widget.book.volumesDescription?.trim() ?? '';
-    if (vd.isNotEmpty && vd != '-') {
-      return RegExp(r'^[0-9٠-٩]+$').hasMatch(vd)
-          ? ArabicCatalog.number(vd)
-          : ArabicCatalog.digits(vd);
-    }
-    final count = widget.book.volumesCount;
-    if (count != null && count > 0) return ArabicCatalog.number('$count');
-    return null;
-  }
-
-  String? _pages() {
-    final p = widget.book.pagesDescription?.trim() ?? '';
-    if (p.isEmpty || p == '-') return null;
-    return RegExp(r'^[0-9٠-٩.,،\s]+$').hasMatch(p)
-        ? ArabicCatalog.number(p.replaceAll(RegExp(r'[.,،\s]'), ''))
-        : ArabicCatalog.digits(p);
+    nameCtrl.dispose();
+    waCtrl.dispose();
+    cityCtrl.dispose();
+    qtyCtrl.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    Loc.watch(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final background = OTColors.canvas(isDark);
-    final textPrimary = OTColors.textPrimary(isDark);
-    final textSecondary = OTColors.textSecondary(isDark);
-    final book = widget.book;
-    final death = ArabicCatalog.death(book.verifiedDeathYearHijri);
-    final volumes = _volumes(), pages = _pages();
-    final section = book.sectionArabic == null || book.sectionArabic!.isEmpty
-        ? null
-        : CatalogSectionLabel.of(book.sectionArabic!);
-    const none = ArabicCatalog.notStatedShort;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final primary = OTColors.textPrimary(dark);
+    final secondary = OTColors.textSecondary(dark);
 
-    return Theme(
-      data: ArabicCatalog.theme(Theme.of(context)),
-      child: Directionality(
-        textDirection: TextDirection.rtl,
-        child: Scaffold(
-          backgroundColor: background,
-          appBar: AppBar(
-            backgroundColor: background,
-            surfaceTintColor: Colors.transparent,
-            elevation: 0,
-            leading: BackButton(
-              color: textPrimary,
-              onPressed: () => Navigator.pop(context),
+    return Scaffold(
+      backgroundColor: OTColors.canvas(dark),
+      appBar: AppBar(title: Text(_book.titleId)),
+      body: ListView(
+        padding: const EdgeInsets.all(OTSpacing.lg),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(OTSpacing.lg),
+            decoration: BoxDecoration(
+              color: OTColors.surface(dark),
+              borderRadius: OTRadius.cardBorder,
+              border: Border.all(color: OTColors.borderSubtle(dark)),
             ),
-            title: Text(ArabicCatalog.bookCard,
-                style: ArabicCatalog.ui(
-                    fontSize: OTFontSize.s20,
-                    fontWeight: FontWeight.w700,
-                    color: textPrimary)),
-          ),
-          body: SafeArea(
-            top: false,
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(
-                  OTSpacing.lg, OTSpacing.md, OTSpacing.lg, OTSpacing.xxl),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 760),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      OTBentoTile(
-                        padding: const EdgeInsets.all(OTSpacing.xl),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (section != null) ...[
-                              Text(section,
-                                  style: ArabicCatalog.ui(
-                                      fontSize: OTFontSize.s12,
-                                      fontWeight: FontWeight.w600,
-                                      color: textSecondary)),
-                              const SizedBox(height: OTSpacing.md),
-                            ],
-                            Text(book.titleArabic,
-                                textAlign: TextAlign.start,
-                                style: ScholarlyFonts.scheherazadeNew(
-                                    fontSize: OTFontSize.s26,
-                                    fontWeight: FontWeight.w400,
-                                    color: textPrimary,
-                                    height: 1.75)),
-                            if (book.shortTitleArabic != null &&
-                                book.shortTitleArabic!.isNotEmpty &&
-                                book.shortTitleArabic != book.titleArabic)
-                              Padding(
-                                padding:
-                                    const EdgeInsets.only(top: OTSpacing.xs),
-                                child: Text(book.shortTitleArabic!,
-                                    style: ScholarlyFonts.scheherazadeNew(
-                                        fontSize: OTFontSize.s16,
-                                        color: textSecondary,
-                                        height: 1.7)),
-                              ),
-                            const SizedBox(height: OTSpacing.sm),
-                            Text(ArabicCatalog.authorName(book.authorArabic),
-                                textAlign: TextAlign.start,
-                                style: ScholarlyFonts.scheherazadeNew(
-                                    fontSize: OTFontSize.s18,
-                                    color: textSecondary,
-                                    height: 1.7)),
-                            const SizedBox(height: OTSpacing.lg),
-                            LayoutBuilder(builder: (context, box) {
-                              final copy = FilledButton.icon(
-                                  onPressed: _copyScholarlyCitation,
-                                  icon:
-                                      const Icon(Icons.copy_rounded, size: 18),
-                                  label:
-                                      const Text(ArabicCatalog.copyCitation));
-                              final save = OutlinedButton.icon(
-                                  onPressed: _toggleSaveBook,
-                                  icon: Icon(
-                                      _isSaved
-                                          ? Icons.bookmark_rounded
-                                          : Icons.bookmark_add_outlined,
-                                      size: 18),
-                                  label: Text(_isSaved
-                                      ? ArabicCatalog.removeNote
-                                      : ArabicCatalog.saveNote));
-                              if (box.maxWidth < 420) {
-                                return Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      copy,
-                                      const SizedBox(height: OTSpacing.sm),
-                                      save
-                                    ]);
-                              }
-                              return Row(children: [
-                                Expanded(child: copy),
-                                const SizedBox(width: OTSpacing.md),
-                                Expanded(child: save),
-                              ]);
-                            }),
-                          ],
-                        ),
-                      ),
-                      BookStatStrip(items: [
-                        if (volumes != null)
-                          BookStat(Icons.layers_outlined,
-                              ArabicCatalog.lVolumes, volumes),
-                        if (pages != null)
-                          BookStat(Icons.description_outlined,
-                              ArabicCatalog.lPages, pages),
-                        if (death != null)
-                          BookStat(
-                              Icons.history_edu_outlined,
-                              ArabicCatalog.lDeath,
-                              death.replaceFirst('ت ', '')),
-                      ]),
-                      BookFactsCard(
-                        title: Loc.trAr('bookClassification'),
-                        rows: [
-                          if (section != null)
-                            BookFact(Icons.category_outlined,
-                                Loc.trAr('bookScienceSection'), section),
-                          if (book.reviewedTypeLabel != null &&
-                              book.reviewedTypeLabel!.isNotEmpty)
-                            BookFact(
-                                Icons.menu_book_outlined,
-                                Loc.trAr('bookTextType'),
-                                _translateType(book.reviewedTypeLabel)),
-                          if (book.reviewedEraLabel != null &&
-                              book.reviewedEraLabel!.isNotEmpty)
-                            BookFact(
-                                Icons.history_edu_rounded,
-                                Loc.trAr('bookAuthorEra'),
-                                _translateEra(book.reviewedEraLabel)),
-                        ],
-                      ),
-                      BookFactsCard(
-                        title: ArabicCatalog.edition,
-                        rows: [
-                          BookFact(Icons.edit_outlined, ArabicCatalog.lEditor,
-                              book.muhaqqiq ?? none),
-                          BookFact(Icons.apartment_outlined,
-                              ArabicCatalog.lPublisher, book.publisher ?? none),
-                          if (book.printYear != null && book.printYear != '-')
-                            BookFact(
-                                Icons.bookmark_border_rounded,
-                                Loc.trAr('bookPrintYear'),
-                                ArabicCatalog.digits(book.printYear!)),
-                        ],
-                      ),
-                      const SizedBox(height: OTSpacing.md),
-                      Text(ArabicCatalog.notice,
-                          style: ArabicCatalog.ui(
-                              fontSize: OTFontSize.s12, color: textSecondary)),
-                    ],
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(_book.seriesTitleId,
+                    style: OTTypography.metadataTag(color: secondary)),
+                const SizedBox(height: OTSpacing.sm),
+                Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: Text(
+                    _book.titleAr,
+                    style: OTTypography.arabicDisplay(color: primary),
                   ),
                 ),
-              ),
+                const SizedBox(height: OTSpacing.xs),
+                Text(_book.titleId,
+                    style: OTTypography.bookTitle(color: primary)),
+                const SizedBox(height: OTSpacing.xs),
+                Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: Text(
+                    _book.authorAr,
+                    style: OTTypography.arabicQuote(color: secondary),
+                  ),
+                ),
+                if (_book.editorAr.isNotEmpty) ...[
+                  const SizedBox(height: OTSpacing.xs),
+                  Directionality(
+                    textDirection: TextDirection.rtl,
+                    child: Text(
+                      'اعتنى به: ${_book.editorAr}',
+                      style: OTTypography.caption(color: secondary),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: OTSpacing.md),
+                Wrap(
+                  spacing: OTSpacing.sm,
+                  runSpacing: OTSpacing.sm,
+                  children: [
+                    Chip(label: Text('${_book.pageCount} halaman')),
+                    Chip(label: Text(_book.dimensionsCm)),
+                    if (_book.lessonsCount > 0)
+                      Chip(label: Text('${_book.lessonsCount} pelajaran')),
+                    if (_book.footnotesCount > 0)
+                      Chip(label: Text('${_book.footnotesCount} catatan kaki')),
+                    if (_book.tocCount > 0)
+                      Chip(label: Text('${_book.tocCount} daftar isi')),
+                  ],
+                ),
+              ],
             ),
           ),
-        ),
+          const SizedBox(height: OTSpacing.lg),
+          if (_book.synopsisAr.isNotEmpty) ...[
+            Text('نبذة عن الكتاب',
+                textDirection: TextDirection.rtl,
+                style: OTTypography.arabicReading(color: primary)
+                    .copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: OTSpacing.xs),
+            Directionality(
+              textDirection: TextDirection.rtl,
+              child: Text(
+                _book.synopsisAr,
+                style: OTTypography.arabicReading(color: primary),
+              ),
+            ),
+            const SizedBox(height: OTSpacing.md),
+          ],
+          if (_book.synopsisId.isNotEmpty) ...[
+            Text('Ringkasan Kitab',
+                style: OTTypography.sectionTitle(color: primary)),
+            const SizedBox(height: OTSpacing.xs),
+            Text(_book.synopsisId,
+                style: OTTypography.body(color: secondary)),
+            const SizedBox(height: OTSpacing.lg),
+          ],
+          if (!_hasAccess) ...[
+            Container(
+              padding: const EdgeInsets.all(OTSpacing.lg),
+              decoration: BoxDecoration(
+                color: OTColors.surface(dark),
+                borderRadius: OTRadius.cardBorder,
+                border: Border.all(color: OTColors.border(dark)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  PromoPrice(
+                    amount: _book.priceIdr,
+                    regularAmount: _book.regularPriceIdr,
+                    display: true,
+                    inlineSaving: true,
+                    period: 'Akses selamanya · Offline',
+                  ),
+                  const SizedBox(height: OTSpacing.base),
+                  FilledButton(
+                    onPressed: _purchasing ? null : _buyBook,
+                    child: Text(_purchasing
+                        ? 'Menyiapkan Checkout…'
+                        : 'Beli Kitab (${ProductPricing.formatLocalPrice(_book.priceIdr)})'),
+                  ),
+                  const SizedBox(height: OTSpacing.sm),
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        RedeemCodeSheet.show(context, onSuccess: _refreshStatus),
+                    icon: const Icon(Icons.key_outlined, size: 18),
+                    label: const Text('Punya Kode Akses? Aktifkan'),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: OTSpacing.md),
+          ] else ...[
+            if (_downloading) ...[
+              LinearProgressIndicator(
+                value: _downloadProgress > 0 ? _downloadProgress : null,
+                minHeight: 6,
+                borderRadius: BorderRadius.circular(OTRadius.xs),
+              ),
+              const SizedBox(height: OTSpacing.sm),
+              Text(
+                'Mengunduh & memverifikasi brankas terenkripsi (${(_downloadProgress * 100).round()}%)…',
+                style: OTTypography.caption(color: secondary),
+              ),
+              const SizedBox(height: OTSpacing.md),
+            ],
+            FilledButton.icon(
+              onPressed: _downloading ? null : _downloadAndRead,
+              icon: Icon(_isDownloaded
+                  ? Icons.menu_book_rounded
+                  : Icons.download_for_offline_outlined),
+              label: Text(
+                  _isDownloaded ? 'Baca Sekarang (Offline)' : 'Unduh Offline & Baca'),
+            ),
+            const SizedBox(height: OTSpacing.sm),
+          ],
+          if (_book.samplePages > 0)
+            OutlinedButton.icon(
+              onPressed: _downloadingSample ? null : _readSample,
+              icon: const Icon(Icons.visibility_outlined),
+              label: Text(_downloadingSample
+                  ? 'Memuat Sampel…'
+                  : 'Baca Sampel Gratis (${_book.samplePages} Hal.)'),
+            ),
+          const SizedBox(height: OTSpacing.sm),
+          TextButton.icon(
+            onPressed: _openPreorderDialog,
+            icon: const Icon(Icons.local_shipping_outlined),
+            label: const Text('Minat Versi Cetak Fisik? Daftar Pre-Order'),
+          ),
+        ],
       ),
     );
   }
