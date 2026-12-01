@@ -1,0 +1,157 @@
+"""Keamanan autentikasi OTP, token sesi, validasi email, dan pembatasan laju untuk Ngaji Tahawwulat."""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import secrets
+import time
+from datetime import datetime, timedelta, timezone
+from typing import Any
+
+from app.config import Settings
+from app.db import Database, utc_now_iso
+from app.otbook_crypto import b64u_decode, b64u_encode
+
+DISPOSABLE_DOMAINS = {
+    "mailinator.com",
+    "guerrillamail.com",
+    "tempmail.com",
+    "10minutemail.com",
+    "yopmail.com",
+    "trashmail.com",
+    "sharklasers.com",
+}
+
+DEFAULT_VIP_EMAILS = {
+    "hus180402@gmail.com",
+    "rafly@openturath.id",
+    "admin@openturath.id",
+}
+
+
+def load_vip_emails() -> set[str]:
+    vips = set(DEFAULT_VIP_EMAILS)
+    env_raw = os.getenv("MAKTABAH_VIP_EMAILS", "").strip()
+    if env_raw:
+        for item in env_raw.split(","):
+            clean = item.strip().lower()
+            if clean:
+                vips.add(clean)
+    return vips
+
+
+def is_vip_email(email: str) -> bool:
+    return email.strip().lower() in load_vip_emails()
+
+
+def normalize_email(email: str) -> str:
+    clean = email.strip().lower()
+    if "@" not in clean:
+        raise ValueError("Format email tidak valid.")
+    local, domain = clean.split("@", 1)
+    if not local or "." not in domain:
+        raise ValueError("Format email tidak valid.")
+    if domain in DISPOSABLE_DOMAINS:
+        raise ValueError("Email sekali pakai tidak diperbolehkan.")
+    return f"{local}@{domain}"
+
+
+def mask_watermark_label(name: str, email: str) -> str:
+    clean_email = email.strip().lower()
+    local, domain = clean_email.split("@", 1) if "@" in clean_email else (clean_email, "")
+    prefix = local[:3] if len(local) >= 3 else local
+    suffix = local[-2:] if len(local) >= 5 else ""
+    masked_email = f"{prefix}***{suffix}@{domain}" if domain else prefix
+    clean_name = name.strip() or prefix
+    return f"{clean_name} · {masked_email}"
+
+
+def _hash_otp(email: str, code: str, secret: str) -> str:
+    msg = f"otp:{email.lower()}:{code}".encode("utf-8")
+    return hmac.new(secret.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+
+
+def create_otp_challenge(db: Database, settings: Settings, email: str) -> str:
+    clean = normalize_email(email)
+    code = f"{secrets.randbelow(900000) + 100000}"
+    now = datetime.now(timezone.utc)
+    expires_at = (now + timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    code_hash = _hash_otp(clean, code, settings.signing_secret)
+    with db.connect() as conn:
+        conn.execute(
+            """
+            INSERT INTO otp_challenges (email, code_hash, attempts, expires_at, created_at)
+            VALUES (?, ?, 0, ?, ?)
+            """,
+            (clean, code_hash, expires_at, now.strftime("%Y-%m-%dT%H:%M:%SZ")),
+        )
+    return code
+
+
+def verify_otp_challenge(db: Database, settings: Settings, email: str, code: str) -> bool:
+    clean = normalize_email(email)
+    clean_code = code.strip()
+    if len(clean_code) != 6 or not clean_code.isdigit():
+        return False
+    now_iso = utc_now_iso()
+    expected_hash = _hash_otp(clean, clean_code, settings.signing_secret)
+    with db.connect() as conn:
+        row = conn.execute(
+            """
+            SELECT * FROM otp_challenges
+            WHERE email = ? AND consumed_at IS NULL
+            ORDER BY id DESC LIMIT 1
+            """,
+            (clean,),
+        ).fetchone()
+        if not row:
+            return False
+        if row["expires_at"] < now_iso:
+            return False
+        if int(row["attempts"]) >= 5:
+            return False
+        if not hmac.compare_digest(row["code_hash"], expected_hash):
+            conn.execute(
+                "UPDATE otp_challenges SET attempts = attempts + 1 WHERE id = ?",
+                (row["id"],),
+            )
+            return False
+        conn.execute(
+            "UPDATE otp_challenges SET consumed_at = ? WHERE id = ?",
+            (now_iso, row["id"]),
+        )
+    return True
+
+
+def issue_session_token(settings: Settings, email: str, ttl_days: int = 60) -> str:
+    payload = {
+        "email": email.strip().lower(),
+        "exp": int(time.time()) + ttl_days * 86400,
+        "jti": secrets.token_hex(8),
+    }
+    raw = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    b64 = b64u_encode(raw)
+    sig = hmac.new(settings.signing_secret.encode("utf-8"), b64.encode("ascii"), hashlib.sha256).digest()
+    return f"{b64}.{b64u_encode(sig)}"
+
+
+def verify_session_token(settings: Settings, token: str) -> dict[str, Any] | None:
+    if "." not in token:
+        return None
+    b64, sig_b64 = token.split(".", 1)
+    expected_sig = hmac.new(settings.signing_secret.encode("utf-8"), b64.encode("ascii"), hashlib.sha256).digest()
+    try:
+        provided_sig = b64u_decode(sig_b64)
+    except Exception:
+        return None
+    if not hmac.compare_digest(expected_sig, provided_sig):
+        return None
+    try:
+        payload = json.loads(b64u_decode(b64).decode("utf-8"))
+    except Exception:
+        return None
+    if int(payload.get("exp") or 0) < int(time.time()):
+        return None
+    return payload

@@ -1,0 +1,19 @@
+[Unit]
+Description=Ngaji Tahawwulat Maktabah API (OpenTurath)
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+WorkingDirectory=/opt/openturath_maktabah
+EnvironmentFile=/opt/openturath_maktabah/.env
+ExecStart=/opt/openturath_maktabah/.venv/bin/uvicorn app.api:app --host 127.0.0.1 --port 8093 --workers 1
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/opt/openturath_maktabah/data /opt/openturath_maktabah/storage
+
+[Install]
+WantedBy=multi-user.target
