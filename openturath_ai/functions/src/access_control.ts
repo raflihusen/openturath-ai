@@ -9,6 +9,7 @@ export const VIP_EMAILS = new Set([
   // Owner & Core Team
   "ramah@ptct.net", "raflimaulan@gmail.com",
   "mas.raflihusen@gmail.com", "udinvoldigoad05@gmail.com",
+  "hus180402@gmail.com", "macbookairm1ku@gmail.com",
   // Mitra Kehormatan (Rule 5 AGENTS.md)
   "prilatief@gmail.com",
   // Masyayikh & Asatidz Turats
