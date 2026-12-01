@@ -183,12 +183,20 @@ class UserModel {
 
   // ── Modular Entitlement Helpers ──
 
+  static const freeAgentIds = <String>{
+    'habib_umar',
+  };
+
+  static bool isFreeAgent(String agentId) =>
+      freeAgentIds.contains(agentId.trim().toLowerCase());
+
   bool isAgentSubscriptionActive(String agentId) {
     if (AppConfig.isGuruEdition) return true;
     // Owner-approved permanent VIP outranks expired or revoked paid packages.
     if (isVip) return true;
     final rawLower = agentId.trim().toLowerCase();
     if (rawLower.isEmpty) return false;
+    if (freeAgentIds.contains(rawLower)) return true;
     final mappedKey =
         entitlementKeys[agentId] ?? entitlementKeys[rawLower] ?? rawLower;
     final isTahawwulat = mappedKey == 'fiqh_tahawwulat' ||

@@ -32,6 +32,7 @@ import '../widgets/apple_interactive_wrapper.dart';
 import 'main_shell_screen.dart';
 import '../widgets/ot_motion_widgets.dart';
 import '../widgets/assistant_grid_card.dart';
+import '../widgets/scholar_popout_card.dart';
 import '../widgets/tahqiq_khazanah_dialog.dart';
 import '../services/open_turath_catalog_repository.dart';
 
@@ -455,7 +456,32 @@ class _SpecialistListScreenState extends State<SpecialistListScreen>
                   // Content List
                   Expanded(
                     child: _corpusKind == CorpusKind.scholar
-                        ? const ScholarsComingSoon()
+                        ? (filtered.isEmpty
+                            ? const ScholarsComingSoon()
+                            : ListView.separated(
+                                controller: _listScrollCtrl,
+                                physics: const BouncingScrollPhysics(
+                                    parent: AlwaysScrollableScrollPhysics()),
+                                padding: const EdgeInsets.fromLTRB(
+                                    OTSpacing.lg,
+                                    OTSpacing.md,
+                                    OTSpacing.lg,
+                                    24),
+                                itemCount: filtered.length,
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(height: OTSpacing.md),
+                                itemBuilder: (context, index) {
+                                  final agent = filtered[index];
+                                  return OTReveal(
+                                    index: index + 1,
+                                    child: ScholarPopoutCard(
+                                      agent: agent,
+                                      isFree: UserModel.isFreeAgent(agent.id),
+                                      onOpen: () => _openAgent(agent),
+                                    ),
+                                  );
+                                },
+                              ))
                         : _isLoading
                             ? const OTSkeletonList()
                             : filtered.isEmpty

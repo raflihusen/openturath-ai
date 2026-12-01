@@ -799,6 +799,30 @@ class AgentModel {
           price6m: 249000,
           price1y: 499000,
         ),
+        AgentModel(
+          id: 'habib_umar',
+          title: 'AI Habib Umar',
+          titleArabic: 'الحبيب عمر بن حفيظ',
+          description:
+              'Telusuri nasihat, mauizhah, dan khazanah dakwah Al-Habib Umar bin Hafizh dari 410 ceramah pilihan.',
+          emoji: '🕌',
+          category: 'Khazanah Ulama',
+          kind: CorpusKind.scholar,
+          scholarIds: const ['habib_umar'],
+          disciplineIds: const ['tasawwuf'],
+          fieldId: 'tasawwuf',
+          subtitleAcademic: '410 Ceramah · 2,7 Juta Kata',
+          suggestedPrompts: [
+            'Nasihat Habib Umar tentang adab menuntut ilmu dan menjaga hati.',
+            'Bagaimana keteladanan akhlak dan dakwah dalam ceramah Habib Umar?',
+            'Penjelasan Habib Umar mengenai keutamaan dzikir dan sholawat.',
+          ],
+          status: 'active',
+          sortOrder: 14,
+          price1m: 0,
+          price6m: 0,
+          price1y: 0,
+        ),
 
         // ── 9. SPESIALIS TAMBAHAN KATALOG MASTER ───────────────
         AgentModel(

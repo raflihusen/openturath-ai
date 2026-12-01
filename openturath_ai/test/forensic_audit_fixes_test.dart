@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openturath_ai/core/canonical_notebook_catalog.dart';
 import 'package:openturath_ai/core/entitlement_keys.dart';
@@ -13,6 +13,7 @@ import 'package:openturath_ai/services/diagnostic_report_service.dart';
 import 'package:openturath_ai/services/research_notes_service.dart';
 import 'package:openturath_ai/services/update_package_store.dart';
 import 'package:openturath_ai/services/update_service.dart';
+import 'package:openturath_ai/widgets/scholar_popout_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -188,6 +189,48 @@ void main() {
       expect(svc.canOpenPackageManually, isTrue);
       expect(svc.lastError, Loc.tr('updateInstallNotWritable'));
       expect(Loc.tr('updateOpenPackageManually'), 'Buka berkas');
+    });
+
+    testWidgets(
+        'habib_umar is free for all users and ScholarPopoutCard renders without overflow',
+        (tester) async {
+      final freeUser = UserModel(
+        uid: 'free-uid',
+        name: 'Santri Baru',
+        email: 'santri@example.com',
+        photoUrl: '',
+        plan: 'free',
+        questionsUsed: 0,
+      );
+      expect(UserModel.isFreeAgent('habib_umar'), isTrue);
+      expect(freeUser.hasAccessToAgent('habib_umar'), isTrue);
+      expect(freeUser.hasAccessToAgent('tasawwuf'), isFalse);
+      expect(
+        CanonicalNotebookCatalog.getUrl('habib_umar'),
+        endsWith('/3e4e3e92-a31b-49c9-b9a5-4c7217d86a6e'),
+      );
+
+      final scholar = AgentModel.defaultAgents
+          .firstWhere((agent) => agent.id == 'habib_umar');
+      var tapped = false;
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 390,
+              child: ScholarPopoutCard(
+                agent: scholar,
+                onOpen: () => tapped = true,
+              ),
+            ),
+          ),
+        ),
+      ));
+      expect(find.text('AI Habib Umar'), findsOneWidget);
+      expect(find.text('الحبيب عمر بن حفيظ'), findsOneWidget);
+      await tester.tap(find.text('AI Habib Umar'));
+      expect(tapped, isTrue);
+      expect(tester.takeException(), isNull);
     });
   });
 }

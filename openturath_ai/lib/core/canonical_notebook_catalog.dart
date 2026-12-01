@@ -40,7 +40,7 @@ class CanonicalNotebookCatalog {
     "fiqh_tahawwulat_khatib": "https://notebook.google.com/notebook/b03ea74c-9417-448a-934d-c1d4c67602ac",
     "fiqh_tahawwulat_muhaqqiq": "https://notebook.google.com/notebook/f9354b96-7664-419c-a1c5-62edd487692c",
     "fiqh_tahawwulat_mukhtabir": "https://notebook.google.com/notebook/6f811162-d4c4-4299-9ac1-8130b63e3308",
-    "habib_umar": "https://notebook.google.com/notebook/1e306cb3-14f4-4bd4-b652-559b1447f1a2",
+    "habib_umar": "https://notebook.google.com/notebook/3e4e3e92-a31b-49c9-b9a5-4c7217d86a6e",
     "hadits": "https://notebook.google.com/notebook/20b333d1-43eb-4ddb-a776-90473931929b",
     "hadits-nabawi": "https://notebook.google.com/notebook/20b333d1-43eb-4ddb-a776-90473931929b",
     "hadits_ilal": "https://notebook.google.com/notebook/45eacec4-a35f-4950-8719-9dff8459f9c2",

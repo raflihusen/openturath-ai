@@ -56,7 +56,7 @@ const entitlementKeys = <String, String>{
   'sirah': 'tarikh',
   'tarikh_khulafa': 'tarikh',
   'tarikh_thabaqat': 'tarikh',
-  'habib_umar': 'tasawwuf',
+  'habib_umar': 'habib_umar',
   'tasawwuf_ihya': 'tasawwuf',
   'tasawwuf_adab': 'tasawwuf',
   'tasawuf': 'tasawwuf',

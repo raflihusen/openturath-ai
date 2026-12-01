@@ -90,6 +90,9 @@ class AgentService {
     'aqidah',
     'tarikh',
     'tasawwuf',
+    'habib_umar',
+    'qawaid_fiqhiyyah',
+    'fatawa_masail',
     'tajwid_qiraat',
     'musthalah_hadits',
     'syarah_hadits',
@@ -534,8 +537,10 @@ class AgentService {
     var isVip = (effectiveUser?.isVip == true) || UserModel.isVipEmail(email);
 
     if (!_hasCustomFunctions) {
+      final isFree = UserModel.isFreeAgent(agentId);
       var hasAccess = AppConfig.isGuruEdition ||
           isVip ||
+          isFree ||
           (effectiveUser != null && effectiveUser.hasAccessToAgent(agentId));
 
       // Jika cache lokal belum menunjukkan akses, sinkronkan dulu status otoritatif dari VPS
@@ -596,8 +601,9 @@ class AgentService {
               e.code == 'permission-denied') {
             rethrow;
           }
-          // VIP/Guru memiliki kuota cadangan resmi di Master Notebook (Rule 5).
-          if (isVip || AppConfig.isGuruEdition) {
+          // VIP/Guru memiliki kuota cadangan resmi di Master Notebook (Rule 5);
+          // agen gratis publik juga langsung membuka URL publiknya.
+          if (isVip || AppConfig.isGuruEdition || UserModel.isFreeAgent(agentId)) {
             final master = _canonicalMasterUrl(agentId);
             if (master != null) return master;
           }
@@ -611,7 +617,9 @@ class AgentService {
           }
           rethrow;
         } catch (_) {
-          if (isVip || AppConfig.isGuruEdition) {
+          if (isVip ||
+              AppConfig.isGuruEdition ||
+              UserModel.isFreeAgent(agentId)) {
             final master = _canonicalMasterUrl(agentId);
             if (master != null) return master;
           }
@@ -625,7 +633,9 @@ class AgentService {
         }
       }
 
-      if (isVip || AppConfig.isGuruEdition) {
+      if (isVip ||
+          AppConfig.isGuruEdition ||
+          UserModel.isFreeAgent(agentId)) {
         final master = _canonicalMasterUrl(agentId);
         if (master != null) return master;
       }
@@ -714,6 +724,7 @@ class AgentService {
       final isVip = (effectiveUser?.isVip == true) || UserModel.isVipEmail(email);
       final isPremium = AppConfig.isGuruEdition ||
           isVip ||
+          UserModel.isFreeAgent(agentId) ||
           (effectiveUser != null && effectiveUser.hasAccessToAgent(agentId));
       if (isPremium) {
         return const TrialUsage(

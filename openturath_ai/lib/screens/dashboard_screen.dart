@@ -32,6 +32,7 @@ import '../services/agent_session_manager.dart';
 import '../services/auth_service.dart';
 import '../services/update_service.dart';
 import '../core/navigation_guard.dart';
+import '../widgets/scholar_popout_card.dart';
 import '../widgets/update_ready_banner.dart';
 import '../widgets/app_error_state.dart';
 import '../widgets/update_ready_dialog.dart';
@@ -217,7 +218,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       AppSnackBar.warning(context, Loc.tr('sessionReconnectBody'));
       return;
     }
-    if (agent.kind == CorpusKind.scholar) {
+    if (agent.kind == CorpusKind.scholar && agent.isComingSoon) {
       AppSnackBar.warning(context, Loc.tr('scholarPreparingBody'));
       return;
     }
@@ -563,7 +564,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                             builder: (context) {
                               final q = _searchQuery.trim();
                               final matches = _agents.where((a) {
-                                if (a.kind == CorpusKind.scholar) return false;
+                                if (a.kind == CorpusKind.scholar &&
+                                    a.isComingSoon) {
+                                  return false;
+                                }
                                 final localizedTitle = Loc.text(a.title);
                                 final books = a.referenceBooks?.any((b) =>
                                         ArabicUtils.matches(b.title, q)) ??
@@ -600,6 +604,13 @@ class _DashboardScreenState extends State<DashboardScreen>
                                     const SizedBox(height: 10),
                                 itemBuilder: (context, idx) {
                                   final agent = matches[idx];
+                                  if (agent.kind == CorpusKind.scholar) {
+                                    return ScholarPopoutCard(
+                                      agent: agent,
+                                      isFree: UserModel.isFreeAgent(agent.id),
+                                      onOpen: () => _openNotebook(agent, user),
+                                    );
+                                  }
                                   return SpecialistCard(
                                     title: agent.title,
                                     titleArabic: agent.titleArabic,
@@ -762,6 +773,48 @@ class _DashboardScreenState extends State<DashboardScreen>
                                       );
                                     },
                                   )),
+                          Builder(builder: (context) {
+                            final scholars = _agents
+                                .where((a) =>
+                                    a.kind == CorpusKind.scholar &&
+                                    !a.isComingSoon)
+                                .toList();
+                            if (scholars.isEmpty) {
+                              return const SizedBox.shrink();
+                            }
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const SizedBox(height: 22),
+                                Text(
+                                  reviewCopy(
+                                    'Khazanah Ulama',
+                                    'تراث العلماء',
+                                    'Scholar Khazanah',
+                                  ),
+                                  style: ScholarlyFonts.outfit(
+                                    fontSize: OTFontSize.s16,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.2,
+                                    color: textPrimary,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                for (final scholar in scholars) ...[
+                                  OTReveal(
+                                    index: 4,
+                                    child: ScholarPopoutCard(
+                                      agent: scholar,
+                                      isFree: UserModel.isFreeAgent(scholar.id),
+                                      onOpen: () =>
+                                          _openNotebook(scholar, user),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                ],
+                              ],
+                            );
+                          }),
                           const SizedBox(height: 12),
                           const _RecentNoteTile(),
                           const SizedBox(height: 12),
