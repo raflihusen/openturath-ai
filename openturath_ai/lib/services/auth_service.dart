@@ -800,7 +800,10 @@ class AuthService {
       _sessionUidController.add(uid);
     }
     _webUserUpdates.add(resolvedUser);
-    unawaited(syncUserStatusWithVps(cleanEmail));
+    try {
+      await syncUserStatusWithVps(cleanEmail)
+          .timeout(const Duration(seconds: 3));
+    } catch (_) {}
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(explicitLogoutKey, false);

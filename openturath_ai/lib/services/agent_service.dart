@@ -701,8 +701,32 @@ class AgentService {
     }
   }
 
-  // ── Catat pertanyaan trial secara atomik di Cloud Functions ───
+  // ── Catat pertanyaan trial secara atomik (VPS/lokal bebas Cloud Functions mati) ───
   Future<TrialUsage> recordQuestion(String agentId) async {
+    if (!_hasCustomFunctions) {
+      final effectiveUser =
+          Firebase.apps.isNotEmpty ? AuthService().cachedCurrentUser : null;
+      final email = (effectiveUser?.email ??
+              PersistentGoogleSession.instance.verifiedOwner ??
+              '')
+          .trim()
+          .toLowerCase();
+      final isVip = (effectiveUser?.isVip == true) || UserModel.isVipEmail(email);
+      final isPremium = AppConfig.isGuruEdition ||
+          isVip ||
+          (effectiveUser != null && effectiveUser.hasAccessToAgent(agentId));
+      if (isPremium) {
+        return const TrialUsage(
+          isPremium: true,
+          questionsUsed: 0,
+          questionsRemaining: null,
+        );
+      }
+      throw const AgentAccessException(
+          'permission-denied',
+          'Akses ke modul AI ini memerlukan paket langganan atau voucher aktif.',
+          reason: 'entitlement_required');
+    }
     try {
       final result =
           await _functions.call('recordQuestion', {'agentId': agentId});

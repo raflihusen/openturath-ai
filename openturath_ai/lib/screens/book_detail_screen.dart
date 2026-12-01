@@ -67,7 +67,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
             _isSaved = false;
             _isSaving = false;
           });
-          AppSnackBar.show(context, message: Loc.trAr('bookmarkDeleted'));
+          AppSnackBar.show(context, message: Loc.tr('bookmarkDeleted'));
         }
       } else {
         final agent = _resolveTargetAgent();

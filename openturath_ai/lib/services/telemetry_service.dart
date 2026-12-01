@@ -6,7 +6,10 @@ import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import '../core/firestore_public_doc.dart';
+import 'auth_service.dart';
+import 'persistent_google_session.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────────
 /// TelemetryService: Sistem Pemantauan Crash & Error Senyap (Silent Telemetry)
@@ -167,15 +170,15 @@ class TelemetryService {
   }) async {
     try {
       // Hindari memanggil C++ Firestore SDK di Windows saat melaporkan error
-      // agar pelaporan error sendiri tidak memicu native abort (0xC0000409).
-      if (_firestore == null && FirestorePublicDoc.preferRestOnCurrentPlatform) {
-        return;
-      }
-      if (_auth == null && Firebase.apps.isEmpty) return;
-
-      final user = _firebaseAuth.currentUser;
-      // Remote reporting requires an authenticated owner; pre-login errors stay local.
-      if (user == null) return;
+      final user = _auth == null && Firebase.apps.isEmpty
+          ? null
+          : _firebaseAuth.currentUser;
+      final fallbackEmail = AuthService().cachedCurrentUser?.email ??
+          PersistentGoogleSession.instance.verifiedOwner ??
+          '';
+      final effectiveEmail = (user?.email ?? fallbackEmail).trim();
+      // Remote reporting requires an active/verified owner; pre-login errors stay local.
+      if (user == null && effectiveEmail.isEmpty) return;
 
       final errorStr = sanitizeData(error?.toString() ?? 'Unknown Error');
       final stackStr = sanitizeData(stackTrace?.toString() ?? '');
@@ -193,7 +196,8 @@ class TelemetryService {
       _reportedSignatures
           .removeWhere((_, time) => now.difference(time) > _dedupWindow);
 
-      final maskedUserEmail = user.email != null ? maskEmail(user.email!) : '';
+      final maskedUserEmail =
+          effectiveEmail.isNotEmpty ? maskEmail(effectiveEmail) : '';
 
       final sanitizedExtra = <String, dynamic>{};
       if (extra != null) {
@@ -203,7 +207,7 @@ class TelemetryService {
         }
       }
 
-      final payload = {
+      final basePayload = <String, dynamic>{
         'error':
             errorStr.length > 2000 ? errorStr.substring(0, 2000) : errorStr,
         'context': sanitizeData(context ?? 'general').substring(
@@ -213,20 +217,41 @@ class TelemetryService {
             stackStr.length > 5000 ? stackStr.substring(0, 5000) : stackStr,
         'breadcrumbs': List<Map<String, dynamic>>.from(_breadcrumbs),
         'extra': sanitizedExtra,
-        'userId': user.uid,
+        'userId': user?.uid ?? '',
         'userEmail': maskedUserEmail,
         'platform': kIsWeb ? 'web' : Platform.operatingSystem,
         'deviceTimestamp': now.toIso8601String(),
-        'createdAt': FieldValue.serverTimestamp(),
       };
 
-      // Tulis secara senyap ke Firestore koleksi client_error_logs
+      // Kirim ke VPS mandiri agar Windows / 1-Login tanpa Firestore tetap terpantau.
       unawaited(
-        _db
-            .collection('client_error_logs')
-            .add(payload)
+        http
+            .post(
+              Uri.parse(
+                  'https://maktabah.openturath.id/api/v1/diagnostics/telemetry'),
+              headers: const {'Content-Type': 'application/json'},
+              body: jsonEncode(basePayload),
+            )
+            .timeout(const Duration(seconds: 5))
             .then((_) {}, onError: (_) {}),
       );
+
+      // Pertahankan tulis ke Firestore hanya jika platform masih mengizinkan Firestore.
+      if (user != null &&
+          (_firestore != null ||
+              (!FirestorePublicDoc.preferRestOnCurrentPlatform &&
+                  Firebase.apps.isNotEmpty))) {
+        final firestorePayload = {
+          ...basePayload,
+          'createdAt': FieldValue.serverTimestamp(),
+        };
+        unawaited(
+          _db
+              .collection('client_error_logs')
+              .add(firestorePayload)
+              .then((_) {}, onError: (_) {}),
+        );
+      }
     } catch (_) {
       // Menjamin TelemetryService tidak pernah melempar exception ke aplikasi
     }

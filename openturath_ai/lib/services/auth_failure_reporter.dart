@@ -10,7 +10,7 @@ import '../core/app_config.dart';
 /// `client_error_logs` (wajib login) tidak pernah bisa merekamnya.
 class AuthFailureReporter {
   static const endpoint =
-      'https://us-central1-open-turath.cloudfunctions.net/reportAuthFailure';
+      'https://maktabah.openturath.id/api/v1/diagnostics/auth-failure';
   static String appVersion = 'unknown';
   static String buildNumber = 'unknown';
   static final _safe = RegExp(r'^[a-zA-Z0-9_.:-]{1,80}$');

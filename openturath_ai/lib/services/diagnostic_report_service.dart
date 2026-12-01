@@ -13,7 +13,7 @@ import 'telemetry_service.dart';
 /// aplikasi yang sudah disamarkan. Server menyaring sekali lagi.
 class DiagnosticReportService {
   static const endpoint =
-      'https://us-central1-open-turath.cloudfunctions.net/submitDiagnosticReport';
+      'https://maktabah.openturath.id/api/v1/diagnostics/report';
   static final Map<String, String> _sentReferences = {};
 
   /// Alamat tanpa query dan fragmen (token OAuth sering ada di sana).

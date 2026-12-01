@@ -465,7 +465,7 @@ const notebookSkinScript = r'''
     html body .to-user-message-card-content th {
       text-align: start !important;
       padding: 10px 10px !important;
-      background: light-dark(rgba(23,23,23,.06), rgba(245,245,245,.07)) !important;
+      background: var(--ot-th-bg, rgba(23,23,23,.06)) !important;
       border: none !important;
       border-bottom: 1px solid var(--ot-line) !important;
       vertical-align: middle !important;

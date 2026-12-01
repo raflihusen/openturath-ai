@@ -1,4 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'auth_service.dart';
+import 'persistent_google_session.dart';
 import 'scoped_json_store.dart';
 
 /// Model Catatan Riset / Bookmark Hasil Pencarian Kitab
@@ -79,10 +82,23 @@ class ResearchNotesService {
     encode: (note) => note.toMap(),
   );
   String _key(String? userId) {
-    final uid = userId ?? FirebaseAuth.instance.currentUser?.uid;
-    return uid == null || uid.isEmpty
+    final currentUid = Firebase.apps.isNotEmpty
+        ? FirebaseAuth.instance.currentUser?.uid
+        : null;
+    final cachedUid = AuthService().cachedCurrentUser?.uid;
+    final webEmail = PersistentGoogleSession.instance.verifiedOwner?.trim();
+    final raw = (userId != null && userId.isNotEmpty)
+        ? userId
+        : (currentUid != null && currentUid.isNotEmpty)
+            ? currentUid
+            : (cachedUid != null && cachedUid.isNotEmpty)
+                ? cachedUid
+                : (webEmail != null && webEmail.isNotEmpty
+                    ? 'web_${webEmail.toLowerCase()}'
+                    : null);
+    return raw == null || raw.isEmpty
         ? 'openturath_research_notes_v1'
-        : 'openturath_${uid}_research_notes_v1';
+        : 'openturath_${raw}_research_notes_v1';
   }
 
   Future<void> saveNote(ResearchNote note, {String? userId}) {

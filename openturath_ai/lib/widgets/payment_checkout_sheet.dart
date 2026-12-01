@@ -748,9 +748,11 @@ class _PaymentCheckoutSheetState extends State<PaymentCheckoutSheet> {
                                 // Jangan aktifkan ForceDark pada Midtrans Snap agar kode QRIS tidak terbalik warna.
                                 forceDark: ForceDark.OFF,
                                 transparentBackground: false,
-                                userAgent: AppPlatform.isDesktop
-                                    ? AppConstants.desktopUserAgent
-                                    : AppConstants.chromeMobileUserAgent,
+                                userAgent: AppPlatform.isWindows
+                                    ? null
+                                    : (AppPlatform.isDesktop
+                                        ? AppConstants.desktopUserAgent
+                                        : AppConstants.chromeMobileUserAgent),
                               ),
                               onCreateWindow:
                                   (controller, createWindowAction) async {
