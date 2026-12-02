@@ -3,14 +3,21 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:crypto/crypto.dart' as crypto_hash;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:ngaji_tahawwulat/core/reader_paper_theme.dart';
 import 'package:ngaji_tahawwulat/models/maktabah_book.dart';
+import 'package:ngaji_tahawwulat/models/user_model.dart';
 import 'package:ngaji_tahawwulat/services/device_key_service.dart';
+import 'package:ngaji_tahawwulat/services/maktabah_api_service.dart';
 import 'package:ngaji_tahawwulat/services/offline_license_service.dart';
 import 'package:ngaji_tahawwulat/services/otbook_crypto.dart';
 import 'package:ngaji_tahawwulat/services/otbook_search_service.dart';
 import 'package:ngaji_tahawwulat/services/otbook_vault_service.dart';
+import 'package:ngaji_tahawwulat/services/reading_progress_service.dart';
+import 'package:ngaji_tahawwulat/services/tls_pinning.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -241,6 +248,113 @@ void main() {
       final hits = search.search('فقه التحولات');
       expect(hits.length, greaterThan(20));
       search.dispose();
+    });
+  });
+
+  group('TLS Pinning, VIP Sync, & Cross-Device Reading Sync', () {
+    test('TlsPinningConfig verifies hex and sha256/b64 pins and rejects mismatches',
+        () {
+      final der = Uint8List.fromList([1, 2, 3, 4, 5, 6, 7, 8]);
+      final digest = crypto_hash.sha256.convert(der);
+      final hexPin = digest.toString();
+      final b64Pin = 'sha256/${base64Encode(digest.bytes)}';
+
+      expect(TlsPinningConfig.matchesDerCertificate(der, [hexPin]), isTrue);
+      expect(TlsPinningConfig.matchesDerCertificate(der, [b64Pin]), isTrue);
+      expect(
+        TlsPinningConfig.matchesDerCertificate(der, ['deadbeef' * 8]),
+        isFalse,
+      );
+      expect(TlsPinningConfig.matchesDerCertificate(der, const []), isTrue);
+    });
+
+    test('All canonical VIP emails are recognized', () {
+      expect(UserModel.isVipEmail('hus180402@gmail.com'), isTrue);
+      expect(UserModel.isVipEmail('macbookairm1ku@gmail.com'), isTrue);
+      expect(UserModel.isVipEmail('prilatief@gmail.com'), isTrue);
+      expect(UserModel.isVipEmail('yasser110271@gmail.com'), isTrue);
+      expect(UserModel.isVipEmail('biasa@example.com'), isFalse);
+    });
+
+    test('ReadingProgressService pulls and merges remote progress & bookmarks',
+        () async {
+      SharedPreferences.setMockInitialValues({'ntw_session_token_v1': 'tok123'});
+      final mockClient = MockClient((req) async {
+        if (req.url.path.endsWith('/sync') && req.method == 'GET') {
+          return http.Response.bytes(
+            utf8.encode(
+              jsonEncode({
+                'success': true,
+                'items': [
+                  {
+                    'book_id': 'syarh_al_usus',
+                    'last_pdf_page': 250,
+                    'last_printed_page': 249,
+                    'bookmarks': [
+                      {
+                        'id': 'bm_remote_1',
+                        'book_id': 'syarh_al_usus',
+                        'book_title': 'شرح الأسس والمنطلقات',
+                        'pdf_page': 250,
+                        'printed_page': 249,
+                        'chapter_title': 'الدرس العاشر',
+                        'created_at': '2026-12-01T12:00:00Z',
+                      }
+                    ],
+                    'notes': [],
+                    'updated_at': '2026-12-01T12:00:00Z',
+                  }
+                ],
+              }),
+            ),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        return http.Response('{}', 404);
+      });
+
+      final api = MaktabahApiService(
+        baseUrl: 'https://maktabah.openturath.id',
+        httpClient: mockClient,
+        secureStore: InMemoryKeyValueStore(),
+      );
+      final svc = ReadingProgressService();
+      await svc.pullAndMergeFromServer(
+        api: api,
+        knownBooks: const [MaktabahBook.syarhAlUsusFallback],
+      );
+
+      final last = await svc.getLastReadBook();
+      expect(last?.pdfPage, 250);
+      expect(last?.printedPage, 249);
+      final bms = await svc.loadBookmarks(bookId: 'syarh_al_usus');
+      expect(bms.any((b) => b.id == 'bm_remote_1'), isTrue);
+    });
+
+    test('BookAudioTrack & MaktabahBook serialize/deserialize audio_tracks', () {
+      final book = MaktabahBook.fromJson({
+        'book_id': 'syarh_al_usus',
+        'title_ar': 'شرح الأسس والمنطلقات',
+        'title_id': 'Syarh al-Usus',
+        'author_ar': 'الحبيب أبو بكر المشهور',
+        'audio_tracks': [
+          {
+            'track_id': 'dars_01',
+            'title': 'الدرس الأول: تمهيد في فقه التحولات',
+            'speaker': 'Al-Habib Abu Bakr',
+            'chapter_pdf_page': 15,
+            'duration_seconds': 1840,
+            'audio_url': 'https://maktabah.openturath.id/media/dars_01.mp3',
+          }
+        ],
+      });
+      expect(book.audioTracks, hasLength(1));
+      expect(book.audioTracks.first.trackId, 'dars_01');
+      expect(book.audioTracks.first.chapterPdfPage, 15);
+      final roundTrip = MaktabahBook.fromJson(book.toJson());
+      expect(roundTrip.audioTracks.first.audioUrl,
+          'https://maktabah.openturath.id/media/dars_01.mp3');
     });
   });
 }

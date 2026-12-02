@@ -29,6 +29,7 @@ class FlutterWindow : public Win32Window {
   flutter::DartProject project_;
 
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> updater_channel_;
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> screen_security_channel_;
 
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;

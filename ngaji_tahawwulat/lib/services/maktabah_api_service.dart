@@ -12,6 +12,7 @@ import 'device_key_service.dart';
 import 'device_service.dart';
 import 'offline_license_service.dart';
 import 'otbook_vault_service.dart';
+import 'tls_pinning.dart';
 
 class MaktabahApiException implements Exception {
   final int statusCode;
@@ -85,7 +86,7 @@ class MaktabahApiService {
     http.Client? httpClient,
     SecureKeyValueStore? secureStore,
   })  : _baseUrl = (baseUrl ?? AppConstants.maktabahBaseUrl).replaceAll(RegExp(r'/+$'), ''),
-        _client = httpClient ?? http.Client(),
+        _client = httpClient ?? TlsPinningConfig.createPinnedHttpClient(),
         _secureStore = secureStore ?? FlutterSecureKeyValueStore();
 
   static final MaktabahApiService instance = MaktabahApiService();
@@ -467,5 +468,60 @@ class MaktabahApiService {
         )
         .timeout(const Duration(seconds: 12));
     _parseBodyOrThrow(res);
+  }
+
+  /// Silent refresh lisensi Ed25519 di latar belakang bila sisa masa tenggang < 45 hari.
+  Future<void> silentRefreshLicenseIfNeeded(String bookId) async {
+    final token = await getToken();
+    if (token == null || token.isEmpty) return;
+    try {
+      final offlineService = OfflineLicenseService(store: _secureStore);
+      final stored = await offlineService.getStoredLicense(bookId);
+      final validUntil = stored?.validUntil?.toUtc();
+      if (validUntil == null ||
+          validUntil.difference(DateTime.now().toUtc()).inDays < 45) {
+        await requestBookLicense(bookId);
+      }
+    } catch (_) {
+      // Tetap senyap bila perangkat sedang offline
+    }
+  }
+
+  Future<void> pushReadingSync({
+    required String bookId,
+    required int lastPdfPage,
+    required int lastPrintedPage,
+    required List<Map<String, dynamic>> bookmarks,
+    required List<Map<String, dynamic>> notes,
+  }) async {
+    final token = await getToken();
+    if (token == null || token.isEmpty) return;
+    final res = await _client
+        .post(
+          _uri('/sync'),
+          headers: await _headers(),
+          body: jsonEncode({
+            'book_id': bookId,
+            'last_pdf_page': lastPdfPage,
+            'last_printed_page': lastPrintedPage,
+            'bookmarks': bookmarks,
+            'notes': notes,
+          }),
+        )
+        .timeout(const Duration(seconds: 10));
+    _parseBodyOrThrow(res);
+  }
+
+  Future<List<Map<String, dynamic>>> fetchReadingSync() async {
+    final token = await getToken();
+    if (token == null || token.isEmpty) return const [];
+    final res = await _client
+        .get(_uri('/sync'), headers: await _headers())
+        .timeout(const Duration(seconds: 10));
+    final data = _parseBodyOrThrow(res);
+    return (data['items'] as List? ?? [])
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
   }
 }

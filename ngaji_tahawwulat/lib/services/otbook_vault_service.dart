@@ -11,11 +11,12 @@ import 'package:pdfrx/pdfrx.dart';
 
 import '../models/maktabah_book.dart';
 import 'otbook_crypto.dart';
+import 'tls_pinning.dart';
 
 class OtbookVaultService {
   OtbookVaultService({Directory? vaultDirOverride, Dio? dio})
       : _vaultDirOverride = vaultDirOverride,
-        _dio = dio ?? Dio();
+        _dio = dio ?? TlsPinningConfig.createPinnedDio();
 
   final Directory? _vaultDirOverride;
   final Dio _dio;

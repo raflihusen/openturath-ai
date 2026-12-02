@@ -10,6 +10,7 @@ import '../models/maktabah_book.dart';
 import '../services/maktabah_api_service.dart';
 import '../services/otbook_search_service.dart';
 import '../services/otbook_vault_service.dart';
+import '../widgets/book_cover_thumb.dart';
 import '../widgets/ot_motion_widgets.dart';
 
 enum _CatalogFilter { all, owned, offline, freeAndSample }
@@ -240,20 +241,37 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
                           ],
                         ),
                         const SizedBox(height: OTSpacing.sm),
-                        Directionality(
-                          textDirection: TextDirection.rtl,
-                          child: Text(
-                            book.titleAr,
-                            style: OTTypography.arabicDisplay(color: primary),
-                          ),
-                        ),
-                        const SizedBox(height: OTSpacing.xs),
-                        Text(book.titleId,
-                            style: OTTypography.cardTitle(color: primary)),
-                        const SizedBox(height: OTSpacing.xs),
-                        Text(
-                          '${book.pageCount} halaman · ${book.tocCount} daftar isi · ${book.footnotesCount} catatan kaki',
-                          style: OTTypography.caption(color: secondary),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            BookCoverThumb(book: book, width: 64, height: 92),
+                            const SizedBox(width: OTSpacing.md),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Directionality(
+                                    textDirection: TextDirection.rtl,
+                                    child: Text(
+                                      book.titleAr,
+                                      style: OTTypography.arabicDisplay(
+                                          color: primary),
+                                    ),
+                                  ),
+                                  const SizedBox(height: OTSpacing.xs),
+                                  Text(book.titleId,
+                                      style: OTTypography.cardTitle(
+                                          color: primary)),
+                                  const SizedBox(height: OTSpacing.xs),
+                                  Text(
+                                    '${book.pageCount} halaman · ${book.tocCount} daftar isi · ${book.footnotesCount} catatan kaki',
+                                    style:
+                                        OTTypography.caption(color: secondary),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),

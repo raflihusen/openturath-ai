@@ -18,6 +18,7 @@ import '../services/otbook_search_service.dart';
 import '../services/otbook_vault_service.dart';
 import '../services/reading_progress_service.dart';
 import '../services/update_service.dart';
+import '../widgets/book_cover_thumb.dart';
 import '../widgets/dual_calendar.dart';
 import '../widgets/ot_motion_widgets.dart';
 import '../widgets/redeem_code_sheet.dart';
@@ -72,8 +73,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Future<void> _load() async {
     final user = await MaktabahApiService.instance.restoreCachedUser();
-    final progress = await _progressService.getLastReadBook();
     final catalog = await MaktabahApiService.instance.fetchCatalog();
+    await _progressService.pullAndMergeFromServer(
+      knownBooks: catalog.books,
+    );
+    final progress = await _progressService.getLastReadBook();
     if (!mounted) return;
     setState(() {
       _user = user;
@@ -381,24 +385,39 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ],
                       ),
                       const SizedBox(height: OTSpacing.md),
-                      Directionality(
-                        textDirection: TextDirection.rtl,
-                        child: Text(
-                          book.titleAr,
-                          style: OTTypography.arabicDisplay(color: primary),
-                        ),
-                      ),
-                      const SizedBox(height: OTSpacing.xs),
-                      Text(
-                        '${book.titleId} — ${book.authorId.isNotEmpty ? book.authorId : book.authorAr}',
-                        style: OTTypography.cardTitle(color: primary),
-                      ),
-                      const SizedBox(height: OTSpacing.xs),
-                      Text(
-                        book.synopsisId,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: OTTypography.body(color: secondary),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          BookCoverThumb(book: book),
+                          const SizedBox(width: OTSpacing.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Directionality(
+                                  textDirection: TextDirection.rtl,
+                                  child: Text(
+                                    book.titleAr,
+                                    style:
+                                        OTTypography.arabicDisplay(color: primary),
+                                  ),
+                                ),
+                                const SizedBox(height: OTSpacing.xs),
+                                Text(
+                                  '${book.titleId} — ${book.authorId.isNotEmpty ? book.authorId : book.authorAr}',
+                                  style: OTTypography.cardTitle(color: primary),
+                                ),
+                                const SizedBox(height: OTSpacing.xs),
+                                Text(
+                                  book.synopsisId,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: OTTypography.body(color: secondary),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),

@@ -38,7 +38,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Katalog & Rak Kitab'), findsOneWidget);
-    expect(find.text('شرح الأسس والمنطلقات'), findsOneWidget);
+    // Tampil baik di placeholder sampul maupun di judul kartu katalog
+    expect(find.text('شرح الأسس والمنطلقات'), findsNWidgets(2));
     expect(find.text('Milik Saya'), findsOneWidget);
     expect(find.text('Tersedia Offline'), findsOneWidget);
   });
@@ -52,7 +53,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('شرح الأسس والمنطلقات'), findsOneWidget);
+    // Tampil di sampul kitab maupun di header judul detail kitab
+    expect(find.text('شرح الأسس والمنطلقات'), findsNWidgets(2));
     expect(find.text('1207 halaman'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Baca Sampel Gratis (30 Hal.)'),

@@ -48,8 +48,8 @@ class OpenTurathBrand extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
             // Latin wordmark is a brand asset, independent of interface direction.
-            Text('OpenTurath',
-                textDirection: TextDirection.ltr,
+            Text(AppCopy.appName,
+                textDirection: Loc.isArabic ? TextDirection.rtl : TextDirection.ltr,
                 style: OTTypography.brandLogo(color: OTColors.textPrimary(dark))
                     .copyWith(
                         fontSize: compact ? OTFontSize.s18 : OTFontSize.s22)),

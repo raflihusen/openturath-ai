@@ -142,7 +142,7 @@ class UpdateService extends ChangeNotifier {
     if (platform != TargetPlatform.android) return false;
     try {
       return await (_meteredCheck?.call() ??
-              const MethodChannel('com.openturath.ai/updater')
+              const MethodChannel('id.openturath.ngajitahawwulat/updater')
                   .invokeMethod<bool>('isMetered')
                   .then((value) => value == true))
           .timeout(const Duration(seconds: 3));
@@ -160,7 +160,7 @@ class UpdateService extends ChangeNotifier {
   static Future<Map<String, dynamic>?> _fetchUpdateManifest() async {
     try {
       final resp = await http.get(
-        Uri.parse('https://maktabah.openturath.id/api/v1/config/update'),
+        Uri.parse('https://maktabah.openturath.id/api/v1/maktabah/config/update'),
         headers: const {'Accept': 'application/json'},
       ).timeout(const Duration(seconds: 6));
       if (resp.statusCode == 200) {
@@ -305,7 +305,7 @@ class UpdateService extends ChangeNotifier {
             build: info.latestVersionCode,
             installerProtocol: info.installerProtocol);
         try {
-          final closing = await const MethodChannel('com.openturath.ai/updater')
+          final closing = await const MethodChannel('id.openturath.ngajitahawwulat/updater')
               .invokeMethod<bool>('quitForUpdate')
               .timeout(const Duration(seconds: 5));
           if (closing != true) throw StateError('Application could not close');
@@ -315,7 +315,7 @@ class UpdateService extends ChangeNotifier {
           rethrow;
         }
       } else {
-        final outcome = await const MethodChannel('com.openturath.ai/updater')
+        final outcome = await const MethodChannel('id.openturath.ngajitahawwulat/updater')
             .invokeMethod<String>('install',
                 {'path': file.path, 'build': info.latestVersionCode});
         if (outcome == 'permission_required') {

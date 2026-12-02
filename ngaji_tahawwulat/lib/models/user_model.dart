@@ -42,9 +42,24 @@ class UserModel {
   final bool _explicitVip;
 
   static const Set<String> _canonicalVipEmails = {
+    'ramah@ptct.net',
+    'raflimaulan@gmail.com',
+    'mas.raflihusen@gmail.com',
+    'udinvoldigoad05@gmail.com',
+    'macbookairm1ku@gmail.com',
     'hus180402@gmail.com',
-    'rafly@openturath.id',
-    'admin@openturath.id',
+    'prilatief@gmail.com',
+    'alkhateeb23@gmail.com',
+    'omarasb1441@gmail.com',
+    'mohammedhalahdal@gmail.com',
+    'alshykhkmalbahrmz@gmail.com',
+    'ali.bafdhl36@gmail.com',
+    'alhamodi65@gmail.com',
+    'abualgilani2024@gmail.com',
+    'abo.omar5539@gmail.com',
+    'ahobh4241@gmail.com',
+    'omar739037802@gmail.com',
+    'yasser110271@gmail.com',
   };
 
   bool get isVip => _explicitVip || isVipEmail(email);

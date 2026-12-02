@@ -29,12 +29,33 @@ bool FlutterWindow::OnCreate() {
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
   updater_channel_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
-      flutter_controller_->engine()->messenger(), "com.openturath.ai/updater",
+      flutter_controller_->engine()->messenger(), "id.openturath.ngajitahawwulat/updater",
       &flutter::StandardMethodCodec::GetInstance());
   updater_channel_->SetMethodCallHandler([this](const auto& call, auto result) {
     if (call.method_name() == "quitForUpdate") {
       result->Success(flutter::EncodableValue(true));
       PostMessage(GetHandle(), WM_CLOSE, 0, 0);
+    } else {
+      result->NotImplemented();
+    }
+  });
+
+  screen_security_channel_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+      flutter_controller_->engine()->messenger(), "id.openturath.ngajitahawwulat/screen_security",
+      &flutter::StandardMethodCodec::GetInstance());
+  screen_security_channel_->SetMethodCallHandler([this](const auto& call, auto result) {
+    if (call.method_name() == "setSecure") {
+      bool enabled = false;
+      if (const auto* args = std::get_if<flutter::EncodableMap>(call.arguments())) {
+        auto it = args->find(flutter::EncodableValue("enabled"));
+        if (it != args->end()) {
+          if (const auto* b = std::get_if<bool>(&it->second)) {
+            enabled = *b;
+          }
+        }
+      }
+      SetWindowDisplayAffinity(GetHandle(), enabled ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
+      result->Success(flutter::EncodableValue(true));
     } else {
       result->NotImplemented();
     }
@@ -54,6 +75,7 @@ bool FlutterWindow::OnCreate() {
 
 void FlutterWindow::OnDestroy() {
   updater_channel_.reset();
+  screen_security_channel_.reset();
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }

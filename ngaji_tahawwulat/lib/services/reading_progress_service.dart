@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/reader_paper_theme.dart';
 import '../models/maktabah_book.dart';
+import 'maktabah_api_service.dart';
 
 class ReaderPreferences {
   final ReaderPaperPreset paperPreset;
@@ -109,6 +111,108 @@ class ReadingProgressService {
   static const _bookmarksKey = 'ntw_book_bookmarks_v1';
   static const _notesKey = 'ntw_book_notes_v1';
 
+  static Timer? _syncDebounce;
+
+  void _schedulePushForBook(String bookId) {
+    _syncDebounce?.cancel();
+    _syncDebounce = Timer(const Duration(seconds: 2), () {
+      unawaited(pushBookStateToServer(bookId).catchError((_) {}));
+    });
+  }
+
+  Future<void> pushBookStateToServer(
+    String bookId, {
+    MaktabahApiService? api,
+  }) async {
+    final client = api ?? MaktabahApiService.instance;
+    final allProg = await loadAllProgress();
+    final prog = allProg[bookId];
+    final bms = await loadBookmarks(bookId: bookId);
+    final notes = await loadNotes(bookId: bookId);
+    await client.pushReadingSync(
+      bookId: bookId,
+      lastPdfPage: prog?.pdfPage ?? 1,
+      lastPrintedPage: prog?.printedPage ?? 1,
+      bookmarks: bms.map((e) => e.toJson()).toList(),
+      notes: notes.map((e) => e.toJson()).toList(),
+    );
+  }
+
+  Future<void> pullAndMergeFromServer({
+    MaktabahApiService? api,
+    List<MaktabahBook> knownBooks = const [],
+  }) async {
+    try {
+      final client = api ?? MaktabahApiService.instance;
+      final remoteItems = await client.fetchReadingSync();
+      if (remoteItems.isEmpty) return;
+
+      final prefs = await SharedPreferences.getInstance();
+      final localProg = await loadAllProgress();
+      final localBm = await loadBookmarks();
+      final localNotes = await loadNotes();
+
+      final bmById = {for (final b in localBm) b.id: b};
+      final noteById = {for (final n in localNotes) n.id: n};
+
+      for (final item in remoteItems) {
+        final bid = (item['book_id'] ?? '').toString();
+        if (bid.isEmpty) continue;
+        final remoteUpdated =
+            DateTime.tryParse((item['updated_at'] ?? '').toString()) ??
+                DateTime.fromMillisecondsSinceEpoch(0);
+        final existing = localProg[bid];
+        if (existing == null || remoteUpdated.isAfter(existing.updatedAt)) {
+          final book = knownBooks.firstWhere(
+            (b) => b.bookId == bid,
+            orElse: () => MaktabahBook(
+              bookId: bid,
+              titleAr: bid,
+              titleId: bid,
+              authorAr: '',
+              pageCount: (item['last_pdf_page'] as num?)?.toInt() ?? 1,
+            ),
+          );
+          localProg[bid] = BookReadingProgress(
+            bookId: bid,
+            bookTitle: book.titleAr,
+            pdfPage: (item['last_pdf_page'] as num?)?.toInt() ?? 1,
+            printedPage: (item['last_printed_page'] as num?)?.toInt() ?? 1,
+            totalPages: book.pageCount,
+            chapterTitle: existing?.chapterTitle ?? book.titleAr,
+            updatedAt: remoteUpdated,
+          );
+        }
+        for (final rawBm in (item['bookmarks'] as List? ?? []).whereType<Map>()) {
+          final bm = BookPageBookmark.fromJson(Map<String, dynamic>.from(rawBm));
+          bmById.putIfAbsent(bm.id, () => bm);
+        }
+        for (final rawN in (item['notes'] as List? ?? []).whereType<Map>()) {
+          final n = BookPageNote.fromJson(Map<String, dynamic>.from(rawN));
+          final prev = noteById[n.id];
+          if (prev == null || n.updatedAt.isAfter(prev.updatedAt)) {
+            noteById[n.id] = n;
+          }
+        }
+      }
+
+      await prefs.setString(
+        _progressKey,
+        jsonEncode(localProg.map((k, v) => MapEntry(k, v.toJson()))),
+      );
+      await prefs.setString(
+        _bookmarksKey,
+        serializeBookmarkList(bmById.values.toList()),
+      );
+      await prefs.setString(
+        _notesKey,
+        jsonEncode(noteById.values.map((e) => e.toJson()).toList()),
+      );
+    } catch (_) {
+      // Tetap offline-safe jika gagal tersambung ke VPS
+    }
+  }
+
   Future<ReaderPreferences> loadPreferences() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_prefsKey);
@@ -157,6 +261,7 @@ class ReadingProgressService {
       _progressKey,
       jsonEncode(all.map((k, v) => MapEntry(k, v.toJson()))),
     );
+    _schedulePushForBook(progress.bookId);
   }
 
   Future<List<BookPageBookmark>> loadBookmarks({String? bookId}) async {
@@ -188,13 +293,16 @@ class ReadingProgressService {
       all.insert(0, bm);
     }
     await prefs.setString(_bookmarksKey, serializeBookmarkList(all));
+    _schedulePushForBook(bm.bookId);
   }
 
   Future<void> deleteBookmarkById(String id) async {
     final prefs = await SharedPreferences.getInstance();
     final all = await loadBookmarks();
+    final target = all.where((e) => e.id == id).map((e) => e.bookId).firstOrNull;
     all.removeWhere((e) => e.id == id);
     await prefs.setString(_bookmarksKey, serializeBookmarkList(all));
+    if (target != null) _schedulePushForBook(target);
   }
 
   Future<List<BookPageNote>> loadNotes({String? bookId}) async {
@@ -223,15 +331,18 @@ class ReadingProgressService {
       _notesKey,
       jsonEncode(all.map((e) => e.toJson()).toList()),
     );
+    _schedulePushForBook(note.bookId);
   }
 
   Future<void> deleteNote(String id) async {
     final prefs = await SharedPreferences.getInstance();
     final all = await loadNotes();
+    final target = all.where((e) => e.id == id).map((e) => e.bookId).firstOrNull;
     all.removeWhere((e) => e.id == id);
     await prefs.setString(
       _notesKey,
       jsonEncode(all.map((e) => e.toJson()).toList()),
     );
+    if (target != null) _schedulePushForBook(target);
   }
 }

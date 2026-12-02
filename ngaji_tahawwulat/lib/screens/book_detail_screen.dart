@@ -11,6 +11,7 @@ import '../models/maktabah_book.dart';
 import '../services/maktabah_api_service.dart';
 import '../services/otbook_vault_service.dart';
 import '../services/payment_service.dart';
+import '../widgets/book_cover_thumb.dart';
 import '../widgets/payment_checkout_sheet.dart';
 import '../widgets/payment_success_dialog.dart';
 import '../widgets/promo_price.dart';
@@ -287,19 +288,35 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(_book.seriesTitleId,
-                    style: OTTypography.metadataTag(color: secondary)),
-                const SizedBox(height: OTSpacing.sm),
-                Directionality(
-                  textDirection: TextDirection.rtl,
-                  child: Text(
-                    _book.titleAr,
-                    style: OTTypography.arabicDisplay(color: primary),
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    BookCoverThumb(book: _book, width: 88, height: 126),
+                    const SizedBox(width: OTSpacing.base),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(_book.seriesTitleId,
+                              style:
+                                  OTTypography.metadataTag(color: secondary)),
+                          const SizedBox(height: OTSpacing.sm),
+                          Directionality(
+                            textDirection: TextDirection.rtl,
+                            child: Text(
+                              _book.titleAr,
+                              style: OTTypography.arabicDisplay(color: primary),
+                            ),
+                          ),
+                          const SizedBox(height: OTSpacing.xs),
+                          Text(_book.titleId,
+                              style: OTTypography.bookTitle(color: primary)),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: OTSpacing.xs),
-                Text(_book.titleId,
-                    style: OTTypography.bookTitle(color: primary)),
+                const SizedBox(height: OTSpacing.sm),
                 const SizedBox(height: OTSpacing.xs),
                 Directionality(
                   textDirection: TextDirection.rtl,

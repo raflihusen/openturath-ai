@@ -6,6 +6,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:pdfrx/pdfrx.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../core/app_snackbar.dart';
@@ -15,6 +16,7 @@ import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
 import '../core/reader_paper_theme.dart';
 import '../models/maktabah_book.dart';
+import '../services/maktabah_api_service.dart';
 import '../services/offline_license_service.dart';
 import '../services/otbook_crypto.dart';
 import '../services/otbook_search_service.dart';
@@ -58,6 +60,8 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
   Uint8List? _cekBytes;
   List<TocEntry> _toc = const [];
   ReflowDocument? _reflowDoc;
+  List<({int pdfPage, int printedPage, List<ReflowBlock> blocks})> _reflowPages =
+      const [];
   String _watermarkLabel = '';
 
   ReaderPreferences _prefs = const ReaderPreferences();
@@ -72,6 +76,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
 
   PageController? _singlePageController;
   PageController? _spreadPageController;
+  PageController? _reflowPageController;
   final ScrollController _verticalController = ScrollController();
   final ScrollController _reflowScrollController = ScrollController();
   final TransformationController _zoomController = TransformationController();
@@ -87,7 +92,26 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
     _initReader();
   }
 
+  Future<void> _openAudioUrl(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri != null) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
   Future<void> _initReader() async {
+    final integrityOk =
+        await ScreenSecurityService.instance.checkRuntimeIntegrity();
+    if (!integrityOk) {
+      if (mounted) {
+        setState(() {
+          _errorMessage =
+              'Lingkungan runtime tidak aman terdeteksi (debugger aktif).';
+          _loading = false;
+        });
+      }
+      return;
+    }
     await ScreenSecurityService.instance.enableProtection();
     final loadedPrefs = await _progressService.loadPreferences();
     if (loadedPrefs.keepScreenOn) {
@@ -177,9 +201,28 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
           unawaited(_vault
               .readReflowDocument(otbookFile: otbFile, cekBytes: cek)
               .then((r) {
-            if (mounted && r != null) setState(() => _reflowDoc = r);
+            if (mounted && r != null) {
+              final grouped = <int, List<ReflowBlock>>{};
+              for (final blk in r.blocks) {
+                grouped.putIfAbsent(blk.pdfPage, () => []).add(blk);
+              }
+              final pages = grouped.entries
+                  .map((e) => (
+                        pdfPage: e.key,
+                        printedPage: widget.book.toPrintedPage(e.key),
+                        blocks: e.value,
+                      ))
+                  .toList()
+                ..sort((a, b) => a.pdfPage.compareTo(b.pdfPage));
+              setState(() {
+                _reflowDoc = r;
+                _reflowPages = pages;
+              });
+            }
           }).catchError((_) {}));
         }
+        unawaited(MaktabahApiService.instance
+            .silentRefreshLicenseIfNeeded(widget.book.bookId));
         _pdfDoc = doc;
         _toc = toc;
       }
@@ -215,6 +258,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
   void dispose() {
     _singlePageController?.dispose();
     _spreadPageController?.dispose();
+    _reflowPageController?.dispose();
     _verticalController.dispose();
     _reflowScrollController.dispose();
     _zoomController.dispose();
@@ -264,6 +308,19 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
     }
   }
 
+  int _reflowIndexForPdfPage(int pdfPage) {
+    if (_reflowPages.isEmpty) return 0;
+    int best = 0;
+    for (int i = 0; i < _reflowPages.length; i++) {
+      if (_reflowPages[i].pdfPage <= pdfPage) {
+        best = i;
+      } else {
+        break;
+      }
+    }
+    return best;
+  }
+
   void _jumpToPdfPage(int targetPdfPage, {bool recordJumpBack = false}) {
     final total = _pdfDoc?.pages.length ?? 1;
     final clamped = targetPdfPage.clamp(1, total);
@@ -284,6 +341,8 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
         final ratio = total <= 1 ? 0.0 : (clamped - 1) / (total - 1);
         _verticalController.jumpTo(maxExtent * ratio);
       }
+    } else if (_reflowPageController?.hasClients == true) {
+      _reflowPageController!.jumpToPage(_reflowIndexForPdfPage(clamped));
     }
     unawaited(_onPageChanged(clamped));
   }
@@ -473,6 +532,19 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
           },
           onEngineChanged: (mode) {
             setSheetState(() {});
+            if (mode == ReaderEngineMode.reflowText && _reflowPages.isNotEmpty) {
+              _reflowPageController?.dispose();
+              _reflowPageController = PageController(
+                initialPage: _reflowIndexForPdfPage(_currentPdfPage),
+              );
+            } else if (mode == ReaderEngineMode.printedPdf) {
+              _singlePageController?.dispose();
+              _singlePageController =
+                  PageController(initialPage: (_currentPdfPage - 1).clamp(0, 99999));
+              _spreadPageController?.dispose();
+              _spreadPageController = PageController(
+                  initialPage: ((_currentPdfPage - 1) ~/ 2).clamp(0, 99999));
+            }
             setState(() => _engineMode = mode);
           },
         ),
@@ -685,6 +757,13 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
                             onPressed: _openTocSheet,
                             icon: const Icon(Icons.format_list_bulleted_rounded),
                           ),
+                          if (widget.book.audioTracks.isNotEmpty)
+                            IconButton(
+                              tooltip: 'Audio Dars Kajian',
+                              color: paperStyle.ink,
+                              onPressed: _openAudioSheet,
+                              icon: const Icon(Icons.headphones_rounded),
+                            ),
                           IconButton(
                             tooltip: 'Cari Teks',
                             color: paperStyle.ink,
@@ -1035,104 +1114,214 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
     );
   }
 
+  void _openAudioSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      shape: RoundedRectangleBorder(borderRadius: OTRadius.sheetBorder),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(OTSpacing.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Audio Kajian / Dars (${widget.book.audioTracks.length})',
+                style: OTTypography.screenTitle(
+                  color: OTColors.textPrimary(
+                      Theme.of(ctx).brightness == Brightness.dark),
+                ),
+              ),
+              const SizedBox(height: OTSpacing.md),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: widget.book.audioTracks.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  itemBuilder: (c, i) {
+                    final track = widget.book.audioTracks[i];
+                    return ListTile(
+                      leading: const Icon(Icons.play_circle_outline_rounded),
+                      title: Text(track.title),
+                      subtitle: Text(
+                        track.speaker.isNotEmpty
+                            ? track.speaker
+                            : 'Hal. ${toArabicIndicDigits(widget.book.toPrintedPage(track.chapterPdfPage))}',
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (track.audioUrl.isNotEmpty)
+                            IconButton(
+                              tooltip: 'Putar Audio',
+                              onPressed: () => _openAudioUrl(track.audioUrl),
+                              icon: const Icon(Icons.volume_up_rounded),
+                            ),
+                          TextButton(
+                            onPressed: () {
+                              Navigator.of(ctx).pop();
+                              _jumpToPdfPage(track.chapterPdfPage,
+                                  recordJumpBack: true);
+                            },
+                            child: const Text('Buka Bab'),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildReflowCanvas(ReaderPaperStyle paperStyle) {
     final doc = _reflowDoc!;
-    // Filter tampilan ke sekitar rentang atau tampilkan seluruh dokumen terstruktur dengan nomor halaman cetak
-    final blocks = doc.blocks;
+    final pages = _reflowPages;
+    if (pages.isEmpty) {
+      return Center(
+        child: Text(
+          'Teks reflow belum tersedia untuk kitab ini.',
+          style: OTTypography.body(color: paperStyle.secondaryInk),
+        ),
+      );
+    }
+
+    _reflowPageController ??= PageController(
+      initialPage: _reflowIndexForPdfPage(_currentPdfPage),
+    );
+
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: ListView.builder(
-        controller: _reflowScrollController,
-        padding: EdgeInsets.only(
-          top: MediaQuery.of(context).padding.top + OTSpacing.xxl,
-          bottom: OTSpacing.xxl,
-          left: OTSpacing.lg,
-          right: OTSpacing.lg,
-        ),
-        itemCount: blocks.length,
-        itemBuilder: (ctx, index) {
-          final blk = blocks[index];
-          if (blk.type == 'image') {
-            final b64 = doc.imagesBase64[blk.imageSrc];
-            if (b64 == null) return const SizedBox.shrink();
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: OTSpacing.md),
-              child: ClipRRect(
-                borderRadius: OTRadius.cardBorder,
-                child: Image.memory(base64Decode(b64), fit: BoxFit.contain),
-              ),
-            );
+      child: PageView.builder(
+        controller: _reflowPageController,
+        itemCount: pages.length,
+        onPageChanged: (idx) {
+          final targetPdf = pages[idx].pdfPage;
+          if (targetPdf != _currentPdfPage) {
+            unawaited(_onPageChanged(targetPdf));
           }
-
-          if (blk.type == 'table' && blk.rows.isNotEmpty) {
-            return Container(
-              margin: const EdgeInsets.symmetric(vertical: OTSpacing.md),
-              padding: const EdgeInsets.all(OTSpacing.sm),
-              decoration: BoxDecoration(
-                border: Border.all(
-                    color: paperStyle.secondaryInk.withValues(alpha: 0.3)),
-                borderRadius: BorderRadius.circular(OTRadius.xs),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final row in blk.rows)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: OTSpacing.xs),
-                      child: Text(
-                        _formatReflowDisplayText(row.join('  |  ')),
-                        style: ReaderPaperTheme.reflowStyle(
-                          font: _prefs.reflowFont,
-                          color: paperStyle.ink,
-                          scale: _prefs.reflowScale,
-                          bold: _prefs.reflowBold,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            );
-          }
-
-          final isHeading = blk.type == 'heading';
-          final cleanText = _formatReflowDisplayText(
-            blk.text.replaceAll(_footnoteRefRe, ''),
-          );
-
-          return Padding(
+        },
+        itemBuilder: (ctx, pageIdx) {
+          final pageGroup = pages[pageIdx];
+          return SingleChildScrollView(
             padding: EdgeInsets.only(
-              top: isHeading ? OTSpacing.lg : OTSpacing.xs,
-              bottom: OTSpacing.sm,
+              top: MediaQuery.of(context).padding.top + OTSpacing.xxl,
+              bottom: OTSpacing.xxl,
+              left: OTSpacing.lg,
+              right: OTSpacing.lg,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  cleanText,
-                  style: ReaderPaperTheme.reflowStyle(
-                    font: _prefs.reflowFont,
-                    color: isHeading && blk.level <= 2
-                        ? paperStyle.accentRed
-                        : paperStyle.ink,
-                    scale: _prefs.reflowScale,
-                    bold: _prefs.reflowBold,
-                    headingLevel: isHeading ? blk.level : 0,
-                  ),
-                ),
-                if (blk.fnRefs.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: OTSpacing.xs),
-                    child: Wrap(
-                      spacing: OTSpacing.xs,
-                      children: [
-                        for (final fnId in blk.fnRefs)
-                          ActionChip(
-                            label: Text('حاشية $fnId'),
-                            onPressed: () => _showFootnoteSheet(fnId, paperStyle),
-                          ),
-                      ],
+                Center(
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: OTSpacing.md),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: OTSpacing.md, vertical: OTSpacing.xs),
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                          color: paperStyle.secondaryInk.withValues(alpha: 0.3)),
+                      borderRadius: BorderRadius.circular(OTRadius.xs),
+                    ),
+                    child: Text(
+                      '— ص ${toArabicIndicDigits(pageGroup.printedPage)} —',
+                      style: OTTypography.captionMedium(
+                          color: paperStyle.secondaryInk),
                     ),
                   ),
+                ),
+                for (final blk in pageGroup.blocks)
+                  if (blk.type == 'image') ...[
+                    if (doc.imagesBase64[blk.imageSrc] != null)
+                      Padding(
+                        padding:
+                            const EdgeInsets.symmetric(vertical: OTSpacing.md),
+                        child: ClipRRect(
+                          borderRadius: OTRadius.cardBorder,
+                          child: Image.memory(
+                            base64Decode(doc.imagesBase64[blk.imageSrc]!),
+                            fit: BoxFit.contain,
+                          ),
+                        ),
+                      ),
+                  ] else if (blk.type == 'table' && blk.rows.isNotEmpty) ...[
+                    Container(
+                      margin:
+                          const EdgeInsets.symmetric(vertical: OTSpacing.md),
+                      padding: const EdgeInsets.all(OTSpacing.sm),
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                            color: paperStyle.secondaryInk
+                                .withValues(alpha: 0.3)),
+                        borderRadius: BorderRadius.circular(OTRadius.xs),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final row in blk.rows)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  vertical: OTSpacing.xs),
+                              child: Text(
+                                _formatReflowDisplayText(row.join('  |  ')),
+                                style: ReaderPaperTheme.reflowStyle(
+                                  font: _prefs.reflowFont,
+                                  color: paperStyle.ink,
+                                  scale: _prefs.reflowScale,
+                                  bold: _prefs.reflowBold,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ] else ...[
+                    Padding(
+                      padding: EdgeInsets.only(
+                        top: blk.type == 'heading' ? OTSpacing.lg : OTSpacing.xs,
+                        bottom: OTSpacing.sm,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            _formatReflowDisplayText(
+                              blk.text.replaceAll(_footnoteRefRe, ''),
+                            ),
+                            style: ReaderPaperTheme.reflowStyle(
+                              font: _prefs.reflowFont,
+                              color: blk.type == 'heading' && blk.level <= 2
+                                  ? paperStyle.accentRed
+                                  : paperStyle.ink,
+                              scale: _prefs.reflowScale,
+                              bold: _prefs.reflowBold,
+                              headingLevel:
+                                  blk.type == 'heading' ? blk.level : 0,
+                            ),
+                          ),
+                          if (blk.fnRefs.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: OTSpacing.xs),
+                              child: Wrap(
+                                spacing: OTSpacing.xs,
+                                children: [
+                                  for (final fnId in blk.fnRefs)
+                                    ActionChip(
+                                      label: Text('حاشية $fnId'),
+                                      onPressed: () =>
+                                          _showFootnoteSheet(fnId, paperStyle),
+                                    ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
               ],
             ),
           );

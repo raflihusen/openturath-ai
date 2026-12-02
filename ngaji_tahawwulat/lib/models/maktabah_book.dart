@@ -1,5 +1,41 @@
 import 'dart:convert';
 
+class BookAudioTrack {
+  final String trackId;
+  final String title;
+  final String speaker;
+  final int chapterPdfPage;
+  final int durationSeconds;
+  final String audioUrl;
+
+  const BookAudioTrack({
+    required this.trackId,
+    required this.title,
+    this.speaker = '',
+    this.chapterPdfPage = 1,
+    this.durationSeconds = 0,
+    required this.audioUrl,
+  });
+
+  factory BookAudioTrack.fromJson(Map<String, dynamic> j) => BookAudioTrack(
+        trackId: (j['track_id'] ?? '').toString(),
+        title: (j['title'] ?? '').toString(),
+        speaker: (j['speaker'] ?? '').toString(),
+        chapterPdfPage: (j['chapter_pdf_page'] as num?)?.toInt() ?? 1,
+        durationSeconds: (j['duration_seconds'] as num?)?.toInt() ?? 0,
+        audioUrl: (j['audio_url'] ?? '').toString(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'track_id': trackId,
+        'title': title,
+        'speaker': speaker,
+        'chapter_pdf_page': chapterPdfPage,
+        'duration_seconds': durationSeconds,
+        'audio_url': audioUrl,
+      };
+}
+
 class MaktabahBook {
   final String bookId;
   final int bookVersion;
@@ -33,6 +69,7 @@ class MaktabahBook {
   final String otbookSha256;
   final String sampleUrl;
   final String coverUrl;
+  final List<BookAudioTrack> audioTracks;
 
   const MaktabahBook({
     required this.bookId,
@@ -67,6 +104,7 @@ class MaktabahBook {
     this.otbookSha256 = '',
     this.sampleUrl = '',
     this.coverUrl = '',
+    this.audioTracks = const [],
   });
 
   int toPrintedPage(int pdfPage) {
@@ -114,6 +152,7 @@ class MaktabahBook {
         otbookSha256: otbookSha256,
         sampleUrl: sampleUrl,
         coverUrl: coverUrl,
+        audioTracks: audioTracks,
       );
 
   factory MaktabahBook.fromJson(Map<String, dynamic> j) {
@@ -151,6 +190,10 @@ class MaktabahBook {
       otbookSha256: (j['otbook_sha256'] ?? '').toString(),
       sampleUrl: (j['sample_url'] ?? '').toString(),
       coverUrl: (j['cover_url'] ?? '').toString(),
+      audioTracks: (j['audio_tracks'] as List? ?? [])
+          .whereType<Map>()
+          .map((e) => BookAudioTrack.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
     );
   }
 
@@ -187,6 +230,7 @@ class MaktabahBook {
         'otbook_sha256': otbookSha256,
         'sample_url': sampleUrl,
         'cover_url': coverUrl,
+        'audio_tracks': audioTracks.map((e) => e.toJson()).toList(),
       };
 
   static const MaktabahBook syarhAlUsusFallback = MaktabahBook(

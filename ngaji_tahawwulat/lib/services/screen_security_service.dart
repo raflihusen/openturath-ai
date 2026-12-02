@@ -61,4 +61,18 @@ class ScreenSecurityService {
       } catch (_) {}
     }
   }
+
+  /// Memeriksa integritas runtime (debugger / ptrace tracer) di rilis produksi.
+  Future<bool> checkRuntimeIntegrity() async {
+    if (kIsWeb || kDebugMode) return true;
+    if (Platform.isAndroid) {
+      try {
+        final ok = await _channel.invokeMethod<bool>('checkRuntimeIntegrity');
+        return ok ?? true;
+      } catch (_) {
+        return true;
+      }
+    }
+    return true;
+  }
 }
