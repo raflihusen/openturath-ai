@@ -185,6 +185,12 @@ class UserModel {
 
   static const freeAgentIds = <String>{
     'habib_umar',
+    'syaikh_al_buthi',
+    'syaikh_syarawi',
+    'dr_yousry_gabr',
+    'prof_ali_gomaa',
+    'prof_ahmad_mabad',
+    'syaikh_awwamah',
   };
 
   static bool isFreeAgent(String agentId) =>

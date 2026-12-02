@@ -72,6 +72,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   late final AuthService _authService = widget.authService ?? AuthService();
   late final AgentService _agentService = widget.agentService ?? AgentService();
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scholarScrollCtrl = ScrollController();
   late final FocusNode _searchFocusNode = widget.searchFocusNode ?? FocusNode();
   late final UpdateService _updateService;
   bool _hasShownUpdateDialog = false;
@@ -135,6 +136,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     AgentService.availabilityRevision.removeListener(_onAvailabilityChanged);
     _updateService.removeListener(_onUpdateServiceChanged);
     if (widget.searchFocusNode == null) _searchFocusNode.dispose();
+    _scholarScrollCtrl.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -782,37 +784,200 @@ class _DashboardScreenState extends State<DashboardScreen>
                             if (scholars.isEmpty) {
                               return const SizedBox.shrink();
                             }
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                const SizedBox(height: 22),
-                                Text(
-                                  reviewCopy(
-                                    'Khazanah Ulama',
-                                    'تراث العلماء',
-                                    'Scholar Khazanah',
-                                  ),
-                                  style: ScholarlyFonts.outfit(
-                                    fontSize: OTFontSize.s16,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: -0.2,
-                                    color: textPrimary,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                for (final scholar in scholars) ...[
-                                  OTReveal(
-                                    index: 4,
-                                    child: ScholarPopoutCard(
-                                      agent: scholar,
-                                      isFree: UserModel.isFreeAgent(scholar.id),
-                                      onOpen: () =>
-                                          _openNotebook(scholar, user),
+                            void scrollScholars(double delta) {
+                              if (!_scholarScrollCtrl.hasClients) return;
+                              final pos = _scholarScrollCtrl.position;
+                              final next = (_scholarScrollCtrl.offset + delta)
+                                  .clamp(pos.minScrollExtent,
+                                      pos.maxScrollExtent);
+                              _scholarScrollCtrl.animateTo(
+                                next,
+                                duration: const Duration(milliseconds: 320),
+                                curve: Curves.easeOutCubic,
+                              );
+                            }
+
+                            return LayoutBuilder(
+                              builder: (context, scholarBox) {
+                                final isWideSection =
+                                    scholarBox.maxWidth >= 680;
+                                final cardWidth = isWideSection
+                                    ? 456.0
+                                    : (scholarBox.maxWidth * 0.86)
+                                        .clamp(284.0, 376.0);
+                                final countBadge = Loc.isArabic
+                                    ? '${scholars.length} علماء'
+                                    : (Loc.language == 'en'
+                                        ? '${scholars.length} Scholars'
+                                        : '${scholars.length} Ulama');
+
+                                return Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    const SizedBox(height: 24),
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.center,
+                                      children: [
+                                        Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              reviewCopy(
+                                                'Khazanah Ulama',
+                                                'تراث العلماء',
+                                                'Scholar Khazanah',
+                                              ),
+                                              style: ScholarlyFonts.outfit(
+                                                fontSize: OTFontSize.s16,
+                                                fontWeight: FontWeight.w700,
+                                                letterSpacing: -0.2,
+                                                color: textPrimary,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 2),
+                                              decoration: BoxDecoration(
+                                                color: OTColors.surfaceSubtle(
+                                                    isDark),
+                                                borderRadius:
+                                                    BorderRadius.circular(999),
+                                                border: Border.all(
+                                                    color: OTColors.border(
+                                                        isDark)),
+                                              ),
+                                              child: Text(
+                                                countBadge,
+                                                style: OTTypography.caption(
+                                                  color: textSecondary,
+                                                ).copyWith(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            if (isWideSection &&
+                                                scholars.length > 2) ...[
+                                              IconButton(
+                                                visualDensity:
+                                                    VisualDensity.compact,
+                                                tooltip: reviewCopy(
+                                                    'Sebelumnya',
+                                                    'السابق',
+                                                    'Previous'),
+                                                onPressed: () =>
+                                                    scrollScholars(-472),
+                                                icon: Icon(
+                                                  Icons.chevron_left_rounded,
+                                                  size: 20,
+                                                  color: textSecondary,
+                                                ),
+                                              ),
+                                              IconButton(
+                                                visualDensity:
+                                                    VisualDensity.compact,
+                                                tooltip: reviewCopy(
+                                                    'Berikutnya',
+                                                    'التالي',
+                                                    'Next'),
+                                                onPressed: () =>
+                                                    scrollScholars(472),
+                                                icon: Icon(
+                                                  Icons.chevron_right_rounded,
+                                                  size: 20,
+                                                  color: textSecondary,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 4),
+                                            ],
+                                            GestureDetector(
+                                              onTap: () {
+                                                final shell =
+                                                    MainShellController.of(
+                                                        context);
+                                                if (shell != null) {
+                                                  shell.switchTab(1,
+                                                      kind: CorpusKind.scholar);
+                                                } else {
+                                                  NavigationGuard.safePushNamed(
+                                                      context,
+                                                      AppRoutes.specialistList);
+                                                }
+                                              },
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Text(
+                                                    AppCopy.seeAll,
+                                                    style:
+                                                        ScholarlyFonts.outfit(
+                                                      fontSize: OTFontSize.s12,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: textPrimary,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 2),
+                                                  Icon(
+                                                      Icons
+                                                          .chevron_right_rounded,
+                                                      size: 16,
+                                                      color: textPrimary),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
                                     ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                ],
-                              ],
+                                    const SizedBox(height: 10),
+                                    SingleChildScrollView(
+                                      controller: _scholarScrollCtrl,
+                                      scrollDirection: Axis.horizontal,
+                                      clipBehavior: Clip.none,
+                                      physics: const BouncingScrollPhysics(),
+                                      child: Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.end,
+                                        children: [
+                                          for (var i = 0;
+                                              i < scholars.length;
+                                              i++) ...[
+                                            if (i > 0)
+                                              const SizedBox(width: 16),
+                                            SizedBox(
+                                              width: cardWidth,
+                                              child: OTReveal(
+                                                index: (i % 4) + 2,
+                                                child: ScholarPopoutCard(
+                                                  agent: scholars[i],
+                                                  preferCompact: true,
+                                                  isFree: UserModel.isFreeAgent(
+                                                      scholars[i].id),
+                                                  onOpen: () => _openNotebook(
+                                                      scholars[i], user),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
                             );
                           }),
                           const SizedBox(height: 12),

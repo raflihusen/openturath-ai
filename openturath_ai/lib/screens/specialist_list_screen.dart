@@ -458,27 +458,110 @@ class _SpecialistListScreenState extends State<SpecialistListScreen>
                     child: _corpusKind == CorpusKind.scholar
                         ? (filtered.isEmpty
                             ? const ScholarsComingSoon()
-                            : ListView.separated(
-                                controller: _listScrollCtrl,
-                                physics: const BouncingScrollPhysics(
-                                    parent: AlwaysScrollableScrollPhysics()),
-                                padding: const EdgeInsets.fromLTRB(
-                                    OTSpacing.lg,
-                                    OTSpacing.md,
-                                    OTSpacing.lg,
-                                    24),
-                                itemCount: filtered.length,
-                                separatorBuilder: (_, __) =>
-                                    const SizedBox(height: OTSpacing.md),
-                                itemBuilder: (context, index) {
-                                  final agent = filtered[index];
-                                  return OTReveal(
-                                    index: index + 1,
-                                    child: ScholarPopoutCard(
-                                      agent: agent,
-                                      isFree: UserModel.isFreeAgent(agent.id),
-                                      onOpen: () => _openAgent(agent),
-                                    ),
+                            : LayoutBuilder(
+                                builder: (context, scholarBox) {
+                                  final useSpotlightAndGrid =
+                                      scholarBox.maxWidth >= 820 &&
+                                          filtered.length > 2;
+                                  if (!useSpotlightAndGrid) {
+                                    return ListView.separated(
+                                      controller: _listScrollCtrl,
+                                      physics: const BouncingScrollPhysics(
+                                          parent:
+                                              AlwaysScrollableScrollPhysics()),
+                                      padding: const EdgeInsets.fromLTRB(
+                                          OTSpacing.lg,
+                                          OTSpacing.md,
+                                          OTSpacing.lg,
+                                          28),
+                                      itemCount: filtered.length,
+                                      separatorBuilder: (_, __) =>
+                                          const SizedBox(height: OTSpacing.md),
+                                      itemBuilder: (context, index) {
+                                        final agent = filtered[index];
+                                        return OTReveal(
+                                          index: (index % 5) + 1,
+                                          child: ScholarPopoutCard(
+                                            agent: agent,
+                                            preferCompact:
+                                                scholarBox.maxWidth < 680,
+                                            isFree: UserModel.isFreeAgent(
+                                                agent.id),
+                                            onOpen: () => _openAgent(agent),
+                                          ),
+                                        );
+                                      },
+                                    );
+                                  }
+
+                                  final spotlight = filtered.first;
+                                  final pairs = filtered.sublist(1);
+                                  return ListView(
+                                    controller: _listScrollCtrl,
+                                    physics: const BouncingScrollPhysics(
+                                        parent:
+                                            AlwaysScrollableScrollPhysics()),
+                                    padding: const EdgeInsets.fromLTRB(
+                                        OTSpacing.lg,
+                                        OTSpacing.md,
+                                        OTSpacing.lg,
+                                        32),
+                                    children: [
+                                      OTReveal(
+                                        index: 1,
+                                        child: ScholarPopoutCard(
+                                          agent: spotlight,
+                                          preferCompact: false,
+                                          isFree: UserModel.isFreeAgent(
+                                              spotlight.id),
+                                          onOpen: () => _openAgent(spotlight),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 18),
+                                      for (var i = 0;
+                                          i < pairs.length;
+                                          i += 2) ...[
+                                        if (i > 0) const SizedBox(height: 18),
+                                        Row(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.end,
+                                          children: [
+                                            Expanded(
+                                              child: OTReveal(
+                                                index: (i % 4) + 2,
+                                                child: ScholarPopoutCard(
+                                                  agent: pairs[i],
+                                                  preferCompact: true,
+                                                  isFree: UserModel.isFreeAgent(
+                                                      pairs[i].id),
+                                                  onOpen: () =>
+                                                      _openAgent(pairs[i]),
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 16),
+                                            Expanded(
+                                              child: i + 1 < pairs.length
+                                                  ? OTReveal(
+                                                      index: ((i + 1) % 4) + 2,
+                                                      child: ScholarPopoutCard(
+                                                        agent: pairs[i + 1],
+                                                        preferCompact: true,
+                                                        isFree:
+                                                            UserModel.isFreeAgent(
+                                                                pairs[i + 1]
+                                                                    .id),
+                                                        onOpen: () =>
+                                                            _openAgent(
+                                                                pairs[i + 1]),
+                                                      ),
+                                                    )
+                                                  : const SizedBox.shrink(),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ],
                                   );
                                 },
                               ))

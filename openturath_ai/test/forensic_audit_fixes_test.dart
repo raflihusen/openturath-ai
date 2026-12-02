@@ -192,7 +192,7 @@ void main() {
     });
 
     testWidgets(
-        'habib_umar is free for all users and ScholarPopoutCard renders without overflow',
+        'all 7 Khazanah Ulama are free for all users and ScholarPopoutCard renders without overflow',
         (tester) async {
       final freeUser = UserModel(
         uid: 'free-uid',
@@ -202,22 +202,38 @@ void main() {
         plan: 'free',
         questionsUsed: 0,
       );
-      expect(UserModel.isFreeAgent('habib_umar'), isTrue);
-      expect(freeUser.hasAccessToAgent('habib_umar'), isTrue);
+      const expectedScholars = <String, String>{
+        'habib_umar': '3e4e3e92-a31b-49c9-b9a5-4c7217d86a6e',
+        'syaikh_al_buthi': '502f3cc9-2d61-40d5-b296-85501d2a978e',
+        'syaikh_syarawi': '6b2e1192-c5ec-4b2a-83f8-c4693b6188e3',
+        'dr_yousry_gabr': '2589362e-12db-41d6-9db2-a0066cdf1ad5',
+        'prof_ali_gomaa': '3abdf3a8-b66d-41fb-ba57-664e615525d3',
+        'prof_ahmad_mabad': '345d6b26-9bb8-4d6e-acb9-3c65d2669d8e',
+        'syaikh_awwamah': '7d18211c-1c63-435e-8883-db16322f415e',
+      };
+      for (final entry in expectedScholars.entries) {
+        expect(UserModel.isFreeAgent(entry.key), isTrue);
+        expect(freeUser.hasAccessToAgent(entry.key), isTrue);
+        expect(
+          CanonicalNotebookCatalog.getUrl(entry.key),
+          endsWith('/${entry.value}'),
+        );
+      }
       expect(freeUser.hasAccessToAgent('tasawwuf'), isFalse);
-      expect(
-        CanonicalNotebookCatalog.getUrl('habib_umar'),
-        endsWith('/3e4e3e92-a31b-49c9-b9a5-4c7217d86a6e'),
-      );
 
-      final scholar = AgentModel.defaultAgents
-          .firstWhere((agent) => agent.id == 'habib_umar');
-      for (final slotWidth in [1120.0, 390.0]) {
+      final scholars = AgentModel.defaultAgents
+          .where((agent) => expectedScholars.containsKey(agent.id))
+          .toList();
+      expect(scholars.length, 7);
+
+      // Verifikasi geometri pada desktop spotlight (1040px), desktop grid cell (480px), dan mobile (350px)
+      for (final slotWidth in [1040.0, 480.0, 350.0]) {
         tester.view.physicalSize = Size(slotWidth + 80, 900);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
 
+        final agent = scholars.first;
         var tapped = false;
         await tester.pumpWidget(MaterialApp(
           home: Scaffold(
@@ -229,7 +245,8 @@ void main() {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     ScholarPopoutCard(
-                      agent: scholar,
+                      agent: agent,
+                      preferCompact: slotWidth <= 500,
                       onOpen: () => tapped = true,
                     ),
                   ],
@@ -239,24 +256,70 @@ void main() {
           ),
         ));
         await tester.pump();
-        expect(find.text('AI Habib Umar'), findsOneWidget);
-        expect(find.text('الحبيب عمر بن حفيظ'), findsOneWidget);
+        expect(find.text(agent.title), findsOneWidget);
+        expect(find.text(agent.titleArabic), findsOneWidget);
 
         final cardRect = tester.getRect(
-          find.byKey(const ValueKey('scholar_popout_card_surface')),
+          find.byKey(ValueKey('scholar_popout_card_surface_${agent.id}')),
         );
         final portraitRect = tester.getRect(
-          find.byKey(const ValueKey('scholar_popout_card_portrait')),
+          find.byKey(ValueKey('scholar_popout_card_portrait_${agent.id}')),
         );
         expect(cardRect.width, closeTo(slotWidth, 0.5));
         expect(portraitRect.top, lessThan(cardRect.top));
         expect(portraitRect.right, lessThanOrEqualTo(cardRect.right));
         expect(portraitRect.left, greaterThanOrEqualTo(cardRect.left));
 
-        await tester.tap(find.text('AI Habib Umar'));
+        await tester.tap(find.text(agent.title));
         expect(tapped, isTrue);
         expect(tester.takeException(), isNull);
       }
+
+      // Pastikan semua 7 kartu ulama lolos geometri pop-out di Grid 492px & Spotlight 1040px tanpa overflow
+      tester.view.physicalSize = const Size(1120, 3200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topCenter,
+            child: ListView(
+              children: [
+                Center(
+                  child: SizedBox(
+                    width: 492,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final s in scholars)
+                          ScholarPopoutCard(
+                            agent: s,
+                            preferCompact: true,
+                            onOpen: () {},
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ));
+      await tester.pump();
+      for (final s in scholars) {
+        expect(find.text(s.title), findsOneWidget);
+        final cRect = tester.getRect(
+          find.byKey(ValueKey('scholar_popout_card_surface_${s.id}')),
+        );
+        final pRect = tester.getRect(
+          find.byKey(ValueKey('scholar_popout_card_portrait_${s.id}')),
+        );
+        expect(cRect.width, closeTo(492.0, 0.5));
+        expect(pRect.top, lessThan(cRect.top));
+      }
+      expect(tester.takeException(), isNull);
     });
   });
 }
