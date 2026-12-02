@@ -167,4 +167,60 @@ void main() {
     await tester.pumpAndSettle();
     expect(prefs.inkBoldness, ReaderInkBoldness.extraBold);
   });
+
+  testWidgets('ReaderAnnotationsPanel renders bookmarks and notes with jump action',
+      (tester) async {
+    int? jumpedPage;
+    BookPageNote? edited;
+    await tester.pumpWidget(
+      wrap(
+        ReaderAnnotationsPanel(
+          embedded: true,
+          bookmarks: [
+            BookPageBookmark(
+              id: 'bm1',
+              bookId: 'syarh_al_usus',
+              bookTitle: 'شرح الأسس',
+              pdfPage: 45,
+              printedPage: 44,
+              chapterTitle: 'الدرس الأول',
+              createdAt: DateTime(2026, 12, 1),
+            ),
+          ],
+          notes: [
+            BookPageNote(
+              id: 'n1',
+              bookId: 'syarh_al_usus',
+              bookTitle: 'شرح الأسس',
+              pdfPage: 60,
+              printedPage: 59,
+              chapterTitle: 'الدرس الثاني',
+              title: 'Faedah Penting',
+              body: 'Catatan ringkas tentang sunnah tahawwulat.',
+              updatedAt: DateTime(2026, 12, 1),
+            ),
+          ],
+          onJumpToPage: (p) => jumpedPage = p,
+          onAddNote: () {},
+          onEditNote: (n) => edited = n,
+          onDeleteNote: (_) {},
+          onDeleteBookmark: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Faedah Penting'), findsOneWidget);
+    await tester.tap(find.text('Faedah Penting'));
+    expect(jumpedPage, 60);
+
+    await tester.tap(find.byTooltip('Ubah catatan'));
+    expect(edited?.id, 'n1');
+
+    await tester.tap(find.text('Markah (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('الدرس الأول'), findsOneWidget);
+    await tester.tap(find.text('الدرس الأول'));
+    expect(jumpedPage, 45);
+  });
 }

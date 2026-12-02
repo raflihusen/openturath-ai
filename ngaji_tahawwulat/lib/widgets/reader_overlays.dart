@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'package:pdfrx/pdfrx.dart';
 
 import '../core/design/ot_colors.dart';
 import '../core/design/ot_radius.dart';
@@ -10,9 +13,9 @@ import '../core/reader_paper_theme.dart';
 import '../models/maktabah_book.dart';
 import '../services/otbook_search_service.dart';
 import '../services/reading_progress_service.dart';
+import 'bookstore_surfaces.dart';
 
 /// Watermark forensik 2 lapis (teks diagonal tipis + mikro-pola pelacakan per halaman).
-/// Menggeser posisi halus berdasarkan nomor halaman agar tidak dapat di-batch-crop.
 class ForensicWatermarkOverlay extends StatelessWidget {
   const ForensicWatermarkOverlay({
     super.key,
@@ -71,7 +74,7 @@ class _ForensicWatermarkPainter extends CustomPainter {
 
     canvas.save();
     canvas.translate(size.width * 0.5, size.height * 0.5);
-    canvas.rotate(-0.48); // ~ -27.5 derajat
+    canvas.rotate(-0.48);
 
     final stepX = math.max(220.0, textPainter.width + 90);
     const stepY = 170.0;
@@ -85,12 +88,13 @@ class _ForensicWatermarkPainter extends CustomPainter {
     }
     canvas.restore();
 
-    // Lapis ke-2: titik pelacakan sangat samar berbasis hash label + halaman
     final dotPaint = Paint()..color = inkColor.withValues(alpha: 0.03);
-    final seed = label.codeUnits.fold<int>(pageNumber, (a, b) => (a * 31 + b) & 0x7fffffff);
+    final seed = label.codeUnits
+        .fold<int>(pageNumber, (a, b) => (a * 31 + b) & 0x7fffffff);
     for (int i = 0; i < 6; i++) {
       final dx = ((seed >> (i * 4)) & 0xFF) / 255.0 * (size.width - 32) + 16;
-      final dy = ((seed >> ((i * 5) % 20)) & 0xFF) / 255.0 * (size.height - 32) + 16;
+      final dy =
+          ((seed >> ((i * 5) % 20)) & 0xFF) / 255.0 * (size.height - 32) + 16;
       canvas.drawCircle(Offset(dx, dy), 1.2, dotPaint);
     }
   }
@@ -102,18 +106,20 @@ class _ForensicWatermarkPainter extends CustomPainter {
       oldDelegate.inkColor != inkColor;
 }
 
-/// Lembar Daftar Isi (TOC) 3 tingkat dengan pencarian judul bab Arab/Latin instan.
+/// Panel / Lembar Daftar Isi (TOC) 3 tingkat dengan pencarian judul bab instan.
 class ReaderTocSheet extends StatefulWidget {
   const ReaderTocSheet({
     super.key,
     required this.entries,
     required this.currentPdfPage,
     required this.onSelectEntry,
+    this.embedded = false,
   });
 
   final List<TocEntry> entries;
   final int currentPdfPage;
   final ValueChanged<TocEntry> onSelectEntry;
+  final bool embedded;
 
   @override
   State<ReaderTocSheet> createState() => _ReaderTocSheetState();
@@ -127,7 +133,6 @@ class _ReaderTocSheetState extends State<ReaderTocSheet> {
   @override
   void initState() {
     super.initState();
-    // Otomatis buka bagian level-1 tempat halaman aktif berada
     TocEntry? activeL1;
     for (final e in widget.entries) {
       if (e.level == 1 && e.pdfPage <= widget.currentPdfPage) {
@@ -150,8 +155,8 @@ class _ReaderTocSheetState extends State<ReaderTocSheet> {
     final normQ = OtbookSearchService.normalizeArabicSearch(_query);
     if (normQ.isNotEmpty) {
       return widget.entries
-          .where((e) =>
-              OtbookSearchService.normalizeArabicSearch(e.title).contains(normQ))
+          .where((e) => OtbookSearchService.normalizeArabicSearch(e.title)
+              .contains(normQ))
           .toList();
     }
 
@@ -178,42 +183,46 @@ class _ReaderTocSheetState extends State<ReaderTocSheet> {
     }
 
     return SafeArea(
+      top: !widget.embedded,
+      bottom: !widget.embedded,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-            OTSpacing.base, OTSpacing.md, OTSpacing.base, OTSpacing.base),
+        padding: const EdgeInsets.all(OTSpacing.base),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Daftar Isi (${widget.entries.length})',
-                    style: OTTypography.screenTitle(
-                        color: OTColors.textPrimary(dark)),
+            if (!widget.embedded) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Daftar Isi (${widget.entries.length})',
+                      style: OTTypography.screenTitle(
+                        color: OTColors.textPrimary(dark),
+                      ),
+                    ),
                   ),
-                ),
-                IconButton(
-                  tooltip: 'Tutup',
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ],
-            ),
-            const SizedBox(height: OTSpacing.sm),
+                  IconButton(
+                    tooltip: 'Tutup',
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+              const SizedBox(height: OTSpacing.sm),
+            ],
             TextField(
               controller: _searchController,
               onChanged: (v) => setState(() => _query = v),
               decoration: InputDecoration(
-                hintText: 'Cari bab atau pasal (tanpa harakat bisa)…',
-                prefixIcon: const Icon(Icons.search_rounded),
+                hintText: 'Saring bab (tanpa harakat)…',
+                prefixIcon: const Icon(Icons.search_rounded, size: 18),
                 suffixIcon: _query.isNotEmpty
                     ? IconButton(
                         onPressed: () {
                           _searchController.clear();
                           setState(() => _query = '');
                         },
-                        icon: const Icon(Icons.clear_rounded),
+                        icon: const Icon(Icons.clear_rounded, size: 18),
                       )
                     : null,
               ),
@@ -225,7 +234,8 @@ class _ReaderTocSheetState extends State<ReaderTocSheet> {
                       child: Text(
                         'Bab tidak ditemukan.',
                         style: OTTypography.body(
-                            color: OTColors.textSecondary(dark)),
+                          color: OTColors.textSecondary(dark),
+                        ),
                       ),
                     )
                   : ListView.separated(
@@ -240,19 +250,25 @@ class _ReaderTocSheetState extends State<ReaderTocSheet> {
                         final isL1 = entry.level <= 1;
                         final isExpanded =
                             _expandedLevel1Ids.contains(entry.id);
-                        final indent = (entry.level - 1).clamp(0, 2) * 16.0;
+                        final double startPad = entry.level <= 1
+                            ? OTSpacing.sm
+                            : entry.level == 2
+                                ? OTSpacing.xl
+                                : OTSpacing.xxl;
 
                         return InkWell(
                           onTap: () {
-                            Navigator.of(context).pop();
+                            if (!widget.embedded) {
+                              Navigator.of(context).pop();
+                            }
                             widget.onSelectEntry(entry);
                           },
                           child: Container(
                             color: isActive
-                                ? OTColors.surfaceSubtle(dark)
+                                ? OTColors.primaryContainer(dark)
                                 : Colors.transparent,
                             padding: EdgeInsetsDirectional.fromSTEB(
-                              OTSpacing.sm + indent,
+                              startPad,
                               OTSpacing.md,
                               OTSpacing.sm,
                               OTSpacing.md,
@@ -288,12 +304,14 @@ class _ReaderTocSheetState extends State<ReaderTocSheet> {
                                           ? OTTypography.arabicReading(
                                               color: OTColors.textPrimary(dark),
                                             ).copyWith(
-                                                fontWeight: FontWeight.w700)
+                                              fontWeight: FontWeight.w700,
+                                            )
                                           : OTTypography.arabicQuote(
                                               color: isActive
                                                   ? OTColors.textPrimary(dark)
                                                   : OTColors.textSecondary(
-                                                      dark),
+                                                      dark,
+                                                    ),
                                             ),
                                     ),
                                   ),
@@ -301,12 +319,12 @@ class _ReaderTocSheetState extends State<ReaderTocSheet> {
                                 const SizedBox(width: OTSpacing.sm),
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: OTSpacing.sm,
-                                      vertical: OTSpacing.xs),
+                                    horizontal: OTSpacing.sm,
+                                    vertical: OTSpacing.xs,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: OTColors.surfaceSubtle(dark),
-                                    borderRadius:
-                                        BorderRadius.circular(OTRadius.xs),
+                                    borderRadius: OTRadius.xsBorder,
                                   ),
                                   child: Text(
                                     toArabicIndicDigits(entry.printedPage),
@@ -329,16 +347,19 @@ class _ReaderTocSheetState extends State<ReaderTocSheet> {
   }
 }
 
-/// Lembar Pencarian Teks Penuh In-Memory FTS5 di dalam kitab.
+/// Panel / Lembar Pencarian FTS5 di dalam kitab dengan sorotan kata kunci Arab
+/// toleran harakat & variasi hamzah.
 class ReaderSearchSheet extends StatefulWidget {
   const ReaderSearchSheet({
     super.key,
     required this.searchService,
     required this.onSelectHit,
+    this.embedded = false,
   });
 
   final OtbookSearchService searchService;
   final ValueChanged<BookSearchHit> onSelectHit;
+  final bool embedded;
 
   @override
   State<ReaderSearchSheet> createState() => _ReaderSearchSheetState();
@@ -362,48 +383,134 @@ class _ReaderSearchSheetState extends State<ReaderSearchSheet> {
     super.dispose();
   }
 
+  /// Membangun TextSpan dengan sorotan kata kunci yang toleran harakat/hamzah.
+  TextSpan _buildHighlightedSnippet(
+    String snippet,
+    String query,
+    bool dark,
+  ) {
+    final baseStyle = OTTypography.arabicQuote(
+      color: OTColors.textPrimary(dark),
+    );
+    final tokens = OtbookSearchService.normalizeArabicSearch(query)
+        .split(RegExp(r'\s+'))
+        .where((t) => t.isNotEmpty)
+        .toList();
+    if (tokens.isEmpty) {
+      return TextSpan(text: snippet, style: baseStyle);
+    }
+
+    // Petakan setiap indeks karakter normalisasi kembali ke indeks asli di snippet
+    final normChars = <String>[];
+    final origIndex = <int>[];
+    for (int i = 0; i < snippet.length; i++) {
+      final ch = snippet[i];
+      final norm = OtbookSearchService.normalizeArabicSearch(ch);
+      if (norm.isNotEmpty) {
+        for (int j = 0; j < norm.length; j++) {
+          normChars.add(norm[j]);
+          origIndex.add(i);
+        }
+      }
+    }
+    final normStr = normChars.join();
+    final highlighted = List<bool>.filled(snippet.length, false);
+
+    for (final tok in tokens) {
+      int start = 0;
+      while (true) {
+        final pos = normStr.indexOf(tok, start);
+        if (pos < 0) break;
+        final endPos = pos + tok.length - 1;
+        if (endPos < origIndex.length) {
+          final rawStart = origIndex[pos];
+          int rawEnd = origIndex[endPos] + 1;
+          // Ikutkan harakat menempel tepat setelah huruf terakhir match
+          while (rawEnd < snippet.length &&
+              OtbookSearchService.normalizeArabicSearch(snippet[rawEnd])
+                  .isEmpty &&
+              !RegExp(r'\s').hasMatch(snippet[rawEnd])) {
+            rawEnd++;
+          }
+          for (int k = rawStart; k < rawEnd && k < snippet.length; k++) {
+            highlighted[k] = true;
+          }
+        }
+        start = pos + tok.length;
+      }
+    }
+
+    final spans = <InlineSpan>[];
+    int i = 0;
+    while (i < snippet.length) {
+      final isHi = highlighted[i];
+      int j = i + 1;
+      while (j < snippet.length && highlighted[j] == isHi) {
+        j++;
+      }
+      spans.add(
+        TextSpan(
+          text: snippet.substring(i, j),
+          style: isHi
+              ? baseStyle.copyWith(
+                  fontWeight: FontWeight.w700,
+                  backgroundColor: OTColors.goldSurface(dark),
+                  color: OTColors.textPrimary(dark),
+                )
+              : baseStyle,
+        ),
+      );
+      i = j;
+    }
+    return TextSpan(children: spans);
+  }
+
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return SafeArea(
+      top: !widget.embedded,
+      bottom: !widget.embedded,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-            OTSpacing.base, OTSpacing.md, OTSpacing.base, OTSpacing.base),
+        padding: const EdgeInsets.all(OTSpacing.base),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Cari di Dalam Kitab',
-                    style: OTTypography.screenTitle(
-                        color: OTColors.textPrimary(dark)),
+            if (!widget.embedded) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Cari di Dalam Kitab',
+                      style: OTTypography.screenTitle(
+                        color: OTColors.textPrimary(dark),
+                      ),
+                    ),
                   ),
-                ),
-                IconButton(
-                  tooltip: 'Tutup',
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ],
-            ),
-            const SizedBox(height: OTSpacing.sm),
+                  IconButton(
+                    tooltip: 'Tutup',
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+              const SizedBox(height: OTSpacing.sm),
+            ],
             TextField(
               controller: _controller,
-              autofocus: true,
+              autofocus: !widget.embedded,
               textDirection: TextDirection.rtl,
               onChanged: _runSearch,
               decoration: InputDecoration(
-                hintText: 'Ketik kata Arab (mis. الدجال atau فقه التحولات)…',
-                prefixIcon: const Icon(Icons.search_rounded),
+                hintText: 'Ketik kata Arab (mis. فقه التحولات)…',
+                prefixIcon: const Icon(Icons.search_rounded, size: 18),
                 suffixIcon: _query.isNotEmpty
                     ? IconButton(
                         onPressed: () {
                           _controller.clear();
                           _runSearch('');
                         },
-                        icon: const Icon(Icons.clear_rounded),
+                        icon: const Icon(Icons.clear_rounded, size: 18),
                       )
                     : null,
               ),
@@ -419,9 +526,11 @@ class _ReaderSearchSheetState extends State<ReaderSearchSheet> {
               child: _query.trim().isEmpty
                   ? Center(
                       child: Text(
-                        'Pencarian toleran harakat & hamzah (FTS5 in-memory).',
+                        'Pencarian Arab toleran harakat & hamzah (FTS5).',
+                        textAlign: TextAlign.center,
                         style: OTTypography.body(
-                            color: OTColors.textSecondary(dark)),
+                          color: OTColors.textSecondary(dark),
+                        ),
                       ),
                     )
                   : _hits.isEmpty
@@ -429,7 +538,8 @@ class _ReaderSearchSheetState extends State<ReaderSearchSheet> {
                           child: Text(
                             'Kata tidak ditemukan di kitab ini.',
                             style: OTTypography.body(
-                                color: OTColors.textSecondary(dark)),
+                              color: OTColors.textSecondary(dark),
+                            ),
                           ),
                         )
                       : ListView.separated(
@@ -442,12 +552,15 @@ class _ReaderSearchSheetState extends State<ReaderSearchSheet> {
                             final hit = _hits[index];
                             return InkWell(
                               onTap: () {
-                                Navigator.of(context).pop();
+                                if (!widget.embedded) {
+                                  Navigator.of(context).pop();
+                                }
                                 widget.onSelectHit(hit);
                               },
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(
-                                    vertical: OTSpacing.md),
+                                  vertical: OTSpacing.md,
+                                ),
                                 child: Column(
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
@@ -456,12 +569,12 @@ class _ReaderSearchSheetState extends State<ReaderSearchSheet> {
                                       children: [
                                         Container(
                                           padding: const EdgeInsets.symmetric(
-                                              horizontal: OTSpacing.sm,
-                                              vertical: OTSpacing.xs),
+                                            horizontal: OTSpacing.sm,
+                                            vertical: OTSpacing.xs,
+                                          ),
                                           decoration: BoxDecoration(
                                             color: OTColors.surfaceSubtle(dark),
-                                            borderRadius: BorderRadius.circular(
-                                                OTRadius.xs),
+                                            borderRadius: OTRadius.xsBorder,
                                           ),
                                           child: Text(
                                             'ص ${toArabicIndicDigits(hit.printedPage)}',
@@ -479,8 +592,9 @@ class _ReaderSearchSheetState extends State<ReaderSearchSheet> {
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: OTTypography.captionMedium(
-                                                color:
-                                                    OTColors.textSecondary(dark),
+                                                color: OTColors.textSecondary(
+                                                  dark,
+                                                ),
                                               ),
                                             ),
                                           ),
@@ -490,12 +604,13 @@ class _ReaderSearchSheetState extends State<ReaderSearchSheet> {
                                     const SizedBox(height: OTSpacing.xs),
                                     Directionality(
                                       textDirection: TextDirection.rtl,
-                                      child: Text(
-                                        hit.snippet,
+                                      child: RichText(
                                         maxLines: 3,
                                         overflow: TextOverflow.ellipsis,
-                                        style: OTTypography.arabicQuote(
-                                          color: OTColors.textPrimary(dark),
+                                        text: _buildHighlightedSnippet(
+                                          hit.snippet,
+                                          _query,
+                                          dark,
                                         ),
                                       ),
                                     ),
@@ -513,7 +628,640 @@ class _ReaderSearchSheetState extends State<ReaderSearchSheet> {
   }
 }
 
-/// Lembar Pengaturan Tampilan & Kenyamanan Membaca (Aa / Kertas / Bold / Tata Letak / Kecerahan).
+enum _AnnotationTab { bookmarks, notes }
+
+/// Panel / Lembar Markah & Catatan di dalam Reader — memungkinkan pengguna
+/// melihat, melompat ke halaman, menyunting, dan menghapus catatan tanpa keluar kitab.
+class ReaderAnnotationsPanel extends StatefulWidget {
+  const ReaderAnnotationsPanel({
+    super.key,
+    required this.bookmarks,
+    required this.notes,
+    required this.onJumpToPage,
+    required this.onAddNote,
+    required this.onEditNote,
+    required this.onDeleteNote,
+    required this.onDeleteBookmark,
+    this.embedded = false,
+  });
+
+  final List<BookPageBookmark> bookmarks;
+  final List<BookPageNote> notes;
+  final ValueChanged<int> onJumpToPage;
+  final VoidCallback onAddNote;
+  final ValueChanged<BookPageNote> onEditNote;
+  final ValueChanged<BookPageNote> onDeleteNote;
+  final ValueChanged<BookPageBookmark> onDeleteBookmark;
+  final bool embedded;
+
+  @override
+  State<ReaderAnnotationsPanel> createState() => _ReaderAnnotationsPanelState();
+}
+
+class _ReaderAnnotationsPanelState extends State<ReaderAnnotationsPanel> {
+  _AnnotationTab _tab = _AnnotationTab.notes;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final primary = OTColors.textPrimary(dark);
+    final secondary = OTColors.textSecondary(dark);
+
+    return SafeArea(
+      top: !widget.embedded,
+      bottom: !widget.embedded,
+      child: Padding(
+        padding: const EdgeInsets.all(OTSpacing.base),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!widget.embedded) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Markah & Catatan',
+                      style: OTTypography.screenTitle(color: primary),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Tutup',
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+              const SizedBox(height: OTSpacing.sm),
+            ],
+            Row(
+              children: [
+                Expanded(
+                  child: BookstoreSegmentedTabs<_AnnotationTab>(
+                    selected: _tab,
+                    onSelected: (v) => setState(() => _tab = v),
+                    items: [
+                      (
+                        value: _AnnotationTab.notes,
+                        label: 'Catatan (${widget.notes.length})'
+                      ),
+                      (
+                        value: _AnnotationTab.bookmarks,
+                        label: 'Markah (${widget.bookmarks.length})'
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: OTSpacing.sm),
+            OutlinedButton.icon(
+              onPressed: widget.onAddNote,
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: const Text('Catatan Halaman Ini'),
+            ),
+            const SizedBox(height: OTSpacing.md),
+            Expanded(
+              child: _tab == _AnnotationTab.notes
+                  ? _buildNotes(dark, primary, secondary)
+                  : _buildBookmarks(dark, primary, secondary),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNotes(bool dark, Color primary, Color secondary) {
+    if (widget.notes.isEmpty) {
+      return Center(
+        child: Text(
+          'Belum ada catatan pada kitab ini.',
+          style: OTTypography.body(color: secondary),
+        ),
+      );
+    }
+    return ListView.separated(
+      itemCount: widget.notes.length,
+      separatorBuilder: (_, __) =>
+          Divider(height: 1, color: OTColors.borderSubtle(dark)),
+      itemBuilder: (context, i) {
+        final note = widget.notes[i];
+        return InkWell(
+          onTap: () {
+            if (!widget.embedded) Navigator.of(context).pop();
+            widget.onJumpToPage(note.pdfPage);
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: OTSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: OTSpacing.sm,
+                        vertical: OTSpacing.xs,
+                      ),
+                      decoration: BoxDecoration(
+                        color: OTColors.surfaceSubtle(dark),
+                        borderRadius: OTRadius.xsBorder,
+                      ),
+                      child: Text(
+                        'ص ${toArabicIndicDigits(note.printedPage)}',
+                        style: OTTypography.captionMedium(color: primary),
+                      ),
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      tooltip: 'Ubah catatan',
+                      onPressed: () => widget.onEditNote(note),
+                      icon: Icon(Icons.edit_outlined, size: 16, color: secondary),
+                    ),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      tooltip: 'Hapus catatan',
+                      onPressed: () => widget.onDeleteNote(note),
+                      icon: Icon(
+                        Icons.delete_outline_rounded,
+                        size: 16,
+                        color: OTColors.destructive(dark),
+                      ),
+                    ),
+                  ],
+                ),
+                if (note.title.isNotEmpty) ...[
+                  const SizedBox(height: OTSpacing.xs),
+                  Text(note.title, style: OTTypography.captionMedium(color: primary)),
+                ],
+                const SizedBox(height: OTSpacing.xs),
+                Text(note.body, style: OTTypography.body(color: primary)),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildBookmarks(bool dark, Color primary, Color secondary) {
+    if (widget.bookmarks.isEmpty) {
+      return Center(
+        child: Text(
+          'Belum ada markah halaman.',
+          style: OTTypography.body(color: secondary),
+        ),
+      );
+    }
+    return ListView.separated(
+      itemCount: widget.bookmarks.length,
+      separatorBuilder: (_, __) =>
+          Divider(height: 1, color: OTColors.borderSubtle(dark)),
+      itemBuilder: (context, i) {
+        final bm = widget.bookmarks[i];
+        return InkWell(
+          onTap: () {
+            if (!widget.embedded) Navigator.of(context).pop();
+            widget.onJumpToPage(bm.pdfPage);
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: OTSpacing.md),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: OTSpacing.sm,
+                    vertical: OTSpacing.xs,
+                  ),
+                  decoration: BoxDecoration(
+                    color: OTColors.surfaceSubtle(dark),
+                    borderRadius: OTRadius.xsBorder,
+                  ),
+                  child: Text(
+                    'ص ${toArabicIndicDigits(bm.printedPage)}',
+                    style: OTTypography.captionMedium(color: primary),
+                  ),
+                ),
+                const SizedBox(width: OTSpacing.sm),
+                Expanded(
+                  child: Directionality(
+                    textDirection: TextDirection.rtl,
+                    child: Text(
+                      bm.chapterTitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: OTTypography.arabicQuote(color: primary),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Hapus markah',
+                  onPressed: () => widget.onDeleteBookmark(bm),
+                  icon: Icon(
+                    Icons.delete_outline_rounded,
+                    size: 16,
+                    color: OTColors.destructive(dark),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Kisi Thumbnail Halaman untuk navigasi visual cepat pada kitab tebal.
+class ReaderThumbnailGridSheet extends StatelessWidget {
+  const ReaderThumbnailGridSheet({
+    super.key,
+    required this.document,
+    required this.book,
+    required this.currentPdfPage,
+    required this.onSelectPage,
+  });
+
+  final PdfDocument document;
+  final MaktabahBook book;
+  final int currentPdfPage;
+  final ValueChanged<int> onSelectPage;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final primary = OTColors.textPrimary(dark);
+    final secondary = OTColors.textSecondary(dark);
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(OTSpacing.base),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Ikhtisar Halaman (${document.pages.length})',
+                    style: OTTypography.screenTitle(color: primary),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Tutup',
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ],
+            ),
+            const SizedBox(height: OTSpacing.md),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (ctx, box) {
+                  final cols = (box.maxWidth / 132).floor().clamp(3, 7);
+                  return GridView.builder(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: cols,
+                      crossAxisSpacing: OTSpacing.md,
+                      mainAxisSpacing: OTSpacing.md,
+                      childAspectRatio: 0.68,
+                    ),
+                    itemCount: document.pages.length,
+                    itemBuilder: (_, idx) {
+                      final pageNum = idx + 1;
+                      final printed = book.toPrintedPage(pageNum);
+                      final isActive = pageNum == currentPdfPage;
+                      return InkWell(
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          onSelectPage(pageNum);
+                        },
+                        borderRadius: OTRadius.xsBorder,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: OTColors.surface(dark),
+                            borderRadius: OTRadius.xsBorder,
+                            border: Border.all(
+                              color: isActive
+                                  ? OTColors.accent(dark)
+                                  : OTColors.borderSubtle(dark),
+                              width: isActive ? 2 : 1,
+                            ),
+                          ),
+                          child: Column(
+                            children: [
+                              Expanded(
+                                child: ClipRRect(
+                                  borderRadius: OTRadius.xsBorder,
+                                  child: PdfPageView(
+                                    document: document,
+                                    pageNumber: pageNum,
+                                    maximumDpi: 36,
+                                  ),
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: OTSpacing.xs,
+                                ),
+                                child: Text(
+                                  'ص ${toArabicIndicDigits(printed)}',
+                                  style: isActive
+                                      ? OTTypography.captionMedium(
+                                          color: OTColors.accent(dark),
+                                        )
+                                      : OTTypography.caption(color: secondary),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Pemutar Audio Dars tersemat langsung di dalam Reader (HTML5 Audio engine
+/// via InAppWebView tersembunyi + bilah kontrol Flutter native yang ringkas).
+class ReaderAudioMiniPlayer extends StatefulWidget {
+  const ReaderAudioMiniPlayer({
+    super.key,
+    required this.tracks,
+    required this.initialTrack,
+    required this.onClose,
+    required this.onOpenExternal,
+  });
+
+  final List<BookAudioTrack> tracks;
+  final BookAudioTrack initialTrack;
+  final VoidCallback onClose;
+  final ValueChanged<String> onOpenExternal;
+
+  @override
+  State<ReaderAudioMiniPlayer> createState() => _ReaderAudioMiniPlayerState();
+}
+
+class _ReaderAudioMiniPlayerState extends State<ReaderAudioMiniPlayer> {
+  late BookAudioTrack _activeTrack = widget.initialTrack;
+  InAppWebViewController? _webCtrl;
+  Timer? _pollTimer;
+  bool _playing = false;
+  double _position = 0.0;
+  double _duration = 0.0;
+  double _speed = 1.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _duration = _activeTrack.durationSeconds.toDouble();
+  }
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    super.dispose();
+  }
+
+  String _htmlForTrack(BookAudioTrack track) {
+    final escapedUrl = track.audioUrl
+        .replaceAll('&', '&amp;')
+        .replaceAll('"', '&quot;')
+        .replaceAll('<', '&lt;');
+    return '''
+<!doctype html>
+<html><body style="margin:0;background:transparent;">
+<audio id="otAudio" preload="metadata" src="$escapedUrl"></audio>
+</body></html>
+''';
+  }
+
+  void _startPolling() {
+    _pollTimer?.cancel();
+    _pollTimer = Timer.periodic(const Duration(milliseconds: 500), (_) async {
+      final ctrl = _webCtrl;
+      if (ctrl == null || !mounted) return;
+      try {
+        final res = await ctrl.evaluateJavascript(
+          source:
+              '(() => { const a = document.getElementById("otAudio"); if (!a) return null; return [a.paused ? 0 : 1, a.currentTime || 0, isFinite(a.duration) ? a.duration : 0]; })()',
+        );
+        if (res is List && res.length == 3 && mounted) {
+          setState(() {
+            _playing = (res[0] as num).toInt() == 1;
+            _position = (res[1] as num).toDouble();
+            final d = (res[2] as num).toDouble();
+            if (d > 0) _duration = d;
+          });
+        }
+      } catch (_) {}
+    });
+  }
+
+  Future<void> _togglePlay() async {
+    final ctrl = _webCtrl;
+    if (ctrl == null) return;
+    await ctrl.evaluateJavascript(
+      source:
+          '(() => { const a = document.getElementById("otAudio"); if (!a) return; if (a.paused) { a.play(); } else { a.pause(); } })()',
+    );
+    setState(() => _playing = !_playing);
+  }
+
+  Future<void> _seekBy(double deltaSec) async {
+    final ctrl = _webCtrl;
+    if (ctrl == null) return;
+    final next = (_position + deltaSec).clamp(0.0, _duration > 0 ? _duration : 99999.0);
+    await _seekTo(next);
+  }
+
+  Future<void> _seekTo(double sec) async {
+    final ctrl = _webCtrl;
+    if (ctrl == null) return;
+    await ctrl.evaluateJavascript(
+      source:
+          '(() => { const a = document.getElementById("otAudio"); if (a) a.currentTime = ${sec.toStringAsFixed(2)}; })()',
+    );
+    setState(() => _position = sec);
+  }
+
+  Future<void> _cycleSpeed() async {
+    final next = _speed == 1.0
+        ? 1.25
+        : _speed == 1.25
+            ? 1.5
+            : 1.0;
+    setState(() => _speed = next);
+    await _webCtrl?.evaluateJavascript(
+      source:
+          '(() => { const a = document.getElementById("otAudio"); if (a) a.playbackRate = $next; })()',
+    );
+  }
+
+  Future<void> _switchTrack(BookAudioTrack track) async {
+    setState(() {
+      _activeTrack = track;
+      _playing = false;
+      _position = 0.0;
+      _duration = track.durationSeconds.toDouble();
+    });
+    await _webCtrl?.loadData(data: _htmlForTrack(track));
+  }
+
+  String _fmt(double sec) {
+    final total = sec.round().clamp(0, 359999);
+    final m = total ~/ 60;
+    final s = total % 60;
+    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final primary = OTColors.textPrimary(dark);
+    final secondary = OTColors.textSecondary(dark);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: OTSpacing.md,
+        vertical: OTSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: OTColors.surface(dark),
+        border: Border(
+          top: BorderSide(color: OTColors.borderSubtle(dark)),
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Engine audio tersembunyi 1x1
+          SizedBox(
+            width: 1,
+            height: 1,
+            child: InAppWebView(
+              initialData: InAppWebViewInitialData(
+                data: _htmlForTrack(_activeTrack),
+              ),
+              initialSettings: InAppWebViewSettings(
+                mediaPlaybackRequiresUserGesture: false,
+                transparentBackground: true,
+              ),
+              onWebViewCreated: (c) {
+                _webCtrl = c;
+                _startPolling();
+              },
+            ),
+          ),
+          Row(
+            children: [
+              IconButton(
+                tooltip: _playing ? 'Jeda' : 'Putar',
+                onPressed: _togglePlay,
+                icon: Icon(
+                  _playing
+                      ? Icons.pause_circle_filled_rounded
+                      : Icons.play_circle_filled_rounded,
+                  size: 28,
+                  color: OTColors.accent(dark),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Mundur 15 detik',
+                visualDensity: VisualDensity.compact,
+                onPressed: () => _seekBy(-15),
+                icon: Icon(Icons.replay_10_rounded, size: 18, color: secondary),
+              ),
+              IconButton(
+                tooltip: 'Maju 15 detik',
+                visualDensity: VisualDensity.compact,
+                onPressed: () => _seekBy(15),
+                icon: Icon(Icons.forward_10_rounded, size: 18, color: secondary),
+              ),
+              const SizedBox(width: OTSpacing.xs),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _activeTrack.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: OTTypography.captionMedium(color: primary),
+                    ),
+                    Row(
+                      children: [
+                        Text(
+                          _fmt(_position),
+                          style: OTTypography.caption(color: secondary),
+                        ),
+                        Expanded(
+                          child: Slider(
+                            value: _duration > 0
+                                ? _position.clamp(0.0, _duration)
+                                : 0.0,
+                            max: _duration > 0 ? _duration : 1.0,
+                            onChanged: _duration > 0 ? _seekTo : null,
+                          ),
+                        ),
+                        Text(
+                          _fmt(_duration),
+                          style: OTTypography.caption(color: secondary),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              TextButton(
+                onPressed: _cycleSpeed,
+                child: Text('${_speed}x'),
+              ),
+              if (widget.tracks.length > 1)
+                PopupMenuButton<BookAudioTrack>(
+                  tooltip: 'Pilih rekaman dars',
+                  icon: Icon(Icons.queue_music_rounded,
+                      size: 18, color: secondary),
+                  onSelected: _switchTrack,
+                  itemBuilder: (_) => [
+                    for (final t in widget.tracks)
+                      PopupMenuItem(
+                        value: t,
+                        child: Text(t.title, maxLines: 1),
+                      ),
+                  ],
+                ),
+              IconButton(
+                tooltip: 'Buka tautan audio',
+                visualDensity: VisualDensity.compact,
+                onPressed: () => widget.onOpenExternal(_activeTrack.audioUrl),
+                icon: Icon(Icons.open_in_new_rounded,
+                    size: 16, color: secondary),
+              ),
+              IconButton(
+                tooltip: 'Tutup pemutar',
+                visualDensity: VisualDensity.compact,
+                onPressed: widget.onClose,
+                icon: Icon(Icons.close_rounded, size: 18, color: secondary),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Panel / Lembar Pengaturan Tampilan & Kenyamanan Membaca.
 class ReaderSettingsSheet extends StatelessWidget {
   const ReaderSettingsSheet({
     super.key,
@@ -522,6 +1270,7 @@ class ReaderSettingsSheet extends StatelessWidget {
     required this.hasReflow,
     required this.onPrefsChanged,
     required this.onEngineChanged,
+    this.embedded = false,
   });
 
   final ReaderPreferences prefs;
@@ -529,47 +1278,56 @@ class ReaderSettingsSheet extends StatelessWidget {
   final bool hasReflow;
   final ValueChanged<ReaderPreferences> onPrefsChanged;
   final ValueChanged<ReaderEngineMode> onEngineChanged;
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return SafeArea(
+      top: !embedded,
+      bottom: !embedded,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(OTSpacing.lg),
+        padding: const EdgeInsets.all(OTSpacing.base),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Tampilan & Kenyamanan Baca',
-                    style: OTTypography.screenTitle(
-                        color: OTColors.textPrimary(dark)),
+            if (!embedded) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Tampilan & Kenyamanan',
+                      style: OTTypography.screenTitle(
+                        color: OTColors.textPrimary(dark),
+                      ),
+                    ),
                   ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ],
-            ),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+            ],
             if (hasReflow) ...[
-              const SizedBox(height: OTSpacing.md),
-              Text('Mode Mesin Pembaca',
-                  style: OTTypography.sectionHeading(
-                      color: OTColors.textSecondary(dark))),
+              const SizedBox(height: OTSpacing.sm),
+              Text(
+                'Mode Baca',
+                style: OTTypography.sectionHeading(
+                  color: OTColors.textSecondary(dark),
+                ),
+              ),
               const SizedBox(height: OTSpacing.sm),
               SegmentedButton<ReaderEngineMode>(
                 segments: const [
                   ButtonSegment(
                     value: ReaderEngineMode.printedPdf,
-                    icon: Icon(Icons.menu_book_outlined),
-                    label: Text('Halaman Cetak (PDF)'),
+                    icon: Icon(Icons.menu_book_outlined, size: 16),
+                    label: Text('Cetak'),
                   ),
                   ButtonSegment(
                     value: ReaderEngineMode.reflowText,
-                    icon: Icon(Icons.text_fields_rounded),
+                    icon: Icon(Icons.text_fields_rounded, size: 16),
                     label: Text('Teks Reflow'),
                   ),
                 ],
@@ -578,9 +1336,12 @@ class ReaderSettingsSheet extends StatelessWidget {
               ),
             ],
             const SizedBox(height: OTSpacing.lg),
-            Text('Warna Kertas & Mode Malam',
-                style: OTTypography.sectionHeading(
-                    color: OTColors.textSecondary(dark))),
+            Text(
+              'Kertas & Mode Malam',
+              style: OTTypography.sectionHeading(
+                color: OTColors.textSecondary(dark),
+              ),
+            ),
             const SizedBox(height: OTSpacing.sm),
             Wrap(
               spacing: OTSpacing.sm,
@@ -590,7 +1351,8 @@ class ReaderSettingsSheet extends StatelessWidget {
                   ChoiceChip(
                     selected: prefs.paperPreset == style.preset,
                     onSelected: (_) => onPrefsChanged(
-                        prefs.copyWith(paperPreset: style.preset)),
+                      prefs.copyWith(paperPreset: style.preset),
+                    ),
                     avatar: Container(
                       width: 16,
                       height: 16,
@@ -606,26 +1368,29 @@ class ReaderSettingsSheet extends StatelessWidget {
             ),
             const SizedBox(height: OTSpacing.lg),
             if (engineMode == ReaderEngineMode.printedPdf) ...[
-              Text('Tata Letak Halaman',
-                  style: OTTypography.sectionHeading(
-                      color: OTColors.textSecondary(dark))),
+              Text(
+                'Tata Letak Halaman',
+                style: OTTypography.sectionHeading(
+                  color: OTColors.textSecondary(dark),
+                ),
+              ),
               const SizedBox(height: OTSpacing.sm),
               SegmentedButton<ReaderLayoutMode>(
                 segments: const [
                   ButtonSegment(
                     value: ReaderLayoutMode.rtlSinglePage,
-                    icon: Icon(Icons.chrome_reader_mode_outlined),
-                    label: Text('Tunggal RTL'),
+                    icon: Icon(Icons.chrome_reader_mode_outlined, size: 16),
+                    label: Text('Tunggal'),
                   ),
                   ButtonSegment(
                     value: ReaderLayoutMode.verticalScroll,
-                    icon: Icon(Icons.view_day_outlined),
+                    icon: Icon(Icons.view_day_outlined, size: 16),
                     label: Text('Gulir'),
                   ),
                   ButtonSegment(
                     value: ReaderLayoutMode.rtlTwoPageSpread,
-                    icon: Icon(Icons.auto_stories_outlined),
-                    label: Text('2 Halaman'),
+                    icon: Icon(Icons.auto_stories_outlined, size: 16),
+                    label: Text('2 Hal'),
                   ),
                 ],
                 selected: {prefs.layoutMode},
@@ -633,9 +1398,12 @@ class ReaderSettingsSheet extends StatelessWidget {
                     onPrefsChanged(prefs.copyWith(layoutMode: s.first)),
               ),
               const SizedBox(height: OTSpacing.lg),
-              Text('Ketebalan Tinta & Kontras Huruf',
-                  style: OTTypography.sectionHeading(
-                      color: OTColors.textSecondary(dark))),
+              Text(
+                'Ketebalan Tinta',
+                style: OTTypography.sectionHeading(
+                  color: OTColors.textSecondary(dark),
+                ),
+              ),
               const SizedBox(height: OTSpacing.sm),
               SegmentedButton<ReaderInkBoldness>(
                 segments: const [
@@ -659,9 +1427,10 @@ class ReaderSettingsSheet extends StatelessWidget {
               const SizedBox(height: OTSpacing.sm),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Potong Margin Putih Otomatis'),
+                title: const Text('Rapatkan Margin Samping'),
                 subtitle: const Text(
-                    'Perbesar area teks di layar HP dengan memangkas margin cetak'),
+                  'Perlebar naskah tanpa memotong catatan kaki',
+                ),
                 value: prefs.autoCropMargin,
                 onChanged: (v) =>
                     onPrefsChanged(prefs.copyWith(autoCropMargin: v)),
@@ -674,19 +1443,22 @@ class ReaderSettingsSheet extends StatelessWidget {
                     onPrefsChanged(prefs.copyWith(highContrastInk: v)),
               ),
             ] else ...[
-              Text('Tipografi Teks Reflow',
-                  style: OTTypography.sectionHeading(
-                      color: OTColors.textSecondary(dark))),
+              Text(
+                'Tipografi Arab',
+                style: OTTypography.sectionHeading(
+                  color: OTColors.textSecondary(dark),
+                ),
+              ),
               const SizedBox(height: OTSpacing.sm),
               SegmentedButton<ReaderArabicFont>(
                 segments: const [
                   ButtonSegment(
                     value: ReaderArabicFont.lotusLotfi,
-                    label: Text('Lotus Lotfi (Dar al-Minhaj)'),
+                    label: Text('Lotus Lotfi'),
                   ),
                   ButtonSegment(
                     value: ReaderArabicFont.scheherazade,
-                    label: Text('Scheherazade New'),
+                    label: Text('Scheherazade'),
                   ),
                 ],
                 selected: {prefs.reflowFont},
@@ -696,7 +1468,7 @@ class ReaderSettingsSheet extends StatelessWidget {
               const SizedBox(height: OTSpacing.md),
               Row(
                 children: [
-                  const Text('Ukuran Huruf'),
+                  const Text('Ukuran'),
                   Expanded(
                     child: Slider(
                       value: prefs.reflowScale,
@@ -729,9 +1501,9 @@ class ReaderSettingsSheet extends StatelessWidget {
             const Divider(),
             Row(
               children: [
-                const Icon(Icons.brightness_6_outlined),
+                const Icon(Icons.brightness_6_outlined, size: 18),
                 const SizedBox(width: OTSpacing.sm),
-                const Text('Redup Layar'),
+                const Text('Redup'),
                 Expanded(
                   child: Slider(
                     value: prefs.brightnessOverlay,
@@ -745,10 +1517,9 @@ class ReaderSettingsSheet extends StatelessWidget {
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Layar Tetap Menyala Selama Membaca'),
+              title: const Text('Layar Tetap Menyala'),
               value: prefs.keepScreenOn,
-              onChanged: (v) =>
-                  onPrefsChanged(prefs.copyWith(keepScreenOn: v)),
+              onChanged: (v) => onPrefsChanged(prefs.copyWith(keepScreenOn: v)),
             ),
           ],
         ),
