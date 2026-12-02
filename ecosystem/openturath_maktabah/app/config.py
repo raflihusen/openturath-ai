@@ -131,7 +131,7 @@ def load_settings() -> Settings:
     return Settings(
         env=env,
         base_url=os.getenv("MAKTABAH_BASE_URL", "https://maktabah.openturath.id").rstrip("/"),
-        port=int(os.getenv("MAKTABAH_PORT", "8093")),
+        port=int(os.getenv("MAKTABAH_PORT", "8094")),
         data_dir=data_dir,
         storage_dir=storage_dir,
         kek=kek,

@@ -1,6 +1,6 @@
 # OpenTurath Maktabah — Backend & CLI (`ecosystem/openturath_maktabah`)
 
-Layanan microservice mandiri untuk aplikasi **Ngaji Tahawwulat** (port `127.0.0.1:8093`, diproksi di `/api/v1/maktabah/*` pada `maktabah.openturath.id`), terisolasi dari `webhook_server.py` maupun `openturath_manuskrip`.
+Layanan microservice mandiri untuk aplikasi **Ngaji Tahawwulat** (port `127.0.0.1:8094`, diproksi di `/api/v1/maktabah/*` pada `maktabah.openturath.id` via Caddy), terisolasi dari `webhook_server.py` maupun `openturath_manuskrip`.
 
 ## Menjalankan Uji Lokal
 ```bash

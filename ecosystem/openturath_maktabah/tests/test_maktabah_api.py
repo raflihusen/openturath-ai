@@ -44,7 +44,7 @@ def _make_settings(tmp_path: Path) -> Settings:
     return Settings(
         env="development",
         base_url="http://testserver",
-        port=8093,
+        port=8094,
         data_dir=tmp_path / "data",
         storage_dir=tmp_path / "storage",
         kek=kek,

@@ -1,0 +1,5 @@
+# Tambahkan blok ini di dalam site block maktabah.openturath.id pada /etc/caddy/Caddyfile.
+# Letakkan SEBELUM blok `handle /api/*` agar path `/api/v1/maktabah/*` diteruskan utuh (tanpa strip_prefix).
+handle /api/v1/maktabah/* {
+    reverse_proxy 127.0.0.1:8094
+}
