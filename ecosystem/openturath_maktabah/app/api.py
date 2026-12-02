@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
 from app.config import Settings, load_settings
@@ -127,6 +127,32 @@ class AdminCreateCodesIn(BaseModel):
     max_uses: int = Field(default=1, ge=1, le=1000)
     prefix: str = "USUS"
     note: str = ""
+
+
+class AdminBundleIn(BaseModel):
+    bundle_id: str
+    title_id: str
+    title_ar: str = ""
+    title_en: str = ""
+    description_id: str = ""
+    book_ids: list[str]
+    price_idr: int
+    regular_price_idr: int = 0
+    is_active: bool = True
+    sort_order: int = 10
+
+
+class AudioTrackIn(BaseModel):
+    track_id: str
+    title: str
+    speaker: str = ""
+    chapter_pdf_page: int = 1
+    duration_seconds: int = 0
+    audio_url: str
+
+
+class AdminBookAudioIn(BaseModel):
+    tracks: list[AudioTrackIn]
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -277,6 +303,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "otbook_sha256": r["otbook_sha256"],
                     "sample_url": storage.build_public_url(r["sample_object_key"]) if r["sample_object_key"] else "",
                     "cover_url": storage.build_public_url(r["cover_object_key"]) if r["cover_object_key"] else "",
+                    "audio_tracks": json.loads(r["audio_tracks_json"] or "[]") if "audio_tracks_json" in r.keys() else [],
                 }
             )
 
@@ -762,6 +789,198 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 )
                 created.append(code)
         return {"success": True, "codes": created}
+
+    @app.get("/api/v1/maktabah/config/update")
+    def ota_update_manifest() -> dict[str, Any]:
+        manifest_path = cfg.data_dir / "ota_manifest.json"
+        if manifest_path.exists():
+            return json.loads(manifest_path.read_text(encoding="utf-8"))
+        return {
+            "latest_version": "1.0.0",
+            "latest_build": 1,
+            "min_supported_build": 1,
+            "force_update": False,
+            "notes": "",
+            "platforms": {},
+        }
+
+    @app.get("/api/v1/maktabah/books/{book_id}/audio")
+    def get_book_audio(book_id: str) -> dict[str, Any]:
+        with db.connect() as conn:
+            row = conn.execute(
+                "SELECT book_id, audio_tracks_json FROM books WHERE book_id = ? AND is_published = 1",
+                (book_id,),
+            ).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Kitab tidak ditemukan.")
+        return {
+            "success": True,
+            "book_id": book_id,
+            "tracks": json.loads(row["audio_tracks_json"] or "[]"),
+        }
+
+    @app.post("/api/v1/maktabah/admin/books/{book_id}/audio", dependencies=[Depends(require_admin)])
+    def admin_set_book_audio(book_id: str, body: AdminBookAudioIn) -> dict[str, Any]:
+        tracks_json = json.dumps([t.model_dump() for t in body.tracks], ensure_ascii=False)
+        with db.connect() as conn:
+            cur = conn.execute(
+                "UPDATE books SET audio_tracks_json = ?, updated_at = ? WHERE book_id = ?",
+                (tracks_json, utc_now_iso(), book_id),
+            )
+            if cur.rowcount == 0:
+                raise HTTPException(status_code=404, detail="Kitab tidak ditemukan.")
+        return {"success": True, "book_id": book_id, "tracks_count": len(body.tracks)}
+
+    @app.post("/api/v1/maktabah/admin/bundles", dependencies=[Depends(require_admin)])
+    def admin_upsert_bundle(body: AdminBundleIn) -> dict[str, Any]:
+        now = utc_now_iso()
+        with db.connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO bundles (
+                    bundle_id, title_id, title_ar, title_en, description_id,
+                    book_ids_json, price_idr, regular_price_idr, is_active, sort_order, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(bundle_id) DO UPDATE SET
+                    title_id = excluded.title_id,
+                    title_ar = excluded.title_ar,
+                    title_en = excluded.title_en,
+                    description_id = excluded.description_id,
+                    book_ids_json = excluded.book_ids_json,
+                    price_idr = excluded.price_idr,
+                    regular_price_idr = excluded.regular_price_idr,
+                    is_active = excluded.is_active,
+                    sort_order = excluded.sort_order
+                """,
+                (
+                    body.bundle_id,
+                    body.title_id,
+                    body.title_ar,
+                    body.title_en,
+                    body.description_id,
+                    json.dumps(body.book_ids),
+                    body.price_idr,
+                    body.regular_price_idr,
+                    1 if body.is_active else 0,
+                    body.sort_order,
+                    now,
+                ),
+            )
+        return {"success": True, "bundle_id": body.bundle_id}
+
+    @app.get("/api/v1/maktabah/admin/dashboard", dependencies=[Depends(require_admin)])
+    def admin_dashboard() -> dict[str, Any]:
+        with db.connect() as conn:
+            sales = conn.execute(
+                """
+                SELECT item_type, item_id, COUNT(*) AS orders_count, COALESCE(SUM(amount_idr), 0) AS revenue_idr
+                FROM orders WHERE status = 'paid'
+                GROUP BY item_type, item_id
+                ORDER BY revenue_idr DESC
+                """
+            ).fetchall()
+            codes = conn.execute(
+                "SELECT code, target_type, target_id, max_uses, used_count, note, is_active, created_at FROM redeem_codes ORDER BY created_at DESC LIMIT 100"
+            ).fetchall()
+            preorders = conn.execute(
+                "SELECT id, user_email, book_id, full_name, whatsapp, city, quantity, created_at FROM preorder_leads ORDER BY id DESC LIMIT 200"
+            ).fetchall()
+            books = conn.execute(
+                "SELECT book_id, title_id, title_ar, page_count, price_idr FROM books ORDER BY sort_order ASC"
+            ).fetchall()
+        return {
+            "success": True,
+            "sales": [dict(r) for r in sales],
+            "codes": [dict(r) for r in codes],
+            "preorders": [dict(r) for r in preorders],
+            "books": [dict(r) for r in books],
+        }
+
+    @app.get("/api/v1/maktabah/admin/preorders.csv", dependencies=[Depends(require_admin)])
+    def admin_preorders_csv() -> PlainTextResponse:
+        import csv
+        import io
+        with db.connect() as conn:
+            rows = conn.execute(
+                "SELECT id, user_email, book_id, full_name, whatsapp, city, quantity, created_at FROM preorder_leads ORDER BY id DESC"
+            ).fetchall()
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow(["id", "user_email", "book_id", "full_name", "whatsapp", "city", "quantity", "created_at"])
+        for r in rows:
+            writer.writerow([r["id"], r["user_email"], r["book_id"], r["full_name"], r["whatsapp"], r["city"], r["quantity"], r["created_at"]])
+        return PlainTextResponse(
+            buf.getvalue(),
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": "attachment; filename=preorders_ngaji_tahawwulat.csv"},
+        )
+
+    @app.get("/api/v1/maktabah/admin/panel", response_class=HTMLResponse)
+    def admin_panel_html() -> str:
+        return """<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin — Ngaji Tahawwulat</title>
+<style>
+  body{font-family:system-ui,-apple-system,sans-serif;background:#f6f6f6;color:#171717;margin:0;padding:24px;max-width:960px;margin-inline:auto}
+  .card{background:#fff;border:1px solid #dadada;border-radius:16px;padding:20px;margin-bottom:16px}
+  h1,h2{margin:0 0 12px} input,select,button{padding:10px 14px;border-radius:10px;border:1px solid #dadada;font:inherit}
+  button{background:#171717;color:#fff;cursor:pointer;border:none;border-radius:999px}
+  table{width:100%;border-collapse:collapse;font-size:14px} th,td{text-align:left;padding:8px;border-bottom:1px solid #ebebeb}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+  <h1>Ngaji Tahawwulat · Panel Penerbit</h1>
+  <div class="card row">
+    <input id="tok" type="password" placeholder="Masukkan Admin Token" style="flex:1;min-width:240px">
+    <button onclick="loadDash()">Muat Data</button>
+    <button onclick="dlCsv()" style="background:#fff;color:#171717;border:1px solid #171717">Unduh CSV Pre-Order</button>
+  </div>
+  <div class="card">
+    <h2>Buat Batch Kode Akses</h2>
+    <div class="row">
+      <select id="tType"><option value="book">Kitab Satuan</option><option value="bundle">Bundel</option><option value="all_books">Semua Kitab</option></select>
+      <input id="tId" value="syarh_al_usus" placeholder="book_id / bundle_id">
+      <input id="cnt" type="number" value="10" style="width:90px" title="Jumlah kode">
+      <input id="uses" type="number" value="1" style="width:90px" title="Maks pemakaian per kode">
+      <input id="pfx" value="USUS" style="width:90px" placeholder="Prefix">
+      <input id="note" placeholder="Catatan (mis. Pesantren Tarim)" style="flex:1">
+      <button onclick="genCodes()">Buat Kode</button>
+    </div>
+    <pre id="outCodes" style="background:#ededed;padding:12px;border-radius:12px;display:none"></pre>
+  </div>
+  <div class="card"><h2>Penjualan Lunas</h2><div id="sales">Muat data terlebih dahulu.</div></div>
+  <div class="card"><h2>Pendaftar Pre-Order Cetak Fisik</h2><div id="preorders">-</div></div>
+<script>
+const h = () => ({'Content-Type':'application/json','X-Admin-Token':document.getElementById('tok').value});
+async function loadDash(){
+  const r = await fetch('/api/v1/maktabah/admin/dashboard',{headers:h()});
+  if(!r.ok){alert('Token salah atau gagal memuat');return;}
+  const d = await r.json();
+  document.getElementById('sales').innerHTML = '<table><tr><th>Jenis</th><th>ID</th><th>Pesanan</th><th>Total IDR</th></tr>' +
+    d.sales.map(s=>`<tr><td>${s.item_type}</td><td>${s.item_id}</td><td>${s.orders_count}</td><td>Rp ${s.revenue_idr.toLocaleString('id-ID')}</td></tr>`).join('') + '</table>';
+  document.getElementById('preorders').innerHTML = '<table><tr><th>Kitab</th><th>Nama</th><th>WA</th><th>Kota</th><th>Jml</th></tr>' +
+    d.preorders.map(p=>`<tr><td>${p.book_id}</td><td>${p.full_name}</td><td>${p.whatsapp}</td><td>${p.city}</td><td>${p.quantity}</td></tr>`).join('') + '</table>';
+}
+async function genCodes(){
+  const r = await fetch('/api/v1/maktabah/admin/codes',{method:'POST',headers:h(),body:JSON.stringify({
+    target_type:document.getElementById('tType').value, target_id:document.getElementById('tId').value,
+    count:+document.getElementById('cnt').value, max_uses:+document.getElementById('uses').value,
+    prefix:document.getElementById('pfx').value, note:document.getElementById('note').value
+  })});
+  const d = await r.json();
+  const el = document.getElementById('outCodes'); el.style.display='block'; el.textContent = (d.codes||[]).join('\\n');
+}
+async function dlCsv(){
+  const r = await fetch('/api/v1/maktabah/admin/preorders.csv',{headers:h()});
+  const blob = await r.blob(); const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'preorders_ngaji_tahawwulat.csv'; a.click();
+}
+</script>
+</body>
+</html>"""
 
     return app
 

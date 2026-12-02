@@ -198,6 +198,15 @@ class Database:
     def _init_schema(self) -> None:
         with self.connect() as conn:
             conn.executescript(SCHEMA_SQL)
+            # Migrasi aman kolom baru pada maktabah.db yang sudah ada
+            cols = {
+                str(r["name"])
+                for r in conn.execute("PRAGMA table_info(books)").fetchall()
+            }
+            if "audio_tracks_json" not in cols:
+                conn.execute(
+                    "ALTER TABLE books ADD COLUMN audio_tracks_json TEXT NOT NULL DEFAULT '[]'"
+                )
 
     def ensure_user(self, email: str, name: str = "", is_vip: bool = False) -> dict[str, Any]:
         clean = email.strip().lower()

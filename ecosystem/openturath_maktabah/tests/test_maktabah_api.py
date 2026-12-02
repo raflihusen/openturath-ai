@@ -332,3 +332,77 @@ def test_checkout_midtrans_idempotency_and_zero_amount_rejection(tmp_path: Path)
     status = client.get(f"/api/v1/maktabah/payment/status?order_id={mid_order_id}", headers=headers).json()
     assert status["status"] == "paid"
     assert "kitab2" in status["owned_book_ids"]
+
+
+def test_vip_admin_panel_ota_audio_and_bundles(tmp_path: Path) -> None:
+    settings = _make_settings(tmp_path)
+    pdf_path = tmp_path / "src3.pdf"
+    _make_sample_pdf(pdf_path, pages=32)
+    manifest = package_book(pdf_path=pdf_path, out_dir=settings.books_storage_dir / "kitab3", book_id="kitab3")
+
+    app = create_app(settings)
+    client = TestClient(app)
+
+    client.post(
+        "/api/v1/maktabah/admin/books",
+        headers={"X-Admin-Token": settings.admin_token},
+        json={
+            "book_id": "kitab3",
+            "title_ar": "شرح الأسس",
+            "title_id": "Syarh al-Usus",
+            "author_ar": "الحبيب أبو بكر",
+            "page_count": 32,
+            "price_idr": 99000,
+            "otbook_object_key": f"kitab3/{manifest['otbook_filename']}",
+            "otbook_size": manifest["otbook_size"],
+            "otbook_sha256": manifest["otbook_sha256"],
+            "sample_object_key": f"kitab3/{manifest['sample_filename']}",
+            "cover_object_key": f"kitab3/{manifest['cover_filename']}",
+            "cek_b64": manifest["cek_b64"],
+        },
+    )
+
+    # Admin bundle + audio tracks
+    b_res = client.post(
+        "/api/v1/maktabah/admin/bundles",
+        headers={"X-Admin-Token": settings.admin_token},
+        json={
+            "bundle_id": "seri_tahawwulat",
+            "title_id": "Paket Seri Fikih Tahawwulat",
+            "book_ids": ["kitab3"],
+            "price_idr": 89000,
+            "regular_price_idr": 149000,
+        },
+    )
+    assert b_res.status_code == 200
+
+    a_res = client.post(
+        "/api/v1/maktabah/admin/books/kitab3/audio",
+        headers={"X-Admin-Token": settings.admin_token},
+        json={
+            "tracks": [
+                {
+                    "track_id": "dars_01",
+                    "title": "Dars 1: Muqaddimah",
+                    "speaker": "Al-Habib Abu Bakr al-'Adni",
+                    "chapter_pdf_page": 4,
+                    "duration_seconds": 1800,
+                    "audio_url": "https://maktabah.openturath.id/audio/dars_01.mp3",
+                }
+            ]
+        },
+    )
+    assert a_res.status_code == 200
+    assert client.get("/api/v1/maktabah/books/kitab3/audio").json()["tracks"][0]["track_id"] == "dars_01"
+
+    # VIP canonical account automatically recognized
+    otp = client.post("/api/v1/maktabah/auth/request-otp", json={"email": "hus180402@gmail.com"}).json()["dev_otp"]
+    vip_verify = client.post("/api/v1/maktabah/auth/verify-otp", json={"email": "hus180402@gmail.com", "code": otp}).json()
+    assert vip_verify["user"]["is_vip"] is True
+    assert "kitab3" in vip_verify["user"]["owned_book_ids"]
+
+    # OTA & Admin dashboard + CSV + HTML panel
+    assert client.get("/api/v1/maktabah/config/update").json()["latest_version"] == "1.0.0"
+    assert client.get("/api/v1/maktabah/admin/dashboard", headers={"X-Admin-Token": settings.admin_token}).status_code == 200
+    assert "user_email,book_id" in client.get("/api/v1/maktabah/admin/preorders.csv", headers={"X-Admin-Token": settings.admin_token}).text
+    assert "Ngaji Tahawwulat" in client.get("/api/v1/maktabah/admin/panel").text
