@@ -37,7 +37,7 @@ void main() {
     await tester.pumpWidget(wrap(const BookCatalogScreen()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Katalog & Rak Kitab'), findsOneWidget);
+    expect(find.text('Katalog Kitab'), findsOneWidget);
     // Tampil baik di placeholder sampul maupun di judul kartu katalog
     expect(find.text('شرح الأسس والمنطلقات'), findsNWidgets(2));
     expect(find.text('Milik Saya'), findsOneWidget);

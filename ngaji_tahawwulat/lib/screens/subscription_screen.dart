@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../core/app_snackbar.dart';
 import '../core/design/ot_colors.dart';
-import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
 import '../core/product_pricing.dart';
@@ -10,6 +9,7 @@ import '../core/routes.dart';
 import '../models/maktabah_book.dart';
 import '../services/maktabah_api_service.dart';
 import '../services/payment_service.dart';
+import '../widgets/bookstore_surfaces.dart';
 import '../widgets/payment_checkout_sheet.dart';
 import '../widgets/payment_success_dialog.dart';
 import '../widgets/promo_price.dart';
@@ -24,8 +24,10 @@ class SubscriptionScreen extends StatefulWidget {
 
 class _SubscriptionScreenState extends State<SubscriptionScreen> {
   final PaymentService _paymentService = PaymentService();
-  List<MaktabahBook> _books = [MaktabahBook.syarhAlUsusFallback];
+  List<MaktabahBook> _books = const [];
   List<MaktabahBundle> _bundles = const [];
+  bool _loading = true;
+  String? _loadError;
   bool _processing = false;
 
   @override
@@ -35,12 +37,27 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
   Future<void> _load() async {
-    final snap = await MaktabahApiService.instance.fetchCatalog();
-    if (!mounted) return;
     setState(() {
-      if (snap.books.isNotEmpty) _books = snap.books;
-      _bundles = snap.bundles;
+      _loading = true;
+      _loadError = null;
     });
+    try {
+      final snap = await MaktabahApiService.instance.fetchCatalog();
+      if (!mounted) return;
+      setState(() {
+        _books = snap.books.isNotEmpty
+            ? snap.books
+            : [MaktabahBook.syarhAlUsusFallback];
+        _bundles = snap.bundles;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _loadError = 'Gagal memuat penawaran kitab dan bundel.';
+      });
+    }
   }
 
   Future<void> _checkout({
@@ -83,8 +100,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       }
     } catch (_) {
       if (mounted) {
-        AppSnackBar.show(context,
-            message: 'Pembayaran belum dapat diproses saat ini.');
+        AppSnackBar.show(
+          context,
+          message: 'Pembayaran belum dapat diproses saat ini.',
+        );
       }
     } finally {
       if (mounted) setState(() => _processing = false);
@@ -99,7 +118,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 
     return Scaffold(
       backgroundColor: OTColors.canvas(dark),
-      appBar: AppBar(title: const Text('Beli Kitab & Bundel')),
+      appBar: AppBar(title: const Text('Kitab & Bundel')),
       body: RefreshIndicator(
         onRefresh: _load,
         child: Align(
@@ -107,141 +126,178 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
             child: ListView(
-              padding: const EdgeInsets.all(OTSpacing.lg),
+              padding: const EdgeInsets.all(OTSpacing.xl),
               children: [
-            Container(
-              padding: const EdgeInsets.all(OTSpacing.lg),
-              decoration: BoxDecoration(
-                color: OTColors.surface(dark),
-                borderRadius: OTRadius.cardBorder,
-                border: Border.all(color: OTColors.borderSubtle(dark)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text('Punya Kode Akses / Lisensi Pesantren?',
-                      style: OTTypography.cardTitle(color: primary)),
-                  const SizedBox(height: OTSpacing.xs),
-                  Text(
-                    'Pembelian via WhatsApp, agen Tarim, atau majelis taklim diaktifkan di sini.',
-                    style: OTTypography.caption(color: secondary),
-                  ),
-                  const SizedBox(height: OTSpacing.md),
-                  OutlinedButton.icon(
-                    onPressed: () =>
-                        RedeemCodeSheet.show(context, onSuccess: _load),
-                    icon: const Icon(Icons.key_outlined, size: 18),
-                    label: const Text('Masukkan kode akses'),
-                  ),
-                ],
-              ),
-            ),
-            if (_bundles.isNotEmpty) ...[
-              const SizedBox(height: OTSpacing.lg),
-              Text('Paket Bundel Seri Fikih Tahawwulat',
-                  style: OTTypography.sectionTitle(color: primary)),
-              const SizedBox(height: OTSpacing.sm),
-              for (final bundle in _bundles)
-                Container(
-                  margin: const EdgeInsets.only(bottom: OTSpacing.md),
+                QuietSurfaceCard(
                   padding: const EdgeInsets.all(OTSpacing.lg),
-                  decoration: BoxDecoration(
-                    color: OTColors.surface(dark),
-                    borderRadius: OTRadius.cardBorder,
-                    border: Border.all(color: OTColors.accent(dark), width: 1.8),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                  child: Row(
                     children: [
-                      Text(bundle.titleId,
-                          style: OTTypography.sectionTitle(color: primary)),
-                      const SizedBox(height: OTSpacing.xs),
-                      Text(bundle.descriptionId,
-                          style: OTTypography.body(color: secondary)),
-                      const SizedBox(height: OTSpacing.md),
-                      if (!bundle.isFullyOwned) ...[
-                        PromoPrice(
-                          amount: bundle.priceIdr,
-                          regularAmount: bundle.regularPriceIdr,
-                          display: true,
-                          inlineSaving: true,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Kode Akses',
+                              style: OTTypography.cardTitle(color: primary),
+                            ),
+                            const SizedBox(height: OTSpacing.xs),
+                            Text(
+                              'Aktifkan kode dari pembelian WhatsApp atau majelis.',
+                              style: OTTypography.caption(color: secondary),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: OTSpacing.md),
-                        FilledButton(
-                          onPressed: _processing
-                              ? null
-                              : () => _checkout(
-                                    itemType: 'bundle',
-                                    itemId: bundle.bundleId,
-                                    title: bundle.titleId,
-                                    amount: bundle.priceIdr,
-                                    regularAmount: bundle.regularPriceIdr,
-                                  ),
-                          child: Text(
-                              'Beli Bundel (${ProductPricing.formatLocalPrice(bundle.priceIdr)})'),
-                        ),
-                      ] else
-                        Text('Semua kitab di bundel ini sudah Anda miliki.',
-                            style: OTTypography.captionMedium(color: primary)),
+                      ),
+                      const SizedBox(width: OTSpacing.md),
+                      OutlinedButton.icon(
+                        onPressed: () =>
+                            RedeemCodeSheet.show(context, onSuccess: _load),
+                        icon: const Icon(Icons.key_outlined, size: 16),
+                        label: const Text('Aktifkan'),
+                      ),
                     ],
                   ),
                 ),
-            ],
-            const SizedBox(height: OTSpacing.lg),
-            Text('Kitab Satuan (Akses Selamanya)',
-                style: OTTypography.sectionTitle(color: primary)),
-            const SizedBox(height: OTSpacing.sm),
-            for (final book in _books.where((b) => !b.isFree))
-              Container(
-                margin: const EdgeInsets.only(bottom: OTSpacing.md),
-                padding: const EdgeInsets.all(OTSpacing.lg),
-                decoration: BoxDecoration(
-                  color: OTColors.surface(dark),
-                  borderRadius: OTRadius.cardBorder,
-                  border: Border.all(color: OTColors.borderSubtle(dark)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Directionality(
-                      textDirection: TextDirection.rtl,
-                      child: Text(book.titleAr,
-                          textAlign: TextAlign.left,
-                          style: OTTypography.arabicDisplay(color: primary)),
-                    ),
-                    const SizedBox(height: OTSpacing.xs),
-                    Text(book.titleId,
-                        style: OTTypography.cardTitle(color: primary)),
+                const SizedBox(height: OTSpacing.xl),
+                if (_loading)
+                  const QuietStateView.loading(message: 'Memuat daftar kitab…')
+                else if (_loadError != null && _books.isEmpty)
+                  QuietStateView.error(
+                    title: 'Gagal memuat penawaran',
+                    message: _loadError,
+                    onAction: _load,
+                  )
+                else ...[
+                  if (_bundles.isNotEmpty) ...[
+                    const BookstoreSectionHeader(title: 'Bundel Seri'),
                     const SizedBox(height: OTSpacing.md),
-                    if (book.isOwned)
-                      Text('Sudah aktif di akun Anda.',
-                          style: OTTypography.captionMedium(color: primary))
-                    else ...[
-                      PromoPrice(
-                        amount: book.priceIdr,
-                        regularAmount: book.regularPriceIdr,
-                        inlineSaving: true,
-                      ),
-                      const SizedBox(height: OTSpacing.md),
-                      OutlinedButton(
-                        onPressed: _processing
-                            ? null
-                            : () => _checkout(
-                                  itemType: 'book',
-                                  itemId: book.bookId,
-                                  title: book.titleId,
-                                  amount: book.priceIdr,
-                                  regularAmount: book.regularPriceIdr,
+                    for (final bundle in _bundles)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: OTSpacing.md),
+                        child: QuietSurfaceCard(
+                          padding: const EdgeInsets.all(OTSpacing.lg),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                bundle.titleId,
+                                style:
+                                    OTTypography.sectionTitle(color: primary),
+                              ),
+                              if (bundle.descriptionId.isNotEmpty) ...[
+                                const SizedBox(height: OTSpacing.xs),
+                                Text(
+                                  bundle.descriptionId,
+                                  style: OTTypography.body(color: secondary),
                                 ),
-                        child: Text(
-                            'Beli (${ProductPricing.formatLocalPrice(book.priceIdr)})'),
+                              ],
+                              const SizedBox(height: OTSpacing.md),
+                              if (!bundle.isFullyOwned) ...[
+                                PromoPrice(
+                                  amount: bundle.priceIdr,
+                                  regularAmount: bundle.regularPriceIdr,
+                                  display: true,
+                                  inlineSaving: true,
+                                ),
+                                const SizedBox(height: OTSpacing.md),
+                                FilledButton(
+                                  onPressed: _processing
+                                      ? null
+                                      : () => _checkout(
+                                            itemType: 'bundle',
+                                            itemId: bundle.bundleId,
+                                            title: bundle.titleId,
+                                            amount: bundle.priceIdr,
+                                            regularAmount:
+                                                bundle.regularPriceIdr,
+                                          ),
+                                  child: Text(
+                                    'Beli Bundel · ${ProductPricing.formatLocalPrice(bundle.priceIdr)}',
+                                  ),
+                                ),
+                              ] else
+                                Text(
+                                  'Semua kitab dalam bundel sudah dimiliki.',
+                                  style: OTTypography.captionMedium(
+                                    color: OTColors.accent(dark),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ],
+                    const SizedBox(height: OTSpacing.lg),
                   ],
-                ),
-              ),
-          ],
-        ),
+                  const BookstoreSectionHeader(title: 'Kitab Satuan'),
+                  const SizedBox(height: OTSpacing.md),
+                  for (final book in _books)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: OTSpacing.md),
+                      child: QuietSurfaceCard(
+                        padding: const EdgeInsets.all(OTSpacing.lg),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Directionality(
+                                    textDirection: TextDirection.rtl,
+                                    child: Text(
+                                      book.titleAr,
+                                      style: OTTypography.arabicQuote(
+                                        color: primary,
+                                      ).copyWith(fontWeight: FontWeight.w700),
+                                    ),
+                                  ),
+                                  const SizedBox(height: OTSpacing.xs),
+                                  Text(
+                                    book.titleId,
+                                    style:
+                                        OTTypography.cardTitle(color: primary),
+                                  ),
+                                  const SizedBox(height: OTSpacing.xs),
+                                  Text(
+                                    '${book.pageCount} halaman',
+                                    style: OTTypography.caption(
+                                      color: secondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: OTSpacing.md),
+                            if (book.isOwned || book.isFree)
+                              Text(
+                                book.isOwned ? 'Dimiliki' : 'Gratis',
+                                style: OTTypography.captionMedium(
+                                  color: OTColors.accent(dark),
+                                ),
+                              )
+                            else
+                              FilledButton(
+                                onPressed: _processing
+                                    ? null
+                                    : () => _checkout(
+                                          itemType: 'book',
+                                          itemId: book.bookId,
+                                          title: book.titleId,
+                                          amount: book.priceIdr,
+                                          regularAmount: book.regularPriceIdr,
+                                        ),
+                                child: Text(
+                                  ProductPricing.formatLocalPrice(
+                                    book.priceIdr,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ],
+            ),
           ),
         ),
       ),

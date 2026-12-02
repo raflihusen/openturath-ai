@@ -32,6 +32,10 @@ void main() {
               greaterThanOrEqualTo(4.5));
           expect(contrast(OTColors.destructive(dark), background),
               greaterThanOrEqualTo(4.5));
+          expect(contrast(OTColors.border(dark), background),
+              greaterThanOrEqualTo(3.0));
+          expect(contrast(OTColors.borderStrong(dark), background),
+              greaterThanOrEqualTo(3.0));
         }
         expect(contrast(OTColors.accent(dark), OTColors.onAccent(dark)),
             greaterThanOrEqualTo(4.5));
@@ -97,18 +101,19 @@ void main() {
     });
 
     test('OTRadius enforces disciplined curvature without bubble-boxing', () {
-      expect(OTRadius.input, 28.0);
-      expect(OTRadius.card, 24.0);
-      expect(OTRadius.sheet, 32.0);
-      expect(OTRadius.dialog, 28.0);
-      expect(OTRadius.chip, 999.0);
-      expect(OTRadius.button, 999.0);
+      expect(OTRadius.xs, 6.0);
+      expect(OTRadius.input, 10.0);
+      expect(OTRadius.card, 14.0);
+      expect(OTRadius.sheet, 20.0);
+      expect(OTRadius.dialog, 16.0);
+      expect(OTRadius.chip, 8.0);
+      expect(OTRadius.button, 10.0);
 
-      expect(OTRadius.inputBorder, BorderRadius.circular(28.0));
-      expect(OTRadius.cardBorder, BorderRadius.circular(24.0));
-      expect(OTRadius.dialogBorder, BorderRadius.circular(28.0));
-      expect(OTRadius.chipBorder, BorderRadius.circular(999.0));
-      expect(OTRadius.buttonBorder, BorderRadius.circular(999.0));
+      expect(OTRadius.inputBorder, BorderRadius.circular(10.0));
+      expect(OTRadius.cardBorder, BorderRadius.circular(14.0));
+      expect(OTRadius.dialogBorder, BorderRadius.circular(16.0));
+      expect(OTRadius.chipBorder, BorderRadius.circular(8.0));
+      expect(OTRadius.buttonBorder, BorderRadius.circular(10.0));
     });
 
     test('OTMotion provides quiet, restrained animations and easing', () {

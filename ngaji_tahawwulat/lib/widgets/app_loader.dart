@@ -130,21 +130,21 @@ class _AppLoaderState extends State<AppLoader>
     switch (Loc.language) {
       case 'en':
         return [
-          customSub ?? 'Loading reference books…',
-          'Preparing study session…',
-          'Syncing AI assistant…',
+          customSub ?? 'Loading library catalog…',
+          'Preparing book pages…',
+          'Checking offline vault…',
         ];
       case 'ar':
         return [
-          customSub ?? 'جارٍ تحميل كتب المراجع…',
-          'تهيئة جلسة المطالعة…',
-          'مزامنة المساعد الذكي…',
+          customSub ?? 'جارٍ تحميل فهرس الكتب…',
+          'تهيئة صفحات الكتاب…',
+          'التحقق من المكتبة المحفوظة…',
         ];
       default:
         return [
           customSub ?? AppCopy.loadingReferences,
-          'Menyiapkan sesi belajar…',
-          'Menyelaraskan asisten AI…',
+          'Menyiapkan halaman kitab…',
+          'Memeriksa rak offline…',
         ];
     }
   }

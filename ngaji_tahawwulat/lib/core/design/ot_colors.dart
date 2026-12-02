@@ -1,70 +1,70 @@
 import 'package:flutter/material.dart';
 
-/// Ngaji Tahawwulat Design System — Tarim Emerald, Antique Gold & Warm Parchment.
-/// Identitas visual toko kitab & maktabah ilmiah yang hangat, berwibawa, dan khas:
-/// memadukan hijau zamrud gelap (Hadramaut Emerald), emas antik manuskrip, merah
-/// rubrikasi klasik, dan kertas alabaster hangat (Light) / obsidian pinus (Dark).
+/// Ngaji Tahawwulat Design System — Quiet Study & Editorial Paper.
+/// Palet kertas hangat dan tinta arang yang tenang, dengan satu aksen zamrud
+/// dalam di mode terang dan emas manuskrip lembut di mode gelap.
 ///
 /// KONTRAK: berkas ini adalah SATU-SATUNYA tempat nilai warna mentah boleh ditulis.
 /// Seluruh `screens/` dan `widgets/` wajib mengambil warna dari sini.
+/// Semua pasangan teks >= 4.5:1 (WCAG AA) dan border kontrol >= 3.0:1 (WCAG 1.4.11).
 class OTColors {
-  // ── 1. Light Mode (Warm Alabaster Paper & Hadramaut Emerald) ──
-  static const Color canvasLight = Color(0xFFFAF7F1); // Kertas alabaster hangat
-  static const Color surfaceLight = Color(0xFFFFFFFF); // Kartu kitab & panel utama
-  static const Color surfaceSubtleLight = Color(0xFFF1EBE0); // Pasir hangat sekunder
-  static const Color textPrimaryLight = Color(0xFF14221C); // Tinta zamrud gelap
-  static const Color textSecondaryLight = Color(0xFF475951); // Teks sekunder terbaca
-  static const Color textTertiaryLight = Color(0xFF56675F); // Metadata & placeholder
-  static const Color borderLight = Color(0xFFDDD4C5);
-  static const Color borderSubtleLight = Color(0xFFEAE2D4);
-  static const Color borderStrongLight = Color(0xFF6A7B73);
-  static const Color accentLight = Color(0xFF0F3D2E); // Zamrud Hadramaut primer
-  static const Color primaryContainerLight = Color(0xFFE2EFE9);
-  static const Color onPrimaryContainerLight = Color(0xFF0E3327);
+  // ── 1. Light Mode (Quiet Warm Paper & Charcoal Ink) ──
+  static const Color canvasLight = Color(0xFFF8F6F1); // Kertas hangat bersih
+  static const Color surfaceLight = Color(0xFFFFFFFF); // Permukaan baca & kartu
+  static const Color surfaceSubtleLight = Color(0xFFEFECE4); // Tonal sekunder tenang
+  static const Color textPrimaryLight = Color(0xFF171918); // Tinta arang (16.3:1)
+  static const Color textSecondaryLight = Color(0xFF4A524E); // Teks sekunder (7.4:1)
+  static const Color textTertiaryLight = Color(0xFF5B645F); // Metadata (5.6:1)
+  static const Color borderLight = Color(0xFF888A84); // Kontrol interaktif (>= 3.2:1)
+  static const Color borderSubtleLight = Color(0xFFD9D5CC); // Garis pemisah dekoratif
+  static const Color borderStrongLight = Color(0xFF59615C); // Fokus & penegasan (5.9:1)
+  static const Color accentLight = Color(0xFF163A2E); // Zamrud tenang primer
+  static const Color primaryContainerLight = Color(0xFFE4EFEA);
+  static const Color onPrimaryContainerLight = Color(0xFF102F25);
 
-  // ── 2. Dark Mode (Midnight Pine Library & Luminous Antique Gold) ──
-  static const Color canvasDark = Color(0xFF0C1512);
-  static const Color surfaceDark = Color(0xFF13221D);
-  static const Color surfaceSubtleDark = Color(0xFF1B2F28);
-  static const Color textPrimaryDark = Color(0xFFF6F2E9);
-  static const Color textSecondaryDark = Color(0xFFB4C2BA);
-  static const Color textTertiaryDark = Color(0xFF8FA197);
-  static const Color borderDark = Color(0xFF284238);
-  static const Color borderSubtleDark = Color(0xFF1D312A);
-  static const Color borderStrongDark = Color(0xFF6E867C);
-  static const Color accentDark = Color(0xFFD9B25F); // Emas antik bercahaya di mode gelap
-  static const Color primaryContainerDark = Color(0xFF18352B);
-  static const Color onPrimaryContainerDark = Color(0xFFEFE6D0);
+  // ── 2. Dark Mode (Quiet Ink & Warm Parchment Text) ──
+  static const Color canvasDark = Color(0xFF101312);
+  static const Color surfaceDark = Color(0xFF171B19);
+  static const Color surfaceSubtleDark = Color(0xFF212724);
+  static const Color textPrimaryDark = Color(0xFFF2EFE9);
+  static const Color textSecondaryDark = Color(0xFFB4BDB8);
+  static const Color textTertiaryDark = Color(0xFF939E98);
+  static const Color borderDark = Color(0xFF66716B); // Kontrol interaktif (>= 3.4:1)
+  static const Color borderSubtleDark = Color(0xFF2A312D); // Garis pemisah dekoratif
+  static const Color borderStrongDark = Color(0xFF8B9690); // Fokus & penegasan (5.6:1)
+  static const Color accentDark = Color(0xFFD6B162); // Emas manuskrip lembut
+  static const Color primaryContainerDark = Color(0xFF1C3028);
+  static const Color onPrimaryContainerDark = Color(0xFFEAE4D4);
 
   // ── 3. Tinta Balik (Foreground di atas permukaan ber-accent) ──
   static const Color onAccentLight = surfaceLight;
-  static const Color onAccentDark = Color(0xFF0E1C17);
+  static const Color onAccentDark = Color(0xFF121815);
 
-  // ── 4. Permukaan Hero Toko Kitab & Navigasi Zamrud Gelap ──
-  static const Color brandHero = Color(0xFF0E261F); // Header melengkung & sidebar zamrud
-  static const Color brandHeroElevated = Color(0xFF173A2F);
-  static const Color onHero = Color(0xFFFAF6EC);
-  static const Color onHeroMuted = Color(0xFFB8C9C1);
+  // ── 4. Permukaan Gelap Tenang (Panel sampul login & permukaan kontras) ──
+  static const Color brandHero = Color(0xFF111F1A);
+  static const Color brandHeroElevated = Color(0xFF1A2D26);
+  static const Color onHero = Color(0xFFF7F4ED);
+  static const Color onHeroMuted = Color(0xFFBAC6C0);
 
-  // ── 4b. Aksen Manuskrip & Jilid Kitab (Hardcover Spine Palette) ──
-  static const Color brandGold = Color(0xFFC89B3C); // Emas antik
+  // ── 4b. Aksen Manuskrip & Jilid Kitab (Dipakai hanya untuk fallback cover) ──
+  static const Color brandGold = Color(0xFFC89B3C);
   static const Color brandGoldBright = Color(0xFFE0BC6E);
-  static const Color brandGoldSoft = Color(0xFFF5EBD2);
+  static const Color brandGoldSoft = Color(0xFFF4EBD4);
   static const Color brandGoldInk = Color(0xFF6B4C0E);
-  static const Color brandBurgundy = Color(0xFF8E342A); // Rubrikasi marun klasik
+  static const Color brandBurgundy = Color(0xFF8B3329);
   static const Color brandBurgundySoft = Color(0xFFF8E7E4);
-  static const Color brandTeal = Color(0xFF1F665E); // Punggung jilid 2
-  static const Color brandIndigo = Color(0xFF284366); // Punggung jilid 3
-  static const Color brandOlive = Color(0xFF55683F); // Punggung jilid 4
+  static const Color brandTeal = Color(0xFF1F5D55);
+  static const Color brandIndigo = Color(0xFF284162);
+  static const Color brandOlive = Color(0xFF4F603B);
 
-  // ── 5. Permukaan Terbalik (Snackbar, tooltip, pil gelap) ──
+  // ── 5. Permukaan Terbalik (Snackbar, tooltip, sorotan aktif) ──
   static const Color inverseSurfaceLight = brandHero;
-  static const Color inverseSurfaceDark = Color(0xFF1C322A);
-  static const Color onInverseSurface = Color(0xFFFAF6EC);
+  static const Color inverseSurfaceDark = Color(0xFF222B27);
+  static const Color onInverseSurface = Color(0xFFF7F4ED);
 
   // ── 6. Status Rujukan & Tahawwulat ──
-  static const Color marjaLight = Color(0xFF1E5643);
-  static const Color marjaDark = Color(0xFF8FD0B5);
+  static const Color marjaLight = Color(0xFF1B523F);
+  static const Color marjaDark = Color(0xFF8EC9B0);
   static const Color tahawwulat = brandGold;
 
   // ── 7. Status Kritis / Galat ──
@@ -123,10 +123,10 @@ class OTColors {
   static Color errorContainer(bool isDark) =>
       isDark ? errorContainerDark : errorContainerLight;
 
-  /// Warna punggung kitab (*spine accent*) deterministik berdasarkan `bookId`.
+  /// Warna sampul fallback deterministik berdasarkan `bookId`.
   static Color spineForBook(String bookId) {
     final palette = [
-      brandGold,
+      brandHero,
       brandBurgundy,
       brandTeal,
       brandIndigo,

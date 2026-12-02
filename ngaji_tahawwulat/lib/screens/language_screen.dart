@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_config.dart';
+import '../core/app_copy.dart';
 import '../core/design/ot_colors.dart';
 import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
@@ -89,10 +90,9 @@ class _LanguageScreenState extends State<LanguageScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('OPENTURATH AI',
+                  Text(AppCopy.appName,
                       textAlign: TextAlign.center,
-                      style: OTTypography.captionMedium(color: sub)
-                          .copyWith(letterSpacing: 2)),
+                      style: OTTypography.brandLogo(color: fg)),
                   const SizedBox(height: OTSpacing.xl),
                   Text('Pilih bahasa',
                       textAlign: TextAlign.center,

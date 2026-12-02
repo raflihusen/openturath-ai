@@ -5,7 +5,7 @@ import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
 
-/// Segmented pill tab bar khas toko kitab (terinspirasi Lifemasto: New Books / Popular Books).
+/// Segmented tab bar minimalis dengan dukungan fokus keyboard kontras tinggi.
 class BookstoreSegmentedTabs<T> extends StatelessWidget {
   const BookstoreSegmentedTabs({
     super.key,
@@ -25,7 +25,7 @@ class BookstoreSegmentedTabs<T> extends StatelessWidget {
       padding: const EdgeInsets.all(OTSpacing.xs),
       decoration: BoxDecoration(
         color: OTColors.surfaceSubtle(dark),
-        borderRadius: OTRadius.chipBorder,
+        borderRadius: OTRadius.inputBorder,
         border: Border.all(color: OTColors.borderSubtle(dark)),
       ),
       child: SingleChildScrollView(
@@ -33,16 +33,15 @@ class BookstoreSegmentedTabs<T> extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            for (final item in items)
-              Padding(
-                padding: const EdgeInsets.only(right: OTSpacing.xs),
-                child: _SegmentItem(
-                  label: item.label,
-                  active: item.value == selected,
-                  dark: dark,
-                  onTap: () => onSelected(item.value),
-                ),
+            for (var i = 0; i < items.length; i++) ...[
+              _SegmentItem(
+                label: items[i].label,
+                active: items[i].value == selected,
+                dark: dark,
+                onTap: () => onSelected(items[i].value),
               ),
+              if (i + 1 < items.length) const SizedBox(width: OTSpacing.xs),
+            ],
           ],
         ),
       ),
@@ -50,7 +49,7 @@ class BookstoreSegmentedTabs<T> extends StatelessWidget {
   }
 }
 
-class _SegmentItem extends StatelessWidget {
+class _SegmentItem extends StatefulWidget {
   const _SegmentItem({
     required this.label,
     required this.active,
@@ -64,27 +63,47 @@ class _SegmentItem extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_SegmentItem> createState() => _SegmentItemState();
+}
+
+class _SegmentItemState extends State<_SegmentItem> {
+  bool _focused = false;
+
+  @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: OTRadius.chipBorder,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(
-          horizontal: OTSpacing.base,
-          vertical: OTSpacing.sm,
-        ),
-        decoration: BoxDecoration(
-          color: active ? OTColors.accent(dark) : Colors.transparent,
-          borderRadius: OTRadius.chipBorder,
-        ),
-        child: Text(
-          label,
-          style: OTTypography.captionMedium(
-            color: active
-                ? OTColors.onAccent(dark)
-                : OTColors.textSecondary(dark),
+    final active = widget.active;
+    final dark = widget.dark;
+    return Focus(
+      onFocusChange: (f) => setState(() => _focused = f),
+      child: InkWell(
+        onTap: widget.onTap,
+        borderRadius: OTRadius.chipBorder,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(
+            horizontal: OTSpacing.md,
+            vertical: OTSpacing.sm,
+          ),
+          decoration: BoxDecoration(
+            color: active ? OTColors.surface(dark) : Colors.transparent,
+            borderRadius: OTRadius.chipBorder,
+            border: Border.all(
+              color: _focused
+                  ? OTColors.accent(dark)
+                  : active
+                      ? OTColors.borderSubtle(dark)
+                      : Colors.transparent,
+              width: _focused ? 2 : 1,
+            ),
+          ),
+          child: Text(
+            widget.label,
+            style: OTTypography.captionMedium(
+              color: active
+                  ? OTColors.textPrimary(dark)
+                  : OTColors.textSecondary(dark),
+            ),
           ),
         ),
       ),
@@ -92,7 +111,7 @@ class _SegmentItem extends StatelessWidget {
   }
 }
 
-/// Bilah navigasi bawah melengkung khas Lifemasto untuk layar ponsel (< 600px).
+/// Bilah navigasi bawah minimalis untuk layar ponsel (< 640px).
 class BookstoreCurvedBottomBar extends StatelessWidget {
   const BookstoreCurvedBottomBar({
     super.key,
@@ -107,12 +126,12 @@ class BookstoreCurvedBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      decoration: const BoxDecoration(
-        color: OTColors.brandHero,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(OTRadius.hero),
-          topRight: Radius.circular(OTRadius.card),
+      decoration: BoxDecoration(
+        color: OTColors.surface(dark),
+        border: Border(
+          top: BorderSide(color: OTColors.borderSubtle(dark)),
         ),
       ),
       child: SafeArea(
@@ -130,6 +149,7 @@ class BookstoreCurvedBottomBar extends StatelessWidget {
                   icon: i == currentIndex ? items[i].active : items[i].icon,
                   label: items[i].label,
                   active: i == currentIndex,
+                  dark: dark,
                   onTap: () => onTap(i),
                 ),
             ],
@@ -145,46 +165,39 @@ class _BottomDockButton extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.active,
+    required this.dark,
     required this.onTap,
   });
 
   final IconData icon;
   final String label;
   final bool active;
+  final bool dark;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final color =
+        active ? OTColors.accent(dark) : OTColors.textSecondary(dark);
     return InkWell(
       onTap: onTap,
       borderRadius: OTRadius.chipBorder,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+      child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: OTSpacing.md,
-          vertical: OTSpacing.sm,
+          vertical: OTSpacing.xs,
         ),
-        decoration: BoxDecoration(
-          color: active
-              ? OTColors.brandGold.withValues(alpha: 0.18)
-              : Colors.transparent,
-          borderRadius: OTRadius.chipBorder,
-        ),
-        child: Row(
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              icon,
-              size: 22,
-              color: active ? OTColors.brandGoldBright : OTColors.onHeroMuted,
+            Icon(icon, size: 22, color: color),
+            const SizedBox(height: OTSpacing.xs),
+            Text(
+              label,
+              style: active
+                  ? OTTypography.captionMedium(color: color)
+                  : OTTypography.caption(color: color),
             ),
-            if (active) ...[
-              const SizedBox(width: OTSpacing.xs),
-              Text(
-                label,
-                style: OTTypography.captionMedium(color: OTColors.onHero),
-              ),
-            ],
           ],
         ),
       ),
@@ -192,62 +205,199 @@ class _BottomDockButton extends StatelessWidget {
   }
 }
 
-/// Latar kurva melengkung zamrud di atas kertas hangat untuk Beranda & Detail Kitab.
-class CurvedEmeraldBackdrop extends StatelessWidget {
-  const CurvedEmeraldBackdrop({
+/// Kontainer editorial tenang untuk panel Bento & kartu informasi tanpa bayangan berat.
+class QuietSurfaceCard extends StatelessWidget {
+  const QuietSurfaceCard({
     super.key,
-    required this.height,
-    this.child,
+    required this.child,
+    this.padding = const EdgeInsets.all(OTSpacing.lg),
+    this.subtle = false,
   });
 
-  final double height;
-  final Widget? child;
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final bool subtle;
 
   @override
   Widget build(BuildContext context) {
-    return ClipPath(
-      clipper: _EmeraldWaveClipper(),
-      child: Container(
-        width: double.infinity,
-        constraints: BoxConstraints(minHeight: height),
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              OTColors.brandHero,
-              OTColors.brandHeroElevated,
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: subtle ? OTColors.surfaceSubtle(dark) : OTColors.surface(dark),
+        borderRadius: OTRadius.cardBorder,
+        border: Border.all(color: OTColors.borderSubtle(dark)),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Tampilan terpadu untuk status muat (loading), galat (error + Coba Lagi),
+/// dan kosong (empty + tombol CTA) agar tidak ada layar yang diam membisu.
+class QuietStateView extends StatelessWidget {
+  const QuietStateView.loading({
+    super.key,
+    this.message = 'Memuat data…',
+  })  : _mode = _QuietStateMode.loading,
+        icon = null,
+        title = null,
+        actionLabel = null,
+        onAction = null;
+
+  const QuietStateView.error({
+    super.key,
+    required this.title,
+    this.message,
+    this.actionLabel = 'Coba Lagi',
+    required this.onAction,
+  })  : _mode = _QuietStateMode.error,
+        icon = Icons.cloud_off_rounded;
+
+  const QuietStateView.empty({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.message,
+    this.actionLabel,
+    this.onAction,
+  }) : _mode = _QuietStateMode.empty;
+
+  final _QuietStateMode _mode;
+  final IconData? icon;
+  final String? title;
+  final String? message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final primary = OTColors.textPrimary(dark);
+    final secondary = OTColors.textSecondary(dark);
+
+    if (_mode == _QuietStateMode.loading) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: OTSpacing.xxl),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: OTColors.accent(dark),
+                ),
+              ),
+              if (message != null && message!.isNotEmpty) ...[
+                const SizedBox(height: OTSpacing.md),
+                Text(message!, style: OTTypography.caption(color: secondary)),
+              ],
             ],
           ),
         ),
-        child: child,
+      );
+    }
+
+    final isError = _mode == _QuietStateMode.error;
+    return QuietSurfaceCard(
+      padding: const EdgeInsets.all(OTSpacing.xl),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(
+                  icon,
+                  size: 32,
+                  color: isError ? OTColors.error(dark) : secondary,
+                ),
+                const SizedBox(height: OTSpacing.md),
+              ],
+              if (title != null)
+                Text(
+                  title!,
+                  textAlign: TextAlign.center,
+                  style: OTTypography.cardTitle(color: primary),
+                ),
+              if (message != null && message!.isNotEmpty) ...[
+                const SizedBox(height: OTSpacing.xs),
+                Text(
+                  message!,
+                  textAlign: TextAlign.center,
+                  style: OTTypography.body(color: secondary),
+                ),
+              ],
+              if (actionLabel != null && onAction != null) ...[
+                const SizedBox(height: OTSpacing.base),
+                isError
+                    ? FilledButton.icon(
+                        onPressed: onAction,
+                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        label: Text(actionLabel!),
+                      )
+                    : OutlinedButton(
+                        onPressed: onAction,
+                        child: Text(actionLabel!),
+                      ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
-class _EmeraldWaveClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) {
-    final path = Path()
-      ..lineTo(0, size.height - 36)
-      ..quadraticBezierTo(
-        size.width * 0.12,
-        size.height,
-        size.width * 0.45,
-        size.height - 14,
-      )
-      ..quadraticBezierTo(
-        size.width * 0.82,
-        size.height - 28,
-        size.width,
-        size.height - 4,
-      )
-      ..lineTo(size.width, 0)
-      ..close();
-    return path;
-  }
+enum _QuietStateMode { loading, error, empty }
+
+/// Header section bersih satu baris tanpa ornamen berlebih.
+class BookstoreSectionHeader extends StatelessWidget {
+  const BookstoreSectionHeader({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
 
   @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: OTTypography.sectionTitle(
+                  color: OTColors.textPrimary(dark),
+                ),
+              ),
+              if (subtitle != null && subtitle!.isNotEmpty) ...[
+                const SizedBox(height: OTSpacing.xs),
+                Text(
+                  subtitle!,
+                  style: OTTypography.caption(
+                    color: OTColors.textSecondary(dark),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (trailing != null) trailing!,
+      ],
+    );
+  }
 }

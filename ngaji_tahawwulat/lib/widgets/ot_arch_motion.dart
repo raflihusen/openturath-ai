@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../core/design/ot_motion.dart';
-import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/localization.dart';
 import '../core/design/ot_typography.dart';
@@ -96,9 +95,7 @@ class _OTSplashIntroState extends State<OTSplashIntro>
   }
 
   static const _markH = 92.0;
-  static const _vbW = 616.0,
-      _vbH = 674.0,
-      _y0 = 175.0;
+  static const _vbW = 616.0, _vbH = 674.0;
 
   @override
   Widget build(BuildContext context) {
@@ -123,7 +120,6 @@ class _OTSplashIntroState extends State<OTSplashIntro>
             ? OTTypography.arabicReading(color: ink.withValues(alpha: 0.72))
                 .copyWith(fontSize: OTFontSize.s16, fontWeight: FontWeight.w400)
             : OTTypography.tagline(color: ink.withValues(alpha: 0.72));
-        const outlineH = (833 - _y0) * s;
         const canvasW = markW * 3.8, canvasH = _markH;
         final shortest = MediaQuery.sizeOf(context).shortestSide;
         final scale = (shortest / 390).clamp(0.82, 1.12);
@@ -138,39 +134,22 @@ class _OTSplashIntroState extends State<OTSplashIntro>
                     SizedBox(
                       width: canvasW,
                       height: canvasH,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        clipBehavior: Clip.none,
-                        children: [
-                          Positioned.fill(
-                            child: CustomPaint(
-                                painter: _SplashArchPainter(
-                                    ms: ms,
-                                    ink: ink,
-                                    markRect: Rect.fromCenter(
-                                        center: const Offset(
-                                            canvasW / 2, outlineH / 2),
-                                        width: markW,
-                                        height: outlineH))),
-                          ),
-                          Center(
-                            child: Opacity(
-                              opacity: fill,
-                              child: Transform.scale(
-                                scale: 0.86 + 0.14 * dome,
-                                child: SvgPicture.asset(
-                                  'assets/images/ngaji_tahawwulat_logo.svg',
-                                  width: _markH * 0.92,
-                                  height: _markH * 0.92,
-                                  fit: BoxFit.contain,
-                                  excludeFromSemantics: true,
-                                  colorFilter:
-                                      ColorFilter.mode(ink, BlendMode.srcIn),
-                                ),
-                              ),
+                      child: Center(
+                        child: Opacity(
+                          opacity: fill,
+                          child: Transform.scale(
+                            scale: 0.90 + 0.10 * dome,
+                            child: SvgPicture.asset(
+                              'assets/images/ngaji_tahawwulat_logo.svg',
+                              width: _markH * 0.92,
+                              height: _markH * 0.92,
+                              fit: BoxFit.contain,
+                              excludeFromSemantics: true,
+                              colorFilter:
+                                  ColorFilter.mode(ink, BlendMode.srcIn),
                             ),
                           ),
-                        ],
+                        ),
                       ),
                     ),
                     const SizedBox(height: OTSpacing.sm),
@@ -219,81 +198,6 @@ class _OTSplashIntroState extends State<OTSplashIntro>
       ),
     );
   }
-}
-
-class _SplashArchPainter extends CustomPainter {
-  _SplashArchPainter(
-      {required this.ms, required this.ink, required this.markRect});
-
-  final double ms;
-  final Color ink;
-  final Rect markRect;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final outline = otArchPath(markRect, open: true);
-
-    // Rak kitab di dalam lengkung: naik satu per satu, lalu melebur menjadi
-    // logo saat lengkung terisi ("bersumber dari kitab").
-    final melt = 1 -
-        _phase(ms, OTMotion.splashFillStartMs - 100,
-            OTMotion.splashFillEndMs - 150, Curves.easeIn);
-    if (melt > 0) {
-      const heights = [0.5, 0.72, 0.6, 0.84, 0.64, 0.76, 0.54];
-      final n = heights.length;
-      final shelfW = markRect.width * 0.62;
-      final left = markRect.center.dx - shelfW / 2;
-      final gap = shelfW * 0.035;
-      final w = (shelfW - gap * (n - 1)) / n;
-      final base = markRect.bottom;
-      for (var i = 0; i < n; i++) {
-        final t = _phase(
-            ms,
-            i * OTMotion.splashShelfStaggerMs,
-            i * OTMotion.splashShelfStaggerMs + OTMotion.splashShelfRiseMs,
-            OTMotion.curve);
-        if (t <= 0) continue;
-        final h = markRect.height * 0.62 * heights[i] * t;
-        final x = left + i * (w + gap);
-        final r = RRect.fromRectAndCorners(Rect.fromLTWH(x, base - h, w, h),
-            topLeft: const Radius.circular(OTRadius.xs / 4),
-            topRight: const Radius.circular(OTRadius.xs / 4));
-        canvas.drawRRect(
-            r,
-            Paint()
-              ..color = ink.withValues(alpha: (0.14 + 0.06 * (i % 3)) * melt));
-        canvas.drawRRect(
-            r,
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 1.1
-              ..color = ink.withValues(alpha: 0.6 * melt));
-      }
-    }
-
-    // Garis lengkung logo: digambar, lalu melebur ke bentuk terisi.
-    final drawn = _phase(ms, OTMotion.splashDrawStartMs,
-        OTMotion.splashDrawEndMs, OTMotion.curve);
-    final fade = 1 -
-        _phase(ms, OTMotion.splashFillStartMs, OTMotion.splashFillEndMs,
-            Curves.easeIn);
-    if (drawn > 0 && fade > 0) {
-      canvas.drawPath(
-        _segment(outline, 0, drawn),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5
-          ..strokeCap = StrokeCap.round
-          ..color = ink.withValues(alpha: fade),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_SplashArchPainter oldDelegate) =>
-      oldDelegate.ms != ms ||
-      oldDelegate.ink != ink ||
-      oldDelegate.markRect != markRect;
 }
 
 /// Tanda memuat layar penuh: logo diam, satu cahaya menyusuri garis lengkung.

@@ -10,7 +10,6 @@ import '../core/design/ot_typography.dart';
 import '../core/localization.dart';
 import '../widgets/bookstore_surfaces.dart';
 import '../widgets/openturath_brand.dart';
-import 'book_catalog_screen.dart';
 import 'bookmark_screen.dart';
 import 'dashboard_screen.dart';
 import 'profile_screen.dart';
@@ -51,11 +50,12 @@ class _MainShellScreenState extends State<MainShellScreen> {
   final FocusNode _searchFocus = FocusNode();
   late int _currentIndex;
   late final PageController _pageController;
+  bool _sidebarCollapsed = false;
 
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialTab;
+    _currentIndex = widget.initialTab.clamp(0, 2);
     _pageController = PageController(initialPage: _currentIndex);
     MainShellController._activeSwitchTab = _onTabSelected;
   }
@@ -71,13 +71,23 @@ class _MainShellScreenState extends State<MainShellScreen> {
   }
 
   void _onTabSelected(int index) {
+    final clamped = index.clamp(0, 2);
     if (!mounted) return;
     AppSnackBar.clear(context);
-    if (_pageController.hasClients && _currentIndex != index) {
-      _pageController.jumpToPage(index);
+    if (_pageController.hasClients && _currentIndex != clamped) {
+      _pageController.jumpToPage(clamped);
     }
-    setState(() => _currentIndex = index);
+    setState(() => _currentIndex = clamped);
     HapticFeedback.selectionClick();
+  }
+
+  void _focusLibrarySearch() {
+    if (_currentIndex != 0) {
+      _onTabSelected(0);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _searchFocus.requestFocus();
+    });
   }
 
   @override
@@ -86,31 +96,29 @@ class _MainShellScreenState extends State<MainShellScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final width = MediaQuery.of(context).size.width;
     final isMobile = width < 640;
-    final isExtendedSidebar = width >= 1040;
+    final isExtendedSidebar = width >= 960 && !_sidebarCollapsed;
 
     final pages = [
       DashboardScreen(searchFocusNode: _searchFocus),
-      const BookCatalogScreen(),
       const BookmarkScreen(),
       const ProfileScreen(),
     ];
 
     final navItems = [
-      (icon: Icons.home_outlined, active: Icons.home_rounded, label: 'Beranda'),
       (
         icon: Icons.auto_stories_outlined,
         active: Icons.auto_stories_rounded,
-        label: 'Katalog'
+        label: 'Pustaka'
       ),
       (
         icon: Icons.bookmarks_outlined,
         active: Icons.bookmarks_rounded,
-        label: 'Penanda'
+        label: 'Catatan'
       ),
       (
         icon: Icons.person_outline_rounded,
         active: Icons.person_rounded,
-        label: 'Profil'
+        label: 'Akun'
       ),
     ];
 
@@ -119,6 +127,30 @@ class _MainShellScreenState extends State<MainShellScreen> {
       physics: const NeverScrollableScrollPhysics(),
       children: pages,
     );
+
+    Widget wrapShortcuts(Widget child) {
+      return CallbackShortcuts(
+        bindings: <ShortcutActivator, VoidCallback>{
+          const SingleActivator(LogicalKeyboardKey.keyK, meta: true):
+              _focusLibrarySearch,
+          const SingleActivator(LogicalKeyboardKey.keyK, control: true):
+              _focusLibrarySearch,
+          const SingleActivator(LogicalKeyboardKey.digit1, meta: true): () =>
+              _onTabSelected(0),
+          const SingleActivator(LogicalKeyboardKey.digit2, meta: true): () =>
+              _onTabSelected(1),
+          const SingleActivator(LogicalKeyboardKey.digit3, meta: true): () =>
+              _onTabSelected(2),
+          const SingleActivator(LogicalKeyboardKey.digit1, control: true): () =>
+              _onTabSelected(0),
+          const SingleActivator(LogicalKeyboardKey.digit2, control: true): () =>
+              _onTabSelected(1),
+          const SingleActivator(LogicalKeyboardKey.digit3, control: true): () =>
+              _onTabSelected(2),
+        },
+        child: Focus(autofocus: false, child: child),
+      );
+    }
 
     if (isMobile) {
       return MainShellController(
@@ -135,146 +167,123 @@ class _MainShellScreenState extends State<MainShellScreen> {
       );
     }
 
-    // Desktop: Sidebar Zamrud Hadramaut dengan aksen emas antik + bingkai kanvas
+    // Desktop: Sidebar editorial tenang (tanpa kotak promo marketing) + kanvas penuh
     return MainShellController(
       switchTab: _onTabSelected,
-      child: Scaffold(
-        backgroundColor: OTColors.brandHero,
-        body: Row(
-          children: [
-            SizedBox(
-              width: isExtendedSidebar ? 236 : 84,
-              child: SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: OTSpacing.md,
-                    vertical: OTSpacing.lg,
+      child: wrapShortcuts(
+        Scaffold(
+          backgroundColor: OTColors.canvas(dark),
+          body: Row(
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOutCubic,
+                width: isExtendedSidebar ? 216 : 72,
+                decoration: BoxDecoration(
+                  color: OTColors.surface(dark),
+                  border: Border(
+                    right: BorderSide(color: OTColors.borderSubtle(dark)),
                   ),
-                  child: Column(
-                    crossAxisAlignment: isExtendedSidebar
-                        ? CrossAxisAlignment.start
-                        : CrossAxisAlignment.center,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: OTSpacing.sm,
-                        ),
-                        child: Row(
-                          mainAxisAlignment: isExtendedSidebar
-                              ? MainAxisAlignment.start
-                              : MainAxisAlignment.center,
-                          children: [
-                            const OpenTurathMark(
-                              size: 32,
-                              color: OTColors.brandGoldBright,
-                            ),
-                            if (isExtendedSidebar) ...[
-                              const SizedBox(width: OTSpacing.sm),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      AppCopy.appName,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: OTTypography.cardTitle(
-                                        color: OTColors.onHero,
-                                      ),
-                                    ),
-                                    Text(
-                                      'Maktabah Digital',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: OTTypography.metadataTag(
-                                        color: OTColors.brandGoldBright,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: OTSpacing.xl),
-                      for (var i = 0; i < navItems.length; i++)
+                ),
+                child: SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: OTSpacing.md,
+                      vertical: OTSpacing.lg,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: isExtendedSidebar
+                          ? CrossAxisAlignment.start
+                          : CrossAxisAlignment.center,
+                      children: [
                         Padding(
-                          padding: const EdgeInsets.only(bottom: OTSpacing.xs),
-                          child: _EmeraldSidebarItem(
-                            icon: i == _currentIndex
-                                ? navItems[i].active
-                                : navItems[i].icon,
-                            label: navItems[i].label,
-                            selected: i == _currentIndex,
-                            extended: isExtendedSidebar,
-                            onTap: () => _onTabSelected(i),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: OTSpacing.xs,
                           ),
-                        ),
-                      const Spacer(),
-                      if (isExtendedSidebar)
-                        Container(
-                          padding: const EdgeInsets.all(OTSpacing.md),
-                          decoration: BoxDecoration(
-                            color: OTColors.brandHeroElevated,
-                            borderRadius: OTRadius.cardBorder,
-                            border: Border.all(
-                              color: OTColors.brandGold.withValues(alpha: 0.25),
-                            ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          child: Row(
+                            mainAxisAlignment: isExtendedSidebar
+                                ? MainAxisAlignment.start
+                                : MainAxisAlignment.center,
                             children: [
-                              Text(
-                                'BRANKAS OFFLINE',
-                                style: OTTypography.metadataTag(
-                                  color: OTColors.brandGoldBright,
-                                ),
+                              OpenTurathMark(
+                                size: 28,
+                                color: OTColors.accent(dark),
                               ),
-                              const SizedBox(height: OTSpacing.xs),
-                              Text(
-                                'Kitab terenkripsi AES-256 & siap dibaca tanpa internet.',
-                                style: OTTypography.caption(
-                                  color: OTColors.onHeroMuted,
+                              if (isExtendedSidebar) ...[
+                                const SizedBox(width: OTSpacing.sm),
+                                Expanded(
+                                  child: Text(
+                                    AppCopy.appName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: OTTypography.cardTitle(
+                                      color: OTColors.textPrimary(dark),
+                                    ),
+                                  ),
                                 ),
-                              ),
+                              ],
                             ],
                           ),
                         ),
-                    ],
+                        const SizedBox(height: OTSpacing.xl),
+                        for (var i = 0; i < navItems.length; i++)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: OTSpacing.xs),
+                            child: _QuietSidebarItem(
+                              icon: i == _currentIndex
+                                  ? navItems[i].active
+                                  : navItems[i].icon,
+                              label: navItems[i].label,
+                              selected: i == _currentIndex,
+                              extended: isExtendedSidebar,
+                              dark: dark,
+                              onTap: () => _onTabSelected(i),
+                            ),
+                          ),
+                        const Spacer(),
+                        _QuietSidebarAction(
+                          icon: Icons.search_rounded,
+                          label: 'Cari',
+                          shortcut: '⌘K',
+                          extended: isExtendedSidebar,
+                          dark: dark,
+                          onTap: _focusLibrarySearch,
+                        ),
+                        if (width >= 960) ...[
+                          const SizedBox(height: OTSpacing.xs),
+                          _QuietSidebarAction(
+                            icon: _sidebarCollapsed
+                                ? Icons.chevron_right_rounded
+                                : Icons.chevron_left_rounded,
+                            label: 'Ringkas',
+                            extended: isExtendedSidebar,
+                            dark: dark,
+                            onTap: () => setState(
+                              () => _sidebarCollapsed = !_sidebarCollapsed,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(
-                  top: OTSpacing.sm,
-                  right: OTSpacing.sm,
-                  bottom: OTSpacing.sm,
-                ),
-                child: ClipRRect(
-                  borderRadius: OTRadius.cardBorder,
-                  child: Container(
-                    color: OTColors.canvas(dark),
-                    child: body,
-                  ),
-                ),
-              ),
-            ),
-          ],
+              Expanded(child: body),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _EmeraldSidebarItem extends StatelessWidget {
-  const _EmeraldSidebarItem({
+class _QuietSidebarItem extends StatefulWidget {
+  const _QuietSidebarItem({
     required this.icon,
     required this.label,
     required this.selected,
     required this.extended,
+    required this.dark,
     required this.onTap,
   });
 
@@ -282,53 +291,133 @@ class _EmeraldSidebarItem extends StatelessWidget {
   final String label;
   final bool selected;
   final bool extended;
+  final bool dark;
+  final VoidCallback onTap;
+
+  @override
+  State<_QuietSidebarItem> createState() => _QuietSidebarItemState();
+}
+
+class _QuietSidebarItemState extends State<_QuietSidebarItem> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = widget.dark;
+    final selected = widget.selected;
+    final fg = selected
+        ? OTColors.accent(dark)
+        : OTColors.textSecondary(dark);
+
+    final content = AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      padding: EdgeInsets.symmetric(
+        horizontal: widget.extended ? OTSpacing.md : OTSpacing.sm,
+        vertical: OTSpacing.md,
+      ),
+      decoration: BoxDecoration(
+        color: selected
+            ? OTColors.primaryContainer(dark)
+            : Colors.transparent,
+        borderRadius: OTRadius.inputBorder,
+        border: Border.all(
+          color: _focused ? OTColors.accent(dark) : Colors.transparent,
+          width: _focused ? 2 : 1,
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: widget.extended
+            ? MainAxisAlignment.start
+            : MainAxisAlignment.center,
+        children: [
+          Icon(widget.icon, size: 20, color: fg),
+          if (widget.extended) ...[
+            const SizedBox(width: OTSpacing.md),
+            Expanded(
+              child: Text(
+                widget.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: selected
+                    ? OTTypography.bodyMedium(color: fg)
+                    : OTTypography.body(color: fg),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+
+    final tile = Focus(
+      onFocusChange: (f) => setState(() => _focused = f),
+      child: InkWell(
+        onTap: widget.onTap,
+        borderRadius: OTRadius.inputBorder,
+        child: content,
+      ),
+    );
+
+    if (!widget.extended) {
+      return Tooltip(message: widget.label, child: tile);
+    }
+    return tile;
+  }
+}
+
+class _QuietSidebarAction extends StatelessWidget {
+  const _QuietSidebarAction({
+    required this.icon,
+    required this.label,
+    required this.extended,
+    required this.dark,
+    required this.onTap,
+    this.shortcut,
+  });
+
+  final IconData icon;
+  final String label;
+  final String? shortcut;
+  final bool extended;
+  final bool dark;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    final muted = OTColors.textSecondary(dark);
+    final child = InkWell(
       onTap: onTap,
-      borderRadius: OTRadius.chipBorder,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+      borderRadius: OTRadius.inputBorder,
+      child: Padding(
         padding: EdgeInsets.symmetric(
-          horizontal: extended ? OTSpacing.base : OTSpacing.md,
-          vertical: OTSpacing.md,
-        ),
-        decoration: BoxDecoration(
-          color: selected
-              ? OTColors.brandGold.withValues(alpha: 0.18)
-              : Colors.transparent,
-          borderRadius: OTRadius.chipBorder,
-          border: Border.all(
-            color: selected
-                ? OTColors.brandGold.withValues(alpha: 0.4)
-                : Colors.transparent,
-          ),
+          horizontal: extended ? OTSpacing.md : OTSpacing.sm,
+          vertical: OTSpacing.sm,
         ),
         child: Row(
           mainAxisAlignment:
               extended ? MainAxisAlignment.start : MainAxisAlignment.center,
           children: [
-            Icon(
-              icon,
-              size: 20,
-              color: selected ? OTColors.brandGoldBright : OTColors.onHeroMuted,
-            ),
+            Icon(icon, size: 18, color: muted),
             if (extended) ...[
               const SizedBox(width: OTSpacing.md),
               Expanded(
                 child: Text(
                   label,
-                  style: selected
-                      ? OTTypography.captionMedium(color: OTColors.onHero)
-                      : OTTypography.body(color: OTColors.onHeroMuted),
+                  style: OTTypography.caption(color: muted),
                 ),
               ),
+              if (shortcut != null)
+                Text(
+                  shortcut!,
+                  style: OTTypography.caption(
+                    color: OTColors.textTertiary(dark),
+                  ),
+                ),
             ],
           ],
         ),
       ),
     );
+
+    return extended ? child : Tooltip(message: label, child: child);
   }
 }
