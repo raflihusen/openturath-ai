@@ -406,3 +406,65 @@ def test_vip_admin_panel_ota_audio_and_bundles(tmp_path: Path) -> None:
     assert client.get("/api/v1/maktabah/admin/dashboard", headers={"X-Admin-Token": settings.admin_token}).status_code == 200
     assert "user_email,book_id" in client.get("/api/v1/maktabah/admin/preorders.csv", headers={"X-Admin-Token": settings.admin_token}).text
     assert "Ngaji Tahawwulat" in client.get("/api/v1/maktabah/admin/panel").text
+
+
+def test_mailer_smtp_and_resend_paths(monkeypatch, tmp_path: Path) -> None:
+    from dataclasses import replace
+    from app.mailer import send_otp_email
+
+    base = _make_settings(tmp_path)
+
+    sent_http: list[dict[str, object]] = []
+
+    class FakeResp:
+        status_code = 200
+        text = "{}"
+
+    def fake_post(url: str, **kwargs):
+        sent_http.append({"url": url, **kwargs})
+        return FakeResp()
+
+    monkeypatch.setattr("app.mailer.httpx.post", fake_post)
+    resend_cfg = replace(base, mail_provider="resend", resend_api_key="re_test_123")
+    send_otp_email(resend_cfg, "santri@example.com", "654321")
+    assert len(sent_http) == 1
+    assert sent_http[0]["url"] == "https://api.resend.com/emails"
+    assert "654321" in sent_http[0]["json"]["text"]
+
+    sent_smtp: list[object] = []
+
+    class FakeSmtp:
+        def __init__(self, host: str, port: int, timeout: int = 15):
+            self.host = host
+            self.port = port
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def ehlo(self):
+            pass
+
+        def starttls(self):
+            pass
+
+        def login(self, user: str, password: str):
+            sent_smtp.append(("login", user, password))
+
+        def send_message(self, msg):
+            sent_smtp.append(("msg", msg["To"], msg["Subject"]))
+
+    monkeypatch.setattr("app.mailer.smtplib.SMTP", FakeSmtp)
+    smtp_cfg = replace(
+        base,
+        mail_provider="smtp",
+        smtp_host="smtp.sumopod.example",
+        smtp_port=587,
+        smtp_user="mailer@openturath.id",
+        smtp_pass="secret",
+    )
+    send_otp_email(smtp_cfg, "santri@example.com", "112233")
+    assert ("login", "mailer@openturath.id", "secret") in sent_smtp
+    assert any(x[0] == "msg" and x[1] == "santri@example.com" for x in sent_smtp)

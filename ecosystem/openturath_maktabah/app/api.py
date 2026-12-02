@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from app.config import Settings, load_settings
 from app.db import Database, utc_now_iso
+from app.mailer import send_otp_email
 from app.midtrans import create_checkout_session, fulfill_paid_order, verify_midtrans_signature
 from app.otbook_crypto import (
     decrypt_kek_secret,
@@ -200,6 +201,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except ValueError as exc:
             raise HTTPException(status_code=400, detail={"reason": "invalid_email", "message": str(exc)}) from exc
         code = create_otp_challenge(db, cfg, clean)
+        try:
+            send_otp_email(cfg, clean, code)
+        except Exception as exc:
+            raise HTTPException(
+                status_code=502,
+                detail={
+                    "reason": "mail_delivery_failed",
+                    "message": f"Gagal mengirim email OTP: {exc}",
+                },
+            ) from exc
         resp: dict[str, Any] = {"success": True, "email": clean, "expires_in_seconds": 600}
         # Hanya kembalikan dev_otp di environment non-produksi agar uji lokal & pytest langsung berjalan
         if cfg.env != "production":
