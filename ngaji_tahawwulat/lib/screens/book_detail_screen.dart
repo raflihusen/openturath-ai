@@ -5,6 +5,7 @@ import '../core/design/ot_colors.dart';
 import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
+import '../core/localization.dart';
 import '../core/product_pricing.dart';
 import '../core/routes.dart';
 import '../models/maktabah_book.dart';
@@ -169,7 +170,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
           subtitle: _book.titleId,
         );
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         AppSnackBar.show(context,
             message: 'Belum dapat memulai pembayaran saat ini.');
@@ -221,7 +222,8 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
               TextField(
                 controller: qtyCtrl,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Jumlah Eksemplar'),
+                decoration:
+                    const InputDecoration(labelText: 'Jumlah Eksemplar'),
               ),
             ],
           ),
@@ -266,153 +268,52 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     qtyCtrl.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final primary = OTColors.textPrimary(dark);
-    final secondary = OTColors.textSecondary(dark);
+  Widget _buildCoverShowcase(bool dark, {double width = 188, double height = 266}) {
+    return Container(
+      padding: const EdgeInsets.all(OTSpacing.lg),
+      decoration: BoxDecoration(
+        color: OTColors.surfaceSubtle(dark),
+        borderRadius: OTRadius.cardBorder,
+        border: Border.all(color: OTColors.borderSubtle(dark)),
+      ),
+      alignment: Alignment.center,
+      child: BookCoverThumb(book: _book, width: width, height: height),
+    );
+  }
 
-    return Scaffold(
-      backgroundColor: OTColors.canvas(dark),
-      appBar: AppBar(title: Text(_book.titleId)),
-      body: ListView(
-        padding: const EdgeInsets.all(OTSpacing.lg),
+  Widget _buildActionPanel(bool dark, Color primary, Color secondary) {
+    return Container(
+      padding: const EdgeInsets.all(OTSpacing.lg),
+      decoration: BoxDecoration(
+        color: OTColors.surface(dark),
+        borderRadius: OTRadius.cardBorder,
+        border: Border.all(color: OTColors.border(dark)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.all(OTSpacing.lg),
-            decoration: BoxDecoration(
-              color: OTColors.surface(dark),
-              borderRadius: OTRadius.cardBorder,
-              border: Border.all(color: OTColors.borderSubtle(dark)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    BookCoverThumb(book: _book, width: 88, height: 126),
-                    const SizedBox(width: OTSpacing.base),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(_book.seriesTitleId,
-                              style:
-                                  OTTypography.metadataTag(color: secondary)),
-                          const SizedBox(height: OTSpacing.sm),
-                          Directionality(
-                            textDirection: TextDirection.rtl,
-                            child: Text(
-                              _book.titleAr,
-                              style: OTTypography.arabicDisplay(color: primary),
-                            ),
-                          ),
-                          const SizedBox(height: OTSpacing.xs),
-                          Text(_book.titleId,
-                              style: OTTypography.bookTitle(color: primary)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: OTSpacing.sm),
-                const SizedBox(height: OTSpacing.xs),
-                Directionality(
-                  textDirection: TextDirection.rtl,
-                  child: Text(
-                    _book.authorAr,
-                    style: OTTypography.arabicQuote(color: secondary),
-                  ),
-                ),
-                if (_book.editorAr.isNotEmpty) ...[
-                  const SizedBox(height: OTSpacing.xs),
-                  Directionality(
-                    textDirection: TextDirection.rtl,
-                    child: Text(
-                      'اعتنى به: ${_book.editorAr}',
-                      style: OTTypography.caption(color: secondary),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: OTSpacing.md),
-                Wrap(
-                  spacing: OTSpacing.sm,
-                  runSpacing: OTSpacing.sm,
-                  children: [
-                    Chip(label: Text('${_book.pageCount} halaman')),
-                    Chip(label: Text(_book.dimensionsCm)),
-                    if (_book.lessonsCount > 0)
-                      Chip(label: Text('${_book.lessonsCount} pelajaran')),
-                    if (_book.footnotesCount > 0)
-                      Chip(label: Text('${_book.footnotesCount} catatan kaki')),
-                    if (_book.tocCount > 0)
-                      Chip(label: Text('${_book.tocCount} daftar isi')),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: OTSpacing.lg),
-          if (_book.synopsisAr.isNotEmpty) ...[
-            Text('نبذة عن الكتاب',
-                textDirection: TextDirection.rtl,
-                style: OTTypography.arabicReading(color: primary)
-                    .copyWith(fontWeight: FontWeight.w700)),
-            const SizedBox(height: OTSpacing.xs),
-            Directionality(
-              textDirection: TextDirection.rtl,
-              child: Text(
-                _book.synopsisAr,
-                style: OTTypography.arabicReading(color: primary),
-              ),
-            ),
-            const SizedBox(height: OTSpacing.md),
-          ],
-          if (_book.synopsisId.isNotEmpty) ...[
-            Text('Ringkasan Kitab',
-                style: OTTypography.sectionTitle(color: primary)),
-            const SizedBox(height: OTSpacing.xs),
-            Text(_book.synopsisId,
-                style: OTTypography.body(color: secondary)),
-            const SizedBox(height: OTSpacing.lg),
-          ],
           if (!_hasAccess) ...[
-            Container(
-              padding: const EdgeInsets.all(OTSpacing.lg),
-              decoration: BoxDecoration(
-                color: OTColors.surface(dark),
-                borderRadius: OTRadius.cardBorder,
-                border: Border.all(color: OTColors.border(dark)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  PromoPrice(
-                    amount: _book.priceIdr,
-                    regularAmount: _book.regularPriceIdr,
-                    display: true,
-                    inlineSaving: true,
-                    period: 'Akses selamanya · Offline',
-                  ),
-                  const SizedBox(height: OTSpacing.base),
-                  FilledButton(
-                    onPressed: _purchasing ? null : _buyBook,
-                    child: Text(_purchasing
-                        ? 'Menyiapkan Checkout…'
-                        : 'Beli Kitab (${ProductPricing.formatLocalPrice(_book.priceIdr)})'),
-                  ),
-                  const SizedBox(height: OTSpacing.sm),
-                  OutlinedButton.icon(
-                    onPressed: () =>
-                        RedeemCodeSheet.show(context, onSuccess: _refreshStatus),
-                    icon: const Icon(Icons.key_outlined, size: 18),
-                    label: const Text('Punya Kode Akses? Aktifkan'),
-                  ),
-                ],
-              ),
+            PromoPrice(
+              amount: _book.priceIdr,
+              regularAmount: _book.regularPriceIdr,
+              display: true,
+              inlineSaving: true,
+              period: 'Akses selamanya · Offline',
             ),
-            const SizedBox(height: OTSpacing.md),
+            const SizedBox(height: OTSpacing.base),
+            FilledButton(
+              onPressed: _purchasing ? null : _buyBook,
+              child: Text(_purchasing
+                  ? 'Menyiapkan Checkout…'
+                  : 'Beli Kitab (${ProductPricing.formatLocalPrice(_book.priceIdr)})'),
+            ),
+            const SizedBox(height: OTSpacing.sm),
+            OutlinedButton.icon(
+              onPressed: () =>
+                  RedeemCodeSheet.show(context, onSuccess: _refreshStatus),
+              icon: const Icon(Icons.key_outlined, size: 18),
+              label: const Text('Punya Kode Akses? Aktifkan'),
+            ),
           ] else ...[
             if (_downloading) ...[
               LinearProgressIndicator(
@@ -432,26 +333,205 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
               icon: Icon(_isDownloaded
                   ? Icons.menu_book_rounded
                   : Icons.download_for_offline_outlined),
-              label: Text(
-                  _isDownloaded ? 'Baca Sekarang (Offline)' : 'Unduh Offline & Baca'),
+              label: Text(_isDownloaded
+                  ? 'Baca Sekarang (Offline)'
+                  : 'Unduh Offline & Baca'),
             ),
-            const SizedBox(height: OTSpacing.sm),
           ],
-          if (_book.samplePages > 0)
+          if (_book.samplePages > 0) ...[
+            const SizedBox(height: OTSpacing.sm),
             OutlinedButton.icon(
               onPressed: _downloadingSample ? null : _readSample,
-              icon: const Icon(Icons.visibility_outlined),
+              icon: const Icon(Icons.visibility_outlined, size: 18),
               label: Text(_downloadingSample
                   ? 'Memuat Sampel…'
                   : 'Baca Sampel Gratis (${_book.samplePages} Hal.)'),
             ),
+          ],
           const SizedBox(height: OTSpacing.sm),
+          Divider(height: 1, color: OTColors.borderSubtle(dark)),
+          const SizedBox(height: OTSpacing.xs),
           TextButton.icon(
             onPressed: _openPreorderDialog,
-            icon: const Icon(Icons.local_shipping_outlined),
+            icon: const Icon(Icons.local_shipping_outlined, size: 18),
             label: const Text('Minat Versi Cetak Fisik? Daftar Pre-Order'),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSpecGrid(bool dark, Color primary, Color secondary) {
+    final specs = <String>[
+      '${_book.pageCount} halaman',
+      if (_book.dimensionsCm.isNotEmpty) _book.dimensionsCm,
+      if (_book.lessonsCount > 0) '${_book.lessonsCount} pelajaran',
+      if (_book.footnotesCount > 0) '${_book.footnotesCount} catatan kaki',
+      if (_book.tocCount > 0) '${_book.tocCount} daftar isi',
+    ];
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: OTSpacing.base,
+        vertical: OTSpacing.md,
+      ),
+      decoration: BoxDecoration(
+        color: OTColors.surface(dark),
+        borderRadius: OTRadius.cardBorder,
+        border: Border.all(color: OTColors.borderSubtle(dark)),
+      ),
+      child: Wrap(
+        spacing: OTSpacing.lg,
+        runSpacing: OTSpacing.sm,
+        children: [
+          for (final item in specs)
+            Text(
+              item,
+              style: OTTypography.captionMedium(color: primary),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEditorialDetails(bool dark, Color primary, Color secondary) {
+    final authorLatin = _book.authorId.isNotEmpty ? _book.authorId : '';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (_book.seriesTitleId.isNotEmpty) ...[
+          Text(
+            _book.seriesTitleId.toUpperCase(),
+            style: OTTypography.metadataTag(color: secondary),
+          ),
+          const SizedBox(height: OTSpacing.sm),
+        ],
+        Directionality(
+          textDirection: TextDirection.rtl,
+          child: Text(
+            _book.titleAr,
+            textAlign: Loc.isArabic ? TextAlign.right : TextAlign.left,
+            style: OTTypography.arabicDisplay(color: primary),
+          ),
+        ),
+        const SizedBox(height: OTSpacing.xs),
+        Text(
+          _book.titleId,
+          style: OTTypography.pageTitle(color: primary),
+        ),
+        const SizedBox(height: OTSpacing.sm),
+        if (authorLatin.isNotEmpty)
+          Text(authorLatin, style: OTTypography.body(color: secondary)),
+        if (_book.authorAr.isNotEmpty) ...[
+          const SizedBox(height: OTSpacing.xxs),
+          Directionality(
+            textDirection: TextDirection.rtl,
+            child: Text(
+              _book.editorAr.isNotEmpty
+                  ? '${_book.authorAr} · اعتنى به: ${_book.editorAr}'
+                  : _book.authorAr,
+              textAlign: Loc.isArabic ? TextAlign.right : TextAlign.left,
+              style: OTTypography.arabicQuote(color: secondary),
+            ),
+          ),
+        ],
+        const SizedBox(height: OTSpacing.base),
+        _buildSpecGrid(dark, primary, secondary),
+        const SizedBox(height: OTSpacing.lg),
+        if (_book.synopsisId.isNotEmpty) ...[
+          Text('Ringkasan Kitab',
+              style: OTTypography.sectionTitle(color: primary)),
+          const SizedBox(height: OTSpacing.xs),
+          Text(_book.synopsisId, style: OTTypography.body(color: secondary)),
+          const SizedBox(height: OTSpacing.lg),
+        ],
+        if (_book.synopsisAr.isNotEmpty) ...[
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(OTSpacing.lg),
+            decoration: BoxDecoration(
+              color: OTColors.surfaceSubtle(dark),
+              borderRadius: OTRadius.cardBorder,
+              border: Border.all(color: OTColors.borderSubtle(dark)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'نبذة عن الكتاب',
+                  textDirection: TextDirection.rtl,
+                  style: OTTypography.arabicReading(color: primary)
+                      .copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: OTSpacing.xs),
+                Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: Text(
+                    _book.synopsisAr,
+                    style: OTTypography.arabicReading(color: primary),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final primary = OTColors.textPrimary(dark);
+    final secondary = OTColors.textSecondary(dark);
+
+    return Scaffold(
+      backgroundColor: OTColors.canvas(dark),
+      appBar: AppBar(title: Text(_book.titleId)),
+      body: LayoutBuilder(
+        builder: (context, box) {
+          final wide = box.maxWidth >= 820;
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(OTSpacing.lg),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 960),
+                child: wide
+                    ? Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: 320,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _buildCoverShowcase(dark),
+                                const SizedBox(height: OTSpacing.base),
+                                _buildActionPanel(dark, primary, secondary),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: OTSpacing.xl),
+                          Expanded(
+                            child: _buildEditorialDetails(
+                                dark, primary, secondary),
+                          ),
+                        ],
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _buildCoverShowcase(dark, width: 150, height: 214),
+                          const SizedBox(height: OTSpacing.lg),
+                          _buildEditorialDetails(dark, primary, secondary),
+                          const SizedBox(height: OTSpacing.lg),
+                          _buildActionPanel(dark, primary, secondary),
+                        ],
+                      ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }

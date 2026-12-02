@@ -102,9 +102,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       appBar: AppBar(title: const Text('Beli Kitab & Bundel')),
       body: RefreshIndicator(
         onRefresh: _load,
-        child: ListView(
-          padding: const EdgeInsets.all(OTSpacing.lg),
-          children: [
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: ListView(
+              padding: const EdgeInsets.all(OTSpacing.lg),
+              children: [
             Container(
               padding: const EdgeInsets.all(OTSpacing.lg),
               decoration: BoxDecoration(
@@ -202,6 +206,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                     Directionality(
                       textDirection: TextDirection.rtl,
                       child: Text(book.titleAr,
+                          textAlign: TextAlign.left,
                           style: OTTypography.arabicDisplay(color: primary)),
                     ),
                     const SizedBox(height: OTSpacing.xs),
@@ -236,6 +241,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 ),
               ),
           ],
+        ),
+          ),
         ),
       ),
     );

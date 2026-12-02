@@ -67,9 +67,13 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
 
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView(
-        padding: const EdgeInsets.all(OTSpacing.lg),
-        children: [
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 920),
+          child: ListView(
+            padding: const EdgeInsets.all(OTSpacing.lg),
+            children: [
           Text('Penanda & Catatan Belajar',
               style: OTTypography.pageTitle(color: primary)),
           const SizedBox(height: OTSpacing.md),
@@ -207,6 +211,8 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
                 ),
           ],
         ],
+      ),
+        ),
       ),
     );
   }
