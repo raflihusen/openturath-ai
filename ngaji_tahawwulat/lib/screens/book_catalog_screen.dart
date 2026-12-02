@@ -11,10 +11,13 @@ import '../services/maktabah_api_service.dart';
 import '../services/otbook_search_service.dart';
 import '../services/otbook_vault_service.dart';
 import '../widgets/book_editorial_card.dart';
-import '../widgets/ot_motion_widgets.dart';
+import '../widgets/bookstore_surfaces.dart';
 
 enum _CatalogFilter { all, owned, offline, freeAndSample }
 
+/// Katalog & Rak Kitab bergaya *Lifemasto Book Store*:
+/// Header bersih + Pencarian + `BookstoreSegmentedTabs` + Kartu Bundel Zamrud +
+/// Daftar kitab berbingkai *hardcover* 3D (`BookEditorialCard`).
 class BookCatalogScreen extends StatefulWidget {
   const BookCatalogScreen({super.key});
 
@@ -84,39 +87,6 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
     }).toList();
   }
 
-  Widget _filterPill(
-    bool dark,
-    Color primary,
-    Color secondary, {
-    required String label,
-    required _CatalogFilter value,
-  }) {
-    final selected = _filter == value;
-    return InkWell(
-      onTap: () => setState(() => _filter = value),
-      borderRadius: OTRadius.chipBorder,
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: OTSpacing.base,
-          vertical: OTSpacing.sm,
-        ),
-        decoration: BoxDecoration(
-          color: selected ? OTColors.accent(dark) : OTColors.surface(dark),
-          borderRadius: OTRadius.chipBorder,
-          border: Border.all(
-            color: selected ? OTColors.accent(dark) : OTColors.border(dark),
-          ),
-        ),
-        child: Text(
-          label,
-          style: OTTypography.captionMedium(
-            color: selected ? OTColors.onAccent(dark) : secondary,
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -129,9 +99,9 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 920),
+          constraints: const BoxConstraints(maxWidth: 960),
           child: ListView(
-            padding: const EdgeInsets.all(OTSpacing.lg),
+            padding: const EdgeInsets.all(OTSpacing.xl),
             children: [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
@@ -140,8 +110,10 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Katalog & Rak Kitab',
-                            style: OTTypography.pageTitle(color: primary)),
+                        Text(
+                          'Katalog & Rak Kitab',
+                          style: OTTypography.editorialHero(color: primary),
+                        ),
                         const SizedBox(height: OTSpacing.xxs),
                         Text(
                           'Koleksi kitab resmi Seri Fikih Tahawwulat berlisensi offline.',
@@ -150,6 +122,7 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
                       ],
                     ),
                   ),
+                  const SizedBox(width: OTSpacing.md),
                   OutlinedButton.icon(
                     onPressed: () => Navigator.of(context)
                         .pushNamed(AppRoutes.subscription)
@@ -159,42 +132,67 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: OTSpacing.base),
+              const SizedBox(height: OTSpacing.lg),
               TextField(
                 controller: _searchCtrl,
                 onChanged: (v) => setState(() => _query = v),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: 'Cari judul kitab atau pengarang…',
-                  prefixIcon: Icon(Icons.search_rounded),
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: _query.isNotEmpty
+                      ? IconButton(
+                          onPressed: () {
+                            _searchCtrl.clear();
+                            setState(() => _query = '');
+                          },
+                          icon: const Icon(Icons.clear_rounded),
+                        )
+                      : null,
                 ),
               ),
-              const SizedBox(height: OTSpacing.md),
-              Wrap(
-                spacing: OTSpacing.sm,
-                runSpacing: OTSpacing.sm,
-                children: [
-                  _filterPill(dark, primary, secondary,
-                      label: 'Semua', value: _CatalogFilter.all),
-                  _filterPill(dark, primary, secondary,
-                      label: 'Milik Saya', value: _CatalogFilter.owned),
-                  _filterPill(dark, primary, secondary,
-                      label: 'Tersedia Offline', value: _CatalogFilter.offline),
-                  _filterPill(dark, primary, secondary,
-                      label: 'Sampel & Gratis',
-                      value: _CatalogFilter.freeAndSample),
-                ],
+              const SizedBox(height: OTSpacing.base),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: BookstoreSegmentedTabs<_CatalogFilter>(
+                  selected: _filter,
+                  onSelected: (v) => setState(() => _filter = v),
+                  items: const [
+                    (value: _CatalogFilter.all, label: 'Semua'),
+                    (value: _CatalogFilter.owned, label: 'Milik Saya'),
+                    (value: _CatalogFilter.offline, label: 'Tersedia Offline'),
+                    (
+                      value: _CatalogFilter.freeAndSample,
+                      label: 'Sampel & Gratis'
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: OTSpacing.lg),
               if (_bundles.isNotEmpty) ...[
                 for (final bundle in _bundles)
                   Padding(
                     padding: const EdgeInsets.only(bottom: OTSpacing.md),
-                    child: OTBentoTile(
+                    child: InkWell(
                       onTap: () => Navigator.of(context)
                           .pushNamed(AppRoutes.subscription)
                           .then((_) => _load()),
-                      child: Padding(
+                      borderRadius: OTRadius.cardBorder,
+                      child: Container(
                         padding: const EdgeInsets.all(OTSpacing.lg),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              OTColors.brandHero,
+                              OTColors.brandHeroElevated,
+                            ],
+                          ),
+                          borderRadius: OTRadius.cardBorder,
+                          border: Border.all(
+                            color: OTColors.brandGold.withValues(alpha: 0.4),
+                          ),
+                        ),
                         child: Row(
                           children: [
                             Expanded(
@@ -202,32 +200,47 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'PAKET BUNDEL',
+                                    'PAKET BUNDEL HEMAT',
                                     style: OTTypography.metadataTag(
-                                        color: secondary),
+                                      color: OTColors.brandGoldBright,
+                                    ),
                                   ),
                                   const SizedBox(height: OTSpacing.xs),
-                                  Text(bundle.titleId,
-                                      style: OTTypography.cardTitle(
-                                          color: primary)),
+                                  Text(
+                                    bundle.titleId,
+                                    style: OTTypography.cardTitle(
+                                      color: OTColors.onHero,
+                                    ),
+                                  ),
                                   const SizedBox(height: OTSpacing.xs),
                                   Text(
                                     bundle.isFullyOwned
                                         ? 'Semua kitab dalam bundel telah aktif'
                                         : '${bundle.remainingBookIds.length} kitab tersisa · ${ProductPricing.formatLocalPrice(bundle.priceIdr)}',
-                                    style:
-                                        OTTypography.caption(color: secondary),
+                                    style: OTTypography.caption(
+                                      color: OTColors.onHeroMuted,
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
                             const SizedBox(width: OTSpacing.md),
-                            Text('Lihat Paket',
-                                style:
-                                    OTTypography.captionMedium(color: primary)),
-                            const SizedBox(width: OTSpacing.xs),
-                            Icon(Icons.arrow_forward_rounded,
-                                size: 16, color: primary),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: OTSpacing.md,
+                                vertical: OTSpacing.sm,
+                              ),
+                              decoration: BoxDecoration(
+                                color: OTColors.brandGold,
+                                borderRadius: OTRadius.chipBorder,
+                              ),
+                              child: Text(
+                                'Lihat Paket',
+                                style: OTTypography.captionMedium(
+                                  color: OTColors.brandHero,
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -235,13 +248,31 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
                   ),
               ],
               if (items.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: OTSpacing.xl),
-                  child: Center(
-                    child: Text(
-                      'Belum ada kitab yang cocok dengan filter ini.',
-                      style: OTTypography.body(color: secondary),
-                    ),
+                Container(
+                  padding: const EdgeInsets.all(OTSpacing.xxl),
+                  decoration: BoxDecoration(
+                    color: OTColors.surface(dark),
+                    borderRadius: OTRadius.cardBorder,
+                    border: Border.all(color: OTColors.borderSubtle(dark)),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.auto_stories_outlined,
+                        size: 36,
+                        color: secondary,
+                      ),
+                      const SizedBox(height: OTSpacing.sm),
+                      Text(
+                        'Belum ada kitab pada filter ini.',
+                        style: OTTypography.cardTitle(color: primary),
+                      ),
+                      const SizedBox(height: OTSpacing.xs),
+                      Text(
+                        'Coba pilih tab Semua atau cari dengan kata kunci lain.',
+                        style: OTTypography.caption(color: secondary),
+                      ),
+                    ],
                   ),
                 )
               else

@@ -12,12 +12,15 @@ import '../models/maktabah_book.dart';
 import '../services/maktabah_api_service.dart';
 import '../services/otbook_vault_service.dart';
 import '../services/payment_service.dart';
-import '../widgets/book_cover_thumb.dart';
+import '../widgets/book_cover_frame.dart';
+import '../widgets/bookstore_surfaces.dart';
 import '../widgets/payment_checkout_sheet.dart';
 import '../widgets/payment_success_dialog.dart';
 import '../widgets/promo_price.dart';
 import '../widgets/redeem_code_sheet.dart';
 import 'secure_book_reader_screen.dart';
+
+enum _DetailTab { synopsisId, synopsisAr, readerSpecs }
 
 class BookDetailScreen extends StatefulWidget {
   const BookDetailScreen({super.key, required this.book});
@@ -32,6 +35,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
   final PaymentService _paymentService = PaymentService();
 
   late MaktabahBook _book = widget.book;
+  _DetailTab _activeTab = _DetailTab.synopsisId;
   bool _isVip = false;
   bool _isDownloaded = false;
   bool _downloading = false;
@@ -268,19 +272,6 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     qtyCtrl.dispose();
   }
 
-  Widget _buildCoverShowcase(bool dark, {double width = 188, double height = 266}) {
-    return Container(
-      padding: const EdgeInsets.all(OTSpacing.lg),
-      decoration: BoxDecoration(
-        color: OTColors.surfaceSubtle(dark),
-        borderRadius: OTRadius.cardBorder,
-        border: Border.all(color: OTColors.borderSubtle(dark)),
-      ),
-      alignment: Alignment.center,
-      child: BookCoverThumb(book: _book, width: width, height: height),
-    );
-  }
-
   Widget _buildActionPanel(bool dark, Color primary, Color secondary) {
     return Container(
       padding: const EdgeInsets.all(OTSpacing.lg),
@@ -288,6 +279,13 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
         color: OTColors.surface(dark),
         borderRadius: OTRadius.cardBorder,
         border: Border.all(color: OTColors.border(dark)),
+        boxShadow: [
+          BoxShadow(
+            color: OTColors.shadow.withValues(alpha: dark ? 0.3 : 0.08),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -319,7 +317,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
               LinearProgressIndicator(
                 value: _downloadProgress > 0 ? _downloadProgress : null,
                 minHeight: 6,
-                borderRadius: BorderRadius.circular(OTRadius.xs),
+                borderRadius: OTRadius.chipBorder,
               ),
               const SizedBox(height: OTSpacing.sm),
               Text(
@@ -348,7 +346,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                   : 'Baca Sampel Gratis (${_book.samplePages} Hal.)'),
             ),
           ],
-          const SizedBox(height: OTSpacing.sm),
+          const SizedBox(height: OTSpacing.md),
           Divider(height: 1, color: OTColors.borderSubtle(dark)),
           const SizedBox(height: OTSpacing.xs),
           TextButton.icon(
@@ -361,120 +359,140 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     );
   }
 
-  Widget _buildSpecGrid(bool dark, Color primary, Color secondary) {
-    final specs = <String>[
-      '${_book.pageCount} halaman',
-      if (_book.dimensionsCm.isNotEmpty) _book.dimensionsCm,
-      if (_book.lessonsCount > 0) '${_book.lessonsCount} pelajaran',
-      if (_book.footnotesCount > 0) '${_book.footnotesCount} catatan kaki',
-      if (_book.tocCount > 0) '${_book.tocCount} daftar isi',
+  Widget _buildStatCard(bool dark, Color primary, Color secondary) {
+    final specs = <({String value, String label})>[
+      (value: '${_book.pageCount} halaman', label: 'Tebal Kitab'),
+      if (_book.lessonsCount > 0)
+        (value: '${_book.lessonsCount} pelajaran', label: 'Struktur Dars'),
+      if (_book.footnotesCount > 0)
+        (value: '${_book.footnotesCount} hasyiyah', label: 'Catatan Kaki'),
+      if (_book.tocCount > 0)
+        (value: '${_book.tocCount} entri', label: 'Daftar Isi'),
+      if (_book.dimensionsCm.isNotEmpty)
+        (value: _book.dimensionsCm, label: 'Ukuran Cetak'),
     ];
 
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: OTSpacing.base,
-        vertical: OTSpacing.md,
-      ),
+      padding: const EdgeInsets.all(OTSpacing.base),
       decoration: BoxDecoration(
         color: OTColors.surface(dark),
         borderRadius: OTRadius.cardBorder,
         border: Border.all(color: OTColors.borderSubtle(dark)),
       ),
       child: Wrap(
-        spacing: OTSpacing.lg,
-        runSpacing: OTSpacing.sm,
+        spacing: OTSpacing.xl,
+        runSpacing: OTSpacing.md,
         children: [
           for (final item in specs)
-            Text(
-              item,
-              style: OTTypography.captionMedium(color: primary),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(item.value, style: OTTypography.cardTitle(color: primary)),
+                const SizedBox(height: OTSpacing.xxs),
+                Text(item.label, style: OTTypography.caption(color: secondary)),
+              ],
             ),
         ],
       ),
     );
   }
 
-  Widget _buildEditorialDetails(bool dark, Color primary, Color secondary) {
-    final authorLatin = _book.authorId.isNotEmpty ? _book.authorId : '';
+  Widget _buildTabbedContent(bool dark, Color primary, Color secondary) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (_book.seriesTitleId.isNotEmpty) ...[
-          Text(
-            _book.seriesTitleId.toUpperCase(),
-            style: OTTypography.metadataTag(color: secondary),
-          ),
-          const SizedBox(height: OTSpacing.sm),
-        ],
-        Directionality(
-          textDirection: TextDirection.rtl,
-          child: Text(
-            _book.titleAr,
-            textAlign: Loc.isArabic ? TextAlign.right : TextAlign.left,
-            style: OTTypography.arabicDisplay(color: primary),
-          ),
+        BookstoreSegmentedTabs<_DetailTab>(
+          selected: _activeTab,
+          onSelected: (t) => setState(() => _activeTab = t),
+          items: const [
+            (value: _DetailTab.synopsisId, label: 'Ringkasan'),
+            (value: _DetailTab.synopsisAr, label: 'نبذة بالعربية'),
+            (value: _DetailTab.readerSpecs, label: 'Fitur Pembaca'),
+          ],
         ),
-        const SizedBox(height: OTSpacing.xs),
-        Text(
-          _book.titleId,
-          style: OTTypography.pageTitle(color: primary),
-        ),
-        const SizedBox(height: OTSpacing.sm),
-        if (authorLatin.isNotEmpty)
-          Text(authorLatin, style: OTTypography.body(color: secondary)),
-        if (_book.authorAr.isNotEmpty) ...[
-          const SizedBox(height: OTSpacing.xxs),
-          Directionality(
-            textDirection: TextDirection.rtl,
-            child: Text(
-              _book.editorAr.isNotEmpty
-                  ? '${_book.authorAr} · اعتنى به: ${_book.editorAr}'
-                  : _book.authorAr,
-              textAlign: Loc.isArabic ? TextAlign.right : TextAlign.left,
-              style: OTTypography.arabicQuote(color: secondary),
-            ),
-          ),
-        ],
         const SizedBox(height: OTSpacing.base),
-        _buildSpecGrid(dark, primary, secondary),
-        const SizedBox(height: OTSpacing.lg),
-        if (_book.synopsisId.isNotEmpty) ...[
-          Text('Ringkasan Kitab',
-              style: OTTypography.sectionTitle(color: primary)),
-          const SizedBox(height: OTSpacing.xs),
-          Text(_book.synopsisId, style: OTTypography.body(color: secondary)),
-          const SizedBox(height: OTSpacing.lg),
-        ],
-        if (_book.synopsisAr.isNotEmpty) ...[
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(OTSpacing.lg),
-            decoration: BoxDecoration(
-              color: OTColors.surfaceSubtle(dark),
-              borderRadius: OTRadius.cardBorder,
-              border: Border.all(color: OTColors.borderSubtle(dark)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'نبذة عن الكتاب',
-                  textDirection: TextDirection.rtl,
-                  style: OTTypography.arabicReading(color: primary)
-                      .copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: OTSpacing.xs),
-                Directionality(
-                  textDirection: TextDirection.rtl,
-                  child: Text(
-                    _book.synopsisAr,
-                    style: OTTypography.arabicReading(color: primary),
-                  ),
-                ),
-              ],
-            ),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(OTSpacing.lg),
+          decoration: BoxDecoration(
+            color: OTColors.surface(dark),
+            borderRadius: OTRadius.cardBorder,
+            border: Border.all(color: OTColors.borderSubtle(dark)),
           ),
-        ],
+          child: switch (_activeTab) {
+            _DetailTab.synopsisId => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Ringkasan Kitab',
+                      style: OTTypography.sectionTitle(color: primary)),
+                  const SizedBox(height: OTSpacing.sm),
+                  Text(
+                    _book.synopsisId.isNotEmpty
+                        ? _book.synopsisId
+                        : 'Edisi digital resmi Seri Fikih Tahawwulat.',
+                    style: OTTypography.body(color: secondary),
+                  ),
+                ],
+              ),
+            _DetailTab.synopsisAr => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'نبذة عن الكتاب',
+                    textDirection: TextDirection.rtl,
+                    style: OTTypography.arabicReading(color: primary)
+                        .copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: OTSpacing.sm),
+                  Directionality(
+                    textDirection: TextDirection.rtl,
+                    child: Text(
+                      _book.synopsisAr.isNotEmpty
+                          ? _book.synopsisAr
+                          : _book.titleAr,
+                      style: OTTypography.arabicReading(color: primary),
+                    ),
+                  ),
+                ],
+              ),
+            _DetailTab.readerSpecs => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Keunggulan Membaca di Ngaji Tahawwulat',
+                      style: OTTypography.sectionTitle(color: primary)),
+                  const SizedBox(height: OTSpacing.sm),
+                  for (final feat in const [
+                    'Mode Ganda: PDF Halaman Cetak Asli & Teks Arab Reflow tersinkron.',
+                    'Pencarian Arab FTS5 instan lintas seluruh halaman tanpa harakat.',
+                    '6 Tema Kertas nyaman mata + Mode Gelap ramah tinta merah/marun.',
+                    'Penyesuaian ketebalan tinta, zoom, auto-crop margin, & 2-halaman.',
+                    'Daftar isi 3 tingkat, popup catatan kaki, markah & catatan tersinkron.',
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: OTSpacing.sm),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.check_circle_outline_rounded,
+                            size: 18,
+                            color: OTColors.accent(dark),
+                          ),
+                          const SizedBox(width: OTSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              feat,
+                              style: OTTypography.body(color: secondary),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+          },
+        ),
       ],
     );
   }
@@ -487,52 +505,193 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
 
     return Scaffold(
       backgroundColor: OTColors.canvas(dark),
-      appBar: AppBar(title: Text(_book.titleId)),
+      appBar: AppBar(
+        backgroundColor: OTColors.brandHero,
+        foregroundColor: OTColors.onHero,
+        title: Text(
+          _book.titleId,
+          style: OTTypography.cardTitle(color: OTColors.onHero),
+        ),
+      ),
       body: LayoutBuilder(
         builder: (context, box) {
-          final wide = box.maxWidth >= 820;
+          final wide = box.maxWidth >= 840;
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(OTSpacing.lg),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 960),
-                child: wide
-                    ? Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SizedBox(
-                            width: 320,
-                            child: Column(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // ── Hero Zamrud Melengkung dengan Hardcover 3D ──
+                CurvedEmeraldBackdrop(
+                  height: wide ? 280 : 340,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 960),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 16, 24, 48),
+                        child: wide
+                            ? Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  BookCoverFrame(
+                                    book: _book,
+                                    width: 156,
+                                    height: 220,
+                                    spineColor: OTColors.brandGold,
+                                    heroTag: 'catalog_${_book.bookId}',
+                                  ),
+                                  const SizedBox(width: OTSpacing.xxl),
+                                  Expanded(
+                                    child: _HeroBookTitleBlock(book: _book),
+                                  ),
+                                ],
+                              )
+                            : Column(
+                                children: [
+                                  BookCoverFrame(
+                                    book: _book,
+                                    width: 136,
+                                    height: 192,
+                                    spineColor: OTColors.brandGold,
+                                    heroTag: 'catalog_${_book.bookId}',
+                                  ),
+                                  const SizedBox(height: OTSpacing.base),
+                                  _HeroBookTitleBlock(
+                                    book: _book,
+                                    centered: true,
+                                  ),
+                                ],
+                              ),
+                      ),
+                    ),
+                  ),
+                ),
+
+                // ── Konten Detail & Panel Beli/Baca ──
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 960),
+                    child: Padding(
+                      padding: const EdgeInsets.all(OTSpacing.xl),
+                      child: wide
+                          ? Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      _buildStatCard(dark, primary, secondary),
+                                      const SizedBox(height: OTSpacing.lg),
+                                      _buildTabbedContent(
+                                          dark, primary, secondary),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: OTSpacing.xl),
+                                SizedBox(
+                                  width: 320,
+                                  child: _buildActionPanel(
+                                      dark, primary, secondary),
+                                ),
+                              ],
+                            )
+                          : Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                _buildCoverShowcase(dark),
-                                const SizedBox(height: OTSpacing.base),
+                                _buildStatCard(dark, primary, secondary),
+                                const SizedBox(height: OTSpacing.lg),
                                 _buildActionPanel(dark, primary, secondary),
+                                const SizedBox(height: OTSpacing.lg),
+                                _buildTabbedContent(dark, primary, secondary),
                               ],
                             ),
-                          ),
-                          const SizedBox(width: OTSpacing.xl),
-                          Expanded(
-                            child: _buildEditorialDetails(
-                                dark, primary, secondary),
-                          ),
-                        ],
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _buildCoverShowcase(dark, width: 150, height: 214),
-                          const SizedBox(height: OTSpacing.lg),
-                          _buildEditorialDetails(dark, primary, secondary),
-                          const SizedBox(height: OTSpacing.lg),
-                          _buildActionPanel(dark, primary, secondary),
-                        ],
-                      ),
-              ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           );
         },
       ),
+    );
+  }
+}
+
+class _HeroBookTitleBlock extends StatelessWidget {
+  const _HeroBookTitleBlock({
+    required this.book,
+    this.centered = false,
+  });
+
+  final MaktabahBook book;
+  final bool centered;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment:
+          centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+      children: [
+        if (book.seriesTitleId.isNotEmpty) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: OTSpacing.md,
+              vertical: OTSpacing.xxs,
+            ),
+            decoration: BoxDecoration(
+              color: OTColors.brandGold.withValues(alpha: 0.16),
+              borderRadius: OTRadius.chipBorder,
+              border: Border.all(
+                color: OTColors.brandGold.withValues(alpha: 0.4),
+              ),
+            ),
+            child: Text(
+              book.seriesTitleId.toUpperCase(),
+              style: OTTypography.metadataTag(color: OTColors.brandGoldBright),
+            ),
+          ),
+          const SizedBox(height: OTSpacing.sm),
+        ],
+        Directionality(
+          textDirection: TextDirection.rtl,
+          child: Text(
+            book.titleAr,
+            textAlign: centered
+                ? TextAlign.center
+                : (Loc.isArabic ? TextAlign.right : TextAlign.left),
+            style: OTTypography.arabicDisplay(color: OTColors.onHero),
+          ),
+        ),
+        const SizedBox(height: OTSpacing.xs),
+        Text(
+          book.titleId,
+          textAlign: centered ? TextAlign.center : TextAlign.start,
+          style: OTTypography.pageTitle(color: OTColors.onHero),
+        ),
+        const SizedBox(height: OTSpacing.sm),
+        if (book.authorId.isNotEmpty)
+          Text(
+            book.authorId,
+            textAlign: centered ? TextAlign.center : TextAlign.start,
+            style: OTTypography.body(color: OTColors.onHeroMuted),
+          ),
+        if (book.authorAr.isNotEmpty) ...[
+          const SizedBox(height: OTSpacing.xxs),
+          Directionality(
+            textDirection: TextDirection.rtl,
+            child: Text(
+              book.editorAr.isNotEmpty
+                  ? '${book.authorAr} · اعتنى به: ${book.editorAr}'
+                  : book.authorAr,
+              textAlign: centered
+                  ? TextAlign.center
+                  : (Loc.isArabic ? TextAlign.right : TextAlign.left),
+              style: OTTypography.caption(color: OTColors.onHeroMuted),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

@@ -11,7 +11,8 @@ void main() {
   OTTypography.useSystemFontFallback = true;
 
   group('OpenTurath Material 3 design tokens', () {
-    test('monochrome text and actions remain readable in both themes', () {
+    test('Tarim Emerald & Warm Parchment tokens maintain WCAG AA readability',
+        () {
       double contrast(Color a, Color b) {
         final x = a.computeLuminance();
         final y = b.computeLuminance();
@@ -19,20 +20,6 @@ void main() {
       }
 
       for (final dark in [false, true]) {
-        final neutral = [
-          OTColors.canvas(dark),
-          OTColors.surface(dark),
-          OTColors.surfaceSubtle(dark),
-          OTColors.textPrimary(dark),
-          OTColors.textSecondary(dark),
-          OTColors.accent(dark),
-          OTColors.primaryContainer(dark),
-          OTColors.marja(dark)
-        ];
-        for (final color in neutral) {
-          expect(color.r, color.g);
-          expect(color.g, color.b);
-        }
         for (final background in [
           OTColors.canvas(dark),
           OTColors.surface(dark)
@@ -43,7 +30,6 @@ void main() {
               greaterThanOrEqualTo(4.5));
           expect(contrast(OTColors.textTertiary(dark), background),
               greaterThanOrEqualTo(4.5));
-          // Merah galat adalah satu-satunya warna di luar tinta dan kertas.
           expect(contrast(OTColors.destructive(dark), background),
               greaterThanOrEqualTo(4.5));
         }
@@ -53,6 +39,8 @@ void main() {
             contrast(OTColors.primaryContainer(dark),
                 OTColors.onPrimaryContainer(dark)),
             greaterThanOrEqualTo(4.5));
+        expect(contrast(OTColors.brandHero, OTColors.onHero),
+            greaterThanOrEqualTo(7.0));
       }
     });
 
