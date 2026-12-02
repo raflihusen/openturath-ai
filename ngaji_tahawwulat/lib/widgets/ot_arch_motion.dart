@@ -98,23 +98,7 @@ class _OTSplashIntroState extends State<OTSplashIntro>
   static const _markH = 92.0;
   static const _vbW = 616.0,
       _vbH = 674.0,
-      _box = 1024.0,
-      _x0 = 204.0,
       _y0 = 175.0;
-
-  Widget _part(String name, Color ink, double s) =>
-      Stack(clipBehavior: Clip.none, children: [
-        Positioned(
-          left: -_x0 * s,
-          top: -_y0 * s,
-          width: _box * s,
-          height: _box * s,
-          child: SvgPicture.asset('assets/images/logo_part_$name.svg',
-              fit: BoxFit.fill,
-              excludeFromSemantics: true,
-              colorFilter: ColorFilter.mode(ink, BlendMode.srcIn)),
-        ),
-      ]);
 
   @override
   Widget build(BuildContext context) {
@@ -132,19 +116,17 @@ class _OTSplashIntroState extends State<OTSplashIntro>
             OTMotion.splashFillEndMs, Curves.easeInOutCubic);
         final dome = _phase(ms, OTMotion.splashDomeStartMs,
             OTMotion.splashDomeEndMs, OTMotion.curve);
-        final pages = _phase(ms, OTMotion.splashPagesStartMs,
-            OTMotion.splashPagesEndMs, OTMotion.curve);
         final tag = _phase(ms, OTMotion.splashTagStartMs,
             OTMotion.splashTagEndMs, OTMotion.curve);
-        const word = 'OpenTurath';
+        const word = 'Ngaji Tahawwulat';
         final tagStyle = Loc.isArabic
             ? OTTypography.arabicReading(color: ink.withValues(alpha: 0.72))
                 .copyWith(fontSize: OTFontSize.s16, fontWeight: FontWeight.w400)
             : OTTypography.tagline(color: ink.withValues(alpha: 0.72));
         const outlineH = (833 - _y0) * s;
-        const canvasW = markW * 2.9, canvasH = _markH;
+        const canvasW = markW * 3.8, canvasH = _markH;
         final shortest = MediaQuery.sizeOf(context).shortestSide;
-        final scale = (shortest / 390).clamp(0.85, 1.15);
+        final scale = (shortest / 390).clamp(0.82, 1.12);
         return Semantics(
             label: '${Loc.tr('appName')}. ${Loc.tr('splashTagline')}',
             container: true,
@@ -171,34 +153,22 @@ class _OTSplashIntroState extends State<OTSplashIntro>
                                         width: markW,
                                         height: outlineH))),
                           ),
-                          Positioned(
-                            left: (canvasW - markW) / 2,
-                            top: 0,
-                            width: markW,
-                            height: _markH,
-                            child: Stack(clipBehavior: Clip.none, children: [
-                              Opacity(
-                                  opacity: fill, child: _part('arch', ink, s)),
-                              Opacity(
-                                opacity: dome,
-                                child: Transform.translate(
-                                    offset: Offset(0, (1 - dome) * 22 * s),
-                                    child: _part('dome', ink, s)),
+                          Center(
+                            child: Opacity(
+                              opacity: fill,
+                              child: Transform.scale(
+                                scale: 0.86 + 0.14 * dome,
+                                child: SvgPicture.asset(
+                                  'assets/images/ngaji_tahawwulat_logo.svg',
+                                  width: _markH * 0.92,
+                                  height: _markH * 0.92,
+                                  fit: BoxFit.contain,
+                                  excludeFromSemantics: true,
+                                  colorFilter:
+                                      ColorFilter.mode(ink, BlendMode.srcIn),
+                                ),
                               ),
-                              Opacity(
-                                opacity: pages,
-                                child: Transform.translate(
-                                    offset:
-                                        Offset(-(1 - pages) * 38 * s * -1, 0),
-                                    child: _part('left', ink, s)),
-                              ),
-                              Opacity(
-                                opacity: pages,
-                                child: Transform.translate(
-                                    offset: Offset(-(1 - pages) * 38 * s, 0),
-                                    child: _part('right', ink, s)),
-                              ),
-                            ]),
+                            ),
                           ),
                         ],
                       ),
@@ -206,10 +176,13 @@ class _OTSplashIntroState extends State<OTSplashIntro>
                     const SizedBox(height: OTSpacing.sm),
                     Directionality(
                       textDirection: TextDirection.ltr,
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        for (var i = 0; i < word.length; i++)
-                          _letter(word[i], i, ms, ink),
-                      ]),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          for (var i = 0; i < word.length; i++)
+                            _letter(word[i], i, ms, ink),
+                        ]),
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Opacity(

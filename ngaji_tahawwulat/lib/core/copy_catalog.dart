@@ -72,7 +72,7 @@ const copyCatalog = <String, List<String>>{
     "Choose a discipline to explore its books.",
     "اختر مجالًا للاطلاع على كتبه."
   ],
-  "aboutTitle": ["Tentang OpenTurath", "About OpenTurath", "عن أوبن تراث"],
+  "aboutTitle": ["Tentang Ngaji Tahawwulat", "About Ngaji Tahawwulat", "عن فقه التحوّلات"],
   "aboutDescription": [
     "OpenTurath membantu Anda menelusuri pembahasan dan rujukan dalam kitab-kitab Islam dengan bantuan AI. Pilih bidang yang ingin dipelajari, ajukan pertanyaan, lalu baca kutipan dan keterangan kitab yang tersedia. Simpan jawaban atau kutipan ke Catatan untuk dipelajari kembali.",
     "OpenTurath helps you find passages and references in classical Islamic works with the aid of AI. Choose a field, ask a question, then read the passages and book details that are available. Save answers or quotations to Notes to revisit them.",
@@ -1127,9 +1127,9 @@ const copyCatalog = <String, List<String>>{
   ],
   "ahlanWithName": ["Halo, {0}", "Welcome, {0}", "أهلًا، {0}"],
   "splashTagline": [
-    "Menjaga warisan, membuka cakrawala.",
-    "Rooted in heritage. Open to new horizons.",
-    "ذكاء اصطناعي إسلامي قائم على التراث"
+    "Maktabah Digital Fikih Tahawwulat",
+    "Fiqh al-Tahawwulat Digital Library",
+    "المكتبة الرقمية لفقه التحوّلات"
   ],
   "moduleClose": ["Tutup", "Close", "إغلاق"],
   "modulePrev": ["Sebelumnya", "Previous", "السابق"],
@@ -3372,6 +3372,16 @@ const copyCatalog = <String, List<String>>{
     "Format penulisan kode voucher belum sesuai.",
     "The voucher code format is not valid.",
     "صيغة رمز القسيمة غير صحيحة."
+  ],
+  "redeemPlaceholder": [
+    "Masukkan kode voucher (mis. NTW-XXXX)",
+    "Enter voucher code (e.g. NTW-XXXX)",
+    "أدخل رمز القسيمة (مثل NTW-XXXX)"
+  ],
+  "redeemSuccess": [
+    "Kode akses berhasil diaktifkan. Kitab Anda kini tersedia.",
+    "Access code redeemed. Your books are now unlocked.",
+    "تم تفعيل رمز الوصول بنجاح، وكتبك متاحة الآن."
   ],
   "discPerbandinganFatwa": [
     "Perbandingan Mazhab & Fatwa",

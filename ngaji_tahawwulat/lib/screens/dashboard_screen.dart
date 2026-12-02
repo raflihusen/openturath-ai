@@ -9,7 +9,6 @@ import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
 import '../core/localization.dart';
-import '../core/product_pricing.dart';
 import '../core/routes.dart';
 import '../models/maktabah_book.dart';
 import '../services/maktabah_api_service.dart';
@@ -18,7 +17,7 @@ import '../services/otbook_search_service.dart';
 import '../services/otbook_vault_service.dart';
 import '../services/reading_progress_service.dart';
 import '../services/update_service.dart';
-import '../widgets/book_cover_thumb.dart';
+import '../widgets/book_editorial_card.dart';
 import '../widgets/dual_calendar.dart';
 import '../widgets/ot_motion_widgets.dart';
 import '../widgets/redeem_code_sheet.dart';
@@ -163,37 +162,43 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView(
-        padding: const EdgeInsets.all(OTSpacing.lg),
-        children: [
-          if (_updateService.isUpdateReady)
-            const Padding(
-              padding: EdgeInsets.only(bottom: OTSpacing.base),
-              child: UpdateReadyBanner(),
-            ),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 920),
+          child: ListView(
+            padding: const EdgeInsets.all(OTSpacing.lg),
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      AppCopy.appName,
-                      style: OTTypography.sectionHeading(color: secondary),
-                    ),
-                    const SizedBox(height: OTSpacing.xs),
-                    Text(greeting, style: OTTypography.pageTitle(color: primary)),
-                  ],
+              if (_updateService.isUpdateReady)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: OTSpacing.base),
+                  child: UpdateReadyBanner(),
                 ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(greeting,
+                            style: OTTypography.pageTitle(color: primary)),
+                        const SizedBox(height: OTSpacing.xxs),
+                        Text(
+                          AppCopy.appTagline,
+                          style: OTTypography.body(color: secondary),
+                        ),
+                      ],
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        RedeemCodeSheet.show(context, onSuccess: _load),
+                    icon: const Icon(Icons.key_outlined, size: 18),
+                    label: const Text('Kode Akses'),
+                  ),
+                ],
               ),
-              OutlinedButton.icon(
-                onPressed: () => RedeemCodeSheet.show(context, onSuccess: _load),
-                icon: const Icon(Icons.key_outlined, size: 18),
-                label: const Text('Kode Akses'),
-              ),
-            ],
-          ),
           const SizedBox(height: OTSpacing.base),
           const DualCalendar(),
           const SizedBox(height: OTSpacing.base),
@@ -351,80 +356,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
           for (final book in _books)
             Padding(
               padding: const EdgeInsets.only(bottom: OTSpacing.md),
-              child: OTBentoTile(
+              child: BookEditorialCard(
+                book: book,
+                isOwned: book.isOwned || _user?.isVip == true,
                 onTap: () => _openBookDetail(book),
-                child: Padding(
-                  padding: const EdgeInsets.all(OTSpacing.lg),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: OTSpacing.sm, vertical: OTSpacing.xs),
-                            decoration: BoxDecoration(
-                              color: OTColors.surfaceSubtle(dark),
-                              borderRadius: BorderRadius.circular(OTRadius.xs),
-                            ),
-                            child: Text(
-                              book.isOwned || _user?.isVip == true
-                                  ? 'Milik Anda'
-                                  : (book.isFree
-                                      ? 'Gratis'
-                                      : ProductPricing.formatLocalPrice(
-                                          book.priceIdr)),
-                              style: OTTypography.captionMedium(color: primary),
-                            ),
-                          ),
-                          const Spacer(),
-                          Text(
-                            '${book.pageCount} hal · ${book.dimensionsCm}',
-                            style: OTTypography.caption(color: secondary),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: OTSpacing.md),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          BookCoverThumb(book: book),
-                          const SizedBox(width: OTSpacing.md),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Directionality(
-                                  textDirection: TextDirection.rtl,
-                                  child: Text(
-                                    book.titleAr,
-                                    style:
-                                        OTTypography.arabicDisplay(color: primary),
-                                  ),
-                                ),
-                                const SizedBox(height: OTSpacing.xs),
-                                Text(
-                                  '${book.titleId} — ${book.authorId.isNotEmpty ? book.authorId : book.authorAr}',
-                                  style: OTTypography.cardTitle(color: primary),
-                                ),
-                                const SizedBox(height: OTSpacing.xs),
-                                Text(
-                                  book.synopsisId,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: OTTypography.body(color: secondary),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
               ),
             ),
         ],
+      ),
+        ),
       ),
     );
   }

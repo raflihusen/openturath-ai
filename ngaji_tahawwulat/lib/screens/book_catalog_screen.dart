@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../core/design/ot_colors.dart';
-import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
 import '../core/product_pricing.dart';
@@ -10,7 +9,7 @@ import '../models/maktabah_book.dart';
 import '../services/maktabah_api_service.dart';
 import '../services/otbook_search_service.dart';
 import '../services/otbook_vault_service.dart';
-import '../widgets/book_cover_thumb.dart';
+import '../widgets/book_editorial_card.dart';
 import '../widgets/ot_motion_widgets.dart';
 
 enum _CatalogFilter { all, owned, offline, freeAndSample }
@@ -200,82 +199,14 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
             for (final book in items)
               Padding(
                 padding: const EdgeInsets.only(bottom: OTSpacing.md),
-                child: OTBentoTile(
+                child: BookEditorialCard(
+                  book: book,
+                  isOwned: book.isOwned || _isVip,
+                  isOfflineReady: _offlineBookIds.contains(book.bookId),
+                  showSeriesLabel: true,
                   onTap: () => Navigator.of(context)
                       .pushNamed(AppRoutes.bookDetail, arguments: book)
                       .then((_) => _load()),
-                  child: Padding(
-                    padding: const EdgeInsets.all(OTSpacing.lg),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            Text(
-                              book.seriesTitleId,
-                              style: OTTypography.metadataTag(color: secondary),
-                            ),
-                            const Spacer(),
-                            if (_offlineBookIds.contains(book.bookId))
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: OTSpacing.sm,
-                                    vertical: OTSpacing.xs),
-                                decoration: BoxDecoration(
-                                  color: OTColors.surfaceSubtle(dark),
-                                  borderRadius:
-                                      BorderRadius.circular(OTRadius.xs),
-                                ),
-                                child: Text('Offline Siap',
-                                    style: OTTypography.captionMedium(
-                                        color: primary)),
-                              )
-                            else
-                              Text(
-                                book.isOwned || _isVip
-                                    ? 'Aktif (Perlu Unduh)'
-                                    : ProductPricing.formatLocalPrice(
-                                        book.priceIdr),
-                                style: OTTypography.captionMedium(color: primary),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: OTSpacing.sm),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            BookCoverThumb(book: book, width: 64, height: 92),
-                            const SizedBox(width: OTSpacing.md),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Directionality(
-                                    textDirection: TextDirection.rtl,
-                                    child: Text(
-                                      book.titleAr,
-                                      style: OTTypography.arabicDisplay(
-                                          color: primary),
-                                    ),
-                                  ),
-                                  const SizedBox(height: OTSpacing.xs),
-                                  Text(book.titleId,
-                                      style: OTTypography.cardTitle(
-                                          color: primary)),
-                                  const SizedBox(height: OTSpacing.xs),
-                                  Text(
-                                    '${book.pageCount} halaman · ${book.tocCount} daftar isi · ${book.footnotesCount} catatan kaki',
-                                    style:
-                                        OTTypography.caption(color: secondary),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
                 ),
               ),
         ],

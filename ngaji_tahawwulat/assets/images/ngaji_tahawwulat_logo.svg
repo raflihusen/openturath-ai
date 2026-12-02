@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
+  <!-- Rub el Hizb (8-pointed compass star of Tahawwulat) at apex -->
+  <rect x="442" y="138" width="140" height="140" rx="10" stroke="#000000" stroke-width="34"/>
+  <rect x="442" y="138" width="140" height="140" rx="10" transform="rotate(45 512 208)" stroke="#000000" stroke-width="34"/>
+  <circle cx="512" cy="208" r="24" fill="#000000"/>
+
+  <!-- Open classical kitab (left & right folios curving toward spine) -->
+  <path d="M512 436 C444 388 318 378 206 400 C186 404 172 420 172 440 L172 676 C172 696 188 710 208 706 C320 686 442 696 512 742 C582 696 704 686 816 706 C836 710 852 696 852 676 L852 440 C852 420 838 404 818 400 C706 378 580 388 512 436 Z"
+        stroke="#000000" stroke-width="44" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- Center kitab spine -->
+  <line x1="512" y1="436" x2="512" y2="742" stroke="#000000" stroke-width="34" stroke-linecap="round"/>
+
+  <!-- Subtle manuscript ruling lines on left & right pages -->
+  <path d="M254 484 C326 474 398 480 448 504" stroke="#000000" stroke-width="26" stroke-linecap="round"/>
+  <path d="M254 556 C326 546 398 552 448 576" stroke="#000000" stroke-width="26" stroke-linecap="round"/>
+  <path d="M254 628 C316 620 382 624 432 642" stroke="#000000" stroke-width="26" stroke-linecap="round"/>
+
+  <path d="M770 484 C698 474 626 480 576 504" stroke="#000000" stroke-width="26" stroke-linecap="round"/>
+  <path d="M770 556 C698 546 626 552 576 576" stroke="#000000" stroke-width="26" stroke-linecap="round"/>
+  <path d="M770 628 C708 620 642 624 592 642" stroke="#000000" stroke-width="26" stroke-linecap="round"/>
+
+  <!-- Rehal (crossed wooden kitab stand) -->
+  <path d="M312 738 L672 908" stroke="#000000" stroke-width="42" stroke-linecap="round"/>
+  <path d="M712 738 L352 908" stroke="#000000" stroke-width="42" stroke-linecap="round"/>
+</svg>

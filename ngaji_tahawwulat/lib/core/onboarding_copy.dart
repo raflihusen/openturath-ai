@@ -1,7 +1,6 @@
 import 'localization.dart';
 
-/// Teks pengenalan aplikasi (onboarding) dalam tiga bahasa. Sengaja berdiri
-/// sendiri agar naskahnya mudah ditinjau tanpa membuka katalog salinan besar.
+/// Teks pengenalan aplikasi (onboarding) Ngaji Tahawwulat dalam tiga bahasa.
 class OnboardingCopy {
   const OnboardingCopy._();
 
@@ -22,108 +21,120 @@ class OnboardingCopy {
       'Watch the five intro slides again', 'شاهد شرائح التعريف الخمس من جديد');
 
   // ── Slide 1 ──
-  static String get p1Kicker => 'OPENTURATH AI';
+  static String get p1Kicker => 'NGAJI TAHAWWULAT';
   static String get p1Title => _l(
-      'AI untuk penuntut ilmu, bersumber dari kitab.',
-      'AI for students of knowledge, grounded in the books.',
-      'ذكاء اصطناعي لطلبة العلم، مستند إلى الكتب.');
+      'Maktabah kitab Fikih Tahawwulat dalam genggaman.',
+      'The Fiqh al-Tahawwulat library, in your hands.',
+      'مكتبة كتب فقه التحوّلات بين يديك.');
   static String get p1Body => _l(
-      'Anda bertanya. OpenTurath menjelaskan, lalu menunjukkan teks aslinya dari kitab.',
-      'You ask. OpenTurath explains, then shows you the original text from the books.',
-      'تسأل، فيشرح لك OpenTurath، ثم يعرض عليك النص الأصلي من الكتب.');
+      'Baca kitab-kitab mu\'tabar dengan halaman cetak asli atau mode teks Arab yang jernih dan nyaman.',
+      'Read authentic works in their original printed layout or a crisp, comfortable Arabic reflow mode.',
+      'اقرأ الكتب المعتمدة بهيئتها المطبوعة الأصلية أو بنمط النص المنساب الواضح المريح للعين.');
 
   // ── Slide 2 ──
   static String get p2Title => _l(
-      'Apa bedanya dengan AI umum?',
-      'How is it different from general AI?',
-      'ما الفرق بينه وبين الذكاء الاصطناعي العام؟');
+      'Apa bedanya dengan pembaca PDF biasa?',
+      'How is it different from a standard PDF reader?',
+      'ما الفرق بينه وبين قارئ PDF المعتاد؟');
   static String get p2Left =>
-      _l('AI umum', 'General AI', 'الذكاء الاصطناعي العام');
-  static String get p2Right => 'OpenTurath';
+      _l('PDF biasa', 'Standard PDF', 'قارئ PDF تقليدي');
+  static String get p2Right => 'Ngaji Tahawwulat';
   static List<(String, String)> get p2Rows => [
         (
-          _l('Ulama dan mazhab tercampur', 'Scholars and schools get mixed',
-              'اختلاط أقوال العلماء والمذاهب'),
-          _l('Satu bidang, satu AI', 'One field, one AI',
-              'لكل علم ذكاء اصطناعي خاص'),
+          _l('Teks Arab sulit dicari atau terbalik',
+              'Arabic text is unsearchable or reversed',
+              'النص العربي يتعذّر البحث فيه أو يظهر معكوسًا'),
+          _l('Pencarian instan FTS5 tanpa harakat',
+              'Instant Arabic FTS5 search without diacritics',
+              'بحث عربي فوري دقيق بدون تشكيل'),
         ),
         (
-          _l('Kitab dan halaman yang tidak ada',
-              'Books and pages that do not exist', 'كتب وصفحات لا وجود لها'),
+          _l('Layar silau & tata letak kaku',
+              'Harsh white glare & rigid zoom',
+              'إضاءة ساطعة متعبة وتنسيق جامد'),
           _l(
-              'Ibarah dan rujukan yang bisa diperiksa',
-              'Passages and references you can check',
-              'عبارات ومراجع يمكن التحقق منها'),
+              '6 tema kertas, mode gelap, & mode teks reflow',
+              '6 paper themes, dark ink mode, & reflow text',
+              '٦ ألوان للورق، نمط ليلي مريح، ونص منساب'),
         ),
         (
-          _l('Kalimat dipotong dari konteksnya',
-              'Sentences cut from their context', 'جمل مقتطعة من سياقها'),
+          _l('Tanpa struktur kitab & rentan bocor',
+              'No chapter tree & unprotected files',
+              'بلا فهارس دقيقة وملفات معرّضة للتسريب'),
           _l(
-              'Ibarah Arab diambil dari kitab, tidak dikarang',
-              'Arabic passages come from the books, never invented',
-              'العبارات العربية منقولة من الكتب، لا مختلَقة'),
+              'Daftar isi 3 tingkat, catatan kaki, & brankas terenkripsi',
+              '3-level TOC, footnotes, & encrypted offline vault',
+              'فهرسة ثلاثية، حواشٍ محقّقة، وخزنة مشفّرة'),
         ),
       ];
 
   // ── Slide 3 ──
-  static String get p3Title => _l('Satu bidang ilmu, satu AI.',
-      'One field of knowledge, one AI.', 'لكل علم ذكاء اصطناعي خاص.');
+  static String get p3Title => _l('Seri Fikih Tahawwulat dalam satu rak.',
+      'Fiqh al-Tahawwulat series on one shelf.',
+      'سلسلة فقه التحوّلات في رفّ واحد.');
   static String get p3Body => _l(
-      'Pustaka kitab dikelompokkan per bidang. Setiap bidang punya asistennya sendiri, dan akan terus bertambah.',
-      'The library is grouped by field. Each field has its own AI, and more are coming.',
-      'تُصنَّف المكتبة بحسب العلوم، ولكل علم مساعده الخاص، وستُضاف علوم أخرى.');
+      'Dimulai dari Syarh al-Usus wa al-Munthalaqat, dan koleksi kitab Fikih Tahawwulat lainnya akan terus bertambah.',
+      'Starting with Syarh al-Usus wa al-Munthalaqat, with more Fiqh al-Tahawwulat works added over time.',
+      'نبدأ بكتاب «شرح الأسس والمنطلقات»، وتنضم إليه تباعًا سائر مؤلفات فقه التحوّلات.');
   static List<String> get p3Fields => [
-        _l("Fikih Syafi'i", "Shafi'i Fiqh", 'الفقه الشافعي'),
+        _l('Syarh al-Usus', 'Syarh al-Usus', 'شرح الأسس والمنطلقات'),
         _l('Fikih Tahawwulat', 'Fiqh al-Tahawwulat', 'فقه التحولات'),
-        _l('Hadis', 'Hadith', 'الحديث'),
-        _l('Tafsir', 'Tafsir', 'التفسير'),
-        _l('Akidah', 'Creed', 'العقيدة'),
+        _l('Sunnah & Sejarah', 'Sunnah & History', 'السنن والتاريخ'),
+        _l('Mabahits Ilmiah', 'Scholarly Studies', 'مباحث علمية'),
+        _l('Khutbah & Risalah', 'Treatises', 'رسائل ومحاضرات'),
       ];
-  static String get p3Exclusive => _l('Eksklusif di OpenTurath',
-      'Exclusive to OpenTurath', 'حصري في OpenTurath');
+  static String get p3Exclusive => _l('Edisi Resmi · Enkripsi Offline',
+      'Official Edition · Encrypted Offline', 'إصدار رسمي · تشفير أوفلاين');
 
   // ── Slide 4 ──
-  static String get p4Title => _l('Tanyakan, lalu periksa sumbernya.',
-      'Ask, then check the source.', 'اسأل، ثم تحقّق من المصدر.');
+  static String get p4Title => _l('Telusuri bab, baca, dan simpan faedah.',
+      'Browse chapters, read, and keep notes.',
+      'تصفّح الفصول، اقرأ، واحفظ الفوائد.');
   static String get p4Body => _l(
-      'Pilih bidang, ajukan pertanyaan, lalu bandingkan jawabannya dengan ibarah yang ditampilkan.',
-      'Pick a field, ask a question, then compare the answer with the passage shown.',
-      'اختر العلم، واطرح سؤالك، ثم قارن الجواب بالعبارة المعروضة.');
+      'Lompat lewat daftar isi, cari ibarah Arab, buka catatan kaki, lalu simpan markah dan catatan kajian Anda.',
+      'Jump via the table of contents, search Arabic passages, inspect footnotes, and save bookmarks and notes.',
+      'انتقل عبر الفهرس، ابحث عن العبارات، طالع الحواشي، واحفظ العلامات والملاحظات.');
   static String get p4Note => _l(
-      'OpenTurath adalah bahan belajar, bukan fatwa. Untuk urusan amalan, tanyakan kepada guru Anda.',
-      'OpenTurath is a study aid, not a fatwa. For matters of practice, ask your teacher.',
-      'OpenTurath مادة للدراسة وليس فتوى. وفي أمور العمل اسأل معلّمك.');
-  static String get p4Question => _l('Apa saja rukun iman?',
-      'What are the pillars of Iman?', 'ما أركان الإيمان؟');
-  static String get p4Explain => _l('Penjelasan', 'Explanation', 'الشرح');
+      'Tersedia juga pemutar Audio Dars per bab serta penyesuaian ketebalan tinta dan font Arab.',
+      'Includes per-chapter Audio Dars playback, adjustable ink boldness, and Arabic font choices.',
+      'يتضمّن أيضًا دروسًا صوتية، والتحكم في سماكة الخط العربي ولون الورق.');
+  static String get p4Question => _l('Cari: الأسس والمنطلقات',
+      'Search: الأسس والمنطلقات', 'بحث: الأسس والمنطلقات');
+  static String get p4Explain => _l('Halaman Cetak · ص ٢٤',
+      'Printed Page · p. 24', 'الصفحة المطبوعة · ص ٢٤');
   static String get p4Passage =>
-      _l('Ibarah asli', 'Original passage', 'العبارة الأصلية');
-  static String get p4Reference => _l('Kitab · jilid · halaman',
-      'Book · volume · page', 'الكتاب · الجزء · الصفحة');
+      _l('Teks Reflow & Hasyiyah', 'Reflow Text & Footnotes', 'النص المنساب والحاشية');
+  static String get p4Reference => _l('Syarh al-Usus · Pelajaran 1 · Hal. 24',
+      'Syarh al-Usus · Lesson 1 · p. 24', 'شرح الأسس · الدرس ١ · ص ٢٤');
 
   // ── Slide 5: amanah ──
-  static String get p5Title => _l('Amanah Anda kami jaga.',
-      'Your trust is safe with us.', 'أمانتكم محفوظة عندنا.');
+  static String get p5Title => _l('Amanah ilmu & privasi terjaga.',
+      'Knowledge protected, privacy respected.',
+      'أمانة العلم وخصوصيتك محفوظة.');
   static String get p5Body => _l(
-      'Data Anda hanya dipakai untuk menjalankan layanan ini. Tidak lebih.',
-      'Your data is used only to run this service. Nothing more.',
-      'تُستعمل بياناتكم لتشغيل هذه الخدمة فقط، لا أكثر.');
+      'Kitab yang sudah diunduh dapat dibaca sepenuhnya offline tanpa melacak aktivitas baca Anda untuk iklan.',
+      'Downloaded books work completely offline without tracking your reading for ads.',
+      'الكتب المحمّلة تُقرأ دون إنترنت بالكامل، ولا نبيع بياناتك أو نتتبّع قراءتك للإعلانات.');
   static String get p5Note => _l(
-      'Pertanyaan diproses melalui teknologi komputasi riset Google. Rinciannya ada di Kebijakan Privasi.',
-      'Questions are processed through Google research computing technology. Details are in the Privacy Policy.',
-      'تُعالَج الأسئلة عبر تقنية الحوسبة البحثية من Google. التفاصيل في سياسة الخصوصية.');
+      'Lisensi terenkripsi terikat pada perangkat Anda untuk menjaga hak karya ilmiah, sementara catatan tetap milik Anda.',
+      'Encrypted licenses are bound to your own devices to protect the work, while your notes stay yours.',
+      'التراخيص المشفّرة مرتبطة بأجهزتك صونًا لحقوق المؤلف، وملاحظاتك محفوظة لك وحدك.');
   static List<String> get p5Promises => [
-        _l('Data Anda tidak kami jual', 'We never sell your data',
-            'لا نبيع بياناتكم'),
-        _l('Tanpa iklan pihak ketiga', 'No third-party ads',
-            'بلا إعلانات من أطراف أخرى'),
-        _l('Percakapan tidak melatih AI', 'Your chats do not train AI',
-            'محادثاتكم لا تُستعمل لتدريب الذكاء الاصطناعي'),
-        _l('Catatan tersimpan di perangkat Anda',
-            'Your notes stay on your device', 'ملاحظاتكم تبقى على جهازكم'),
+        _l('Baca offline penuh setelah kitab diunduh',
+            'Full offline reading once downloaded',
+            'قراءة كاملة بلا إنترنت بعد التحميل'),
+        _l('Tanpa iklan dan tanpa pelacakan pihak ketiga',
+            'No ads and no third-party tracking',
+            'بلا إعلانات ولا تتبّع من أطراف أخرى'),
+        _l('Markah & catatan sinkron antar perangkat Anda',
+            'Bookmarks & notes sync across your devices',
+            'تزامن العلامات والملاحظات بين أجهزتك'),
+        _l('Sampel 30 halaman gratis sebelum membeli',
+            'Free 30-page sample before purchasing',
+            'عيّنة مجانية من ٣٠ صفحة قبل الشراء'),
         _l(
-            'Akun bisa dihapus kapan saja di Profil',
-            'Delete your account any time in Profile',
-            'يمكنكم حذف الحساب في أي وقت من الملف الشخصي'),
+            'Akun & perangkat bisa dikelola kapan saja di Profil',
+            'Manage account & devices any time in Profile',
+            'يمكنك إدارة حسابك وأجهزتك في أي وقت من الملف الشخصي'),
       ];
 }

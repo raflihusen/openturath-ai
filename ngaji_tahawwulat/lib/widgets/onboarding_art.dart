@@ -693,7 +693,7 @@ class OnboardingAskArt extends StatelessWidget {
         Row(children: [
           OpenTurathMark(size: 20, color: ink),
           const SizedBox(width: OTSpacing.sm),
-          Text('OpenTurath', style: OTTypography.captionMedium(color: ink)),
+          Text('Ngaji Tahawwulat', style: OTTypography.captionMedium(color: ink)),
         ]),
         const SizedBox(height: OTSpacing.base),
         Text(explain.toUpperCase(),

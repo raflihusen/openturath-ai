@@ -15,7 +15,7 @@ class OpenTurathMark extends StatelessWidget {
     return Semantics(
         label: Loc.tr('appName'),
         image: true,
-        child: SvgPicture.asset('assets/images/OpenTurath_logo_transparent.svg',
+        child: SvgPicture.asset('assets/images/ngaji_tahawwulat_logo.svg',
             width: size,
             height: size,
             fit: BoxFit.contain,
