@@ -271,8 +271,24 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
             IconButton(
               tooltip: 'Hapus markah',
               onPressed: () async {
-                await _progressService.deleteBookmarkById(bm.id);
-                unawaited(_load());
+                final removed = bm;
+                await _progressService.deleteBookmarkById(removed.id);
+                await _load();
+                if (!mounted) return;
+                AppSnackBar.show(
+                  context,
+                  message: 'Markah halaman ${removed.printedPage} dihapus.',
+                  duration: const Duration(seconds: 5),
+                  action: SnackBarAction(
+                    label: 'Urungkan',
+                    onPressed: () {
+                      unawaited(() async {
+                        await _progressService.toggleBookmark(removed);
+                        await _load();
+                      }());
+                    },
+                  ),
+                );
               },
               icon: Icon(
                 Icons.delete_outline_rounded,
@@ -350,8 +366,24 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
                 IconButton(
                   tooltip: 'Hapus catatan',
                   onPressed: () async {
-                    await _progressService.deleteNote(note.id);
-                    unawaited(_load());
+                    final removed = note;
+                    await _progressService.deleteNote(removed.id);
+                    await _load();
+                    if (!mounted) return;
+                    AppSnackBar.show(
+                      context,
+                      message: 'Catatan halaman ${removed.printedPage} dihapus.',
+                      duration: const Duration(seconds: 5),
+                      action: SnackBarAction(
+                        label: 'Urungkan',
+                        onPressed: () {
+                          unawaited(() async {
+                            await _progressService.saveNote(removed);
+                            await _load();
+                          }());
+                        },
+                      ),
+                    );
                   },
                   icon: Icon(
                     Icons.delete_outline_rounded,
@@ -421,9 +453,26 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
                         IconButton(
                           tooltip: 'Hapus sorotan',
                           onPressed: () async {
-                            await _progressService
-                                .deleteHighlight(_highlights[i].id);
-                            unawaited(_load());
+                            final removed = _highlights[i];
+                            await _progressService.deleteHighlight(removed.id);
+                            await _load();
+                            if (!mounted) return;
+                            AppSnackBar.show(
+                              context,
+                              message:
+                                  'Sorotan halaman ${removed.printedPage} dihapus.',
+                              duration: const Duration(seconds: 5),
+                              action: SnackBarAction(
+                                label: 'Urungkan',
+                                onPressed: () {
+                                  unawaited(() async {
+                                    await _progressService
+                                        .saveHighlight(removed);
+                                    await _load();
+                                  }());
+                                },
+                              ),
+                            );
                           },
                           icon: Icon(
                             Icons.delete_outline_rounded,

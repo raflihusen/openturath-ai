@@ -87,6 +87,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _revokeDevice(DeviceSessionInfo dev) async {
+    final name = '${dev.brand} ${dev.model}'.trim().isEmpty
+        ? dev.platform
+        : '${dev.brand} ${dev.model}'.trim();
+    final confirmed = await showDestructiveConfirmDialog(
+      context,
+      title: 'Lepas Perangkat?',
+      message:
+          'Sesi masuk pada "$name" akan dicabut dan perangkat tersebut harus masuk ulang.',
+      confirmLabel: 'Lepas Perangkat',
+    );
+    if (!confirmed) return;
     try {
       await MaktabahApiService.instance.revokeDevice(dev.deviceHash);
       if (mounted) {
@@ -101,6 +112,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _clearLocalVault() async {
+    final confirmed = await showDestructiveConfirmDialog(
+      context,
+      title: 'Hapus Cache Kitab Offline?',
+      message:
+          'Berkas kitab terenkripsi (${_formatBytes(_vaultBytes)}) akan dihapus dari perangkat ini. Hak milik kitab tetap aman dan dapat diunduh ulang.',
+      confirmLabel: 'Hapus Cache',
+    );
+    if (!confirmed) return;
     final catalog = await MaktabahApiService.instance.loadCachedCatalog();
     final books = catalog?.books ?? [MaktabahBook.syarhAlUsusFallback];
     for (final b in books) {
@@ -402,6 +421,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       style: OTButtons.destructive(dark),
                       onPressed: () async {
                         final nav = Navigator.of(context);
+                        final confirmed = await showDestructiveConfirmDialog(
+                          context,
+                          title: 'Keluar dari Akun?',
+                          message:
+                              'Anda perlu memasukkan kode verifikasi email kembali untuk menyinkronkan kitab dan catatan.',
+                          confirmLabel: 'Keluar Akun',
+                        );
+                        if (!confirmed || !mounted) return;
                         await MaktabahApiService.instance.logout();
                         if (!mounted) return;
                         unawaited(

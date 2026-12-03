@@ -1553,6 +1553,15 @@ class _CourseBuilderScreenState extends State<_CourseBuilderScreen> {
                                   IconButton(
                                     tooltip: 'Hapus Bab',
                                     onPressed: () async {
+                                      final confirmed =
+                                          await showDestructiveConfirmDialog(
+                                        context,
+                                        title: 'Hapus Bab?',
+                                        message:
+                                            'Hapus bab "${sec.title}" beserta seluruh ${sec.lessons.length} materi di dalamnya secara permanen?',
+                                        confirmLabel: 'Hapus Bab',
+                                      );
+                                      if (!confirmed) return;
                                       await _service.deleteSection(sec.sectionId);
                                       await _load();
                                     },
@@ -1633,6 +1642,15 @@ class _CourseBuilderScreenState extends State<_CourseBuilderScreen> {
                                             IconButton(
                                               tooltip: 'Hapus Materi',
                                               onPressed: () async {
+                                                final confirmed =
+                                                    await showDestructiveConfirmDialog(
+                                                  context,
+                                                  title: 'Hapus Materi?',
+                                                  message:
+                                                      'Hapus materi "${les.title}" beserta berkas PDF & TOC-nya secara permanen?',
+                                                  confirmLabel: 'Hapus Materi',
+                                                );
+                                                if (!confirmed) return;
                                                 await _service.deleteLesson(
                                                   les.lessonId,
                                                 );

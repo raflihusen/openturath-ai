@@ -221,6 +221,24 @@ class _CoursesScreenState extends State<CoursesScreen> {
                   Divider(height: 1, color: OTColors.borderSubtle(dark)),
                   const SizedBox(height: OTSpacing.xl),
 
+                  ValueListenableBuilder<int>(
+                    valueListenable: _service.pendingSyncCountNotifier,
+                    builder: (_, pending, __) {
+                      if (pending <= 0) return const SizedBox.shrink();
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: OTSpacing.lg),
+                        child: OfflineCacheBanner(
+                          message:
+                              '$pending progres modul menunggu sinkronisasi ke server.',
+                          onRetry: () async {
+                            await _service.flushPendingSync();
+                            await _load();
+                          },
+                        ),
+                      );
+                    },
+                  ),
+
                   if (_service.lastCoursesFromCache && _courses.isNotEmpty) ...[
                     OfflineCacheBanner(onRetry: _load),
                     const SizedBox(height: OTSpacing.lg),

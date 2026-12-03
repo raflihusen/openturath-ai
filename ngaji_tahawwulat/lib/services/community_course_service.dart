@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -31,6 +32,7 @@ class CommunityCourseService {
   bool lastPostDetailFromCache = false;
   bool lastCoursesFromCache = false;
   bool lastCourseDetailFromCache = false;
+  final ValueNotifier<int> pendingSyncCountNotifier = ValueNotifier<int>(0);
 
   String get _base => '${AppConstants.maktabahBaseUrl}/api/v1/maktabah';
 
@@ -430,6 +432,7 @@ class CommunityCourseService {
           'last_pdf_page': prev['last_pdf_page'],
       };
       await prefs.setString(_outboxKey, jsonEncode(queue));
+      pendingSyncCountNotifier.value = queue.length;
     } catch (_) {}
   }
 
@@ -477,6 +480,7 @@ class CommunityCourseService {
         }
       }
       await prefs.setString(_outboxKey, jsonEncode(remaining));
+      pendingSyncCountNotifier.value = remaining.length;
       return synced;
     } catch (_) {
       return 0;

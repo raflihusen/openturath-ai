@@ -216,6 +216,14 @@ class _CommunityScreenState extends State<CommunityScreen> {
   }
 
   Future<void> _deletePost(CommunityPost post) async {
+    final label = post.title.isEmpty ? 'Catatan singkat' : post.title;
+    final confirmed = await showDestructiveConfirmDialog(
+      context,
+      title: 'Hapus Tulisan?',
+      message: 'Hapus "$label" dari Komunitas secara permanen?',
+      confirmLabel: 'Hapus Tulisan',
+    );
+    if (!confirmed) return;
     try {
       await _service.deletePost(post.id);
       if (mounted) {
