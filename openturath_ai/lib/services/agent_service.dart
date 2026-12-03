@@ -90,7 +90,6 @@ class AgentService {
     'aqidah',
     'tarikh',
     'tasawwuf',
-    'habib_umar',
     'syaikh_al_buthi',
     'syaikh_syarawi',
     'dr_yousry_gabr',

@@ -142,8 +142,11 @@ class _SpecialistListScreenState extends State<SpecialistListScreen>
 
   List<AgentModel> _computeFilteredAgents() {
     return _allAgents.where((agent) {
-      // 1. Filter by CorpusKind
+      // 1. Filter by CorpusKind (sembunyikan tokoh yang belum dibuka/coming_soon)
       if (agent.kind != _corpusKind) return false;
+      if (agent.kind == CorpusKind.scholar && agent.isComingSoon) {
+        return false;
+      }
 
       // 2. Filter by discipline field if in discipline mode
       if (_corpusKind == CorpusKind.discipline) {
@@ -460,10 +463,9 @@ class _SpecialistListScreenState extends State<SpecialistListScreen>
                             ? const ScholarsComingSoon()
                             : LayoutBuilder(
                                 builder: (context, scholarBox) {
-                                  final useSpotlightAndGrid =
-                                      scholarBox.maxWidth >= 820 &&
-                                          filtered.length > 2;
-                                  if (!useSpotlightAndGrid) {
+                                  final useGrid = scholarBox.maxWidth >= 820 &&
+                                      filtered.length >= 2;
+                                  if (!useGrid) {
                                     return ListView.separated(
                                       controller: _listScrollCtrl,
                                       physics: const BouncingScrollPhysics(
@@ -494,8 +496,14 @@ class _SpecialistListScreenState extends State<SpecialistListScreen>
                                     );
                                   }
 
-                                  final spotlight = filtered.first;
-                                  final pairs = filtered.sublist(1);
+                                  final hasOddSpotlight =
+                                      filtered.length.isOdd &&
+                                          filtered.length > 2;
+                                  final spotlight =
+                                      hasOddSpotlight ? filtered.first : null;
+                                  final pairs = hasOddSpotlight
+                                      ? filtered.sublist(1)
+                                      : filtered;
                                   return ListView(
                                     controller: _listScrollCtrl,
                                     physics: const BouncingScrollPhysics(
@@ -507,17 +515,19 @@ class _SpecialistListScreenState extends State<SpecialistListScreen>
                                         OTSpacing.lg,
                                         32),
                                     children: [
-                                      OTReveal(
-                                        index: 1,
-                                        child: ScholarPopoutCard(
-                                          agent: spotlight,
-                                          preferCompact: false,
-                                          isFree: UserModel.isFreeAgent(
-                                              spotlight.id),
-                                          onOpen: () => _openAgent(spotlight),
+                                      if (spotlight != null) ...[
+                                        OTReveal(
+                                          index: 1,
+                                          child: ScholarPopoutCard(
+                                            agent: spotlight,
+                                            preferCompact: false,
+                                            isFree: UserModel.isFreeAgent(
+                                                spotlight.id),
+                                            onOpen: () => _openAgent(spotlight),
+                                          ),
                                         ),
-                                      ),
-                                      const SizedBox(height: 18),
+                                        const SizedBox(height: 18),
+                                      ],
                                       for (var i = 0;
                                           i < pairs.length;
                                           i += 2) ...[

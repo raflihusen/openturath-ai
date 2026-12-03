@@ -817,7 +817,7 @@ class AgentModel {
             'Bagaimana keteladanan akhlak dan dakwah dalam ceramah Habib Umar?',
             'Penjelasan Habib Umar mengenai keutamaan dzikir dan sholawat.',
           ],
-          status: 'active',
+          status: 'coming_soon',
           sortOrder: 14,
           price1m: 0,
           price6m: 0,

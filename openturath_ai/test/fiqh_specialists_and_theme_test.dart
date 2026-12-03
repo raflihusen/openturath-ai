@@ -66,10 +66,10 @@ void main() {
     test('AgentModel defaultAgents contains valid active specialists', () {
       final activeAgents =
           AgentModel.defaultAgents.where((a) => a.isActive).toList();
-      // 27 AI aktif: 19 disiplin non-Tahawwulat + 1 fiqh_tahawwulat + 7 ulama gratis (Khazanah Ulama).
-      expect(activeAgents.length, equals(27));
+      // 26 AI aktif: 19 disiplin non-Tahawwulat + 1 fiqh_tahawwulat + 6 ulama aktif (habib_umar ditunda tampilannya).
+      expect(activeAgents.length, equals(26));
+      expect(activeAgents.map((a) => a.id), isNot(contains('habib_umar')));
       expect(activeAgents.map((a) => a.id), containsAll([
-        'habib_umar',
         'syaikh_al_buthi',
         'syaikh_syarawi',
         'dr_yousry_gabr',

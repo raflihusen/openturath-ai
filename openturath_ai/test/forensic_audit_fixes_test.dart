@@ -7,6 +7,7 @@ import 'package:openturath_ai/core/localization.dart';
 import 'package:openturath_ai/models/agent_model.dart';
 import 'package:openturath_ai/models/field_model.dart';
 import 'package:openturath_ai/models/user_model.dart';
+import 'package:openturath_ai/services/agent_service.dart';
 import 'package:openturath_ai/services/auth_failure_reporter.dart';
 import 'package:openturath_ai/services/desktop_update_installer.dart';
 import 'package:openturath_ai/services/diagnostic_report_service.dart';
@@ -192,7 +193,7 @@ void main() {
     });
 
     testWidgets(
-        'all 7 Khazanah Ulama are free for all users and ScholarPopoutCard renders without overflow',
+        '6 active Khazanah Ulama are free (habib_umar hidden) and ScholarPopoutCard renders without overflow',
         (tester) async {
       final freeUser = UserModel(
         uid: 'free-uid',
@@ -202,8 +203,7 @@ void main() {
         plan: 'free',
         questionsUsed: 0,
       );
-      const expectedScholars = <String, String>{
-        'habib_umar': '3e4e3e92-a31b-49c9-b9a5-4c7217d86a6e',
+      const expectedActiveScholars = <String, String>{
         'syaikh_al_buthi': '502f3cc9-2d61-40d5-b296-85501d2a978e',
         'syaikh_syarawi': '6b2e1192-c5ec-4b2a-83f8-c4693b6188e3',
         'dr_yousry_gabr': '2589362e-12db-41d6-9db2-a0066cdf1ad5',
@@ -211,7 +211,7 @@ void main() {
         'prof_ahmad_mabad': '345d6b26-9bb8-4d6e-acb9-3c65d2669d8e',
         'syaikh_awwamah': '7d18211c-1c63-435e-8883-db16322f415e',
       };
-      for (final entry in expectedScholars.entries) {
+      for (final entry in expectedActiveScholars.entries) {
         expect(UserModel.isFreeAgent(entry.key), isTrue);
         expect(freeUser.hasAccessToAgent(entry.key), isTrue);
         expect(
@@ -219,12 +219,16 @@ void main() {
           endsWith('/${entry.value}'),
         );
       }
+      expect(AgentService.defaultLaunchActiveIds, isNot(contains('habib_umar')));
+      final habibUmar = AgentModel.defaultAgents
+          .firstWhere((agent) => agent.id == 'habib_umar');
+      expect(habibUmar.isComingSoon, isTrue);
       expect(freeUser.hasAccessToAgent('tasawwuf'), isFalse);
 
       final scholars = AgentModel.defaultAgents
-          .where((agent) => expectedScholars.containsKey(agent.id))
+          .where((agent) => expectedActiveScholars.containsKey(agent.id))
           .toList();
-      expect(scholars.length, 7);
+      expect(scholars.length, 6);
 
       // Verifikasi geometri pada desktop spotlight (1040px), desktop grid cell (480px), dan mobile (350px)
       for (final slotWidth in [1040.0, 480.0, 350.0]) {
