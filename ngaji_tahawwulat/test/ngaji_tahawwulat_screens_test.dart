@@ -3,9 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ngaji_tahawwulat/core/design/ot_typography.dart';
 import 'package:ngaji_tahawwulat/core/reader_paper_theme.dart';
 import 'package:ngaji_tahawwulat/core/theme.dart';
+import 'package:ngaji_tahawwulat/models/community_and_course_models.dart';
 import 'package:ngaji_tahawwulat/models/maktabah_book.dart';
 import 'package:ngaji_tahawwulat/screens/book_catalog_screen.dart';
 import 'package:ngaji_tahawwulat/screens/book_detail_screen.dart';
+import 'package:ngaji_tahawwulat/screens/community_screen.dart';
 import 'package:ngaji_tahawwulat/screens/login_screen.dart';
 import 'package:ngaji_tahawwulat/services/otbook_search_service.dart';
 import 'package:ngaji_tahawwulat/services/reading_progress_service.dart';
@@ -222,5 +224,37 @@ void main() {
     expect(find.text('الدرس الأول'), findsOneWidget);
     await tester.tap(find.text('الدرس الأول'));
     expect(jumpedPage, 45);
+  });
+
+  testWidgets('CommunityPostDetailScreen renders article body, like/share/comment UI',
+      (tester) async {
+    final post = CommunityPost(
+      id: 1,
+      slug: 'pengantar-fikih-tahawwulat',
+      authorEmail: 'penulis@openturath.id',
+      authorName: 'Ustadz Penulis',
+      postType: 'article',
+      title: 'Pengantar Fikih Tahawwulat',
+      excerpt: 'Memahami sunnah perubahan zaman secara ilmiah.',
+      bodyMd: 'Fikih Tahawwulat adalah rukun keempat dalam kajian Islam klasik.',
+      topic: 'Dasar Tahawwulat',
+      likesCount: 7,
+      commentsCount: 2,
+      readingMinutes: 3,
+      shareUrl: 'https://maktabah.openturath.id/api/v1/maktabah/share/post/pengantar',
+      createdAt: DateTime(2026, 12, 3),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: CommunityPostDetailScreen(initialPost: post),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pengantar Fikih Tahawwulat'), findsOneWidget);
+    expect(find.text('7 Suka'), findsOneWidget);
+    expect(find.text('Bagikan'), findsOneWidget);
+    expect(find.text('Kirim'), findsOneWidget);
   });
 }

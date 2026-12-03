@@ -215,6 +215,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ],
                         ),
                 ),
+                // ── 1b. Koleksi Pribadi (Markah & Catatan) ──
+                const SizedBox(height: OTSpacing.xl),
+                const BookstoreSectionHeader(title: 'Ruang Belajar'),
+                const SizedBox(height: OTSpacing.sm),
+                Divider(height: 1, color: OTColors.borderSubtle(dark)),
+                EditorialLedgerRow(
+                  label: 'Markah & Catatan Kitab',
+                  value: 'Buka',
+                  trailingIcon: Icons.chevron_right_rounded,
+                  onTap: () =>
+                      Navigator.of(context).pushNamed(AppRoutes.bookmark),
+                ),
+                Divider(height: 1, color: OTColors.borderSubtle(dark)),
                 const SizedBox(height: OTSpacing.xl),
 
                 // ── 2. Tampilan & Bahasa ──

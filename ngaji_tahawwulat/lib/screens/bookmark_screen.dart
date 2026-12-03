@@ -85,7 +85,8 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
     final primary = OTColors.textPrimary(dark);
     final secondary = OTColors.textSecondary(dark);
 
-    return RefreshIndicator(
+    final canPop = ModalRoute.of(context)?.canPop == true;
+    final content = RefreshIndicator(
       onRefresh: _load,
       child: Align(
         alignment: Alignment.topCenter,
@@ -144,6 +145,16 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
         ),
       ),
     );
+
+    if (!canPop) return content;
+    return Scaffold(
+      backgroundColor: OTColors.canvas(dark),
+      appBar: AppBar(
+        backgroundColor: OTColors.canvas(dark),
+        title: Text('Markah & Catatan', style: OTTypography.cardTitle(color: primary)),
+      ),
+      body: content,
+    );
   }
 
   Widget _buildBookmarksList(bool dark, Color primary, Color secondary) {
@@ -152,8 +163,14 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
         icon: Icons.bookmark_border_rounded,
         title: 'Belum ada markah halaman',
         message: 'Ketuk ikon markah saat membaca kitab untuk menyimpannya.',
-        actionLabel: 'Buka Pustaka',
-        onAction: () => MainShellController.switchActiveTab(0),
+        actionLabel: 'Buka Kitab',
+        onAction: () {
+          if (Navigator.of(context).canPop()) {
+            Navigator.of(context).pop();
+          } else {
+            MainShellController.switchActiveTab(2);
+          }
+        },
       );
     }
 
@@ -242,8 +259,14 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
         icon: Icons.edit_note_rounded,
         title: 'Belum ada catatan kajian',
         message: 'Tulis faedah pada halaman kitab langsung dari ruang baca.',
-        actionLabel: 'Buka Pustaka',
-        onAction: () => MainShellController.switchActiveTab(0),
+        actionLabel: 'Buka Kitab',
+        onAction: () {
+          if (Navigator.of(context).canPop()) {
+            Navigator.of(context).pop();
+          } else {
+            MainShellController.switchActiveTab(2);
+          }
+        },
       );
     }
 

@@ -1,0 +1,1430 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../core/app_snackbar.dart';
+import '../core/design/ot_colors.dart';
+import '../core/design/ot_radius.dart';
+import '../core/design/ot_spacing.dart';
+import '../core/design/ot_typography.dart';
+import '../core/routes.dart';
+import '../models/community_and_course_models.dart';
+import '../services/community_course_service.dart';
+import '../services/maktabah_api_service.dart';
+import '../widgets/bookstore_surfaces.dart';
+
+enum _CommunityFilter { all, article, note, saved }
+
+final RegExp _arabicCharsRe = RegExp(r'[\u0600-\u06FF]');
+
+bool _isMostlyArabic(String text) {
+  final matches = _arabicCharsRe.allMatches(text).length;
+  return matches > 4 && matches >= text.trim().length * 0.28;
+}
+
+String _relativeDate(DateTime dt) {
+  final diff = DateTime.now().difference(dt.toLocal());
+  if (diff.inMinutes < 1) return 'Baru saja';
+  if (diff.inHours < 1) return '${diff.inMinutes} mnt lalu';
+  if (diff.inDays < 1) return '${diff.inHours} jam lalu';
+  if (diff.inDays < 7) return '${diff.inDays} hari lalu';
+  const months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+    'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+  ];
+  final local = dt.toLocal();
+  return '${local.day} ${months[local.month - 1]} ${local.year}';
+}
+
+/// Pilar 2: Komunitas & Artikel Penulis bergaya Option B (Quiet Architectural Grid).
+/// Terinspirasi Substack × Are.na × Read.cv: garis rambut 1px, ruang lega,
+/// dukungan artikel panjang + catatan singkat, Like, Komentar berutas, Share,
+/// Simpan, dan Composer `+ Tulis` khusus akun Penulis (Admin/VIP).
+class CommunityScreen extends StatefulWidget {
+  const CommunityScreen({super.key});
+
+  @override
+  State<CommunityScreen> createState() => _CommunityScreenState();
+}
+
+class _CommunityScreenState extends State<CommunityScreen> {
+  final CommunityCourseService _service = CommunityCourseService.instance;
+
+  MaktabahSessionUser? _user;
+  List<CommunityPost> _posts = const [];
+  List<String> _topics = const [];
+  _CommunityFilter _filter = _CommunityFilter.all;
+  String _selectedTopic = '';
+  bool _loading = true;
+  String? _error;
+
+  bool get _isAuthor =>
+      _user != null &&
+      (_user!.isVip || _user!.role == 'admin' || _user!.role == 'vip');
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = _posts.isEmpty;
+      _error = null;
+    });
+    try {
+      final user = await MaktabahApiService.instance.restoreCachedUser();
+      final postType = switch (_filter) {
+        _CommunityFilter.article => 'article',
+        _CommunityFilter.note => 'note',
+        _ => '',
+      };
+      final result = await _service.fetchPosts(
+        postType: postType,
+        topic: _selectedTopic,
+        bookmarkedOnly: _filter == _CommunityFilter.saved,
+      );
+      if (!mounted) return;
+      setState(() {
+        _user = user;
+        _posts = result.posts;
+        _topics = result.topics;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      final user = await MaktabahApiService.instance.restoreCachedUser();
+      if (!mounted) return;
+      setState(() {
+        _user = user;
+        _loading = false;
+        _error = e is MaktabahApiException
+            ? e.message
+            : 'Belum dapat terhubung ke layanan komunitas.';
+      });
+    }
+  }
+
+  Future<void> _toggleLike(CommunityPost post) async {
+    if (_user == null) {
+      AppSnackBar.show(context, message: 'Masuk terlebih dahulu untuk menyukai tulisan.');
+      Navigator.of(context).pushNamed(AppRoutes.login);
+      return;
+    }
+    final prev = post;
+    final optimistic = post.copyWith(
+      likedByMe: !post.likedByMe,
+      likesCount: (post.likesCount + (post.likedByMe ? -1 : 1)).clamp(0, 999999),
+    );
+    setState(() {
+      _posts = _posts.map((p) => p.id == post.id ? optimistic : p).toList();
+    });
+    try {
+      final res = await _service.toggleLike(post.id);
+      if (!mounted) return;
+      setState(() {
+        _posts = _posts
+            .map((p) => p.id == post.id
+                ? p.copyWith(likedByMe: res.liked, likesCount: res.likesCount)
+                : p)
+            .toList();
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _posts = _posts.map((p) => p.id == post.id ? prev : p).toList();
+      });
+    }
+  }
+
+  Future<void> _toggleBookmark(CommunityPost post) async {
+    if (_user == null) {
+      AppSnackBar.show(context, message: 'Masuk untuk menyimpan tulisan.');
+      Navigator.of(context).pushNamed(AppRoutes.login);
+      return;
+    }
+    final prev = post;
+    setState(() {
+      _posts = _posts
+          .map((p) => p.id == post.id
+              ? p.copyWith(bookmarkedByMe: !post.bookmarkedByMe)
+              : p)
+          .toList();
+    });
+    try {
+      final saved = await _service.toggleBookmark(post.id);
+      if (!mounted) return;
+      setState(() {
+        _posts = _posts
+            .map((p) => p.id == post.id ? p.copyWith(bookmarkedByMe: saved) : p)
+            .toList();
+      });
+      AppSnackBar.show(
+        context,
+        message: saved ? 'Tulisan disimpan.' : 'Dihapus dari simpanan.',
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _posts = _posts.map((p) => p.id == post.id ? prev : p).toList();
+      });
+    }
+  }
+
+  void _sharePost(CommunityPost post) {
+    final header = post.title.isNotEmpty ? '${post.title}\n' : '';
+    final shareText =
+        '$header${post.excerpt}\n\nBaca selengkapnya di Ngaji Tahawwulat:\n${post.shareUrl}';
+    Clipboard.setData(ClipboardData(text: shareText));
+    AppSnackBar.show(
+      context,
+      message: 'Tautan & ringkasan tulisan disalin untuk dibagikan.',
+    );
+  }
+
+  Future<void> _openComposer() async {
+    final created = await showModalBottomSheet<CommunityPost>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const _AuthorComposerSheet(),
+    );
+    if (created != null) {
+      await _load();
+    }
+  }
+
+  void _openPostDetail(CommunityPost post) {
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute(
+            builder: (_) => CommunityPostDetailScreen(
+              initialPost: post,
+              currentUser: _user,
+            ),
+          ),
+        )
+        .then((_) => _load());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final primary = OTColors.textPrimary(dark);
+    final secondary = OTColors.textSecondary(dark);
+
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isWide = constraints.maxWidth >= 920;
+          return Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1080),
+              child: ListView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: isWide ? OTSpacing.huge : OTSpacing.lg,
+                  vertical: OTSpacing.xl,
+                ),
+                children: [
+                  // ── Header Arsitektural Swiss ──
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Text(
+                        'Komunitas',
+                        style: OTTypography.displayLarge(color: primary),
+                      ),
+                      const SizedBox(width: OTSpacing.md),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: OTSpacing.sm,
+                          vertical: OTSpacing.xs,
+                        ),
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: OTColors.borderSubtle(dark),
+                          ),
+                          borderRadius: OTRadius.xsBorder,
+                        ),
+                        child: Text(
+                          _posts.length.toString().padLeft(2, '0'),
+                          style: OTTypography.captionMedium(color: secondary),
+                        ),
+                      ),
+                      const Spacer(),
+                      if (_isAuthor)
+                        FilledButton.icon(
+                          onPressed: _openComposer,
+                          icon: const Icon(Icons.edit_outlined, size: 16),
+                          label: const Text('Tulis'),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: OTSpacing.md),
+
+                  // ── Tab Filter Garis Bawah 1px ──
+                  Container(
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(color: OTColors.borderSubtle(dark)),
+                      ),
+                    ),
+                    child: EditorialUnderlineTabs<_CommunityFilter>(
+                      selected: _filter,
+                      onSelected: (f) {
+                        setState(() => _filter = f);
+                        unawaited(_load());
+                      },
+                      items: const [
+                        (value: _CommunityFilter.all, label: 'Semua'),
+                        (value: _CommunityFilter.article, label: 'Artikel'),
+                        (value: _CommunityFilter.note, label: 'Catatan'),
+                        (value: _CommunityFilter.saved, label: 'Tersimpan'),
+                      ],
+                    ),
+                  ),
+
+                  if (_topics.isNotEmpty) ...[
+                    const SizedBox(height: OTSpacing.md),
+                    Wrap(
+                      spacing: OTSpacing.sm,
+                      runSpacing: OTSpacing.sm,
+                      children: [
+                        _TopicFilterChip(
+                          label: 'Semua Topik',
+                          selected: _selectedTopic.isEmpty,
+                          dark: dark,
+                          onTap: () {
+                            setState(() => _selectedTopic = '');
+                            unawaited(_load());
+                          },
+                        ),
+                        for (final t in _topics)
+                          _TopicFilterChip(
+                            label: t,
+                            selected: _selectedTopic == t,
+                            dark: dark,
+                            onTap: () {
+                              setState(() => _selectedTopic = t);
+                              unawaited(_load());
+                            },
+                          ),
+                      ],
+                    ),
+                  ],
+
+                  const SizedBox(height: OTSpacing.xl),
+
+                  // ── Konten Feed (Kolom 680px Terpusat + Rail Info di Desktop) ──
+                  if (_loading)
+                    const QuietStateView.loading(
+                      message: 'Memuat tulisan komunitas…',
+                    )
+                  else if (_error != null && _posts.isEmpty)
+                    QuietStateView.error(
+                      title: 'Komunitas belum termuat',
+                      message: _error,
+                      onAction: _load,
+                    )
+                  else if (_posts.isEmpty)
+                    QuietStateView.empty(
+                      icon: Icons.article_outlined,
+                      title: _filter == _CommunityFilter.saved
+                          ? 'Belum ada tulisan tersimpan'
+                          : 'Belum ada tulisan di ruang komunitas',
+                      message: _isAuthor
+                          ? 'Mulai menulis artikel atau catatan kajian pertama Anda untuk komunitas.'
+                          : 'Artikel dan catatan kajian terbaru akan tampil di sini.',
+                      actionLabel: _isAuthor ? 'Tulis Artikel Pertama' : 'Muat Ulang',
+                      onAction: _isAuthor ? _openComposer : _load,
+                    )
+                  else if (isWide)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          flex: 13,
+                          child: _buildFeedColumn(dark, primary, secondary),
+                        ),
+                        const SizedBox(width: OTSpacing.huge),
+                        Expanded(
+                          flex: 6,
+                          child: _buildDesktopSideIndex(dark, primary, secondary),
+                        ),
+                      ],
+                    )
+                  else
+                    _buildFeedColumn(dark, primary, secondary),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildFeedColumn(bool dark, Color primary, Color secondary) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < _posts.length; i++) ...[
+          if (i > 0) Divider(height: 1, color: OTColors.borderSubtle(dark)),
+          _CommunityFeedItem(
+            post: _posts[i],
+            indexLabel: (i + 1).toString().padLeft(2, '0'),
+            dark: dark,
+            onOpen: () => _openPostDetail(_posts[i]),
+            onLike: () => _toggleLike(_posts[i]),
+            onBookmark: () => _toggleBookmark(_posts[i]),
+            onShare: () => _sharePost(_posts[i]),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildDesktopSideIndex(bool dark, Color primary, Color secondary) {
+    final pinned = _posts.where((p) => p.isPinned).toList();
+    return Container(
+      padding: const EdgeInsets.only(left: OTSpacing.xl),
+      decoration: BoxDecoration(
+        border: Border(
+          left: BorderSide(color: OTColors.borderSubtle(dark)),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'INDEKS RUANG',
+            style: OTTypography.metadataTag(color: secondary),
+          ),
+          const SizedBox(height: OTSpacing.md),
+          EditorialLedgerRow(
+            label: 'Total Tulisan',
+            value: '${_posts.length}',
+          ),
+          Divider(height: 1, color: OTColors.borderSubtle(dark)),
+          EditorialLedgerRow(
+            label: 'Topik Aktif',
+            value: '${_topics.length}',
+          ),
+          Divider(height: 1, color: OTColors.borderSubtle(dark)),
+          if (pinned.isNotEmpty) ...[
+            const SizedBox(height: OTSpacing.xl),
+            Text(
+              'DISEMATKAN',
+              style: OTTypography.metadataTag(color: secondary),
+            ),
+            const SizedBox(height: OTSpacing.sm),
+            for (final p in pinned.take(3))
+              InkWell(
+                onTap: () => _openPostDetail(p),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: OTSpacing.sm),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        p.title.isNotEmpty ? p.title : p.excerpt,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: OTTypography.bodyMedium(color: primary),
+                      ),
+                      const SizedBox(height: OTSpacing.xs),
+                      Text(
+                        '${p.topic} · ${_relativeDate(p.createdAt)}',
+                        style: OTTypography.caption(color: secondary),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _TopicFilterChip extends StatelessWidget {
+  const _TopicFilterChip({
+    required this.label,
+    required this.selected,
+    required this.dark,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final bool dark;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: OTRadius.chipBorder,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: OTSpacing.md,
+          vertical: OTSpacing.xs,
+        ),
+        decoration: BoxDecoration(
+          color: selected ? OTColors.accent(dark) : Colors.transparent,
+          borderRadius: OTRadius.chipBorder,
+          border: Border.all(
+            color: selected
+                ? OTColors.accent(dark)
+                : OTColors.borderSubtle(dark),
+          ),
+        ),
+        child: Text(
+          label,
+          style: OTTypography.captionMedium(
+            color: selected
+                ? OTColors.onAccent(dark)
+                : OTColors.textSecondary(dark),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CommunityFeedItem extends StatelessWidget {
+  const _CommunityFeedItem({
+    required this.post,
+    required this.indexLabel,
+    required this.dark,
+    required this.onOpen,
+    required this.onLike,
+    required this.onBookmark,
+    required this.onShare,
+  });
+
+  final CommunityPost post;
+  final String indexLabel;
+  final bool dark;
+  final VoidCallback onOpen;
+  final VoidCallback onLike;
+  final VoidCallback onBookmark;
+  final VoidCallback onShare;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = OTColors.textPrimary(dark);
+    final secondary = OTColors.textSecondary(dark);
+    final isArTitle = _isMostlyArabic(post.title);
+    final isArExcerpt = _isMostlyArabic(post.excerpt);
+
+    return InkWell(
+      onTap: onOpen,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: OTSpacing.xl),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Baris metadata Swiss: nomor indeks · penulis · topik · tanggal
+            Row(
+              children: [
+                Text(
+                  indexLabel,
+                  style: OTTypography.captionMedium(
+                    color: OTColors.textTertiary(dark),
+                  ),
+                ),
+                const SizedBox(width: OTSpacing.md),
+                Text(
+                  post.authorName,
+                  style: OTTypography.captionMedium(color: primary),
+                ),
+                const SizedBox(width: OTSpacing.sm),
+                Text(
+                  '· ${post.topic} · ${_relativeDate(post.createdAt)}',
+                  style: OTTypography.caption(color: secondary),
+                ),
+                if (post.isPinned) ...[
+                  const SizedBox(width: OTSpacing.sm),
+                  Icon(
+                    Icons.push_pin_outlined,
+                    size: 14,
+                    color: OTColors.accent(dark),
+                  ),
+                ],
+                const Spacer(),
+                if (!post.isNote)
+                  Text(
+                    '${post.readingMinutes} mnt baca',
+                    style: OTTypography.caption(
+                      color: OTColors.textTertiary(dark),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: OTSpacing.md),
+
+            if (post.title.isNotEmpty) ...[
+              Directionality(
+                textDirection: isArTitle ? TextDirection.rtl : TextDirection.ltr,
+                child: Text(
+                  post.title,
+                  style: isArTitle
+                      ? OTTypography.arabicDisplay(color: primary)
+                      : OTTypography.editorialHero(color: primary),
+                ),
+              ),
+              const SizedBox(height: OTSpacing.sm),
+            ],
+
+            Directionality(
+              textDirection:
+                  isArExcerpt ? TextDirection.rtl : TextDirection.ltr,
+              child: Text(
+                post.excerpt,
+                maxLines: post.isNote ? 6 : 3,
+                overflow: TextOverflow.ellipsis,
+                style: isArExcerpt
+                    ? OTTypography.arabicReading(color: primary)
+                    : OTTypography.body(color: secondary),
+              ),
+            ),
+
+            if (post.coverImageUrl.trim().isNotEmpty) ...[
+              const SizedBox(height: OTSpacing.base),
+              ClipRRect(
+                borderRadius: OTRadius.xsBorder,
+                child: AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: Image.network(
+                    post.coverImageUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            ],
+
+            const SizedBox(height: OTSpacing.base),
+
+            // Bar aksi tenang: Like · Komentar · Share · Simpan
+            Row(
+              children: [
+                _ActionIconCounter(
+                  icon: post.likedByMe
+                      ? Icons.favorite_rounded
+                      : Icons.favorite_border_rounded,
+                  label: '${post.likesCount}',
+                  active: post.likedByMe,
+                  dark: dark,
+                  onTap: onLike,
+                ),
+                const SizedBox(width: OTSpacing.lg),
+                _ActionIconCounter(
+                  icon: Icons.chat_bubble_outline_rounded,
+                  label: '${post.commentsCount}',
+                  active: false,
+                  dark: dark,
+                  onTap: onOpen,
+                ),
+                const SizedBox(width: OTSpacing.lg),
+                _ActionIconCounter(
+                  icon: Icons.ios_share_rounded,
+                  label: 'Bagikan',
+                  active: false,
+                  dark: dark,
+                  onTap: onShare,
+                ),
+                const Spacer(),
+                IconButton(
+                  tooltip: post.bookmarkedByMe ? 'Tersimpan' : 'Simpan',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onBookmark,
+                  icon: Icon(
+                    post.bookmarkedByMe
+                        ? Icons.bookmark_rounded
+                        : Icons.bookmark_border_rounded,
+                    size: 18,
+                    color: post.bookmarkedByMe
+                        ? OTColors.accent(dark)
+                        : secondary,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ActionIconCounter extends StatelessWidget {
+  const _ActionIconCounter({
+    required this.icon,
+    required this.label,
+    required this.active,
+    required this.dark,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool active;
+  final bool dark;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = active
+        ? OTColors.destructive(dark)
+        : OTColors.textSecondary(dark);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: OTRadius.xsBorder,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: OTSpacing.xs,
+          vertical: OTSpacing.xs,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 17, color: color),
+            const SizedBox(width: OTSpacing.xs),
+            Text(
+              label,
+              style: active
+                  ? OTTypography.captionMedium(color: color)
+                  : OTTypography.caption(color: color),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Halaman baca artikel penuh + diskusi komentar berutas 2 tingkat.
+class CommunityPostDetailScreen extends StatefulWidget {
+  const CommunityPostDetailScreen({
+    super.key,
+    required this.initialPost,
+    this.currentUser,
+  });
+
+  final CommunityPost initialPost;
+  final MaktabahSessionUser? currentUser;
+
+  @override
+  State<CommunityPostDetailScreen> createState() =>
+      _CommunityPostDetailScreenState();
+}
+
+class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
+  final CommunityCourseService _service = CommunityCourseService.instance;
+  final TextEditingController _commentCtrl = TextEditingController();
+  final FocusNode _commentFocus = FocusNode();
+
+  late CommunityPost _post = widget.initialPost;
+  List<CommunityComment> _comments = const [];
+  CommunityComment? _replyingTo;
+  bool _loading = true;
+  bool _submitting = false;
+
+  bool get _isAdmin =>
+      widget.currentUser != null &&
+      (widget.currentUser!.isVip ||
+          widget.currentUser!.role == 'admin' ||
+          widget.currentUser!.role == 'vip');
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _commentCtrl.dispose();
+    _commentFocus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final res = await _service.fetchPostDetail(_post.id);
+      if (!mounted) return;
+      setState(() {
+        _post = res.post;
+        _comments = res.comments;
+        _loading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _toggleLike() async {
+    if (widget.currentUser == null) {
+      Navigator.of(context).pushNamed(AppRoutes.login);
+      return;
+    }
+    try {
+      final res = await _service.toggleLike(_post.id);
+      if (!mounted) return;
+      setState(() {
+        _post = _post.copyWith(likedByMe: res.liked, likesCount: res.likesCount);
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _toggleBookmark() async {
+    if (widget.currentUser == null) {
+      Navigator.of(context).pushNamed(AppRoutes.login);
+      return;
+    }
+    try {
+      final saved = await _service.toggleBookmark(_post.id);
+      if (!mounted) return;
+      setState(() => _post = _post.copyWith(bookmarkedByMe: saved));
+    } catch (_) {}
+  }
+
+  void _share() {
+    final header = _post.title.isNotEmpty ? '${_post.title}\n' : '';
+    Clipboard.setData(
+      ClipboardData(text: '$header${_post.excerpt}\n\n${_post.shareUrl}'),
+    );
+    AppSnackBar.show(context, message: 'Tautan tulisan disalin.');
+  }
+
+  Future<void> _submitComment() async {
+    final text = _commentCtrl.text.trim();
+    if (text.isEmpty) return;
+    if (widget.currentUser == null) {
+      Navigator.of(context).pushNamed(AppRoutes.login);
+      return;
+    }
+    setState(() => _submitting = true);
+    try {
+      final res = await _service.addComment(
+        postId: _post.id,
+        body: text,
+        parentCommentId: _replyingTo?.id,
+      );
+      if (!mounted) return;
+      _commentCtrl.clear();
+      setState(() {
+        _comments = [..._comments, res.comment];
+        _post = _post.copyWith(commentsCount: res.commentsCount);
+        _replyingTo = null;
+        _submitting = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      AppSnackBar.show(
+        context,
+        message: e is MaktabahApiException
+            ? e.message
+            : 'Gagal mengirim komentar.',
+      );
+    }
+  }
+
+  Future<void> _deleteComment(CommunityComment c) async {
+    try {
+      final count = await _service.deleteComment(c.id);
+      if (!mounted) return;
+      setState(() {
+        _comments = _comments.where((x) => x.id != c.id).toList();
+        _post = _post.copyWith(commentsCount: count);
+      });
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final primary = OTColors.textPrimary(dark);
+    final secondary = OTColors.textSecondary(dark);
+
+    final topLevel = _comments.where((c) => c.parentCommentId == null).toList();
+    final repliesByParent = <int, List<CommunityComment>>{};
+    for (final c in _comments) {
+      if (c.parentCommentId != null) {
+        repliesByParent.putIfAbsent(c.parentCommentId!, () => []).add(c);
+      }
+    }
+
+    return Scaffold(
+      backgroundColor: OTColors.canvas(dark),
+      appBar: AppBar(
+        backgroundColor: OTColors.canvas(dark),
+        title: Text(
+          _post.topic,
+          style: OTTypography.captionMedium(color: secondary),
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Bagikan',
+            onPressed: _share,
+            icon: const Icon(Icons.ios_share_rounded, size: 20),
+          ),
+          IconButton(
+            tooltip: _post.bookmarkedByMe ? 'Tersimpan' : 'Simpan',
+            onPressed: _toggleBookmark,
+            icon: Icon(
+              _post.bookmarkedByMe
+                  ? Icons.bookmark_rounded
+                  : Icons.bookmark_border_rounded,
+              size: 20,
+              color: _post.bookmarkedByMe ? OTColors.accent(dark) : null,
+            ),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 680),
+                child: ListView(
+                  padding: const EdgeInsets.all(OTSpacing.xl),
+                  children: [
+                    if (_post.title.isNotEmpty) ...[
+                      Directionality(
+                        textDirection: _isMostlyArabic(_post.title)
+                            ? TextDirection.rtl
+                            : TextDirection.ltr,
+                        child: Text(
+                          _post.title,
+                          style: _isMostlyArabic(_post.title)
+                              ? OTTypography.arabicDisplay(color: primary)
+                              : OTTypography.displayLarge(color: primary),
+                        ),
+                      ),
+                      const SizedBox(height: OTSpacing.md),
+                    ],
+                    Row(
+                      children: [
+                        Text(
+                          _post.authorName,
+                          style: OTTypography.captionMedium(color: primary),
+                        ),
+                        const SizedBox(width: OTSpacing.sm),
+                        Text(
+                          '· ${_relativeDate(_post.createdAt)} · ${_post.readingMinutes} mnt baca',
+                          style: OTTypography.caption(color: secondary),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: OTSpacing.lg),
+                    Divider(height: 1, color: OTColors.borderSubtle(dark)),
+                    const SizedBox(height: OTSpacing.xl),
+                    if (_loading && _post.bodyMd.isEmpty)
+                      const QuietStateView.loading(message: 'Memuat naskah…')
+                    else
+                      _ArticleBodyRenderer(
+                        markdown: _post.bodyMd.isNotEmpty
+                            ? _post.bodyMd
+                            : _post.excerpt,
+                        dark: dark,
+                      ),
+                    const SizedBox(height: OTSpacing.xl),
+                    Divider(height: 1, color: OTColors.borderSubtle(dark)),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: OTSpacing.md,
+                      ),
+                      child: Row(
+                        children: [
+                          _ActionIconCounter(
+                            icon: _post.likedByMe
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            label: '${_post.likesCount} Suka',
+                            active: _post.likedByMe,
+                            dark: dark,
+                            onTap: _toggleLike,
+                          ),
+                          const SizedBox(width: OTSpacing.xl),
+                          _ActionIconCounter(
+                            icon: Icons.chat_bubble_outline_rounded,
+                            label: '${_post.commentsCount} Komentar',
+                            active: false,
+                            dark: dark,
+                            onTap: () => _commentFocus.requestFocus(),
+                          ),
+                          const Spacer(),
+                          _ActionIconCounter(
+                            icon: Icons.ios_share_rounded,
+                            label: 'Bagikan',
+                            active: false,
+                            dark: dark,
+                            onTap: _share,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Divider(height: 1, color: OTColors.borderSubtle(dark)),
+                    const SizedBox(height: OTSpacing.lg),
+                    Text(
+                      'Diskusi (${_comments.length})',
+                      style: OTTypography.sectionTitle(color: primary),
+                    ),
+                    const SizedBox(height: OTSpacing.md),
+                    if (topLevel.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: OTSpacing.lg,
+                        ),
+                        child: Text(
+                          'Belum ada komentar. Mulai tanggapan pertama dengan adab yang baik.',
+                          style: OTTypography.body(color: secondary),
+                        ),
+                      )
+                    else
+                      for (final c in topLevel) ...[
+                        _CommentTile(
+                          comment: c,
+                          dark: dark,
+                          canDelete: _isAdmin ||
+                              widget.currentUser?.email == c.userEmail,
+                          onReply: () {
+                            setState(() => _replyingTo = c);
+                            _commentFocus.requestFocus();
+                          },
+                          onDelete: () => _deleteComment(c),
+                        ),
+                        for (final reply in repliesByParent[c.id] ?? const [])
+                          Padding(
+                            padding: const EdgeInsets.only(left: OTSpacing.xl),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                border: Border(
+                                  left: BorderSide(
+                                    color: OTColors.borderSubtle(dark),
+                                  ),
+                                ),
+                              ),
+                              padding: const EdgeInsets.only(left: OTSpacing.md),
+                              child: _CommentTile(
+                                comment: reply,
+                                dark: dark,
+                                canDelete: _isAdmin ||
+                                    widget.currentUser?.email ==
+                                        reply.userEmail,
+                                onDelete: () => _deleteComment(reply),
+                              ),
+                            ),
+                          ),
+                        Divider(height: 1, color: OTColors.borderSubtle(dark)),
+                      ],
+                    const SizedBox(height: OTSpacing.xxl),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          // Sticky Comment Composer
+          Container(
+            decoration: BoxDecoration(
+              color: OTColors.surface(dark),
+              border: Border(
+                top: BorderSide(color: OTColors.borderSubtle(dark)),
+              ),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 680),
+                  child: Padding(
+                    padding: const EdgeInsets.all(OTSpacing.md),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (_replyingTo != null)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: OTSpacing.xs),
+                            child: Row(
+                              children: [
+                                Text(
+                                  'Membalas ${_replyingTo!.userName}',
+                                  style: OTTypography.captionMedium(
+                                    color: OTColors.accent(dark),
+                                  ),
+                                ),
+                                const Spacer(),
+                                InkWell(
+                                  onTap: () =>
+                                      setState(() => _replyingTo = null),
+                                  child: Icon(
+                                    Icons.close_rounded,
+                                    size: 16,
+                                    color: secondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _commentCtrl,
+                                focusNode: _commentFocus,
+                                minLines: 1,
+                                maxLines: 3,
+                                decoration: const InputDecoration(
+                                  hintText: 'Tulis tanggapan atau pertanyaan…',
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: OTSpacing.sm),
+                            FilledButton(
+                              onPressed: _submitting ? null : _submitComment,
+                              child: const Text('Kirim'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ArticleBodyRenderer extends StatelessWidget {
+  const _ArticleBodyRenderer({required this.markdown, required this.dark});
+  final String markdown;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = OTColors.textPrimary(dark);
+    final secondary = OTColors.textSecondary(dark);
+    final blocks = markdown
+        .split(RegExp(r'\n\s*\n'))
+        .map((b) => b.trim())
+        .where((b) => b.isNotEmpty)
+        .toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final block in blocks)
+          Padding(
+            padding: const EdgeInsets.only(bottom: OTSpacing.base),
+            child: _buildBlock(block, primary, secondary),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildBlock(String block, Color primary, Color secondary) {
+    if (block.startsWith('## ')) {
+      final text = block.substring(3).trim();
+      return Text(text, style: OTTypography.sectionTitle(color: primary));
+    }
+    if (block.startsWith('# ')) {
+      final text = block.substring(2).trim();
+      return Text(text, style: OTTypography.editorialHero(color: primary));
+    }
+    if (block.startsWith('> ')) {
+      final text = block.replaceAll(RegExp(r'^>\s?', multiLine: true), '').trim();
+      final ar = _isMostlyArabic(text);
+      return Container(
+        padding: const EdgeInsets.all(OTSpacing.base),
+        decoration: BoxDecoration(
+          color: OTColors.surfaceSubtle(dark),
+          border: Border(
+            right: ar
+                ? BorderSide(color: OTColors.accent(dark), width: 3)
+                : BorderSide.none,
+            left: !ar
+                ? BorderSide(color: OTColors.accent(dark), width: 3)
+                : BorderSide.none,
+          ),
+        ),
+        child: Directionality(
+          textDirection: ar ? TextDirection.rtl : TextDirection.ltr,
+          child: SelectableText(
+            text,
+            style: ar
+                ? OTTypography.arabicReading(color: primary)
+                : OTTypography.body(color: secondary),
+          ),
+        ),
+      );
+    }
+    final ar = _isMostlyArabic(block);
+    return Directionality(
+      textDirection: ar ? TextDirection.rtl : TextDirection.ltr,
+      child: SelectableText(
+        block,
+        style: ar
+            ? OTTypography.arabicReading(color: primary)
+            : OTTypography.body(color: primary),
+      ),
+    );
+  }
+}
+
+class _CommentTile extends StatelessWidget {
+  const _CommentTile({
+    required this.comment,
+    required this.dark,
+    required this.canDelete,
+    this.onReply,
+    this.onDelete,
+  });
+
+  final CommunityComment comment;
+  final bool dark;
+  final bool canDelete;
+  final VoidCallback? onReply;
+  final VoidCallback? onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = OTColors.textPrimary(dark);
+    final secondary = OTColors.textSecondary(dark);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: OTSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                comment.userName,
+                style: OTTypography.captionMedium(color: primary),
+              ),
+              if (comment.isAuthor) ...[
+                const SizedBox(width: OTSpacing.sm),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: OTSpacing.xs,
+                    vertical: OTSpacing.xxs,
+                  ),
+                  decoration: BoxDecoration(
+                    color: OTColors.primaryContainer(dark),
+                    borderRadius: OTRadius.xsBorder,
+                  ),
+                  child: Text(
+                    'Penulis',
+                    style: OTTypography.captionMedium(
+                      color: OTColors.onPrimaryContainer(dark),
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(width: OTSpacing.sm),
+              Text(
+                _relativeDate(comment.createdAt),
+                style: OTTypography.caption(color: secondary),
+              ),
+              const Spacer(),
+              if (onReply != null)
+                TextButton(
+                  onPressed: onReply,
+                  child: const Text('Balas'),
+                ),
+              if (canDelete && onDelete != null)
+                IconButton(
+                  tooltip: 'Hapus',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onDelete,
+                  icon: Icon(
+                    Icons.delete_outline_rounded,
+                    size: 16,
+                    color: OTColors.destructive(dark),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: OTSpacing.xs),
+          Directionality(
+            textDirection: _isMostlyArabic(comment.body)
+                ? TextDirection.rtl
+                : TextDirection.ltr,
+            child: Text(
+              comment.body,
+              style: _isMostlyArabic(comment.body)
+                  ? OTTypography.arabicQuote(color: primary)
+                  : OTTypography.body(color: primary),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Editor Penulis langsung di dalam aplikasi (khusus akun Admin / VIP).
+class _AuthorComposerSheet extends StatefulWidget {
+  const _AuthorComposerSheet();
+
+  @override
+  State<_AuthorComposerSheet> createState() => _AuthorComposerSheetState();
+}
+
+class _AuthorComposerSheetState extends State<_AuthorComposerSheet> {
+  final _titleCtrl = TextEditingController();
+  final _topicCtrl = TextEditingController(text: 'Fikih Tahawwulat');
+  final _bodyCtrl = TextEditingController();
+  String _postType = 'article';
+  bool _pinned = false;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    _topicCtrl.dispose();
+    _bodyCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _publish() async {
+    if (_bodyCtrl.text.trim().isEmpty) {
+      setState(() => _error = 'Isi tulisan tidak boleh kosong.');
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final post = await CommunityCourseService.instance.createPost(
+        postType: _postType,
+        title: _titleCtrl.text.trim(),
+        bodyMd: _bodyCtrl.text.trim(),
+        topic: _topicCtrl.text.trim(),
+        isPinned: _pinned,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pop(post);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = e is MaktabahApiException
+            ? e.message
+            : 'Gagal menerbitkan tulisan.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final primary = OTColors.textPrimary(dark);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: OTColors.surface(dark),
+        borderRadius: OTRadius.sheetBorder,
+      ),
+      padding: EdgeInsets.only(
+        left: OTSpacing.xl,
+        right: OTSpacing.xl,
+        top: OTSpacing.lg,
+        bottom: MediaQuery.of(context).viewInsets.bottom + OTSpacing.xl,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Text(
+                  'Tulis ke Komunitas',
+                  style: OTTypography.screenTitle(color: primary),
+                ),
+                const Spacer(),
+                IconButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ],
+            ),
+            const SizedBox(height: OTSpacing.md),
+            BookstoreSegmentedTabs<String>(
+              selected: _postType,
+              onSelected: (v) => setState(() => _postType = v),
+              items: const [
+                (value: 'article', label: 'Artikel'),
+                (value: 'note', label: 'Catatan Singkat'),
+              ],
+            ),
+            const SizedBox(height: OTSpacing.md),
+            if (_postType == 'article') ...[
+              TextField(
+                controller: _titleCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Judul Artikel',
+                  hintText: 'Mis. Memahami Sunnah Tahawwulat di Era Modern',
+                ),
+              ),
+              const SizedBox(height: OTSpacing.md),
+            ],
+            TextField(
+              controller: _topicCtrl,
+              decoration: const InputDecoration(labelText: 'Topik'),
+            ),
+            const SizedBox(height: OTSpacing.md),
+            TextField(
+              controller: _bodyCtrl,
+              minLines: 6,
+              maxLines: 12,
+              decoration: const InputDecoration(
+                labelText: 'Isi Tulisan (mendukung teks Arab & > kutipan)',
+                alignLabelWithHint: true,
+              ),
+            ),
+            const SizedBox(height: OTSpacing.sm),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Sematkan di atas feed'),
+              value: _pinned,
+              onChanged: (v) => setState(() => _pinned = v),
+            ),
+            if (_error != null) ...[
+              Text(
+                _error!,
+                style: OTTypography.caption(color: OTColors.error(dark)),
+              ),
+              const SizedBox(height: OTSpacing.sm),
+            ],
+            const SizedBox(height: OTSpacing.sm),
+            FilledButton(
+              onPressed: _saving ? null : _publish,
+              child: Text(_saving ? 'Menerbitkan…' : 'Terbitkan'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

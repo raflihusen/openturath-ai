@@ -234,14 +234,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Text(
-                        'Pustaka',
+                        'Kitab',
                         style: OTTypography.displayLarge(color: primary),
                       ),
                       const SizedBox(width: OTSpacing.md),
-                      Text(
-                        _books.length.toString().padLeft(2, '0'),
-                        style: OTTypography.captionMedium(
-                          color: OTColors.textTertiary(dark),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: OTSpacing.sm,
+                          vertical: OTSpacing.xs,
+                        ),
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: OTColors.borderSubtle(dark),
+                          ),
+                          borderRadius: OTRadius.xsBorder,
+                        ),
+                        child: Text(
+                          _books.length.toString().padLeft(2, '0'),
+                          style: OTTypography.captionMedium(
+                            color: secondary,
+                          ),
                         ),
                       ),
                       const Spacer(),
@@ -591,7 +603,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const Spacer(),
             TextButton(
               onPressed: hasAnnotations
-                  ? () => MainShellController.switchActiveTab(1)
+                  ? () => Navigator.of(context)
+                      .pushNamed(AppRoutes.bookmark)
+                      .then((_) => _load())
                   : () => _openBookDetail(heroBook),
               child: Text(hasAnnotations ? 'Semua Catatan' : 'Detail Kitab'),
             ),
@@ -728,7 +742,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
           label: 'Markah & Catatan',
           value: '${_recentBookmarks.length + _recentNotes.length}',
           trailingIcon: Icons.chevron_right_rounded,
-          onTap: () => MainShellController.switchActiveTab(1),
+          onTap: () => Navigator.of(context)
+              .pushNamed(AppRoutes.bookmark)
+              .then((_) => _load()),
         ),
         Divider(height: 1, color: OTColors.borderSubtle(dark)),
         EditorialLedgerRow(
@@ -750,7 +766,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             if (_user == null || _user!.email.isEmpty) {
               Navigator.of(context).pushNamed(AppRoutes.login);
             } else {
-              MainShellController.switchActiveTab(2);
+              MainShellController.switchActiveTab(3);
             }
           },
         ),
