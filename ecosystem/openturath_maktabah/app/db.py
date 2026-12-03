@@ -176,6 +176,123 @@ CREATE TABLE IF NOT EXISTS preorder_leads (
     quantity INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL
 );
+
+-- ── PILAR 2: KOMUNITAS & ARTIKEL PENULIS ──
+CREATE TABLE IF NOT EXISTS community_posts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    slug TEXT UNIQUE NOT NULL,
+    author_email TEXT NOT NULL,
+    author_name TEXT NOT NULL DEFAULT '',
+    post_type TEXT NOT NULL DEFAULT 'article', -- 'article' | 'note'
+    title TEXT NOT NULL DEFAULT '',
+    excerpt TEXT NOT NULL DEFAULT '',
+    body_md TEXT NOT NULL,
+    cover_image_url TEXT NOT NULL DEFAULT '',
+    topic TEXT NOT NULL DEFAULT 'Fikih Tahawwulat',
+    linked_book_id TEXT NOT NULL DEFAULT '',
+    linked_lesson_id TEXT NOT NULL DEFAULT '',
+    is_pinned INTEGER NOT NULL DEFAULT 0,
+    is_published INTEGER NOT NULL DEFAULT 1,
+    likes_count INTEGER NOT NULL DEFAULT 0,
+    comments_count INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS community_likes (
+    post_id INTEGER NOT NULL,
+    user_email TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (post_id, user_email),
+    FOREIGN KEY (post_id) REFERENCES community_posts(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS community_bookmarks (
+    post_id INTEGER NOT NULL,
+    user_email TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (post_id, user_email),
+    FOREIGN KEY (post_id) REFERENCES community_posts(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS community_comments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    post_id INTEGER NOT NULL,
+    parent_comment_id INTEGER,
+    user_email TEXT NOT NULL,
+    user_name TEXT NOT NULL DEFAULT '',
+    is_author INTEGER NOT NULL DEFAULT 0,
+    body TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    deleted_at TEXT,
+    FOREIGN KEY (post_id) REFERENCES community_posts(id) ON DELETE CASCADE
+);
+
+-- ── PILAR 3: MODUL BELAJAR FIKIH TAHAWWULAT (UDEMY-STYLE) ──
+CREATE TABLE IF NOT EXISTS courses (
+    course_id TEXT PRIMARY KEY,
+    order_index INTEGER NOT NULL DEFAULT 1,
+    title TEXT NOT NULL,
+    title_ar TEXT NOT NULL DEFAULT '',
+    subtitle TEXT NOT NULL DEFAULT '',
+    description_md TEXT NOT NULL DEFAULT '',
+    cover_url TEXT NOT NULL DEFAULT '',
+    is_free INTEGER NOT NULL DEFAULT 1,
+    price_idr INTEGER NOT NULL DEFAULT 0,
+    regular_price_idr INTEGER NOT NULL DEFAULT 0,
+    is_published INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS course_sections (
+    section_id TEXT PRIMARY KEY,
+    course_id TEXT NOT NULL,
+    order_index INTEGER NOT NULL DEFAULT 1,
+    title TEXT NOT NULL,
+    title_ar TEXT NOT NULL DEFAULT '',
+    FOREIGN KEY (course_id) REFERENCES courses(course_id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS course_lessons (
+    lesson_id TEXT PRIMARY KEY,
+    section_id TEXT NOT NULL,
+    course_id TEXT NOT NULL,
+    order_index INTEGER NOT NULL DEFAULT 1,
+    title TEXT NOT NULL,
+    title_ar TEXT NOT NULL DEFAULT '',
+    lesson_type TEXT NOT NULL DEFAULT 'pdf', -- 'pdf' | 'article' | 'audio'
+    summary_md TEXT NOT NULL DEFAULT '',
+    pdf_object_key TEXT NOT NULL DEFAULT '',
+    pdf_url TEXT NOT NULL DEFAULT '',
+    pdf_page_count INTEGER NOT NULL DEFAULT 0,
+    toc_json TEXT NOT NULL DEFAULT '[]',
+    audio_url TEXT NOT NULL DEFAULT '',
+    duration_minutes INTEGER NOT NULL DEFAULT 0,
+    is_preview INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY (section_id) REFERENCES course_sections(section_id) ON DELETE CASCADE,
+    FOREIGN KEY (course_id) REFERENCES courses(course_id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS course_lesson_progress (
+    user_email TEXT NOT NULL,
+    course_id TEXT NOT NULL,
+    lesson_id TEXT NOT NULL,
+    is_completed INTEGER NOT NULL DEFAULT 0,
+    last_pdf_page INTEGER NOT NULL DEFAULT 1,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (user_email, lesson_id)
+);
+
+CREATE TABLE IF NOT EXISTS course_enrollments (
+    user_email TEXT NOT NULL,
+    course_id TEXT NOT NULL,
+    source TEXT NOT NULL DEFAULT 'free',
+    granted_at TEXT NOT NULL,
+    PRIMARY KEY (user_email, course_id)
+);
 """
 
 

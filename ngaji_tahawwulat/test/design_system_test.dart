@@ -101,19 +101,19 @@ void main() {
     });
 
     test('OTRadius enforces disciplined curvature without bubble-boxing', () {
-      expect(OTRadius.xs, 6.0);
-      expect(OTRadius.input, 10.0);
-      expect(OTRadius.card, 14.0);
-      expect(OTRadius.sheet, 20.0);
-      expect(OTRadius.dialog, 16.0);
-      expect(OTRadius.chip, 8.0);
-      expect(OTRadius.button, 10.0);
+      expect(OTRadius.xs, 4.0);
+      expect(OTRadius.input, 6.0);
+      expect(OTRadius.card, 8.0);
+      expect(OTRadius.sheet, 14.0);
+      expect(OTRadius.dialog, 10.0);
+      expect(OTRadius.chip, 4.0);
+      expect(OTRadius.button, 6.0);
 
-      expect(OTRadius.inputBorder, BorderRadius.circular(10.0));
-      expect(OTRadius.cardBorder, BorderRadius.circular(14.0));
-      expect(OTRadius.dialogBorder, BorderRadius.circular(16.0));
-      expect(OTRadius.chipBorder, BorderRadius.circular(8.0));
-      expect(OTRadius.buttonBorder, BorderRadius.circular(10.0));
+      expect(OTRadius.inputBorder, BorderRadius.circular(6.0));
+      expect(OTRadius.cardBorder, BorderRadius.circular(8.0));
+      expect(OTRadius.dialogBorder, BorderRadius.circular(10.0));
+      expect(OTRadius.chipBorder, BorderRadius.circular(4.0));
+      expect(OTRadius.buttonBorder, BorderRadius.circular(6.0));
     });
 
     test('OTMotion provides quiet, restrained animations and easing', () {

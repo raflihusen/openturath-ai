@@ -11,6 +11,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
+from app.community_courses import build_community_courses_router
 from app.config import Settings, load_settings
 from app.db import Database, utc_now_iso
 from app.mailer import send_otp_email
@@ -993,6 +994,9 @@ async function dlCsv(){
 </body>
 </html>"""
 
+    app.include_router(
+        build_community_courses_router(cfg=cfg, db=db, get_current_user=get_current_user)
+    )
     return app
 
 

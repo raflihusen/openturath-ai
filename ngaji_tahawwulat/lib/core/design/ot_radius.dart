@@ -1,18 +1,17 @@
 import 'package:flutter/material.dart';
 
-/// Ngaji Tahawwulat Design System — Crisp Minimalist Radius Scale.
-/// Hierarki radius tegas (bukan serba kapsul/pill): sampul buku tajam elegan,
-/// kontrol input/tombol presisi, dan kartu editorial tenang.
+/// Ngaji Tahawwulat Design System — Option B: Quiet Architectural Radius Scale.
+/// Sudut tajam presisi ala Swiss Editorial / Are.na / Cosmos.so (bebas gelembung pill).
 class OTRadius {
-  static const double hero = 20.0;
-  static const double xs = 6.0; // Sampul kitab, tag kecil, indikator
-  static const double input = 10.0; // Kolom input & pencarian
-  static const double card = 14.0; // Kartu & panel bento
-  static const double sheet = 20.0; // Bottom sheet
-  static const double dialog = 16.0; // Dialog
-  static const double chip = 8.0; // Segmen filter & lencana ringkas
-  static const double button = 10.0; // Tombol aksi bersih
-  static const double pill = 999.0; // Kapsul penuh khusus kontrol bundar
+  static const double hero = 12.0;
+  static const double xs = 4.0; // Sampul kitab, tag indeks monospasi, highlight
+  static const double input = 6.0; // Kolom input & pencarian arsitektural
+  static const double card = 8.0; // Sel grid & panel 1px
+  static const double sheet = 14.0; // Bottom sheet
+  static const double dialog = 10.0; // Dialog & command palette
+  static const double chip = 4.0; // Tag topik & segmen tajam
+  static const double button = 6.0; // Tombol persegi tegas
+  static const double pill = 999.0; // Khusus avatar bulat
 
   static BorderRadius xsBorder = BorderRadius.circular(xs);
   static BorderRadius inputBorder = BorderRadius.circular(input);
