@@ -89,6 +89,76 @@ class _MainShellScreenState extends State<MainShellScreen> {
     QuickSearchDialog.show(context);
   }
 
+  void _openShortcutsHelp() {
+    if (!mounted) return;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final primary = OTColors.textPrimary(dark);
+    final secondary = OTColors.textSecondary(dark);
+    final items = [
+      ('⌘K / Ctrl+K', Loc.pick('Pencarian cepat 3 pilar', 'Unified 3-pillar search', 'البحث الموحّد السريع')),
+      ('⌘1 – ⌘4', Loc.pick('Pindah tab utama', 'Switch main tabs', 'التبديل بين التبويبات')),
+      ('Z', Loc.pick('Mode baca fokus (Zen) di Reader', 'Zen reading mode in Reader', 'وضع القراءة المركّزة')),
+      ('← / →', Loc.pick('Halaman sebelumnya / berikutnya', 'Previous / next page', 'الصفحة السابقة / التالية')),
+      ('+ / - / 0', Loc.pick('Perbesar / perkecil / reset zoom', 'Zoom in / out / reset', 'تكبير / تصغير / إعادة')),
+      ('?', Loc.pick('Tampilkan daftar pintasan ini', 'Show this shortcuts guide', 'عرض دليل الاختصارات')),
+    ];
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          Loc.pick('Pintasan Keyboard', 'Keyboard Shortcuts', 'اختصارات لوحة المفاتيح'),
+        ),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < items.length; i++) ...[
+                if (i > 0) Divider(height: 1, color: OTColors.borderSubtle(dark)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: OTSpacing.sm),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          items[i].$2,
+                          style: OTTypography.body(color: primary),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: OTSpacing.sm,
+                          vertical: OTSpacing.xs,
+                        ),
+                        decoration: BoxDecoration(
+                          color: OTColors.surfaceSubtle(dark),
+                          borderRadius: OTRadius.xsBorder,
+                          border: Border.all(color: OTColors.border(dark)),
+                        ),
+                        child: Text(
+                          items[i].$1,
+                          style: OTTypography.numeric(
+                            OTTypography.captionMedium(color: secondary),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(Loc.pick('Tutup', 'Close', 'إغلاق')),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     Loc.watch(context);
@@ -108,22 +178,22 @@ class _MainShellScreenState extends State<MainShellScreen> {
       (
         icon: Icons.article_outlined,
         active: Icons.article_rounded,
-        label: 'Komunitas'
+        label: Loc.pick('Komunitas', 'Community', 'المجتمع'),
       ),
       (
         icon: Icons.school_outlined,
         active: Icons.school_rounded,
-        label: 'Modul'
+        label: Loc.pick('Modul', 'Modules', 'الوحدات'),
       ),
       (
         icon: Icons.auto_stories_outlined,
         active: Icons.auto_stories_rounded,
-        label: 'Kitab'
+        label: Loc.pick('Kitab', 'Books', 'الكتب'),
       ),
       (
         icon: Icons.person_outline_rounded,
         active: Icons.person_rounded,
-        label: 'Akun'
+        label: Loc.pick('Akun', 'Account', 'الحساب'),
       ),
     ];
 
@@ -156,6 +226,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
               _onTabSelected(2),
           const SingleActivator(LogicalKeyboardKey.digit4, control: true): () =>
               _onTabSelected(3),
+          const SingleActivator(LogicalKeyboardKey.slash, shift: true):
+              _openShortcutsHelp,
         },
         child: Focus(autofocus: false, child: child),
       );
@@ -252,11 +324,20 @@ class _MainShellScreenState extends State<MainShellScreen> {
                         const Spacer(),
                         _EditorialSidebarAction(
                           icon: Icons.search_rounded,
-                          label: 'Cari',
+                          label: Loc.pick('Cari', 'Search', 'بحث'),
                           shortcut: '⌘K',
                           extended: isExtendedSidebar,
                           dark: dark,
                           onTap: _openQuickSearch,
+                        ),
+                        const SizedBox(height: OTSpacing.xs),
+                        _EditorialSidebarAction(
+                          icon: Icons.keyboard_outlined,
+                          label: Loc.pick('Pintasan', 'Shortcuts', 'اختصارات'),
+                          shortcut: '?',
+                          extended: isExtendedSidebar,
+                          dark: dark,
+                          onTap: _openShortcutsHelp,
                         ),
                         if (width >= 960) ...[
                           const SizedBox(height: OTSpacing.xs),
@@ -264,7 +345,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
                             icon: _sidebarCollapsed
                                 ? Icons.chevron_right_rounded
                                 : Icons.chevron_left_rounded,
-                            label: 'Ringkas',
+                            label: Loc.pick('Ringkas', 'Collapse', 'طي'),
                             extended: isExtendedSidebar,
                             dark: dark,
                             onTap: () => setState(

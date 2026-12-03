@@ -280,15 +280,16 @@ class _QuoteCardDialogState extends State<QuoteCardDialog> {
                 ),
               ),
               const SizedBox(height: OTSpacing.lg),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: OTSpacing.sm,
+                runSpacing: OTSpacing.sm,
                 children: [
                   OutlinedButton.icon(
                     onPressed: _copyQuoteText,
                     icon: const Icon(Icons.copy_rounded, size: 16),
                     label: const Text('Salin Teks'),
                   ),
-                  const SizedBox(width: OTSpacing.sm),
                   FilledButton.icon(
                     onPressed: _saving ? null : _savePng,
                     icon: const Icon(Icons.download_rounded, size: 16),

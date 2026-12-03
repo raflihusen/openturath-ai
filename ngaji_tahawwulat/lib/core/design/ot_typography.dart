@@ -255,7 +255,12 @@ class OTTypography {
         fontWeight: FontWeight.w700,
         letterSpacing: -0.5,
         color: color,
-      );
+      ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+
+  /// Menerapkan angka tabular (`tabular-nums`) pada gaya teks apa pun agar
+  /// nomor halaman, harga, penghitung, dan metrik tidak bergeser horizontal.
+  static TextStyle numeric(TextStyle style) =>
+      style.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
   // ── Arabic Scholarly Layer (Scheherazade New) ──
   static TextStyle arabicDisplay({Color? color, double height = 1.85}) =>

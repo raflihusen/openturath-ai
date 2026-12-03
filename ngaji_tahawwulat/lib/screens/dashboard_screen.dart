@@ -234,7 +234,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Text(
-                        'Kitab',
+                        Loc.pick('Kitab', 'Books', 'الكتب'),
                         style: OTTypography.displayLarge(color: primary),
                       ),
                       const SizedBox(width: OTSpacing.md),
@@ -251,8 +251,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ),
                         child: Text(
                           _books.length.toString().padLeft(2, '0'),
-                          style: OTTypography.captionMedium(
-                            color: secondary,
+                          style: OTTypography.numeric(
+                            OTTypography.captionMedium(color: secondary),
                           ),
                         ),
                       ),
@@ -339,7 +339,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                   // ── 3. Isi Pustaka ──
                   if (_loading)
-                    const QuietStateView.loading(message: 'Memuat pustaka…')
+                    const ArchitecturalSkeletonList(itemCount: 3)
                   else if (_loadError != null && _books.isEmpty)
                     QuietStateView.error(
                       title: 'Pustaka belum termuat',

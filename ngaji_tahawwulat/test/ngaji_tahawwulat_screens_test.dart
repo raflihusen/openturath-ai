@@ -13,6 +13,7 @@ import 'package:ngaji_tahawwulat/screens/login_screen.dart';
 import 'package:ngaji_tahawwulat/services/maktabah_api_service.dart';
 import 'package:ngaji_tahawwulat/services/otbook_search_service.dart';
 import 'package:ngaji_tahawwulat/services/reading_progress_service.dart';
+import 'package:ngaji_tahawwulat/widgets/bookstore_surfaces.dart';
 import 'package:ngaji_tahawwulat/widgets/quote_card_dialog.dart';
 import 'package:ngaji_tahawwulat/widgets/reader_overlays.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -390,5 +391,73 @@ void main() {
     expect(find.text('RUJUKAN TERKAIT'), findsOneWidget);
     expect(find.text('syarh_al_usus'), findsOneWidget);
     expect(find.text('modul_dasar_tahawwulat'), findsOneWidget);
+  });
+
+  testWidgets(
+      'showDestructiveConfirmDialog returns true only when destructive button tapped',
+      (tester) async {
+    bool? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Builder(
+          builder: (ctx) => Scaffold(
+            body: FilledButton(
+              onPressed: () async {
+                result = await showDestructiveConfirmDialog(
+                  ctx,
+                  title: 'Hapus Bab?',
+                  message: 'Seluruh materi akan terhapus permanen.',
+                  confirmLabel: 'Hapus Bab',
+                );
+              },
+              child: const Text('Buka Dialog'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Buka Dialog'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hapus Bab?'), findsOneWidget);
+
+    await tester.tap(find.text('Batal'));
+    await tester.pumpAndSettle();
+    expect(result, isFalse);
+
+    await tester.tap(find.text('Buka Dialog'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hapus Bab'));
+    await tester.pumpAndSettle();
+    expect(result, isTrue);
+  });
+
+  testWidgets('RTL Arabic & 1.5x text scale renders QuoteCardDialog cleanly',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        builder: (ctx, child) => MediaQuery(
+          data: MediaQuery.of(ctx).copyWith(
+            textScaler: const TextScaler.linear(1.5),
+            disableAnimations: true,
+          ),
+          child: Directionality(
+            textDirection: TextDirection.rtl,
+            child: child!,
+          ),
+        ),
+        home: const Scaffold(
+          body: QuoteCardDialog(
+            quoteText: 'العلم نورٌ يقذفه الله في قلب من يشاء.',
+            sourceTitle: 'شرح الأسس والمنطلقات',
+            authorName: 'الحبيب أبو بكر العدني',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Kartu Kutipan'), findsOneWidget);
   });
 }

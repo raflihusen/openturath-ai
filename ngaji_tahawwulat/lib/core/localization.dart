@@ -20,6 +20,11 @@ abstract final class Loc {
           ? AppConfig.localeNotifier.value
           : 'id';
   static bool get isArabic => language == 'ar';
+  static String pick(String id, String en, String ar) => switch (language) {
+        'en' => en,
+        'ar' => ar,
+        _ => id,
+      };
   static void watch(BuildContext context) {
     context.dependOnInheritedWidgetOfExactType<LocaleScope>();
   }

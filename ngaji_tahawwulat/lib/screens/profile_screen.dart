@@ -10,6 +10,8 @@ import '../core/design/ot_colors.dart';
 import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
+import '../core/localization.dart';
+import '../core/onboarding_copy.dart';
 import '../core/routes.dart';
 import '../models/maktabah_book.dart';
 import '../services/maktabah_api_service.dart';
@@ -136,6 +138,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    Loc.watch(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final primary = OTColors.textPrimary(dark);
     final secondary = OTColors.textSecondary(dark);
@@ -149,7 +152,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: ListView(
             padding: const EdgeInsets.all(OTSpacing.xl),
             children: [
-              Text('Akun', style: OTTypography.displayLarge(color: primary)),
+              Text(
+                Loc.pick('Akun', 'Account', 'الحساب'),
+                style: OTTypography.displayLarge(color: primary),
+              ),
               const SizedBox(height: OTSpacing.lg),
               if (_loading)
                 const QuietStateView.loading(message: 'Memuat profil…')
@@ -243,11 +249,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 const SizedBox(height: OTSpacing.sm),
                 Divider(height: 1, color: OTColors.borderSubtle(dark)),
                 EditorialLedgerRow(
-                  label: 'Markah & Catatan Kitab',
-                  value: 'Buka',
+                  label: Loc.pick(
+                    'Markah & Catatan Kitab',
+                    'Bookmarks & Notes',
+                    'العلامات والملاحظات',
+                  ),
+                  value: Loc.pick('Buka', 'Open', 'فتح'),
                   trailingIcon: Icons.chevron_right_rounded,
                   onTap: () =>
                       Navigator.of(context).pushNamed(AppRoutes.bookmark),
+                ),
+                Divider(height: 1, color: OTColors.borderSubtle(dark)),
+                EditorialLedgerRow(
+                  label: OnboardingCopy.replayTitle,
+                  value: Loc.pick('Lihat', 'View', 'عرض'),
+                  trailingIcon: Icons.chevron_right_rounded,
+                  onTap: () =>
+                      Navigator.of(context).pushNamed(AppRoutes.onboarding),
                 ),
                 if (_user?.isAdmin == true) ...[
                   Divider(height: 1, color: OTColors.borderSubtle(dark)),

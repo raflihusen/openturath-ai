@@ -4,6 +4,7 @@ import '../core/design/ot_colors.dart';
 import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
+import '../core/localization.dart';
 import '../core/product_pricing.dart';
 import '../models/community_and_course_models.dart';
 import '../services/community_course_service.dart';
@@ -161,6 +162,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    Loc.watch(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final primary = OTColors.textPrimary(dark);
     final secondary = OTColors.textSecondary(dark);
@@ -188,7 +190,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Text(
-                        'Modul',
+                        Loc.pick('Modul', 'Modules', 'الوحدات'),
                         style: OTTypography.displayLarge(color: primary),
                       ),
                       const SizedBox(width: OTSpacing.md),
@@ -271,35 +273,15 @@ class _CoursesScreenState extends State<CoursesScreen> {
                       actionLabel: _isAuthor ? 'Buat Modul Pertama' : 'Muat Ulang',
                       onAction: _isAuthor ? _openCreateCourseDialog : _load,
                     )
-                  else if (isWide && _courses.length >= 2)
-                    GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: OTSpacing.lg,
-                        mainAxisSpacing: OTSpacing.lg,
-                        childAspectRatio: 1.48,
-                      ),
-                      itemCount: _courses.length,
-                      itemBuilder: (_, i) => _CourseGridCell(
-                        course: _courses[i],
-                        dark: dark,
-                        onTap: () => _openCourse(_courses[i]),
-                      ),
-                    )
                   else
                     Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         for (var i = 0; i < _courses.length; i++) ...[
-                          if (i > 0)
-                            Divider(
-                              height: 1,
-                              color: OTColors.borderSubtle(dark),
-                            ),
-                          _CourseListRow(
+                          _CurriculumSpineRow(
                             course: _courses[i],
+                            indexNumber: i + 1,
+                            isLast: i + 1 == _courses.length,
                             dark: dark,
                             onTap: () => _openCourse(_courses[i]),
                           ),
@@ -376,14 +358,18 @@ class _ContinueCourseBanner extends StatelessWidget {
   }
 }
 
-class _CourseGridCell extends StatelessWidget {
-  const _CourseGridCell({
+class _CurriculumSpineRow extends StatelessWidget {
+  const _CurriculumSpineRow({
     required this.course,
+    required this.indexNumber,
+    required this.isLast,
     required this.dark,
     required this.onTap,
   });
 
   final CourseModule course;
+  final int indexNumber;
+  final bool isLast;
   final bool dark;
   final VoidCallback onTap;
 
@@ -391,221 +377,167 @@ class _CourseGridCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final primary = OTColors.textPrimary(dark);
     final secondary = OTColors.textSecondary(dark);
-    final numLabel = 'MODUL ${course.orderIndex.toString().padLeft(2, '0')}';
+    final numLabel = indexNumber.toString().padLeft(2, '0');
     final pct = (course.progressFraction * 100).round();
+    final isDone = course.lessonsCount > 0 && pct == 100;
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: OTRadius.cardBorder,
-      child: Container(
-        padding: const EdgeInsets.all(OTSpacing.lg),
-        decoration: BoxDecoration(
-          color: OTColors.surface(dark),
-          borderRadius: OTRadius.cardBorder,
-          border: Border.all(color: OTColors.borderSubtle(dark)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 44,
+            child: Column(
               children: [
-                Text(
-                  numLabel,
-                  style: OTTypography.metadataTag(
-                    color: OTColors.accent(dark),
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  course.isFree
-                      ? 'Gratis'
-                      : course.hasAccess
-                          ? 'Terbuka'
-                          : ProductPricing.formatLocalPrice(course.priceIdr),
-                  style: OTTypography.captionMedium(color: secondary),
-                ),
-              ],
-            ),
-            const SizedBox(height: OTSpacing.md),
-            if (course.titleAr.isNotEmpty) ...[
-              Directionality(
-                textDirection: TextDirection.rtl,
-                child: Text(
-                  course.titleAr,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: OTTypography.arabicQuote(color: primary)
-                      .copyWith(fontWeight: FontWeight.w700),
-                ),
-              ),
-              const SizedBox(height: OTSpacing.xs),
-            ],
-            Text(
-              course.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: OTTypography.sectionTitle(color: primary),
-            ),
-            if (course.subtitle.isNotEmpty) ...[
-              const SizedBox(height: OTSpacing.xs),
-              Text(
-                course.subtitle,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: OTTypography.caption(color: secondary),
-              ),
-            ],
-            const Spacer(),
-            Divider(height: 1, color: OTColors.borderSubtle(dark)),
-            const SizedBox(height: OTSpacing.sm),
-            Row(
-              children: [
-                Text(
-                  '${course.sectionsCount} bab · ${course.lessonsCount} materi',
-                  style: OTTypography.caption(color: secondary),
-                ),
-                const Spacer(),
-                if (course.lessonsCount > 0)
-                  Text(
-                    '$pct%',
-                    style: OTTypography.captionMedium(
-                      color: pct == 100
+                Container(
+                  width: 32,
+                  height: 32,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: isDone
+                        ? OTColors.marja(dark)
+                        : course.completedLessons > 0
+                            ? OTColors.accent(dark)
+                            : OTColors.surfaceSubtle(dark),
+                    borderRadius: OTRadius.xsBorder,
+                    border: Border.all(
+                      color: isDone
                           ? OTColors.marja(dark)
-                          : OTColors.accent(dark),
+                          : course.completedLessons > 0
+                              ? OTColors.accent(dark)
+                              : OTColors.border(dark),
+                    ),
+                  ),
+                  child: Text(
+                    numLabel,
+                    style: OTTypography.numeric(
+                      OTTypography.captionMedium(
+                        color: isDone || course.completedLessons > 0
+                            ? OTColors.onAccent(dark)
+                            : primary,
+                      ),
+                    ),
+                  ),
+                ),
+                if (!isLast)
+                  Expanded(
+                    child: Container(
+                      width: 1,
+                      margin: const EdgeInsets.symmetric(vertical: OTSpacing.xs),
+                      color: OTColors.borderSubtle(dark),
                     ),
                   ),
               ],
             ),
-            if (course.lessonsCount > 0) ...[
-              const SizedBox(height: OTSpacing.xs),
-              ClipRRect(
-                borderRadius: OTRadius.xsBorder,
-                child: LinearProgressIndicator(
-                  value: course.progressFraction,
-                  minHeight: 3,
-                  backgroundColor: OTColors.borderSubtle(dark),
-                  color: pct == 100
-                      ? OTColors.marja(dark)
-                      : OTColors.accent(dark),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CourseListRow extends StatelessWidget {
-  const _CourseListRow({
-    required this.course,
-    required this.dark,
-    required this.onTap,
-  });
-
-  final CourseModule course;
-  final bool dark;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final primary = OTColors.textPrimary(dark);
-    final secondary = OTColors.textSecondary(dark);
-    final numLabel = course.orderIndex.toString().padLeft(2, '0');
-    final pct = (course.progressFraction * 100).round();
-
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: OTSpacing.lg),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 40,
-              child: Text(
-                numLabel,
-                style: OTTypography.screenTitle(
-                  color: OTColors.textTertiary(dark),
-                ),
-              ),
-            ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (course.titleAr.isNotEmpty) ...[
-                    Directionality(
-                      textDirection: TextDirection.rtl,
-                      child: Text(
-                        course.titleAr,
-                        style: OTTypography.arabicQuote(color: primary)
-                            .copyWith(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                    const SizedBox(height: OTSpacing.xs),
-                  ],
-                  Text(
-                    course.title,
-                    style: OTTypography.sectionTitle(color: primary),
-                  ),
-                  if (course.subtitle.isNotEmpty) ...[
-                    const SizedBox(height: OTSpacing.xs),
-                    Text(
-                      course.subtitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: OTTypography.body(color: secondary),
-                    ),
-                  ],
-                  const SizedBox(height: OTSpacing.md),
-                  Row(
+          ),
+          const SizedBox(width: OTSpacing.md),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: isLast ? 0 : OTSpacing.lg),
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: OTRadius.cardBorder,
+                child: QuietSurfaceCard(
+                  padding: const EdgeInsets.all(OTSpacing.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '${course.sectionsCount} bab · ${course.lessonsCount} materi',
-                        style: OTTypography.caption(color: secondary),
+                      Row(
+                        children: [
+                          Text(
+                            'MODUL $numLabel',
+                            style: OTTypography.numeric(
+                              OTTypography.metadataTag(
+                                color: OTColors.accent(dark),
+                              ),
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            course.isFree
+                                ? 'Gratis'
+                                : course.hasAccess
+                                    ? 'Terbuka'
+                                    : ProductPricing.formatLocalPrice(
+                                        course.priceIdr,
+                                      ),
+                            style: OTTypography.numeric(
+                              OTTypography.captionMedium(color: secondary),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: OTSpacing.md),
-                      Text(
-                        course.isFree
-                            ? 'Gratis'
-                            : course.hasAccess
-                                ? 'Terbuka'
-                                : ProductPricing.formatLocalPrice(
-                                    course.priceIdr,
-                                  ),
-                        style: OTTypography.captionMedium(
-                          color: OTColors.accent(dark),
+                      const SizedBox(height: OTSpacing.sm),
+                      if (course.titleAr.isNotEmpty) ...[
+                        Directionality(
+                          textDirection: TextDirection.rtl,
+                          child: Text(
+                            course.titleAr,
+                            style: OTTypography.arabicQuote(color: primary)
+                                .copyWith(fontWeight: FontWeight.w700),
+                          ),
                         ),
+                        const SizedBox(height: OTSpacing.xs),
+                      ],
+                      Text(
+                        course.title,
+                        style: OTTypography.sectionTitle(color: primary),
                       ),
-                      const Spacer(),
-                      if (course.lessonsCount > 0)
+                      if (course.subtitle.isNotEmpty) ...[
+                        const SizedBox(height: OTSpacing.xs),
                         Text(
-                          '$pct% selesai',
-                          style: OTTypography.captionMedium(color: primary),
+                          course.subtitle,
+                          style: OTTypography.body(color: secondary),
                         ),
+                      ],
+                      const SizedBox(height: OTSpacing.md),
+                      Divider(height: 1, color: OTColors.borderSubtle(dark)),
+                      const SizedBox(height: OTSpacing.sm),
+                      Wrap(
+                        spacing: OTSpacing.md,
+                        runSpacing: OTSpacing.xs,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            '${course.sectionsCount} bab · ${course.lessonsCount} materi',
+                            style: OTTypography.numeric(
+                              OTTypography.caption(color: secondary),
+                            ),
+                          ),
+                          if (course.lessonsCount > 0)
+                            Text(
+                              '$pct% selesai',
+                              style: OTTypography.numeric(
+                                OTTypography.captionMedium(
+                                  color: isDone
+                                      ? OTColors.marja(dark)
+                                      : OTColors.accent(dark),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      if (course.lessonsCount > 0) ...[
+                        const SizedBox(height: OTSpacing.sm),
+                        ClipRRect(
+                          borderRadius: OTRadius.xsBorder,
+                          child: LinearProgressIndicator(
+                            value: course.progressFraction,
+                            minHeight: 3,
+                            backgroundColor: OTColors.borderSubtle(dark),
+                            color: isDone
+                                ? OTColors.marja(dark)
+                                : OTColors.accent(dark),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
-                  if (course.lessonsCount > 0) ...[
-                    const SizedBox(height: OTSpacing.xs),
-                    ClipRRect(
-                      borderRadius: OTRadius.xsBorder,
-                      child: LinearProgressIndicator(
-                        value: course.progressFraction,
-                        minHeight: 3,
-                        backgroundColor: OTColors.borderSubtle(dark),
-                        color: OTColors.accent(dark),
-                      ),
-                    ),
-                  ],
-                ],
+                ),
               ),
             ),
-            const SizedBox(width: OTSpacing.sm),
-            Icon(Icons.chevron_right_rounded, color: secondary),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

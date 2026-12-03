@@ -8,6 +8,7 @@ import '../core/design/ot_colors.dart';
 import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
+import '../core/localization.dart';
 import '../core/routes.dart';
 import '../models/community_and_course_models.dart';
 import '../models/maktabah_book.dart';
@@ -262,6 +263,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
 
   @override
   Widget build(BuildContext context) {
+    Loc.watch(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final primary = OTColors.textPrimary(dark);
     final secondary = OTColors.textSecondary(dark);
@@ -286,7 +288,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Text(
-                        'Komunitas',
+                        Loc.pick('Komunitas', 'Community', 'المجتمع'),
                         style: OTTypography.displayLarge(color: primary),
                       ),
                       const SizedBox(width: OTSpacing.md),
@@ -423,11 +425,27 @@ class _CommunityScreenState extends State<CommunityScreen> {
   }
 
   Widget _buildFeedColumn(bool dark, Color primary, Color secondary) {
+    final showLead = _filter == _CommunityFilter.all &&
+        _selectedTopic.isEmpty &&
+        _posts.isNotEmpty &&
+        !_posts.first.isNote;
+    final startIdx = showLead ? 1 : 0;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var i = 0; i < _posts.length; i++) ...[
-          if (i > 0) Divider(height: 1, color: OTColors.borderSubtle(dark)),
+        if (showLead) ...[
+          _EditorialLeadStory(
+            post: _posts.first,
+            dark: dark,
+            onOpen: () => _openPostDetail(_posts.first),
+            onLike: () => _toggleLike(_posts.first),
+            onQuoteCard: () => _openQuoteCard(_posts.first),
+          ),
+          if (_posts.length > 1) const SizedBox(height: OTSpacing.lg),
+        ],
+        for (var i = startIdx; i < _posts.length; i++) ...[
+          if (i > startIdx) Divider(height: 1, color: OTColors.borderSubtle(dark)),
           _CommunityFeedItem(
             post: _posts[i],
             indexLabel: (i + 1).toString().padLeft(2, '0'),
@@ -574,6 +592,116 @@ class _TopicFilterChipState extends State<_TopicFilterChip> {
   }
 }
 
+class _EditorialLeadStory extends StatelessWidget {
+  const _EditorialLeadStory({
+    required this.post,
+    required this.dark,
+    required this.onOpen,
+    required this.onLike,
+    required this.onQuoteCard,
+  });
+
+  final CommunityPost post;
+  final bool dark;
+  final VoidCallback onOpen;
+  final VoidCallback onLike;
+  final VoidCallback onQuoteCard;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = OTColors.textPrimary(dark);
+    final secondary = OTColors.textSecondary(dark);
+    final isArTitle = _isMostlyArabic(post.title);
+    final isArExcerpt = _isMostlyArabic(post.excerpt);
+
+    return InkWell(
+      onTap: onOpen,
+      borderRadius: OTRadius.cardBorder,
+      child: QuietSurfaceCard(
+        subtle: true,
+        padding: const EdgeInsets.all(OTSpacing.xl),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Text(
+                  post.isPinned ? 'UTAMA · DISEMATKAN' : 'KAJIAN TERBARU',
+                  style: OTTypography.metadataTag(color: OTColors.accent(dark)),
+                ),
+                const SizedBox(width: OTSpacing.sm),
+                Text(
+                  '· ${post.topic}',
+                  style: OTTypography.caption(color: secondary),
+                ),
+                const Spacer(),
+                Text(
+                  '${post.readingMinutes} mnt baca',
+                  style: OTTypography.numeric(
+                    OTTypography.caption(color: secondary),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: OTSpacing.md),
+            if (post.title.isNotEmpty) ...[
+              Directionality(
+                textDirection: isArTitle ? TextDirection.rtl : TextDirection.ltr,
+                child: Text(
+                  post.title,
+                  style: isArTitle
+                      ? OTTypography.arabicDisplay(color: primary)
+                      : OTTypography.displayLarge(color: primary),
+                ),
+              ),
+              const SizedBox(height: OTSpacing.sm),
+            ],
+            Directionality(
+              textDirection:
+                  isArExcerpt ? TextDirection.rtl : TextDirection.ltr,
+              child: Text(
+                post.excerpt,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: isArExcerpt
+                    ? OTTypography.arabicReading(color: primary)
+                    : OTTypography.body(color: secondary),
+              ),
+            ),
+            const SizedBox(height: OTSpacing.lg),
+            Row(
+              children: [
+                Text(
+                  '${post.authorName} · ${_relativeDate(post.createdAt)}',
+                  style: OTTypography.captionMedium(color: primary),
+                ),
+                const Spacer(),
+                _ActionIconCounter(
+                  icon: post.likedByMe
+                      ? Icons.favorite_rounded
+                      : Icons.favorite_border_rounded,
+                  label: '${post.likesCount}',
+                  active: post.likedByMe,
+                  dark: dark,
+                  onTap: onLike,
+                ),
+                const SizedBox(width: OTSpacing.md),
+                _ActionIconCounter(
+                  icon: Icons.format_quote_rounded,
+                  label: 'Kutipan',
+                  active: false,
+                  dark: dark,
+                  onTap: onQuoteCard,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _CommunityFeedItem extends StatelessWidget {
   const _CommunityFeedItem({
     required this.post,
@@ -622,8 +750,10 @@ class _CommunityFeedItem extends StatelessWidget {
               children: [
                 Text(
                   indexLabel,
-                  style: OTTypography.captionMedium(
-                    color: OTColors.textTertiary(dark),
+                  style: OTTypography.numeric(
+                    OTTypography.captionMedium(
+                      color: OTColors.textTertiary(dark),
+                    ),
                   ),
                 ),
                 const SizedBox(width: OTSpacing.md),
@@ -1011,6 +1141,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    Loc.watch(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final primary = OTColors.textPrimary(dark);
     final secondary = OTColors.textSecondary(dark);

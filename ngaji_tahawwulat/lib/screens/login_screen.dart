@@ -417,15 +417,17 @@ class _EditorialPrintStage extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  '${book.pageCount} halaman',
-                  style: OTTypography.caption(
-                    color: OTColors.onHeroMuted.withValues(alpha: 0.8),
+                  'Komunitas · Modul · Kitab',
+                  style: OTTypography.captionMedium(
+                    color: OTColors.onHero.withValues(alpha: 0.88),
                   ),
                 ),
                 Text(
-                  '${book.lessonsCount} pelajaran · ${book.footnotesCount} hasyiyah',
-                  style: OTTypography.caption(
-                    color: OTColors.onHeroMuted.withValues(alpha: 0.8),
+                  '${book.pageCount} hal · ${book.footnotesCount} hasyiyah',
+                  style: OTTypography.numeric(
+                    OTTypography.caption(
+                      color: OTColors.onHeroMuted.withValues(alpha: 0.82),
+                    ),
                   ),
                 ),
               ],
