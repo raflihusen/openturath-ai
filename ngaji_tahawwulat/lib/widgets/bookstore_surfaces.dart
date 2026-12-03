@@ -1,9 +1,172 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 import '../core/design/ot_colors.dart';
 import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
+
+/// Tab garis bawah editorial (ala Kinfolk / Readwise / Craft) tanpa kotak kapsul berat.
+class EditorialUnderlineTabs<T> extends StatelessWidget {
+  const EditorialUnderlineTabs({
+    super.key,
+    required this.items,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<({T value, String label})> items;
+  final T selected;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < items.length; i++) ...[
+            _UnderlineTabItem(
+              label: items[i].label,
+              active: items[i].value == selected,
+              dark: dark,
+              onTap: () => onSelected(items[i].value),
+            ),
+            if (i + 1 < items.length) const SizedBox(width: OTSpacing.lg),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _UnderlineTabItem extends StatefulWidget {
+  const _UnderlineTabItem({
+    required this.label,
+    required this.active,
+    required this.dark,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool active;
+  final bool dark;
+  final VoidCallback onTap;
+
+  @override
+  State<_UnderlineTabItem> createState() => _UnderlineTabItemState();
+}
+
+class _UnderlineTabItemState extends State<_UnderlineTabItem> {
+  bool _focused = false;
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = widget.active;
+    final dark = widget.dark;
+    final color = active
+        ? OTColors.textPrimary(dark)
+        : _hovered
+            ? OTColors.textPrimary(dark)
+            : OTColors.textSecondary(dark);
+
+    return Focus(
+      onFocusChange: (f) => setState(() => _focused = f),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: InkWell(
+          onTap: widget.onTap,
+          borderRadius: OTRadius.xsBorder,
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              vertical: OTSpacing.sm,
+              horizontal: OTSpacing.xs,
+            ),
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: _focused
+                      ? OTColors.accent(dark)
+                      : active
+                          ? OTColors.accent(dark)
+                          : Colors.transparent,
+                  width: 2,
+                ),
+              ),
+            ),
+            child: Text(
+              widget.label,
+              style: active
+                  ? OTTypography.bodyMedium(color: color)
+                  : OTTypography.body(color: color),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Baris daftar arsitektural tipis tanpa bingkai kartu bertumpuk (Craft / Apple Books).
+class EditorialLedgerRow extends StatelessWidget {
+  const EditorialLedgerRow({
+    super.key,
+    required this.label,
+    required this.value,
+    this.onTap,
+    this.trailingIcon,
+  });
+
+  final String label;
+  final String value;
+  final VoidCallback? onTap;
+  final IconData? trailingIcon;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final primary = OTColors.textPrimary(dark);
+    final secondary = OTColors.textSecondary(dark);
+
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: OTSpacing.md),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(label, style: OTTypography.body(color: secondary)),
+          ),
+          const SizedBox(width: OTSpacing.md),
+          Flexible(
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.end,
+              style: OTTypography.bodyMedium(color: primary),
+            ),
+          ),
+          if (trailingIcon != null) ...[
+            const SizedBox(width: OTSpacing.xs),
+            Icon(trailingIcon, size: 16, color: secondary),
+          ],
+        ],
+      ),
+    );
+
+    if (onTap == null) return row;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: OTRadius.xsBorder,
+      child: row,
+    );
+  }
+}
 
 /// Segmented tab bar minimalis dengan dukungan fokus keyboard kontras tinggi.
 class BookstoreSegmentedTabs<T> extends StatelessWidget {
@@ -111,7 +274,7 @@ class _SegmentItemState extends State<_SegmentItem> {
   }
 }
 
-/// Bilah navigasi bawah minimalis untuk layar ponsel (< 640px).
+/// Bilah navigasi bawah minimalis kaca-kertas untuk layar ponsel (< 640px).
 class BookstoreCurvedBottomBar extends StatelessWidget {
   const BookstoreCurvedBottomBar({
     super.key,
@@ -127,32 +290,37 @@ class BookstoreCurvedBottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      decoration: BoxDecoration(
-        color: OTColors.surface(dark),
-        border: Border(
-          top: BorderSide(color: OTColors.borderSubtle(dark)),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: OTSpacing.base,
-            vertical: OTSpacing.sm,
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: Container(
+          decoration: BoxDecoration(
+            color: OTColors.surface(dark).withValues(alpha: 0.92),
+            border: Border(
+              top: BorderSide(color: OTColors.borderSubtle(dark)),
+            ),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              for (var i = 0; i < items.length; i++)
-                _BottomDockButton(
-                  icon: i == currentIndex ? items[i].active : items[i].icon,
-                  label: items[i].label,
-                  active: i == currentIndex,
-                  dark: dark,
-                  onTap: () => onTap(i),
-                ),
-            ],
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: OTSpacing.base,
+                vertical: OTSpacing.sm,
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  for (var i = 0; i < items.length; i++)
+                    _BottomDockButton(
+                      icon: i == currentIndex ? items[i].active : items[i].icon,
+                      label: items[i].label,
+                      active: i == currentIndex,
+                      dark: dark,
+                      onTap: () => onTap(i),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -177,8 +345,7 @@ class _BottomDockButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color =
-        active ? OTColors.accent(dark) : OTColors.textSecondary(dark);
+    final color = active ? OTColors.accent(dark) : OTColors.textSecondary(dark);
     return InkWell(
       onTap: onTap,
       borderRadius: OTRadius.chipBorder,
@@ -205,7 +372,7 @@ class _BottomDockButton extends StatelessWidget {
   }
 }
 
-/// Kontainer editorial tenang untuk panel Bento & kartu informasi tanpa bayangan berat.
+/// Kontainer editorial tenang untuk panel/kartu bila memang dibutuhkan.
 class QuietSurfaceCard extends StatelessWidget {
   const QuietSurfaceCard({
     super.key,
@@ -234,7 +401,7 @@ class QuietSurfaceCard extends StatelessWidget {
 }
 
 /// Tampilan terpadu untuk status muat (loading), galat (error + Coba Lagi),
-/// dan kosong (empty + tombol CTA) agar tidak ada layar yang diam membisu.
+/// dan kosong (empty + tombol CTA).
 class QuietStateView extends StatelessWidget {
   const QuietStateView.loading({
     super.key,
@@ -302,8 +469,8 @@ class QuietStateView extends StatelessWidget {
     }
 
     final isError = _mode == _QuietStateMode.error;
-    return QuietSurfaceCard(
-      padding: const EdgeInsets.all(OTSpacing.xl),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: OTSpacing.xxl),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 360),

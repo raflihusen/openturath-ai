@@ -10,6 +10,7 @@ import '../core/design/ot_typography.dart';
 import '../core/localization.dart';
 import '../widgets/bookstore_surfaces.dart';
 import '../widgets/openturath_brand.dart';
+import '../widgets/quick_search_dialog.dart';
 import 'bookmark_screen.dart';
 import 'dashboard_screen.dart';
 import 'profile_screen.dart';
@@ -81,13 +82,9 @@ class _MainShellScreenState extends State<MainShellScreen> {
     HapticFeedback.selectionClick();
   }
 
-  void _focusLibrarySearch() {
-    if (_currentIndex != 0) {
-      _onTabSelected(0);
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _searchFocus.requestFocus();
-    });
+  void _openQuickSearch() {
+    if (!mounted) return;
+    QuickSearchDialog.show(context);
   }
 
   @override
@@ -132,9 +129,9 @@ class _MainShellScreenState extends State<MainShellScreen> {
       return CallbackShortcuts(
         bindings: <ShortcutActivator, VoidCallback>{
           const SingleActivator(LogicalKeyboardKey.keyK, meta: true):
-              _focusLibrarySearch,
+              _openQuickSearch,
           const SingleActivator(LogicalKeyboardKey.keyK, control: true):
-              _focusLibrarySearch,
+              _openQuickSearch,
           const SingleActivator(LogicalKeyboardKey.digit1, meta: true): () =>
               _onTabSelected(0),
           const SingleActivator(LogicalKeyboardKey.digit2, meta: true): () =>
@@ -167,7 +164,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
       );
     }
 
-    // Desktop: Sidebar editorial tenang (tanpa kotak promo marketing) + kanvas penuh
+    // Desktop: Rail linen tenang ala Apple Books / Craft dengan indikator garis tipis
     return MainShellController(
       switchTab: _onTabSelected,
       child: wrapShortcuts(
@@ -178,9 +175,11 @@ class _MainShellScreenState extends State<MainShellScreen> {
               AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 curve: Curves.easeOutCubic,
-                width: isExtendedSidebar ? 216 : 72,
+                width: isExtendedSidebar ? 204 : 68,
                 decoration: BoxDecoration(
-                  color: OTColors.surface(dark),
+                  color: dark
+                      ? OTColors.surface(dark)
+                      : OTColors.surfaceSubtle(dark),
                   border: Border(
                     right: BorderSide(color: OTColors.borderSubtle(dark)),
                   ),
@@ -189,7 +188,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: OTSpacing.md,
-                      vertical: OTSpacing.lg,
+                      vertical: OTSpacing.xl,
                     ),
                     child: Column(
                       crossAxisAlignment: isExtendedSidebar
@@ -206,7 +205,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
                                 : MainAxisAlignment.center,
                             children: [
                               OpenTurathMark(
-                                size: 28,
+                                size: 24,
                                 color: OTColors.accent(dark),
                               ),
                               if (isExtendedSidebar) ...[
@@ -225,11 +224,11 @@ class _MainShellScreenState extends State<MainShellScreen> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: OTSpacing.xl),
+                        const SizedBox(height: OTSpacing.xxl),
                         for (var i = 0; i < navItems.length; i++)
                           Padding(
                             padding: const EdgeInsets.only(bottom: OTSpacing.xs),
-                            child: _QuietSidebarItem(
+                            child: _EditorialSidebarItem(
                               icon: i == _currentIndex
                                   ? navItems[i].active
                                   : navItems[i].icon,
@@ -241,17 +240,17 @@ class _MainShellScreenState extends State<MainShellScreen> {
                             ),
                           ),
                         const Spacer(),
-                        _QuietSidebarAction(
+                        _EditorialSidebarAction(
                           icon: Icons.search_rounded,
                           label: 'Cari',
                           shortcut: '⌘K',
                           extended: isExtendedSidebar,
                           dark: dark,
-                          onTap: _focusLibrarySearch,
+                          onTap: _openQuickSearch,
                         ),
                         if (width >= 960) ...[
                           const SizedBox(height: OTSpacing.xs),
-                          _QuietSidebarAction(
+                          _EditorialSidebarAction(
                             icon: _sidebarCollapsed
                                 ? Icons.chevron_right_rounded
                                 : Icons.chevron_left_rounded,
@@ -277,8 +276,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
   }
 }
 
-class _QuietSidebarItem extends StatefulWidget {
-  const _QuietSidebarItem({
+class _EditorialSidebarItem extends StatefulWidget {
+  const _EditorialSidebarItem({
     required this.icon,
     required this.label,
     required this.selected,
@@ -295,19 +294,22 @@ class _QuietSidebarItem extends StatefulWidget {
   final VoidCallback onTap;
 
   @override
-  State<_QuietSidebarItem> createState() => _QuietSidebarItemState();
+  State<_EditorialSidebarItem> createState() => _EditorialSidebarItemState();
 }
 
-class _QuietSidebarItemState extends State<_QuietSidebarItem> {
+class _EditorialSidebarItemState extends State<_EditorialSidebarItem> {
   bool _focused = false;
+  bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
     final dark = widget.dark;
     final selected = widget.selected;
     final fg = selected
-        ? OTColors.accent(dark)
-        : OTColors.textSecondary(dark);
+        ? OTColors.textPrimary(dark)
+        : _hovered
+            ? OTColors.textPrimary(dark)
+            : OTColors.textSecondary(dark);
 
     final content = AnimatedContainer(
       duration: const Duration(milliseconds: 160),
@@ -317,11 +319,17 @@ class _QuietSidebarItemState extends State<_QuietSidebarItem> {
       ),
       decoration: BoxDecoration(
         color: selected
-            ? OTColors.primaryContainer(dark)
-            : Colors.transparent,
+            ? OTColors.surface(dark)
+            : _hovered
+                ? OTColors.surface(dark).withValues(alpha: 0.5)
+                : Colors.transparent,
         borderRadius: OTRadius.inputBorder,
         border: Border.all(
-          color: _focused ? OTColors.accent(dark) : Colors.transparent,
+          color: _focused
+              ? OTColors.accent(dark)
+              : selected
+                  ? OTColors.borderSubtle(dark)
+                  : Colors.transparent,
           width: _focused ? 2 : 1,
         ),
       ),
@@ -330,7 +338,23 @@ class _QuietSidebarItemState extends State<_QuietSidebarItem> {
             ? MainAxisAlignment.start
             : MainAxisAlignment.center,
         children: [
-          Icon(widget.icon, size: 20, color: fg),
+          if (widget.extended) ...[
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              width: 3,
+              height: selected ? 16 : 0,
+              margin: const EdgeInsets.only(right: OTSpacing.sm),
+              decoration: BoxDecoration(
+                color: OTColors.accent(dark),
+                borderRadius: OTRadius.xsBorder,
+              ),
+            ),
+          ],
+          Icon(
+            widget.icon,
+            size: 18,
+            color: selected ? OTColors.accent(dark) : fg,
+          ),
           if (widget.extended) ...[
             const SizedBox(width: OTSpacing.md),
             Expanded(
@@ -350,22 +374,24 @@ class _QuietSidebarItemState extends State<_QuietSidebarItem> {
 
     final tile = Focus(
       onFocusChange: (f) => setState(() => _focused = f),
-      child: InkWell(
-        onTap: widget.onTap,
-        borderRadius: OTRadius.inputBorder,
-        child: content,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: InkWell(
+          onTap: widget.onTap,
+          borderRadius: OTRadius.inputBorder,
+          child: content,
+        ),
       ),
     );
 
-    if (!widget.extended) {
-      return Tooltip(message: widget.label, child: tile);
-    }
-    return tile;
+    return widget.extended ? tile : Tooltip(message: widget.label, child: tile);
   }
 }
 
-class _QuietSidebarAction extends StatelessWidget {
-  const _QuietSidebarAction({
+class _EditorialSidebarAction extends StatelessWidget {
+  const _EditorialSidebarAction({
     required this.icon,
     required this.label,
     required this.extended,
@@ -396,7 +422,7 @@ class _QuietSidebarAction extends StatelessWidget {
           mainAxisAlignment:
               extended ? MainAxisAlignment.start : MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 18, color: muted),
+            Icon(icon, size: 17, color: muted),
             if (extended) ...[
               const SizedBox(width: OTSpacing.md),
               Expanded(

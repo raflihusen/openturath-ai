@@ -99,15 +99,19 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
                   Expanded(
                     child: Text(
                       'Catatan',
-                      style: OTTypography.editorialHero(color: primary),
+                      style: OTTypography.displayLarge(color: primary),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: OTSpacing.lg),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: BookstoreSegmentedTabs<_BookmarkTab>(
+              const SizedBox(height: OTSpacing.md),
+              Container(
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(color: OTColors.borderSubtle(dark)),
+                  ),
+                ),
+                child: EditorialUnderlineTabs<_BookmarkTab>(
                   selected: _tab,
                   onSelected: (v) => setState(() => _tab = v),
                   items: [

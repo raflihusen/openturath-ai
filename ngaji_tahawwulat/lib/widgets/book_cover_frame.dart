@@ -6,11 +6,12 @@ import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
 import '../models/maktabah_book.dart';
 
-/// Sampul kitab cetak penuh (*full-bleed*) tanpa bingkai buatan.
-/// Menampilkan gambar sampul asli tepi-ke-tepi dengan sudut tajam elegan (`6px`),
-/// lipatan punggung kertas tipis realistis, garis tepi 1px halus, dan satu bayangan
-/// lembut agar sampul kitab menjadi pusat perhatian visual.
-class BookCoverFrame extends StatelessWidget {
+/// Objek sampul kitab fisik (*full-bleed*) bernuansa galeri Apple Books / Literal.
+/// Menampilkan sampul cetak asli penuh tanpa bingkai buatan, disertai ketebalan
+/// tipis tumpukan kertas di sisi kiri (bukaan kitab Arab RTL), lipatan punggung
+/// realistis di sisi kanan, bayangan studio dua lapis, dan animasi angkat halus
+/// saat disentuh kursor di desktop.
+class BookCoverFrame extends StatefulWidget {
   const BookCoverFrame({
     super.key,
     required this.book,
@@ -18,6 +19,8 @@ class BookCoverFrame extends StatelessWidget {
     this.height = 180,
     this.spineColor,
     this.elevated = true,
+    this.interactive = false,
+    this.showPageBlock = true,
     this.heroTag,
   });
 
@@ -26,13 +29,24 @@ class BookCoverFrame extends StatelessWidget {
   final double height;
   final Color? spineColor;
   final bool elevated;
+  final bool interactive;
+  final bool showPageBlock;
   final String? heroTag;
 
   @override
-  Widget build(BuildContext context) {
-    final fallbackBg = spineColor ?? OTColors.spineForBook(book.bookId);
+  State<BookCoverFrame> createState() => _BookCoverFrameState();
+}
 
-    final isCompact = height < 170;
+class _BookCoverFrameState extends State<BookCoverFrame> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final book = widget.book;
+    final fallbackBg = widget.spineColor ?? OTColors.spineForBook(book.bookId);
+    final isCompact = widget.height < 170;
+    final showPages = widget.showPageBlock && !isCompact;
+    final lift = widget.interactive && _hovered;
 
     Widget fallbackCover() => Container(
           padding: EdgeInsets.all(isCompact ? OTSpacing.sm : OTSpacing.md),
@@ -81,69 +95,136 @@ class BookCoverFrame extends StatelessWidget {
             errorBuilder: (_, __, ___) => fallbackCover(),
           );
 
-    final frame = Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        borderRadius: OTRadius.xsBorder,
-        boxShadow: elevated
-            ? [
-                BoxShadow(
-                  color: OTColors.shadow.withValues(alpha: 0.14),
-                  blurRadius: 16,
-                  offset: const Offset(0, 8),
-                ),
-              ]
-            : null,
-      ),
-      child: ClipRRect(
-        borderRadius: OTRadius.xsBorder,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            innerArt,
-            // Lipatan punggung kertas halus di tepi kanan (jilid kitab Arab)
+    final coverWidget = AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      transform: Matrix4.translationValues(0, lift ? -5 : 0, 0),
+      width: widget.width + (showPages ? 4 : 0),
+      height: widget.height,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // Tumpukan tipis kertas kitab di sisi kiri (bukaan kitab Arab RTL)
+          if (showPages)
             Positioned(
-              right: 0,
-              top: 0,
-              bottom: 0,
+              left: 0,
+              top: 3,
+              bottom: 3,
               width: 8,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.centerRight,
-                      end: Alignment.centerLeft,
-                      colors: [
-                        OTColors.shadow.withValues(alpha: 0.16),
-                        Colors.transparent,
-                      ],
-                    ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: OTColors.canvasLight,
+                  borderRadius: OTRadius.xsBorder,
+                  border: Border.all(
+                    color: OTColors.shadow.withValues(alpha: 0.14),
+                  ),
+                  gradient: const LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [
+                      OTColors.surfaceSubtleLight,
+                      OTColors.surfaceLight,
+                      OTColors.surfaceSubtleLight,
+                    ],
                   ),
                 ),
               ),
             ),
-            // Garis tepi halus 1px agar sampul putih tetap terdefinisi di kertas terang
-            Positioned.fill(
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: OTRadius.xsBorder,
-                    border: Border.all(
-                      color: OTColors.shadow.withValues(alpha: 0.10),
+
+          // Sampul depan cetak penuh + bayangan studio 2 lapis
+          Positioned(
+            left: showPages ? 4 : 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              decoration: BoxDecoration(
+                borderRadius: OTRadius.xsBorder,
+                boxShadow: widget.elevated
+                    ? [
+                        // Bayangan kontak rapat di bawah kitab
+                        BoxShadow(
+                          color: OTColors.shadow
+                              .withValues(alpha: lift ? 0.22 : 0.16),
+                          blurRadius: lift ? 8 : 5,
+                          offset: Offset(0, lift ? 6 : 3),
+                        ),
+                        // Bayangan ruang lembut berjarak
+                        BoxShadow(
+                          color: OTColors.shadow
+                              .withValues(alpha: lift ? 0.18 : 0.11),
+                          blurRadius: lift ? 32 : 20,
+                          offset: Offset(0, lift ? 18 : 10),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: ClipRRect(
+                borderRadius: OTRadius.xsBorder,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    innerArt,
+                    // Lipatan engsel punggung kanan (jilid Arab)
+                    Positioned(
+                      right: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: 12,
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.centerRight,
+                              end: Alignment.centerLeft,
+                              stops: const [0.0, 0.35, 0.55, 1.0],
+                              colors: [
+                                OTColors.shadow.withValues(alpha: 0.20),
+                                OTColors.shadow.withValues(alpha: 0.06),
+                                OTColors.surfaceLight.withValues(alpha: 0.14),
+                                Colors.transparent,
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+                    // Garis tepi halus 1px agar sampul terang tetap tajam di kertas
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: OTRadius.xsBorder,
+                            border: Border.all(
+                              color: OTColors.shadow.withValues(alpha: 0.10),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
 
-    if (heroTag != null && heroTag!.isNotEmpty) {
-      return Hero(tag: heroTag!, child: frame);
+    final wrapped = widget.interactive
+        ? MouseRegion(
+            cursor: SystemMouseCursors.click,
+            onEnter: (_) => setState(() => _hovered = true),
+            onExit: (_) => setState(() => _hovered = false),
+            child: coverWidget,
+          )
+        : coverWidget;
+
+    if (widget.heroTag != null && widget.heroTag!.isNotEmpty) {
+      return Hero(tag: widget.heroTag!, child: wrapped);
     }
-    return frame;
+    return wrapped;
   }
 }

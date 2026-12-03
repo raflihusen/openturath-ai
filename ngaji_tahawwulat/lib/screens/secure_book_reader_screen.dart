@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -806,6 +807,14 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
       unawaited(_openJumpPageDialog());
       return KeyEventResult.handled;
     }
+    if (key == LogicalKeyboardKey.keyZ) {
+      setState(() {
+        final enteringZen = _chromeVisible || _inspectorOpen;
+        _chromeVisible = !enteringZen;
+        if (enteringZen) _inspectorOpen = false;
+      });
+      return KeyEventResult.handled;
+    }
     if (key == LogicalKeyboardKey.keyN) {
       unawaited(_openNoteDialog());
       return KeyEventResult.handled;
@@ -1059,172 +1068,209 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
     bool isWide,
   ) {
     final hasReflow = !widget.isSampleOnly && _reflowDoc != null;
-    final barBg = paperStyle.background.withValues(alpha: 0.96);
+    final barBg = paperStyle.background.withValues(alpha: 0.86);
     final ink = paperStyle.ink;
     final muted = paperStyle.secondaryInk;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: barBg,
-        border: Border(
-          bottom: BorderSide(color: muted.withValues(alpha: 0.18)),
-        ),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: OTSpacing.sm,
-            vertical: OTSpacing.xs,
+    final inner = ClipRRect(
+      borderRadius: isWide ? OTRadius.cardBorder : BorderRadius.zero,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: Container(
+          decoration: BoxDecoration(
+            color: barBg,
+            borderRadius: isWide ? OTRadius.cardBorder : null,
+            border: isWide
+                ? Border.all(color: muted.withValues(alpha: 0.20))
+                : Border(
+                    bottom: BorderSide(color: muted.withValues(alpha: 0.18)),
+                  ),
           ),
-          child: Row(
-            children: [
-              IconButton(
-                tooltip: 'Kembali',
-                onPressed: () => Navigator.of(context).pop(),
-                icon: Icon(Icons.arrow_back_rounded, color: ink),
+          child: SafeArea(
+            top: !isWide,
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: OTSpacing.sm,
+                vertical: OTSpacing.xs,
               ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      widget.book.titleId,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: OTTypography.captionMedium(color: ink),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Kembali',
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: Icon(Icons.arrow_back_rounded, color: ink),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          widget.book.titleId,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: OTTypography.captionMedium(color: ink),
+                        ),
+                        Directionality(
+                          textDirection: TextDirection.rtl,
+                          child: Text(
+                            chapterTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: OTTypography.caption(color: muted),
+                          ),
+                        ),
+                      ],
                     ),
-                    Directionality(
-                      textDirection: TextDirection.rtl,
-                      child: Text(
-                        chapterTitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: OTTypography.caption(color: muted),
+                  ),
+                  if (isWide && _engineMode == ReaderEngineMode.printedPdf) ...[
+                    IconButton(
+                      tooltip: 'Perkecil (-)',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => _adjustZoom(-0.25),
+                      icon: Icon(Icons.remove_rounded, size: 18, color: ink),
+                    ),
+                    InkWell(
+                      onTap: _resetZoom,
+                      borderRadius: OTRadius.xsBorder,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: OTSpacing.xs,
+                          vertical: OTSpacing.xs,
+                        ),
+                        child: Text(
+                          '${(_zoomScale * 100).round()}%',
+                          style: OTTypography.captionMedium(color: ink),
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Perbesar (+)',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => _adjustZoom(0.25),
+                      icon: Icon(Icons.add_rounded, size: 18, color: ink),
+                    ),
+                    IconButton(
+                      tooltip: _fitWidth ? 'Pas Halaman' : 'Pas Lebar',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => setState(() => _fitWidth = !_fitWidth),
+                      icon: Icon(
+                        _fitWidth
+                            ? Icons.fit_screen_outlined
+                            : Icons.width_wide_outlined,
+                        size: 18,
+                        color: ink,
                       ),
                     ),
                   ],
-                ),
-              ),
-
-              // Quick Zoom & Fit controls di desktop PDF mode
-              if (isWide && _engineMode == ReaderEngineMode.printedPdf) ...[
-                IconButton(
-                  tooltip: 'Perkecil (-)',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => _adjustZoom(-0.25),
-                  icon: Icon(Icons.remove_rounded, size: 18, color: ink),
-                ),
-                InkWell(
-                  onTap: _resetZoom,
-                  borderRadius: OTRadius.xsBorder,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: OTSpacing.xs,
-                      vertical: OTSpacing.xs,
+                  if (hasReflow)
+                    IconButton(
+                      tooltip: _engineMode == ReaderEngineMode.printedPdf
+                          ? 'Beralih ke Teks Reflow'
+                          : 'Beralih ke Halaman Cetak',
+                      onPressed: () => _switchEngineMode(
+                        _engineMode == ReaderEngineMode.printedPdf
+                            ? ReaderEngineMode.reflowText
+                            : ReaderEngineMode.printedPdf,
+                      ),
+                      icon: Icon(
+                        _engineMode == ReaderEngineMode.printedPdf
+                            ? Icons.text_fields_rounded
+                            : Icons.menu_book_outlined,
+                        size: 20,
+                        color: ink,
+                      ),
                     ),
-                    child: Text(
-                      '${(_zoomScale * 100).round()}%',
-                      style: OTTypography.captionMedium(color: ink),
+                  if (widget.book.audioTracks.isNotEmpty)
+                    IconButton(
+                      tooltip: 'Audio Dars',
+                      onPressed: _toggleAudioPlayer,
+                      icon: Icon(
+                        _activeAudioTrack != null
+                            ? Icons.headphones_rounded
+                            : Icons.headphones_outlined,
+                        size: 20,
+                        color: _activeAudioTrack != null
+                            ? paperStyle.accentRed
+                            : ink,
+                      ),
+                    ),
+                  IconButton(
+                    tooltip: 'Ikhtisar Halaman',
+                    onPressed: _openThumbnailsSheet,
+                    icon: Icon(Icons.grid_view_rounded, size: 20, color: ink),
+                  ),
+                  IconButton(
+                    tooltip: 'Daftar Isi (T)',
+                    onPressed: () => _openInspectorOrSheet(_InspectorTab.toc),
+                    icon: Icon(
+                      Icons.format_list_bulleted_rounded,
+                      size: 20,
+                      color: ink,
                     ),
                   ),
-                ),
-                IconButton(
-                  tooltip: 'Perbesar (+)',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => _adjustZoom(0.25),
-                  icon: Icon(Icons.add_rounded, size: 18, color: ink),
-                ),
-                IconButton(
-                  tooltip: _fitWidth ? 'Pas Halaman' : 'Pas Lebar',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => setState(() => _fitWidth = !_fitWidth),
-                  icon: Icon(
-                    _fitWidth
-                        ? Icons.fit_screen_outlined
-                        : Icons.width_wide_outlined,
-                    size: 18,
-                    color: ink,
+                  IconButton(
+                    tooltip: 'Cari (F)',
+                    onPressed: () =>
+                        _openInspectorOrSheet(_InspectorTab.search),
+                    icon: Icon(Icons.search_rounded, size: 20, color: ink),
                   ),
-                ),
-              ],
-
-              // Switch cepat Cetak / Teks Reflow
-              if (hasReflow)
-                IconButton(
-                  tooltip: _engineMode == ReaderEngineMode.printedPdf
-                      ? 'Beralih ke Teks Reflow'
-                      : 'Beralih ke Halaman Cetak',
-                  onPressed: () => _switchEngineMode(
-                    _engineMode == ReaderEngineMode.printedPdf
-                        ? ReaderEngineMode.reflowText
-                        : ReaderEngineMode.printedPdf,
+                  IconButton(
+                    tooltip: _isBookmarked ? 'Hapus Markah (B)' : 'Markah (B)',
+                    onPressed: _toggleBookmark,
+                    icon: Icon(
+                      _isBookmarked
+                          ? Icons.bookmark_rounded
+                          : Icons.bookmark_border_rounded,
+                      size: 20,
+                      color: _isBookmarked ? paperStyle.accentRed : ink,
+                    ),
                   ),
-                  icon: Icon(
-                    _engineMode == ReaderEngineMode.printedPdf
-                        ? Icons.text_fields_rounded
-                        : Icons.menu_book_outlined,
-                    size: 20,
-                    color: ink,
+                  IconButton(
+                    tooltip: 'Markah & Catatan',
+                    onPressed: () =>
+                        _openInspectorOrSheet(_InspectorTab.annotations),
+                    icon: Icon(Icons.edit_note_rounded, size: 20, color: ink),
                   ),
-                ),
-
-              if (widget.book.audioTracks.isNotEmpty)
-                IconButton(
-                  tooltip: 'Audio Dars',
-                  onPressed: _toggleAudioPlayer,
-                  icon: Icon(
-                    _activeAudioTrack != null
-                        ? Icons.headphones_rounded
-                        : Icons.headphones_outlined,
-                    size: 20,
-                    color: _activeAudioTrack != null
-                        ? paperStyle.accentRed
-                        : ink,
+                  IconButton(
+                    tooltip: 'Tampilan & Kertas',
+                    onPressed: () =>
+                        _openInspectorOrSheet(_InspectorTab.settings),
+                    icon: Icon(Icons.tune_rounded, size: 20, color: ink),
                   ),
-                ),
-              IconButton(
-                tooltip: 'Ikhtisar Halaman',
-                onPressed: _openThumbnailsSheet,
-                icon: Icon(Icons.grid_view_rounded, size: 20, color: ink),
+                  if (isWide)
+                    IconButton(
+                      tooltip: 'Mode Fokus Zen (Z)',
+                      onPressed: () => setState(() {
+                        _chromeVisible = false;
+                        _inspectorOpen = false;
+                      }),
+                      icon: Icon(
+                        Icons.fullscreen_rounded,
+                        size: 20,
+                        color: muted,
+                      ),
+                    ),
+                ],
               ),
-              IconButton(
-                tooltip: 'Daftar Isi (T)',
-                onPressed: () => _openInspectorOrSheet(_InspectorTab.toc),
-                icon: Icon(Icons.format_list_bulleted_rounded,
-                    size: 20, color: ink),
-              ),
-              IconButton(
-                tooltip: 'Cari (F)',
-                onPressed: () => _openInspectorOrSheet(_InspectorTab.search),
-                icon: Icon(Icons.search_rounded, size: 20, color: ink),
-              ),
-              IconButton(
-                tooltip: _isBookmarked ? 'Hapus Markah (B)' : 'Markah (B)',
-                onPressed: _toggleBookmark,
-                icon: Icon(
-                  _isBookmarked
-                      ? Icons.bookmark_rounded
-                      : Icons.bookmark_border_rounded,
-                  size: 20,
-                  color: _isBookmarked ? paperStyle.accentRed : ink,
-                ),
-              ),
-              IconButton(
-                tooltip: 'Markah & Catatan',
-                onPressed: () =>
-                    _openInspectorOrSheet(_InspectorTab.annotations),
-                icon: Icon(Icons.edit_note_rounded, size: 20, color: ink),
-              ),
-              IconButton(
-                tooltip: 'Tampilan & Kertas',
-                onPressed: () => _openInspectorOrSheet(_InspectorTab.settings),
-                icon: Icon(Icons.tune_rounded, size: 20, color: ink),
-              ),
-            ],
+            ),
           ),
         ),
+      ),
+    );
+
+    if (!isWide) return inner;
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          OTSpacing.base,
+          OTSpacing.md,
+          OTSpacing.base,
+          0,
+        ),
+        child: inner,
       ),
     );
   }
@@ -1237,87 +1283,114 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
     required String chapterTitle,
     required ({int current, int total})? chapterProg,
   }) {
-    final barBg = paperStyle.background.withValues(alpha: 0.96);
+    final isWide = _isWideDesktop;
+    final barBg = paperStyle.background.withValues(alpha: 0.88);
     final ink = paperStyle.ink;
     final muted = paperStyle.secondaryInk;
     final pct = totalPages > 0
         ? ((shownPdfPage / totalPages) * 100).round()
         : 0;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: barBg,
-        border: Border(
-          top: BorderSide(color: muted.withValues(alpha: 0.18)),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            OTSpacing.base,
-            OTSpacing.sm,
-            OTSpacing.base,
-            OTSpacing.sm,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  InkWell(
-                    onTap: _openJumpPageDialog,
-                    borderRadius: OTRadius.xsBorder,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: OTSpacing.sm,
-                        vertical: OTSpacing.xs,
-                      ),
-                      child: Text(
-                        'ص ${toArabicIndicDigits(printedPage)} · $shownPdfPage / $totalPages ($pct%)',
-                        style: OTTypography.captionMedium(color: ink),
-                      ),
-                    ),
+    final inner = ClipRRect(
+      borderRadius: isWide ? OTRadius.cardBorder : BorderRadius.zero,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: Container(
+          decoration: BoxDecoration(
+            color: barBg,
+            borderRadius: isWide ? OTRadius.cardBorder : null,
+            border: isWide
+                ? Border.all(color: muted.withValues(alpha: 0.20))
+                : Border(
+                    top: BorderSide(color: muted.withValues(alpha: 0.18)),
                   ),
-                  if (chapterProg != null) ...[
-                    const SizedBox(width: OTSpacing.sm),
-                    Text(
-                      'Bab ${chapterProg.current}/${chapterProg.total}',
-                      style: OTTypography.caption(color: muted),
-                    ),
-                  ],
-                  const Spacer(),
-                  if (_jumpBackPdfPage != null)
-                    TextButton.icon(
-                      onPressed: () {
-                        final back = _jumpBackPdfPage!;
-                        setState(() => _jumpBackPdfPage = null);
-                        _jumpToPdfPage(back);
-                      },
-                      icon: const Icon(Icons.undo_rounded, size: 16),
-                      label: Text('Kembali Hal. $_jumpBackPdfPage'),
+          ),
+          child: SafeArea(
+            top: false,
+            bottom: !isWide,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                OTSpacing.base,
+                OTSpacing.sm,
+                OTSpacing.base,
+                OTSpacing.sm,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      InkWell(
+                        onTap: _openJumpPageDialog,
+                        borderRadius: OTRadius.xsBorder,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: OTSpacing.sm,
+                            vertical: OTSpacing.xs,
+                          ),
+                          child: Text(
+                            'ص ${toArabicIndicDigits(printedPage)} · $shownPdfPage / $totalPages ($pct%)',
+                            style: OTTypography.captionMedium(color: ink),
+                          ),
+                        ),
+                      ),
+                      if (chapterProg != null) ...[
+                        const SizedBox(width: OTSpacing.sm),
+                        Text(
+                          'Bab ${chapterProg.current}/${chapterProg.total}',
+                          style: OTTypography.caption(color: muted),
+                        ),
+                      ],
+                      const Spacer(),
+                      if (_jumpBackPdfPage != null)
+                        TextButton.icon(
+                          onPressed: () {
+                            final back = _jumpBackPdfPage!;
+                            setState(() => _jumpBackPdfPage = null);
+                            _jumpToPdfPage(back);
+                          },
+                          icon: const Icon(Icons.undo_rounded, size: 16),
+                          label: Text('Kembali Hal. $_jumpBackPdfPage'),
+                        ),
+                    ],
+                  ),
+                  if (totalPages > 1)
+                    Directionality(
+                      textDirection: TextDirection.rtl,
+                      child: Slider(
+                        value: shownPdfPage
+                            .toDouble()
+                            .clamp(1, totalPages.toDouble()),
+                        min: 1,
+                        max: totalPages.toDouble(),
+                        onChanged: (v) =>
+                            setState(() => _scrubPage = v.round()),
+                        onChangeEnd: (v) {
+                          final target = v.round();
+                          setState(() => _scrubPage = null);
+                          _jumpToPdfPage(target);
+                        },
+                      ),
                     ),
                 ],
               ),
-              if (totalPages > 1)
-                Directionality(
-                  textDirection: TextDirection.rtl,
-                  child: Slider(
-                    value: shownPdfPage.toDouble().clamp(1, totalPages.toDouble()),
-                    min: 1,
-                    max: totalPages.toDouble(),
-                    // Perbaikan BUG #7: preview lokal saat drag, simpan I/O hanya di onChangeEnd
-                    onChanged: (v) => setState(() => _scrubPage = v.round()),
-                    onChangeEnd: (v) {
-                      final target = v.round();
-                      setState(() => _scrubPage = null);
-                      _jumpToPdfPage(target);
-                    },
-                  ),
-                ),
-            ],
+            ),
           ),
         ),
+      ),
+    );
+
+    if (!isWide) return inner;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        OTSpacing.base,
+        0,
+        OTSpacing.base,
+        OTSpacing.md,
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: inner,
       ),
     );
   }

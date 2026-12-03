@@ -139,7 +139,7 @@ class _LoginScreenState extends State<LoginScreen> {
       body: isSplitDesktop
           ? Row(
               children: [
-                const Expanded(flex: 5, child: _QuietBookCoverStage()),
+                const Expanded(flex: 5, child: _EditorialPrintStage()),
                 Expanded(
                   flex: 6,
                   child: SafeArea(
@@ -147,7 +147,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: SingleChildScrollView(
                         padding: const EdgeInsets.all(OTSpacing.xxl),
                         child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 400),
+                          constraints: const BoxConstraints(maxWidth: 380),
                           child: _buildForm(dark),
                         ),
                       ),
@@ -161,7 +161,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(OTSpacing.xl),
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 400),
+                    constraints: const BoxConstraints(maxWidth: 380),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -193,7 +193,7 @@ class _LoginScreenState extends State<LoginScreen> {
       children: [
         Row(
           children: [
-            OpenTurathMark(size: 28, color: OTColors.accent(dark)),
+            OpenTurathMark(size: 26, color: OTColors.accent(dark)),
             const SizedBox(width: OTSpacing.sm),
             Text(
               AppCopy.appName,
@@ -201,16 +201,16 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ],
         ),
-        const SizedBox(height: OTSpacing.xl),
+        const SizedBox(height: OTSpacing.xxl),
         Text(
-          _otpSent ? 'Masukkan Kode Masuk' : 'Masuk ke Pustaka',
-          style: OTTypography.editorialHero(color: primary),
+          _otpSent ? 'Verifikasi' : 'Masuk',
+          style: OTTypography.displayLarge(color: primary),
         ),
         const SizedBox(height: OTSpacing.xs),
         Text(
           _otpSent
-              ? 'Kode 6 digit telah dikirim ke ${_emailCtrl.text.trim()}.'
-              : 'Gunakan email untuk menyinkronkan kitab dan catatan Anda.',
+              ? 'Kode 6 digit dikirim ke ${_emailCtrl.text.trim()}.'
+              : 'Sinkronkan pustaka kitab dan catatan kajian Anda.',
           style: OTTypography.body(color: secondary),
         ),
         const SizedBox(height: OTSpacing.xl),
@@ -225,7 +225,7 @@ class _LoginScreenState extends State<LoginScreen> {
             decoration: const InputDecoration(
               labelText: 'Alamat Email',
               hintText: 'nama@email.com',
-              prefixIcon: Icon(Icons.mail_outline_rounded, size: 20),
+              prefixIcon: Icon(Icons.mail_outline_rounded, size: 18),
             ),
           ),
           const SizedBox(height: OTSpacing.base),
@@ -267,7 +267,6 @@ class _LoginScreenState extends State<LoginScreen> {
               decoration: BoxDecoration(
                 color: OTColors.surfaceSubtle(dark),
                 borderRadius: OTRadius.inputBorder,
-                border: Border.all(color: OTColors.borderSubtle(dark)),
               ),
               child: Text(
                 'Kode uji lokal: $_devCodeHint',
@@ -309,7 +308,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Text(
                   _resendCooldown > 0
                       ? 'Kirim ulang (${_resendCooldown}d)'
-                      : 'Kirim Ulang Kode',
+                      : 'Kirim Ulang',
                 ),
               ),
             ],
@@ -329,7 +328,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ],
-        const SizedBox(height: OTSpacing.xl),
+        const SizedBox(height: OTSpacing.xxl),
         Divider(height: 1, color: OTColors.borderSubtle(dark)),
         const SizedBox(height: OTSpacing.base),
         OutlinedButton(
@@ -337,54 +336,101 @@ class _LoginScreenState extends State<LoginScreen> {
           child: const Text('Jelajahi Katalog & Sampel Gratis'),
         ),
         const SizedBox(height: OTSpacing.xs),
-        TextButton(
-          onPressed: _openRedeemHint,
-          child: const Text('Punya Kode Akses?'),
+        Align(
+          alignment: AlignmentDirectional.center,
+          child: TextButton(
+            onPressed: _openRedeemHint,
+            child: const Text('Punya Kode Akses?'),
+          ),
         ),
       ],
     );
   }
 }
 
-/// Panel kiri desktop yang tenang: hanya sampul kitab asli berdiri tegak lurus
-/// dan 1 baris nama kitab di bawahnya. Nol pill, nol chip fitur, nol glow orb.
-class _QuietBookCoverStage extends StatelessWidget {
-  const _QuietBookCoverStage();
+/// Panggung edisi cetak di sisi kiri desktop: garis tepi arsitektural halus,
+/// objek kitab fisik berdiri tegak, dan kolofon ringkas di dasar.
+class _EditorialPrintStage extends StatelessWidget {
+  const _EditorialPrintStage();
 
   @override
   Widget build(BuildContext context) {
     const book = MaktabahBook.syarhAlUsusFallback;
     return Container(
       color: OTColors.brandHero,
-      padding: const EdgeInsets.all(OTSpacing.xxl),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 320),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const BookCoverFrame(
-                book: book,
-                width: 210,
-                height: 296,
-              ),
-              const SizedBox(height: OTSpacing.xl),
-              Directionality(
-                textDirection: TextDirection.rtl,
-                child: Text(
-                  book.titleAr,
-                  textAlign: TextAlign.center,
-                  style: OTTypography.arabicDisplay(color: OTColors.onHero),
-                ),
-              ),
-              const SizedBox(height: OTSpacing.xs),
-              Text(
-                book.authorId,
-                textAlign: TextAlign.center,
-                style: OTTypography.caption(color: OTColors.onHeroMuted),
-              ),
-            ],
+      padding: const EdgeInsets.all(OTSpacing.xl),
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: OTColors.onHero.withValues(alpha: 0.12),
           ),
+          borderRadius: OTRadius.xsBorder,
+        ),
+        padding: const EdgeInsets.all(OTSpacing.xxl),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Text(
+                  '01',
+                  style: OTTypography.captionMedium(
+                    color: OTColors.onHeroMuted.withValues(alpha: 0.72),
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  book.dimensionsCm,
+                  style: OTTypography.caption(
+                    color: OTColors.onHeroMuted.withValues(alpha: 0.72),
+                  ),
+                ),
+              ],
+            ),
+            const Spacer(),
+            const BookCoverFrame(
+              book: book,
+              width: 214,
+              height: 302,
+            ),
+            const SizedBox(height: OTSpacing.xl),
+            Directionality(
+              textDirection: TextDirection.rtl,
+              child: Text(
+                book.titleAr,
+                textAlign: TextAlign.center,
+                style: OTTypography.arabicDisplay(color: OTColors.onHero),
+              ),
+            ),
+            const SizedBox(height: OTSpacing.xs),
+            Text(
+              book.authorId,
+              textAlign: TextAlign.center,
+              style: OTTypography.caption(color: OTColors.onHeroMuted),
+            ),
+            const Spacer(),
+            Divider(
+              height: 1,
+              color: OTColors.onHero.withValues(alpha: 0.12),
+            ),
+            const SizedBox(height: OTSpacing.md),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '${book.pageCount} halaman',
+                  style: OTTypography.caption(
+                    color: OTColors.onHeroMuted.withValues(alpha: 0.8),
+                  ),
+                ),
+                Text(
+                  '${book.lessonsCount} pelajaran · ${book.footnotesCount} hasyiyah',
+                  style: OTTypography.caption(
+                    color: OTColors.onHeroMuted.withValues(alpha: 0.8),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

@@ -181,7 +181,7 @@ class AppTheme {
         ),
       ),
       dividerTheme: const DividerThemeData(
-        color: borderDark,
+        color: borderSubtleDark,
         thickness: 1,
         space: 1,
       ),
@@ -219,12 +219,12 @@ class AppTheme {
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(OTRadius.input),
           borderSide:
-              const BorderSide(color: OTColors.borderStrongDark, width: 1),
+              const BorderSide(color: OTColors.borderDark, width: 1),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(OTRadius.input),
           borderSide:
-              const BorderSide(color: OTColors.borderStrongDark, width: 1),
+              const BorderSide(color: OTColors.borderDark, width: 1),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(OTRadius.input),
@@ -375,7 +375,7 @@ class AppTheme {
         ),
       ),
       dividerTheme: const DividerThemeData(
-        color: borderLight,
+        color: borderSubtleLight,
         thickness: 1,
         space: 1,
       ),
@@ -412,12 +412,12 @@ class AppTheme {
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(OTRadius.input),
           borderSide:
-              const BorderSide(color: OTColors.borderStrongLight, width: 1),
+              const BorderSide(color: OTColors.borderLight, width: 1),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(OTRadius.input),
           borderSide:
-              const BorderSide(color: OTColors.borderStrongLight, width: 1),
+              const BorderSide(color: OTColors.borderLight, width: 1),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(OTRadius.input),

@@ -129,7 +129,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: ListView(
             padding: const EdgeInsets.all(OTSpacing.xl),
             children: [
-              Text('Akun', style: OTTypography.editorialHero(color: primary)),
+              Text('Akun', style: OTTypography.displayLarge(color: primary)),
               const SizedBox(height: OTSpacing.lg),
               if (_loading)
                 const QuietStateView.loading(message: 'Memuat profil…')

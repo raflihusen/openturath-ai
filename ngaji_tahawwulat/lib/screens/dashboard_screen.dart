@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
@@ -13,14 +12,13 @@ import '../core/product_pricing.dart';
 import '../core/routes.dart';
 import '../models/maktabah_book.dart';
 import '../services/maktabah_api_service.dart';
-import '../services/offline_license_service.dart';
-import '../services/otbook_search_service.dart';
 import '../services/otbook_vault_service.dart';
 import '../services/reading_progress_service.dart';
 import '../services/update_service.dart';
 import '../widgets/book_cover_frame.dart';
 import '../widgets/book_editorial_card.dart';
 import '../widgets/bookstore_surfaces.dart';
+import '../widgets/quick_search_dialog.dart';
 import '../widgets/redeem_code_sheet.dart';
 import '../widgets/update_ready_banner.dart';
 import 'main_shell_screen.dart';
@@ -28,10 +26,10 @@ import 'secure_book_reader_screen.dart';
 
 enum _LibraryFilter { all, owned, offline }
 
-/// Pustaka utama Ngaji Tahawwulat (terpadu: Meja Baca + Rak Kitab).
-/// - Koleksi 1–2 kitab: Bento Spotlight 2 kolom proporsional tanpa ruang kosong.
-/// - Koleksi >= 3 kitab: Kisi Sampul Penuh (Cover-First Grid) bergaya Apple Books.
-/// - Tanpa data dummy, tanpa subjudul panjang, dengan status loading & error jelas.
+/// Pustaka bergaya galeri editorial (*Apple Books × Literal.club × Craft*).
+/// Bebas "box-itis": objek kitab fisik berdiri langsung di atas panggung kertas
+/// linen hangat, dipisahkan garis rambut arsitektural 1px, dengan palet `⌘K`
+/// dan daftar catatan nyata tanpa kartu pengisi.
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key, this.searchFocusNode});
   final FocusNode? searchFocusNode;
@@ -41,28 +39,23 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  final TextEditingController _searchCtrl = TextEditingController();
-  late final FocusNode _searchFocus = widget.searchFocusNode ?? FocusNode();
   final ReadingProgressService _progressService = ReadingProgressService();
   final OtbookVaultService _vault = OtbookVaultService();
-  final OfflineLicenseService _licenseService = OfflineLicenseService();
   final UpdateService _updateService = UpdateService();
 
   MaktabahSessionUser? _user;
   BookReadingProgress? _lastProgress;
   List<MaktabahBook> _books = const [];
   List<MaktabahBundle> _bundles = const [];
+  List<BookPageNote> _recentNotes = const [];
+  List<BookPageBookmark> _recentBookmarks = const [];
   final Set<String> _downloadedBookIds = <String>{};
   final Map<String, BookReadingProgress> _progressByBook = {};
-  int _totalBookmarks = 0;
 
   bool _loading = true;
   String? _loadError;
   _LibraryFilter _filter = _LibraryFilter.all;
-  List<BookSearchHit> _crossSearchHits = const [];
-  bool _searchingCross = false;
   bool _openingSample = false;
-  String _searchQuery = '';
 
   @override
   void initState() {
@@ -78,10 +71,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   void dispose() {
-    _searchCtrl.dispose();
-    if (widget.searchFocusNode == null) {
-      _searchFocus.dispose();
-    }
     _updateService.removeListener(_onUpdateChanged);
     super.dispose();
   }
@@ -119,7 +108,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
         _books = books;
         _bundles = catalog.bundles;
         _lastProgress = lastProgress;
-        _totalBookmarks = allBookmarks.length + allNotes.length;
+        _recentBookmarks = allBookmarks;
+        _recentNotes = allNotes;
         _downloadedBookIds
           ..clear()
           ..addAll(downloaded);
@@ -143,55 +133,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _isOwned(MaktabahBook b) => b.isOwned || b.isFree || _user?.isVip == true;
 
   List<MaktabahBook> get _filteredBooks {
-    final q = OtbookSearchService.normalizeArabicSearch(_searchQuery);
     return _books.where((b) {
-      final matchFilter = switch (_filter) {
+      return switch (_filter) {
         _LibraryFilter.all => true,
         _LibraryFilter.owned => _isOwned(b),
         _LibraryFilter.offline => _downloadedBookIds.contains(b.bookId),
       };
-      if (!matchFilter) return false;
-      if (q.isEmpty) return true;
-      return OtbookSearchService.normalizeArabicSearch(
-        '${b.titleAr} ${b.titleId} ${b.authorAr} ${b.authorId}',
-      ).contains(q);
     }).toList();
-  }
-
-  Future<void> _onSearchChanged(String value) async {
-    setState(() => _searchQuery = value.trim());
-    if (value.trim().length < 2) {
-      setState(() {
-        _crossSearchHits = const [];
-        _searchingCross = false;
-      });
-      return;
-    }
-    setState(() => _searchingCross = true);
-    try {
-      final unlocked = <({MaktabahBook book, Uint8List cek})>[];
-      for (final b in _books) {
-        if (!_isOwned(b)) continue;
-        final res =
-            await _licenseService.verifyAndUnwrapLicense(bookId: b.bookId);
-        if (res.isValid) {
-          unlocked.add((book: b, cek: res.cekBytes!));
-        }
-      }
-      final hits = await OtbookSearchService.searchAcrossBooks(
-        query: value,
-        vault: _vault,
-        unlockedBooks: unlocked,
-      );
-      if (mounted) {
-        setState(() {
-          _crossSearchHits = hits;
-          _searchingCross = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) setState(() => _searchingCross = false);
-    }
   }
 
   void _openBookDetail(MaktabahBook book) {
@@ -275,113 +223,105 @@ class _DashboardScreenState extends State<DashboardScreen> {
               constraints: const BoxConstraints(maxWidth: 1080),
               child: ListView(
                 padding: EdgeInsets.symmetric(
-                  horizontal: isWide ? OTSpacing.xxl : OTSpacing.lg,
+                  horizontal: isWide ? OTSpacing.huge : OTSpacing.lg,
                   vertical: OTSpacing.xl,
                 ),
                 children: [
                   const UpdateReadyBanner(),
 
-                  // ── 1. Header Satu Baris Minimalis ──
+                  // ── 1. Header Editorial Tenang ──
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Expanded(
-                        child: Text(
-                          'Pustaka',
-                          style: OTTypography.editorialHero(color: primary),
+                      Text(
+                        'Pustaka',
+                        style: OTTypography.displayLarge(color: primary),
+                      ),
+                      const SizedBox(width: OTSpacing.md),
+                      Text(
+                        _books.length.toString().padLeft(2, '0'),
+                        style: OTTypography.captionMedium(
+                          color: OTColors.textTertiary(dark),
+                        ),
+                      ),
+                      const Spacer(),
+                      InkWell(
+                        onTap: () => QuickSearchDialog.show(context),
+                        borderRadius: OTRadius.inputBorder,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: OTSpacing.md,
+                            vertical: OTSpacing.sm,
+                          ),
+                          decoration: BoxDecoration(
+                            color: OTColors.surface(dark),
+                            borderRadius: OTRadius.inputBorder,
+                            border: Border.all(
+                              color: OTColors.borderSubtle(dark),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.search_rounded,
+                                  size: 16, color: secondary),
+                              const SizedBox(width: OTSpacing.sm),
+                              Text(
+                                'Cari',
+                                style: OTTypography.caption(color: secondary),
+                              ),
+                              if (isWide) ...[
+                                const SizedBox(width: OTSpacing.md),
+                                Text(
+                                  '⌘K',
+                                  style: OTTypography.caption(
+                                    color: OTColors.textTertiary(dark),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
                         ),
                       ),
                       if (_bundles.isNotEmpty) ...[
-                        OutlinedButton(
+                        const SizedBox(width: OTSpacing.sm),
+                        TextButton(
                           onPressed: () => Navigator.of(context)
                               .pushNamed(AppRoutes.subscription)
                               .then((_) => _load()),
                           child: const Text('Bundel'),
                         ),
-                        const SizedBox(width: OTSpacing.sm),
                       ],
-                      OutlinedButton.icon(
+                      const SizedBox(width: OTSpacing.xs),
+                      TextButton(
                         onPressed: _openRedeem,
-                        icon: const Icon(Icons.key_outlined, size: 16),
-                        label: const Text('Kode Akses'),
+                        child: const Text('Kode Akses'),
                       ),
                     ],
                   ),
-                  const SizedBox(height: OTSpacing.lg),
+                  const SizedBox(height: OTSpacing.md),
 
-                  // ── 2. Baris Pencarian & Filter Ringkas ──
-                  if (isWide)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildSearchField(),
-                        ),
-                        const SizedBox(width: OTSpacing.md),
-                        BookstoreSegmentedTabs<_LibraryFilter>(
-                          selected: _filter,
-                          onSelected: (v) => setState(() => _filter = v),
-                          items: const [
-                            (value: _LibraryFilter.all, label: 'Semua'),
-                            (value: _LibraryFilter.owned, label: 'Milik Saya'),
-                            (value: _LibraryFilter.offline, label: 'Offline'),
-                          ],
-                        ),
+                  // ── 2. Tab Garis Bawah Editorial (Nol Kapsul Berat) ──
+                  Container(
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(color: OTColors.borderSubtle(dark)),
+                      ),
+                    ),
+                    child: EditorialUnderlineTabs<_LibraryFilter>(
+                      selected: _filter,
+                      onSelected: (v) => setState(() => _filter = v),
+                      items: const [
+                        (value: _LibraryFilter.all, label: 'Semua'),
+                        (value: _LibraryFilter.owned, label: 'Milik Saya'),
+                        (value: _LibraryFilter.offline, label: 'Offline'),
                       ],
-                    )
-                  else ...[
-                    _buildSearchField(),
-                    const SizedBox(height: OTSpacing.md),
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: BookstoreSegmentedTabs<_LibraryFilter>(
-                        selected: _filter,
-                        onSelected: (v) => setState(() => _filter = v),
-                        items: const [
-                          (value: _LibraryFilter.all, label: 'Semua'),
-                          (value: _LibraryFilter.owned, label: 'Milik Saya'),
-                          (value: _LibraryFilter.offline, label: 'Offline'),
-                        ],
-                      ),
                     ),
-                  ],
+                  ),
 
-                  const SizedBox(height: OTSpacing.xl),
+                  const SizedBox(height: OTSpacing.xxl),
 
-                  // ── 3. Hasil Pencarian Teks Arab Lintas Kitab (Offline FTS5) ──
-                  if (_searchingCross) ...[
-                    const QuietStateView.loading(
-                      message: 'Mencari naskah Arab di kitab offline…',
-                    ),
-                    const SizedBox(height: OTSpacing.lg),
-                  ] else if (_crossSearchHits.isNotEmpty) ...[
-                    BookstoreSectionHeader(
-                      title: 'Hasil Pencarian Naskah (${_crossSearchHits.length})',
-                    ),
-                    const SizedBox(height: OTSpacing.md),
-                    QuietSurfaceCard(
-                      padding: EdgeInsets.zero,
-                      child: Column(
-                        children: [
-                          for (var i = 0; i < _crossSearchHits.length; i++) ...[
-                            if (i > 0)
-                              Divider(
-                                height: 1,
-                                color: OTColors.borderSubtle(dark),
-                              ),
-                            _buildSearchHitTile(
-                              _crossSearchHits[i],
-                              dark,
-                              primary,
-                              secondary,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: OTSpacing.xl),
-                  ],
-
-                  // ── 4. Isi Pustaka (Loading / Error / Empty / Adaptif Bento vs Grid) ──
+                  // ── 3. Isi Pustaka ──
                   if (_loading)
                     const QuietStateView.loading(message: 'Memuat pustaka…')
                   else if (_loadError != null && _books.isEmpty)
@@ -393,30 +333,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   else if (filtered.isEmpty)
                     QuietStateView.empty(
                       icon: Icons.auto_stories_outlined,
-                      title: _searchQuery.isNotEmpty
-                          ? 'Tidak ada kitab yang cocok'
-                          : 'Belum ada kitab di kategori ini',
+                      title: 'Belum ada kitab di kategori ini',
                       message: _filter == _LibraryFilter.offline
-                          ? 'Unduh kitab milik Anda agar dapat dibaca tanpa internet.'
+                          ? 'Unduh kitab milik Anda agar siap dibaca tanpa internet.'
                           : null,
-                      actionLabel: _filter != _LibraryFilter.all ||
-                              _searchQuery.isNotEmpty
+                      actionLabel: _filter != _LibraryFilter.all
                           ? 'Tampilkan Semua'
                           : null,
-                      onAction: _filter != _LibraryFilter.all ||
-                              _searchQuery.isNotEmpty
-                          ? () {
-                              _searchCtrl.clear();
-                              setState(() {
-                                _filter = _LibraryFilter.all;
-                                _searchQuery = '';
-                                _crossSearchHits = const [];
-                              });
-                            }
+                      onAction: _filter != _LibraryFilter.all
+                          ? () => setState(() => _filter = _LibraryFilter.all)
                           : null,
                     )
                   else if (filtered.length <= 2)
-                    _buildSpotlightBento(
+                    _buildGallerySpotlight(
                       filtered,
                       dark: dark,
                       primary: primary,
@@ -424,9 +353,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       isWide: isWide,
                     )
                   else
-                    _buildCoverShelfGrid(
+                    _buildGalleryGrid(
                       filtered,
                       maxWidth: constraints.maxWidth,
+                      dark: dark,
+                      primary: primary,
+                      secondary: secondary,
                     ),
 
                   const SizedBox(height: OTSpacing.xxl),
@@ -439,30 +371,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildSearchField() {
-    return TextField(
-      controller: _searchCtrl,
-      focusNode: _searchFocus,
-      onChanged: _onSearchChanged,
-      decoration: InputDecoration(
-        hintText: 'Cari kitab atau istilah Arab…',
-        prefixIcon: const Icon(Icons.search_rounded, size: 20),
-        suffixIcon: _searchQuery.isNotEmpty
-            ? IconButton(
-                onPressed: () {
-                  _searchCtrl.clear();
-                  _onSearchChanged('');
-                },
-                icon: const Icon(Icons.close_rounded, size: 18),
-              )
-            : null,
-      ),
-    );
-  }
-
-  /// Tata letak Bento 2-kolom saat koleksi masih 1–2 kitab agar layar desktop
-  /// terasa berisi secara bermakna dengan 100% data riil (tanpa kartu dummy).
-  Widget _buildSpotlightBento(
+  /// Panggung Galeri untuk koleksi 1–2 kitab: objek kitab fisik berdiri langsung
+  /// di atas plinth linen tenang (tanpa kotak border kaku), diikuti ledger terbuka
+  /// dengan catatan riil & status baca di bawahnya.
+  Widget _buildGallerySpotlight(
     List<MaktabahBook> books, {
     required bool dark,
     required Color primary,
@@ -470,60 +382,403 @@ class _DashboardScreenState extends State<DashboardScreen> {
     required bool isWide,
   }) {
     final heroBook = books.first;
-    final heroOwned = _isOwned(heroBook);
-    final heroOffline = _downloadedBookIds.contains(heroBook.bookId);
-    final heroProgress = _progressByBook[heroBook.bookId];
+    final owned = _isOwned(heroBook);
+    final offline = _downloadedBookIds.contains(heroBook.bookId);
+    final progress = _progressByBook[heroBook.bookId];
+    final author = Loc.isArabic ? heroBook.authorAr : heroBook.authorId;
+    final pct = progress != null && heroBook.pageCount > 0
+        ? (progress.pdfPage / heroBook.pageCount).clamp(0.0, 1.0)
+        : null;
 
-    final heroCard = _buildHeroSpotlightTile(
-      heroBook,
-      owned: heroOwned,
-      offline: heroOffline,
-      progress: heroProgress,
-      dark: dark,
-      primary: primary,
-      secondary: secondary,
-      isWide: isWide,
+    final metaLine = <String>[
+      '${heroBook.pageCount} halaman',
+      if (heroBook.lessonsCount > 0) '${heroBook.lessonsCount} pelajaran',
+      if (heroBook.footnotesCount > 0) '${heroBook.footnotesCount} hasyiyah',
+      if (heroBook.dimensionsCm.isNotEmpty) heroBook.dimensionsCm,
+    ].join(' · ');
+
+    final cover = GestureDetector(
+      onTap: () {
+        if (owned && offline) {
+          _openReaderAt(heroBook, page: progress?.pdfPage);
+        } else {
+          _openBookDetail(heroBook);
+        }
+      },
+      child: BookCoverFrame(
+        book: heroBook,
+        width: isWide ? 210 : 164,
+        height: isWide ? 296 : 232,
+        interactive: true,
+        heroTag: 'cover_${heroBook.bookId}',
+      ),
     );
 
-    final sideColumn = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final typographyBlock = Column(
+      crossAxisAlignment:
+          isWide ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       children: [
-        _buildReadingDeskTile(
-          heroBook,
-          owned: heroOwned,
-          offline: heroOffline,
-          dark: dark,
-          primary: primary,
-          secondary: secondary,
+        Directionality(
+          textDirection: TextDirection.rtl,
+          child: Text(
+            heroBook.titleAr,
+            textAlign: isWide
+                ? (Loc.isArabic ? TextAlign.right : TextAlign.left)
+                : TextAlign.center,
+            style: OTTypography.arabicDisplay(color: primary),
+          ),
         ),
+        const SizedBox(height: OTSpacing.xs),
+        Text(
+          heroBook.titleId,
+          textAlign: isWide ? TextAlign.start : TextAlign.center,
+          style: OTTypography.editorialHero(color: primary),
+        ),
+        if (author.isNotEmpty) ...[
+          const SizedBox(height: OTSpacing.xs),
+          Text(
+            author,
+            textAlign: isWide ? TextAlign.start : TextAlign.center,
+            style: OTTypography.body(color: secondary),
+          ),
+        ],
+        const SizedBox(height: OTSpacing.lg),
+        Divider(height: 1, color: OTColors.borderSubtle(dark)),
         const SizedBox(height: OTSpacing.md),
-        _buildQuickAccessTile(
-          dark: dark,
-          primary: primary,
-          secondary: secondary,
+        Text(
+          metaLine,
+          textAlign: isWide ? TextAlign.start : TextAlign.center,
+          style: OTTypography.caption(color: secondary),
         ),
+        const SizedBox(height: OTSpacing.lg),
+        if (pct != null) ...[
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 320),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      'Halaman ${progress!.pdfPage} dari ${heroBook.pageCount}',
+                      style: OTTypography.captionMedium(color: primary),
+                    ),
+                    const Spacer(),
+                    Text(
+                      '${(pct * 100).round()}%',
+                      style: OTTypography.caption(color: secondary),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: OTSpacing.xs),
+                ClipRRect(
+                  borderRadius: OTRadius.xsBorder,
+                  child: LinearProgressIndicator(
+                    value: pct,
+                    minHeight: 3,
+                    backgroundColor: OTColors.borderSubtle(dark),
+                    color: OTColors.accent(dark),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: OTSpacing.lg),
+        ] else if (!owned) ...[
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                ProductPricing.formatLocalPrice(heroBook.priceIdr),
+                style: OTTypography.screenTitle(color: primary),
+              ),
+              if (heroBook.regularPriceIdr > heroBook.priceIdr) ...[
+                const SizedBox(width: OTSpacing.sm),
+                Text(
+                  ProductPricing.formatLocalPrice(heroBook.regularPriceIdr),
+                  style: OTTypography.caption(color: secondary).copyWith(
+                    decoration: TextDecoration.lineThrough,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: OTSpacing.lg),
+        ],
+        Wrap(
+          spacing: OTSpacing.md,
+          runSpacing: OTSpacing.sm,
+          alignment: isWide ? WrapAlignment.start : WrapAlignment.center,
+          children: [
+            FilledButton(
+              onPressed: () {
+                if (owned && offline) {
+                  _openReaderAt(heroBook, page: progress?.pdfPage);
+                } else {
+                  _openBookDetail(heroBook);
+                }
+              },
+              child: Text(
+                owned
+                    ? (offline
+                        ? (progress != null
+                            ? 'Lanjut · Hal. ${progress.pdfPage}'
+                            : 'Baca Kitab')
+                        : 'Unduh & Baca')
+                    : 'Beli · ${ProductPricing.formatLocalPrice(heroBook.priceIdr)}',
+              ),
+            ),
+            if (!owned && heroBook.samplePages > 0)
+              OutlinedButton(
+                onPressed: _openingSample ? null : () => _openSample(heroBook),
+                child: Text(
+                  _openingSample
+                      ? 'Menyiapkan…'
+                      : 'Baca Sampel (${heroBook.samplePages} Hal.)',
+                ),
+              )
+            else
+              OutlinedButton(
+                onPressed: () => _openBookDetail(heroBook),
+                child: const Text('Detail Kitab'),
+              ),
+          ],
+        ),
+      ],
+    );
+
+    final heroStage = Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: isWide ? OTSpacing.huge : OTSpacing.xl,
+        vertical: isWide ? OTSpacing.xxl : OTSpacing.xl,
+      ),
+      decoration: BoxDecoration(
+        color: OTColors.surfaceSubtle(dark),
+        borderRadius: OTRadius.cardBorder,
+      ),
+      child: isWide
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                cover,
+                const SizedBox(width: OTSpacing.huge),
+                Expanded(child: typographyBlock),
+              ],
+            )
+          : Column(
+              children: [
+                cover,
+                const SizedBox(height: OTSpacing.xl),
+                typographyBlock,
+              ],
+            ),
+    );
+
+    // Bagian bawah panggung: Editorial Ledger terbuka (tanpa kotak kartu kaku)
+    final hasAnnotations =
+        _recentNotes.isNotEmpty || _recentBookmarks.isNotEmpty;
+    final leftLedger = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              hasAnnotations ? 'Catatan Terakhir' : 'Pengantar Naskah',
+              style: OTTypography.sectionTitle(color: primary),
+            ),
+            const Spacer(),
+            TextButton(
+              onPressed: hasAnnotations
+                  ? () => MainShellController.switchActiveTab(1)
+                  : () => _openBookDetail(heroBook),
+              child: Text(hasAnnotations ? 'Semua Catatan' : 'Detail Kitab'),
+            ),
+          ],
+        ),
+        const SizedBox(height: OTSpacing.sm),
+        Divider(height: 1, color: OTColors.borderSubtle(dark)),
+        if (_recentNotes.isNotEmpty)
+          for (final note in _recentNotes.take(3)) ...[
+            InkWell(
+              onTap: () => _openReaderAt(heroBook, page: note.pdfPage),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: OTSpacing.md),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'ص ${toArabicIndicDigits(note.printedPage)}',
+                      style: OTTypography.captionMedium(
+                        color: OTColors.accent(dark),
+                      ),
+                    ),
+                    const SizedBox(width: OTSpacing.base),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (note.title.isNotEmpty)
+                            Text(
+                              note.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: OTTypography.bodyMedium(color: primary),
+                            ),
+                          Text(
+                            note.body,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: OTTypography.caption(color: secondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Divider(height: 1, color: OTColors.borderSubtle(dark)),
+          ]
+        else if (_recentBookmarks.isNotEmpty)
+          for (final bm in _recentBookmarks.take(3)) ...[
+            InkWell(
+              onTap: () => _openReaderAt(heroBook, page: bm.pdfPage),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: OTSpacing.md),
+                child: Row(
+                  children: [
+                    Text(
+                      'ص ${toArabicIndicDigits(bm.printedPage)}',
+                      style: OTTypography.captionMedium(
+                        color: OTColors.accent(dark),
+                      ),
+                    ),
+                    const SizedBox(width: OTSpacing.base),
+                    Expanded(
+                      child: Directionality(
+                        textDirection: TextDirection.rtl,
+                        child: Text(
+                          bm.chapterTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: OTTypography.arabicQuote(color: primary),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Divider(height: 1, color: OTColors.borderSubtle(dark)),
+          ]
+        else
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: OTSpacing.base),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (heroBook.synopsisAr.isNotEmpty) ...[
+                  Directionality(
+                    textDirection: TextDirection.rtl,
+                    child: Text(
+                      heroBook.synopsisAr,
+                      style: OTTypography.arabicReading(color: primary),
+                    ),
+                  ),
+                  const SizedBox(height: OTSpacing.md),
+                ],
+                Text(
+                  heroBook.synopsisId,
+                  style: OTTypography.body(color: secondary),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+
+    final rightLedger = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: OTSpacing.sm),
+          child: Text(
+            'Meja Baca',
+            style: OTTypography.sectionTitle(color: primary),
+          ),
+        ),
+        const SizedBox(height: OTSpacing.xs),
+        Divider(height: 1, color: OTColors.borderSubtle(dark)),
+        EditorialLedgerRow(
+          label: 'Sesi Terakhir',
+          value: _lastProgress != null
+              ? 'Hal. ${_lastProgress!.pdfPage}'
+              : 'Belum dimulai',
+          trailingIcon: _lastProgress != null && owned && offline
+              ? Icons.chevron_right_rounded
+              : null,
+          onTap: _lastProgress != null && owned && offline
+              ? () => _openReaderAt(heroBook, page: _lastProgress!.pdfPage)
+              : null,
+        ),
+        Divider(height: 1, color: OTColors.borderSubtle(dark)),
+        EditorialLedgerRow(
+          label: 'Markah & Catatan',
+          value: '${_recentBookmarks.length + _recentNotes.length}',
+          trailingIcon: Icons.chevron_right_rounded,
+          onTap: () => MainShellController.switchActiveTab(1),
+        ),
+        Divider(height: 1, color: OTColors.borderSubtle(dark)),
+        EditorialLedgerRow(
+          label: 'Status Berkas',
+          value: offline
+              ? 'Offline siap'
+              : owned
+                  ? 'Siap diunduh'
+                  : 'Sampel tersedia',
+        ),
+        Divider(height: 1, color: OTColors.borderSubtle(dark)),
+        EditorialLedgerRow(
+          label: 'Akun',
+          value: _user != null && _user!.email.isNotEmpty
+              ? _user!.email
+              : 'Masuk',
+          trailingIcon: Icons.chevron_right_rounded,
+          onTap: () {
+            if (_user == null || _user!.email.isEmpty) {
+              Navigator.of(context).pushNamed(AppRoutes.login);
+            } else {
+              MainShellController.switchActiveTab(2);
+            }
+          },
+        ),
+        Divider(height: 1, color: OTColors.borderSubtle(dark)),
       ],
     );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        heroStage,
+        const SizedBox(height: OTSpacing.xxl),
         if (isWide)
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(flex: 13, child: heroCard),
-              const SizedBox(width: OTSpacing.base),
-              Expanded(flex: 7, child: sideColumn),
+              Expanded(flex: 12, child: leftLedger),
+              const SizedBox(width: OTSpacing.huge),
+              Expanded(flex: 8, child: rightLedger),
             ],
           )
         else ...[
-          heroCard,
-          const SizedBox(height: OTSpacing.md),
-          sideColumn,
+          leftLedger,
+          const SizedBox(height: OTSpacing.xl),
+          rightLedger,
         ],
         if (books.length == 2) ...[
-          const SizedBox(height: OTSpacing.base),
+          const SizedBox(height: OTSpacing.xxl),
           BookEditorialCard(
             book: books[1],
             isOwned: _isOwned(books[1]),
@@ -536,324 +791,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildHeroSpotlightTile(
-    MaktabahBook book, {
-    required bool owned,
-    required bool offline,
-    required BookReadingProgress? progress,
-    required bool dark,
-    required Color primary,
-    required Color secondary,
-    required bool isWide,
-  }) {
-    final author = Loc.isArabic ? book.authorAr : book.authorId;
-    final pct = progress != null && book.pageCount > 0
-        ? (progress.pdfPage / book.pageCount).clamp(0.0, 1.0)
-        : null;
-
-    final metaParts = <String>[
-      '${book.pageCount} hal',
-      if (book.lessonsCount > 0) '${book.lessonsCount} dars',
-      if (book.footnotesCount > 0) '${book.footnotesCount} hasyiyah',
-    ];
-
-    final infoColumn = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Directionality(
-          textDirection: TextDirection.rtl,
-          child: Text(
-            book.titleAr,
-            textAlign: Loc.isArabic ? TextAlign.right : TextAlign.left,
-            style: OTTypography.arabicDisplay(color: primary),
-          ),
-        ),
-        const SizedBox(height: OTSpacing.xs),
-        Text(
-          book.titleId,
-          style: OTTypography.screenTitle(color: primary),
-        ),
-        if (author.isNotEmpty) ...[
-          const SizedBox(height: OTSpacing.xs),
-          Text(
-            author,
-            style: OTTypography.body(color: secondary),
-          ),
-        ],
-        const SizedBox(height: OTSpacing.md),
-        Text(
-          metaParts.join(' · '),
-          style: OTTypography.caption(color: secondary),
-        ),
-        const SizedBox(height: OTSpacing.base),
-        if (pct != null) ...[
-          Row(
-            children: [
-              Text(
-                'Hal. ${progress!.pdfPage} dari ${book.pageCount}',
-                style: OTTypography.captionMedium(color: primary),
-              ),
-              const Spacer(),
-              Text(
-                '${(pct * 100).round()}%',
-                style: OTTypography.caption(color: secondary),
-              ),
-            ],
-          ),
-          const SizedBox(height: OTSpacing.xs),
-          ClipRRect(
-            borderRadius: OTRadius.xsBorder,
-            child: LinearProgressIndicator(
-              value: pct,
-              minHeight: 5,
-              backgroundColor: OTColors.surfaceSubtle(dark),
-              color: OTColors.accent(dark),
-            ),
-          ),
-          const SizedBox(height: OTSpacing.base),
-        ] else if (!owned) ...[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                ProductPricing.formatLocalPrice(book.priceIdr),
-                style: OTTypography.screenTitle(color: primary),
-              ),
-              if (book.regularPriceIdr > book.priceIdr) ...[
-                const SizedBox(width: OTSpacing.sm),
-                Text(
-                  ProductPricing.formatLocalPrice(book.regularPriceIdr),
-                  style: OTTypography.caption(color: secondary).copyWith(
-                    decoration: TextDecoration.lineThrough,
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: OTSpacing.base),
-        ],
-        Wrap(
-          spacing: OTSpacing.sm,
-          runSpacing: OTSpacing.sm,
-          children: [
-            FilledButton(
-              onPressed: () {
-                if (owned && offline) {
-                  _openReaderAt(book, page: progress?.pdfPage);
-                } else {
-                  _openBookDetail(book);
-                }
-              },
-              child: Text(
-                owned
-                    ? (offline
-                        ? (progress != null
-                            ? 'Lanjut · Hal. ${progress.pdfPage}'
-                            : 'Baca Kitab')
-                        : 'Unduh & Baca')
-                    : 'Buka Detail & Beli',
-              ),
-            ),
-            if (!owned && book.samplePages > 0)
-              OutlinedButton(
-                onPressed: _openingSample ? null : () => _openSample(book),
-                child: Text(
-                  _openingSample
-                      ? 'Menyiapkan…'
-                      : 'Sampel ${book.samplePages} Hal.',
-                ),
-              )
-            else
-              OutlinedButton(
-                onPressed: () => _openBookDetail(book),
-                child: const Text('Info Kitab'),
-              ),
-          ],
-        ),
-      ],
-    );
-
-    return QuietSurfaceCard(
-      padding: const EdgeInsets.all(OTSpacing.xl),
-      child: InkWell(
-        onTap: () => _openBookDetail(book),
-        borderRadius: OTRadius.cardBorder,
-        child: isWide
-            ? Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  BookCoverFrame(
-                    book: book,
-                    width: 164,
-                    height: 232,
-                    heroTag: 'cover_${book.bookId}',
-                  ),
-                  const SizedBox(width: OTSpacing.xl),
-                  Expanded(child: infoColumn),
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: BookCoverFrame(
-                      book: book,
-                      width: 148,
-                      height: 210,
-                      heroTag: 'cover_${book.bookId}',
-                    ),
-                  ),
-                  const SizedBox(height: OTSpacing.lg),
-                  infoColumn,
-                ],
-              ),
-      ),
-    );
-  }
-
-  /// Tile Bento kanan atas: 100% data nyata (sesi baca terakhir & catatan atau
-  /// ringkasan struktur kitab bila pengguna belum mulai membaca).
-  Widget _buildReadingDeskTile(
-    MaktabahBook primaryBook, {
-    required bool owned,
-    required bool offline,
-    required bool dark,
-    required Color primary,
-    required Color secondary,
-  }) {
-    final last = _lastProgress;
-    final hasSession = last != null && last.pdfPage > 0;
-
-    return QuietSurfaceCard(
-      padding: const EdgeInsets.all(OTSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            hasSession ? 'Terakhir Dibaca' : 'Ringkasan Naskah',
-            style: OTTypography.captionMedium(color: secondary),
-          ),
-          const SizedBox(height: OTSpacing.md),
-          if (hasSession) ...[
-            Text(
-              'Halaman ${last.pdfPage}',
-              style: OTTypography.screenTitle(color: primary),
-            ),
-            const SizedBox(height: OTSpacing.xs),
-            Text(
-              last.chapterTitle.isNotEmpty
-                  ? last.chapterTitle
-                  : primaryBook.titleId,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: OTTypography.body(color: secondary),
-            ),
-            const SizedBox(height: OTSpacing.base),
-            Divider(height: 1, color: OTColors.borderSubtle(dark)),
-            const SizedBox(height: OTSpacing.md),
-            InkWell(
-              onTap: () => MainShellController.switchActiveTab(1),
-              borderRadius: OTRadius.xsBorder,
-              child: Row(
-                children: [
-                  Icon(Icons.bookmarks_outlined, size: 16, color: secondary),
-                  const SizedBox(width: OTSpacing.sm),
-                  Expanded(
-                    child: Text(
-                      '$_totalBookmarks markah & catatan',
-                      style: OTTypography.captionMedium(color: primary),
-                    ),
-                  ),
-                  Icon(Icons.chevron_right_rounded, size: 18, color: secondary),
-                ],
-              ),
-            ),
-          ] else ...[
-            _MetricRow(
-              label: 'Status',
-              value: offline
-                  ? 'Tersimpan offline'
-                  : owned
-                      ? 'Siap diunduh'
-                      : 'Tersedia sampel ${primaryBook.samplePages} hal.',
-              primary: primary,
-              secondary: secondary,
-            ),
-            const SizedBox(height: OTSpacing.sm),
-            _MetricRow(
-              label: 'Ukuran Cetak',
-              value: primaryBook.dimensionsCm.isNotEmpty
-                  ? primaryBook.dimensionsCm
-                  : '${primaryBook.pageCount} halaman',
-              primary: primary,
-              secondary: secondary,
-            ),
-            const SizedBox(height: OTSpacing.sm),
-            _MetricRow(
-              label: 'Catatan Tersimpan',
-              value: '$_totalBookmarks',
-              primary: primary,
-              secondary: secondary,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  /// Tile Bento kanan bawah: akses cepat kode aktivasi / bundel / akun.
-  Widget _buildQuickAccessTile({
-    required bool dark,
-    required Color primary,
-    required Color secondary,
-  }) {
-    final signedIn = _user != null && _user!.email.isNotEmpty;
-    return QuietSurfaceCard(
-      subtle: true,
-      padding: const EdgeInsets.all(OTSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            signedIn ? _user!.email : 'Mode Tamu',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: OTTypography.captionMedium(color: primary),
-          ),
-          const SizedBox(height: OTSpacing.xs),
-          Text(
-            signedIn
-                ? 'Progres baca & catatan tersinkron otomatis.'
-                : 'Masuk untuk menyimpan kitab dan catatan di perangkat Anda.',
-            style: OTTypography.caption(color: secondary),
-          ),
-          const SizedBox(height: OTSpacing.md),
-          Wrap(
-            spacing: OTSpacing.sm,
-            runSpacing: OTSpacing.sm,
-            children: [
-              if (!signedIn)
-                OutlinedButton(
-                  onPressed: () =>
-                      Navigator.of(context).pushNamed(AppRoutes.login),
-                  child: const Text('Masuk'),
-                ),
-              TextButton(
-                onPressed: _openRedeem,
-                child: const Text('Aktifkan Kode'),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Kisi sampul penuh otomatis saat koleksi >= 3 kitab.
-  Widget _buildCoverShelfGrid(
+  /// Kisi galeri tanpa kotak border (ala Apple Books macOS) saat >= 3 kitab.
+  Widget _buildGalleryGrid(
     List<MaktabahBook> books, {
     required double maxWidth,
+    required bool dark,
+    required Color primary,
+    required Color secondary,
   }) {
     final columns = maxWidth >= 960
         ? 4
@@ -865,96 +809,75 @@ class _DashboardScreenState extends State<DashboardScreen> {
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: columns,
-        crossAxisSpacing: OTSpacing.base,
-        mainAxisSpacing: OTSpacing.base,
-        childAspectRatio: 0.64,
+        crossAxisSpacing: OTSpacing.xl,
+        mainAxisSpacing: OTSpacing.xxl,
+        childAspectRatio: 0.62,
       ),
       itemCount: books.length,
       itemBuilder: (_, i) {
         final book = books[i];
-        return BookCoverGridTile(
-          book: book,
-          isOwned: _isOwned(book),
-          isOfflineReady: _downloadedBookIds.contains(book.bookId),
-          lastReadPage: _progressByBook[book.bookId]?.pdfPage,
+        final owned = _isOwned(book);
+        final lastPage = _progressByBook[book.bookId]?.pdfPage;
+        final pct = lastPage != null && book.pageCount > 0
+            ? (lastPage / book.pageCount).clamp(0.0, 1.0)
+            : null;
+        return InkWell(
           onTap: () => _openBookDetail(book),
-        );
-      },
-    );
-  }
-
-  Widget _buildSearchHitTile(
-    BookSearchHit hit,
-    bool dark,
-    Color primary,
-    Color secondary,
-  ) {
-    final book = _books.firstWhere(
-      (b) => b.bookId == hit.bookId,
-      orElse: () => _books.first,
-    );
-    return InkWell(
-      onTap: () => _openReaderAt(book, page: hit.pdfPage),
-      child: Padding(
-        padding: const EdgeInsets.all(OTSpacing.base),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    hit.chapter.isNotEmpty ? hit.chapter : hit.bookTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: OTTypography.captionMedium(color: primary),
+          borderRadius: OTRadius.xsBorder,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Center(
+                  child: BookCoverFrame(
+                    book: book,
+                    width: 152,
+                    height: 214,
+                    interactive: true,
+                    heroTag: 'grid_cover_${book.bookId}',
                   ),
                 ),
+              ),
+              const SizedBox(height: OTSpacing.md),
+              Directionality(
+                textDirection: TextDirection.rtl,
+                child: Text(
+                  book.titleAr,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: OTTypography.arabicQuote(color: primary)
+                      .copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(height: OTSpacing.xs),
+              Text(
+                book.titleId,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: OTTypography.captionMedium(color: primary),
+              ),
+              const SizedBox(height: OTSpacing.xs),
+              if (pct != null)
+                ClipRRect(
+                  borderRadius: OTRadius.xsBorder,
+                  child: LinearProgressIndicator(
+                    value: pct,
+                    minHeight: 3,
+                    backgroundColor: OTColors.borderSubtle(dark),
+                    color: OTColors.accent(dark),
+                  ),
+                )
+              else
                 Text(
-                  'Hal. ${hit.printedPage}',
+                  owned
+                      ? 'Milik Anda'
+                      : ProductPricing.formatLocalPrice(book.priceIdr),
                   style: OTTypography.caption(color: secondary),
                 ),
-              ],
-            ),
-            const SizedBox(height: OTSpacing.xs),
-            Directionality(
-              textDirection: TextDirection.rtl,
-              child: Text(
-                hit.snippet,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: OTTypography.arabicQuote(color: primary),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MetricRow extends StatelessWidget {
-  const _MetricRow({
-    required this.label,
-    required this.value,
-    required this.primary,
-    required this.secondary,
-  });
-
-  final String label;
-  final String value;
-  final Color primary;
-  final Color secondary;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(label, style: OTTypography.caption(color: secondary)),
-        ),
-        Text(value, style: OTTypography.captionMedium(color: primary)),
-      ],
+            ],
+          ),
+        );
+      },
     );
   }
 }
