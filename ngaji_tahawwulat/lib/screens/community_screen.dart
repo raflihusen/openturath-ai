@@ -10,9 +10,14 @@ import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
 import '../core/routes.dart';
 import '../models/community_and_course_models.dart';
+import '../models/maktabah_book.dart';
 import '../services/community_course_service.dart';
 import '../services/maktabah_api_service.dart';
 import '../widgets/bookstore_surfaces.dart';
+import '../widgets/quote_card_dialog.dart';
+import 'admin_studio_screen.dart';
+import 'book_detail_screen.dart';
+import 'course_workspace_screen.dart';
 
 enum _CommunityFilter { all, article, note, saved }
 
@@ -182,16 +187,56 @@ class _CommunityScreenState extends State<CommunityScreen> {
     );
   }
 
-  Future<void> _openComposer() async {
-    final created = await showModalBottomSheet<CommunityPost>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const _AuthorComposerSheet(),
+  Future<void> _openComposer({CommunityPost? existingPost}) async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => AuthorArticleEditorScreen(existingPost: existingPost),
+      ),
     );
-    if (created != null) {
+    if (changed == true) {
       await _load();
     }
+  }
+
+  Future<void> _togglePin(CommunityPost post) async {
+    try {
+      await _service.updatePost(postId: post.id, isPinned: !post.isPinned);
+      if (mounted) {
+        AppSnackBar.show(
+          context,
+          message: post.isPinned ? 'Sematan dilepas.' : 'Tulisan disematkan.',
+        );
+      }
+      await _load();
+    } catch (_) {
+      if (mounted) {
+        AppSnackBar.show(context, message: 'Gagal memperbarui sematan.');
+      }
+    }
+  }
+
+  Future<void> _deletePost(CommunityPost post) async {
+    try {
+      await _service.deletePost(post.id);
+      if (mounted) {
+        AppSnackBar.show(context, message: 'Tulisan dihapus.');
+      }
+      await _load();
+    } catch (_) {
+      if (mounted) {
+        AppSnackBar.show(context, message: 'Gagal menghapus tulisan.');
+      }
+    }
+  }
+
+  void _openQuoteCard(CommunityPost post) {
+    QuoteCardDialog.show(
+      context,
+      quoteText: post.excerpt.isNotEmpty ? post.excerpt : post.title,
+      sourceTitle: post.title.isNotEmpty ? post.title : post.topic,
+      authorName: post.authorName,
+      subtitle: post.topic,
+    );
   }
 
   void _openPostDetail(CommunityPost post) {
@@ -317,11 +362,14 @@ class _CommunityScreenState extends State<CommunityScreen> {
 
                   const SizedBox(height: OTSpacing.xl),
 
+                  if (_service.lastPostsFromCache && _posts.isNotEmpty) ...[
+                    OfflineCacheBanner(onRetry: _load),
+                    const SizedBox(height: OTSpacing.lg),
+                  ],
+
                   // ── Konten Feed (Kolom 680px Terpusat + Rail Info di Desktop) ──
                   if (_loading)
-                    const QuietStateView.loading(
-                      message: 'Memuat tulisan komunitas…',
-                    )
+                    const ArchitecturalSkeletonList(itemCount: 4)
                   else if (_error != null && _posts.isEmpty)
                     QuietStateView.error(
                       title: 'Komunitas belum termuat',
@@ -376,10 +424,15 @@ class _CommunityScreenState extends State<CommunityScreen> {
             post: _posts[i],
             indexLabel: (i + 1).toString().padLeft(2, '0'),
             dark: dark,
+            isAdmin: _isAuthor,
             onOpen: () => _openPostDetail(_posts[i]),
             onLike: () => _toggleLike(_posts[i]),
             onBookmark: () => _toggleBookmark(_posts[i]),
             onShare: () => _sharePost(_posts[i]),
+            onQuoteCard: () => _openQuoteCard(_posts[i]),
+            onEdit: () => _openComposer(existingPost: _posts[i]),
+            onTogglePin: () => _togglePin(_posts[i]),
+            onDelete: () => _deletePost(_posts[i]),
           ),
         ],
       ],
@@ -500,19 +553,29 @@ class _CommunityFeedItem extends StatelessWidget {
     required this.post,
     required this.indexLabel,
     required this.dark,
+    required this.isAdmin,
     required this.onOpen,
     required this.onLike,
     required this.onBookmark,
     required this.onShare,
+    required this.onQuoteCard,
+    required this.onEdit,
+    required this.onTogglePin,
+    required this.onDelete,
   });
 
   final CommunityPost post;
   final String indexLabel;
   final bool dark;
+  final bool isAdmin;
   final VoidCallback onOpen;
   final VoidCallback onLike;
   final VoidCallback onBookmark;
   final VoidCallback onShare;
+  final VoidCallback onQuoteCard;
+  final VoidCallback onEdit;
+  final VoidCallback onTogglePin;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -638,6 +701,14 @@ class _CommunityFeedItem extends StatelessWidget {
                   dark: dark,
                   onTap: onShare,
                 ),
+                const SizedBox(width: OTSpacing.lg),
+                _ActionIconCounter(
+                  icon: Icons.format_quote_rounded,
+                  label: 'Kutipan',
+                  active: false,
+                  dark: dark,
+                  onTap: onQuoteCard,
+                ),
                 const Spacer(),
                 IconButton(
                   tooltip: post.bookmarkedByMe ? 'Tersimpan' : 'Simpan',
@@ -653,6 +724,30 @@ class _CommunityFeedItem extends StatelessWidget {
                         : secondary,
                   ),
                 ),
+                if (isAdmin)
+                  PopupMenuButton<String>(
+                    tooltip: 'Kelola tulisan',
+                    icon: Icon(
+                      Icons.more_horiz_rounded,
+                      size: 18,
+                      color: secondary,
+                    ),
+                    onSelected: (v) {
+                      if (v == 'edit') onEdit();
+                      if (v == 'pin') onTogglePin();
+                      if (v == 'delete') onDelete();
+                    },
+                    itemBuilder: (_) => [
+                      const PopupMenuItem(value: 'edit', child: Text('Sunting')),
+                      PopupMenuItem(
+                        value: 'pin',
+                        child: Text(
+                          post.isPinned ? 'Lepas Sematan' : 'Sematkan',
+                        ),
+                      ),
+                      const PopupMenuItem(value: 'delete', child: Text('Hapus')),
+                    ],
+                  ),
               ],
             ),
           ],
@@ -798,6 +893,51 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
     AppSnackBar.show(context, message: 'Tautan tulisan disalin.');
   }
 
+  void _openQuoteCard() {
+    QuoteCardDialog.show(
+      context,
+      quoteText: _post.excerpt.isNotEmpty ? _post.excerpt : _post.bodyMd,
+      sourceTitle: _post.title.isNotEmpty ? _post.title : _post.topic,
+      authorName: _post.authorName,
+      subtitle: _post.topic,
+    );
+  }
+
+  Future<void> _openEditArticle() async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => AuthorArticleEditorScreen(existingPost: _post),
+      ),
+    );
+    if (changed == true) {
+      await _load();
+    }
+  }
+
+  Future<void> _openLinkedBook(String bookId) async {
+    final catalog = await MaktabahApiService.instance.loadCachedCatalog();
+    final books = catalog?.books ?? [MaktabahBook.syarhAlUsusFallback];
+    final target = books.firstWhere(
+      (b) => b.bookId == bookId,
+      orElse: () => MaktabahBook.syarhAlUsusFallback,
+    );
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => BookDetailScreen(book: target)),
+    );
+  }
+
+  Future<void> _openLinkedCourse(String courseId) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CourseWorkspaceScreen(
+          initialCourse: CourseModule(courseId: courseId, title: courseId),
+          currentUser: widget.currentUser,
+        ),
+      ),
+    );
+  }
+
   Future<void> _submitComment() async {
     final text = _commentCtrl.text.trim();
     if (text.isEmpty) return;
@@ -866,6 +1006,17 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
           style: OTTypography.captionMedium(color: secondary),
         ),
         actions: [
+          if (_isAdmin)
+            IconButton(
+              tooltip: 'Sunting Artikel',
+              onPressed: _openEditArticle,
+              icon: const Icon(Icons.edit_outlined, size: 20),
+            ),
+          IconButton(
+            tooltip: 'Kartu Kutipan',
+            onPressed: _openQuoteCard,
+            icon: const Icon(Icons.format_quote_rounded, size: 20),
+          ),
           IconButton(
             tooltip: 'Bagikan',
             onPressed: _share,
@@ -924,8 +1075,12 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                     const SizedBox(height: OTSpacing.lg),
                     Divider(height: 1, color: OTColors.borderSubtle(dark)),
                     const SizedBox(height: OTSpacing.xl),
+                    if (_service.lastPostDetailFromCache) ...[
+                      OfflineCacheBanner(onRetry: _load),
+                      const SizedBox(height: OTSpacing.lg),
+                    ],
                     if (_loading && _post.bodyMd.isEmpty)
-                      const QuietStateView.loading(message: 'Memuat naskah…')
+                      const ArchitecturalSkeletonList(itemCount: 3)
                     else
                       _ArticleBodyRenderer(
                         markdown: _post.bodyMd.isNotEmpty
@@ -933,6 +1088,48 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                             : _post.excerpt,
                         dark: dark,
                       ),
+                    if (_post.linkedBookId.trim().isNotEmpty ||
+                        _post.linkedLessonId.trim().isNotEmpty) ...[
+                      const SizedBox(height: OTSpacing.lg),
+                      QuietSurfaceCard(
+                        subtle: true,
+                        padding: const EdgeInsets.all(OTSpacing.base),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'RUJUKAN TERKAIT',
+                              style: OTTypography.metadataTag(color: secondary),
+                            ),
+                            if (_post.linkedBookId.trim().isNotEmpty) ...[
+                              const SizedBox(height: OTSpacing.xs),
+                              EditorialLedgerRow(
+                                label: 'Kitab Rujukan',
+                                value: _post.linkedBookId.trim(),
+                                trailingIcon: Icons.chevron_right_rounded,
+                                onTap: () =>
+                                    _openLinkedBook(_post.linkedBookId.trim()),
+                              ),
+                            ],
+                            if (_post.linkedLessonId.trim().isNotEmpty) ...[
+                              if (_post.linkedBookId.trim().isNotEmpty)
+                                Divider(
+                                  height: 1,
+                                  color: OTColors.borderSubtle(dark),
+                                ),
+                              EditorialLedgerRow(
+                                label: 'Modul Belajar Terkait',
+                                value: _post.linkedLessonId.trim(),
+                                trailingIcon: Icons.chevron_right_rounded,
+                                onTap: () => _openLinkedCourse(
+                                  _post.linkedLessonId.trim(),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: OTSpacing.xl),
                     Divider(height: 1, color: OTColors.borderSubtle(dark)),
                     Padding(
@@ -959,6 +1156,14 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                             onTap: () => _commentFocus.requestFocus(),
                           ),
                           const Spacer(),
+                          _ActionIconCounter(
+                            icon: Icons.format_quote_rounded,
+                            label: 'Kutipan',
+                            active: false,
+                            dark: dark,
+                            onTap: _openQuoteCard,
+                          ),
+                          const SizedBox(width: OTSpacing.lg),
                           _ActionIconCounter(
                             icon: Icons.ios_share_rounded,
                             label: 'Bagikan',
@@ -1269,155 +1474,6 @@ class _CommentTile extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Editor Penulis langsung di dalam aplikasi (khusus akun Admin / VIP).
-class _AuthorComposerSheet extends StatefulWidget {
-  const _AuthorComposerSheet();
-
-  @override
-  State<_AuthorComposerSheet> createState() => _AuthorComposerSheetState();
-}
-
-class _AuthorComposerSheetState extends State<_AuthorComposerSheet> {
-  final _titleCtrl = TextEditingController();
-  final _topicCtrl = TextEditingController(text: 'Fikih Tahawwulat');
-  final _bodyCtrl = TextEditingController();
-  String _postType = 'article';
-  bool _pinned = false;
-  bool _saving = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _titleCtrl.dispose();
-    _topicCtrl.dispose();
-    _bodyCtrl.dispose();
-    super.dispose();
-  }
-
-  Future<void> _publish() async {
-    if (_bodyCtrl.text.trim().isEmpty) {
-      setState(() => _error = 'Isi tulisan tidak boleh kosong.');
-      return;
-    }
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    try {
-      final post = await CommunityCourseService.instance.createPost(
-        postType: _postType,
-        title: _titleCtrl.text.trim(),
-        bodyMd: _bodyCtrl.text.trim(),
-        topic: _topicCtrl.text.trim(),
-        isPinned: _pinned,
-      );
-      if (!mounted) return;
-      Navigator.of(context).pop(post);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _saving = false;
-        _error = e is MaktabahApiException
-            ? e.message
-            : 'Gagal menerbitkan tulisan.';
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final primary = OTColors.textPrimary(dark);
-
-    return Container(
-      decoration: BoxDecoration(
-        color: OTColors.surface(dark),
-        borderRadius: OTRadius.sheetBorder,
-      ),
-      padding: EdgeInsets.only(
-        left: OTSpacing.xl,
-        right: OTSpacing.xl,
-        top: OTSpacing.lg,
-        bottom: MediaQuery.of(context).viewInsets.bottom + OTSpacing.xl,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Text(
-                  'Tulis ke Komunitas',
-                  style: OTTypography.screenTitle(color: primary),
-                ),
-                const Spacer(),
-                IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ],
-            ),
-            const SizedBox(height: OTSpacing.md),
-            BookstoreSegmentedTabs<String>(
-              selected: _postType,
-              onSelected: (v) => setState(() => _postType = v),
-              items: const [
-                (value: 'article', label: 'Artikel'),
-                (value: 'note', label: 'Catatan Singkat'),
-              ],
-            ),
-            const SizedBox(height: OTSpacing.md),
-            if (_postType == 'article') ...[
-              TextField(
-                controller: _titleCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Judul Artikel',
-                  hintText: 'Mis. Memahami Sunnah Tahawwulat di Era Modern',
-                ),
-              ),
-              const SizedBox(height: OTSpacing.md),
-            ],
-            TextField(
-              controller: _topicCtrl,
-              decoration: const InputDecoration(labelText: 'Topik'),
-            ),
-            const SizedBox(height: OTSpacing.md),
-            TextField(
-              controller: _bodyCtrl,
-              minLines: 6,
-              maxLines: 12,
-              decoration: const InputDecoration(
-                labelText: 'Isi Tulisan (mendukung teks Arab & > kutipan)',
-                alignLabelWithHint: true,
-              ),
-            ),
-            const SizedBox(height: OTSpacing.sm),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Sematkan di atas feed'),
-              value: _pinned,
-              onChanged: (v) => setState(() => _pinned = v),
-            ),
-            if (_error != null) ...[
-              Text(
-                _error!,
-                style: OTTypography.caption(color: OTColors.error(dark)),
-              ),
-              const SizedBox(height: OTSpacing.sm),
-            ],
-            const SizedBox(height: OTSpacing.sm),
-            FilledButton(
-              onPressed: _saving ? null : _publish,
-              child: Text(_saving ? 'Menerbitkan…' : 'Terbitkan'),
-            ),
-          ],
-        ),
       ),
     );
   }
