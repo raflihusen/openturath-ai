@@ -5,12 +5,15 @@ import 'package:ngaji_tahawwulat/core/reader_paper_theme.dart';
 import 'package:ngaji_tahawwulat/core/theme.dart';
 import 'package:ngaji_tahawwulat/models/community_and_course_models.dart';
 import 'package:ngaji_tahawwulat/models/maktabah_book.dart';
+import 'package:ngaji_tahawwulat/screens/admin_studio_screen.dart';
 import 'package:ngaji_tahawwulat/screens/book_catalog_screen.dart';
 import 'package:ngaji_tahawwulat/screens/book_detail_screen.dart';
 import 'package:ngaji_tahawwulat/screens/community_screen.dart';
 import 'package:ngaji_tahawwulat/screens/login_screen.dart';
+import 'package:ngaji_tahawwulat/services/maktabah_api_service.dart';
 import 'package:ngaji_tahawwulat/services/otbook_search_service.dart';
 import 'package:ngaji_tahawwulat/services/reading_progress_service.dart';
+import 'package:ngaji_tahawwulat/widgets/quote_card_dialog.dart';
 import 'package:ngaji_tahawwulat/widgets/reader_overlays.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -256,5 +259,136 @@ void main() {
     expect(find.text('7 Suka'), findsOneWidget);
     expect(find.text('Bagikan'), findsOneWidget);
     expect(find.text('Kirim'), findsOneWidget);
+  });
+
+  test('MaktabahSessionUser strictly separates admin vs non-admin VIP', () {
+    final vipReader = MaktabahSessionUser.fromJson({
+      'email': 'ramah@ptct.net',
+      'name': 'VIP Reader',
+      'role': 'vip',
+      'is_vip': true,
+      'is_admin': false,
+    });
+    expect(vipReader.isVip, isTrue);
+    expect(vipReader.isAdmin, isFalse);
+
+    final ownerAdmin = MaktabahSessionUser.fromJson({
+      'email': 'mas.raflihusen@gmail.com',
+      'name': 'Rafli',
+      'role': 'admin',
+      'is_vip': true,
+      'is_admin': true,
+    });
+    expect(ownerAdmin.isVip, isTrue);
+    expect(ownerAdmin.isAdmin, isTrue);
+  });
+
+  test('ReadingProgressService saves ReflowHighlight & exports Markdown',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    final svc = ReadingProgressService();
+    final hl = ReflowHighlight(
+      id: 'hl_1',
+      bookId: 'syarh_al_usus',
+      bookTitle: 'شرح الأسس والمنطلقات',
+      blockIndex: 10001,
+      pdfPage: 12,
+      printedPage: 11,
+      excerpt: 'العلم نور يقذفه الله في قلب من يشاء',
+      colorKey: 'archive',
+      createdAt: DateTime(2026, 12, 3),
+    );
+    await svc.saveHighlight(hl);
+    final loaded = await svc.loadHighlights(bookId: 'syarh_al_usus');
+    expect(loaded.length, 1);
+    expect(loaded.first.colorKey, 'archive');
+
+    final md = svc.exportBookNotesMarkdown(
+      bookTitle: 'Syarh al-Usus',
+      bookmarks: const [],
+      notes: const [],
+      highlights: loaded,
+    );
+    expect(md, contains('# Catatan Mutalaah: Syarh al-Usus'));
+    expect(md, contains('> العلم نور يقذفه الله في قلب من يشاء'));
+
+    await svc.deleteHighlight('hl_1');
+    expect(await svc.loadHighlights(bookId: 'syarh_al_usus'), isEmpty);
+  });
+
+  testWidgets('QuoteCardDialog renders 3 styles and RTL toggle', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const Scaffold(
+          body: QuoteCardDialog(
+            quoteText: 'فقه التحولات يربط المسلم بسنن الله في التاريخ.',
+            sourceTitle: 'شرح الأسس والمنطلقات',
+            authorName: 'الحبيب أبو بكر العدني',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Kartu Kutipan'), findsOneWidget);
+    expect(find.text('Arsip Putih'), findsOneWidget);
+    expect(find.text('Obsidian'), findsOneWidget);
+    expect(find.text('Biru Arsip'), findsOneWidget);
+    expect(find.text('Arah: RTL'), findsOneWidget);
+
+    await tester.tap(find.text('Arah: RTL'));
+    await tester.pumpAndSettle();
+    expect(find.text('Arah: LTR'), findsOneWidget);
+  });
+
+  testWidgets('AuthorArticleEditorScreen renders Split-Preview on desktop',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const AuthorArticleEditorScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tulis Artikel Baru'), findsOneWidget);
+    expect(find.text('PRATINJAU LANGSUNG'), findsOneWidget);
+    expect(find.text('Simpan Draf'), findsOneWidget);
+    expect(find.text('Terbitkan'), findsOneWidget);
+  });
+
+  testWidgets('CommunityPostDetailScreen displays cross-pillar linked cards',
+      (tester) async {
+    final linkedPost = CommunityPost(
+      id: 99,
+      slug: 'tautan-lintas-pilar',
+      authorEmail: 'mas.raflihusen@gmail.com',
+      authorName: 'Penulis',
+      postType: 'article',
+      title: 'Kaidah Sunnah Tahawwulat',
+      excerpt: 'Ringkasan kajian utama.',
+      bodyMd: 'Paragraf utama artikel kajian.',
+      topic: 'Fikih Tahawwulat',
+      linkedBookId: 'syarh_al_usus',
+      linkedLessonId: 'modul_dasar_tahawwulat',
+      createdAt: DateTime(2026, 12, 3),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: CommunityPostDetailScreen(initialPost: linkedPost),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('RUJUKAN TERKAIT'), findsOneWidget);
+    expect(find.text('syarh_al_usus'), findsOneWidget);
+    expect(find.text('modul_dasar_tahawwulat'), findsOneWidget);
   });
 }
