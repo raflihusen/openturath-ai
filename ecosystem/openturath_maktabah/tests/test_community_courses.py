@@ -167,3 +167,55 @@ def test_courses_syllabus_pdf_toc_and_progress(tmp_path: Path, monkeypatch):
 
     pdf_res = client.get("/api/v1/maktabah/courses/modul_01_asas/lessons/les_1/pdf")
     assert pdf_res.status_code == 200 and pdf_res.content.startswith(b"%PDF")
+
+    # 5. Diskusi Q&A per pelajaran
+    lc = client.post(
+        "/api/v1/maktabah/courses/modul_01_asas/lessons/les_1/comments",
+        headers={"Authorization": f"Bearer {user_tok}"},
+        json={"body": "Ustadz, bagaimana membedakan fikih waqi dan tahawwulat?"},
+    )
+    assert lc.status_code == 200
+    l_list = client.get("/api/v1/maktabah/courses/modul_01_asas/lessons/les_1/comments")
+    assert l_list.status_code == 200 and len(l_list.json()["comments"]) == 1
+
+    # 6. Edit TOC manual & analitik Admin
+    toc_up = client.patch(
+        "/api/v1/maktabah/admin/courses/modul_01_asas/lessons/les_1/toc",
+        headers={"X-Admin-Token": admin_tok},
+        json={"toc": [{"id": 1, "level": 1, "title": "Bab Baru", "pdf_page": 3, "printed_page": 3}]},
+    )
+    assert toc_up.status_code == 200 and toc_up.json()["toc_count"] == 1
+
+    ov = client.get("/api/v1/maktabah/admin/overview", headers={"X-Admin-Token": admin_tok})
+    assert ov.status_code == 200 and ov.json()["courses_count"] == 1 and ov.json()["completed_lessons"] == 1
+
+
+def test_strict_admin_vs_vip_role_separation(tmp_path: Path, monkeypatch):
+    client, _ = _make_client(tmp_path, monkeypatch)
+    # VIP non-admin (mis. ramah@ptct.net) tidak boleh membuat artikel
+    vip_tok = _login_user(client, "ramah@ptct.net", "VIP Reader")
+    res_vip = client.post(
+        "/api/v1/maktabah/community/posts",
+        headers={"Authorization": f"Bearer {vip_tok}"},
+        json={"post_type": "note", "body_md": "Percobaan VIP"},
+    )
+    assert res_vip.status_code == 403
+
+    # Email Admin (mas.raflihusen@gmail.com) mendapat is_admin=True & boleh menerbitkan
+    admin_tok = _login_user(client, "mas.raflihusen@gmail.com", "Rafli Husen")
+    me = client.get("/api/v1/maktabah/me", headers={"Authorization": f"Bearer {admin_tok}"})
+    assert me.status_code == 200 and me.json()["user"]["is_admin"] is True
+
+    res_adm = client.post(
+        "/api/v1/maktabah/community/posts",
+        headers={"Authorization": f"Bearer {admin_tok}"},
+        json={"post_type": "article", "title": "Artikel Resmi", "body_md": "Konten resmi penulis.", "is_published": False},
+    )
+    assert res_adm.status_code == 200 and res_adm.json()["post"]["is_published"] is False
+
+    # Draf tampil di /admin/community/posts, tidak bocor di feed publik
+    pub_feed = client.get("/api/v1/maktabah/community/posts")
+    assert len(pub_feed.json()["posts"]) == 0
+    adm_feed = client.get("/api/v1/maktabah/admin/community/posts", headers={"Authorization": f"Bearer {admin_tok}"})
+    assert len(adm_feed.json()["posts"]) == 1
+

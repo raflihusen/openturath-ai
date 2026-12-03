@@ -293,6 +293,20 @@ CREATE TABLE IF NOT EXISTS course_enrollments (
     granted_at TEXT NOT NULL,
     PRIMARY KEY (user_email, course_id)
 );
+
+CREATE TABLE IF NOT EXISTS course_lesson_comments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    course_id TEXT NOT NULL,
+    lesson_id TEXT NOT NULL,
+    parent_comment_id INTEGER,
+    user_email TEXT NOT NULL,
+    user_name TEXT NOT NULL DEFAULT '',
+    is_author INTEGER NOT NULL DEFAULT 0,
+    body TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    deleted_at TEXT,
+    FOREIGN KEY (lesson_id) REFERENCES course_lessons(lesson_id) ON DELETE CASCADE
+);
 """
 
 
@@ -325,9 +339,17 @@ class Database:
                     "ALTER TABLE books ADD COLUMN audio_tracks_json TEXT NOT NULL DEFAULT '[]'"
                 )
 
-    def ensure_user(self, email: str, name: str = "", is_vip: bool = False) -> dict[str, Any]:
+    def ensure_user(
+        self,
+        email: str,
+        name: str = "",
+        is_vip: bool = False,
+        is_admin: bool = False,
+    ) -> dict[str, Any]:
         clean = email.strip().lower()
         now = utc_now_iso()
+        role = "admin" if is_admin else ("vip" if is_vip else "reader")
+        vip_flag = 1 if (is_vip or is_admin) else 0
         with self.connect() as conn:
             conn.execute(
                 """
@@ -335,10 +357,11 @@ class Database:
                 VALUES (?, ?, ?, ?, 2, ?, ?)
                 ON CONFLICT(email) DO UPDATE SET
                     name = CASE WHEN excluded.name != '' THEN excluded.name ELSE users.name END,
+                    role = CASE WHEN excluded.role = 'admin' THEN 'admin' ELSE users.role END,
                     is_vip = CASE WHEN excluded.is_vip = 1 THEN 1 ELSE users.is_vip END,
                     updated_at = excluded.updated_at
                 """,
-                (clean, name.strip() or clean.split("@")[0], "vip" if is_vip else "reader", 1 if is_vip else 0, now, now),
+                (clean, name.strip() or clean.split("@")[0], role, vip_flag, now, now),
             )
             row = conn.execute("SELECT * FROM users WHERE email = ?", (clean,)).fetchone()
             return dict(row)

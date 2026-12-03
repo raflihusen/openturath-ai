@@ -46,8 +46,30 @@ DEFAULT_VIP_EMAILS = {
 }
 
 
+DEFAULT_ADMIN_EMAILS = {
+    "mas.raflihusen@gmail.com",
+    "hus180402@gmail.com",
+    "raflimaulan@gmail.com",
+}
+
+
+def load_admin_emails() -> set[str]:
+    admins = set(DEFAULT_ADMIN_EMAILS)
+    env_raw = os.getenv("MAKTABAH_ADMIN_EMAILS", "").strip()
+    if env_raw:
+        for item in env_raw.split(","):
+            clean = item.strip().lower()
+            if clean:
+                admins.add(clean)
+    return admins
+
+
+def is_admin_email(email: str) -> bool:
+    return email.strip().lower() in load_admin_emails()
+
+
 def load_vip_emails() -> set[str]:
-    vips = set(DEFAULT_VIP_EMAILS)
+    vips = set(DEFAULT_VIP_EMAILS) | load_admin_emails()
     env_raw = os.getenv("MAKTABAH_VIP_EMAILS", "").strip()
     if env_raw:
         for item in env_raw.split(","):

@@ -24,6 +24,7 @@ from app.otbook_crypto import (
 )
 from app.security import (
     create_otp_challenge,
+    is_admin_email,
     is_vip_email,
     issue_session_token,
     mask_watermark_label,
@@ -180,7 +181,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not payload or not payload.get("email"):
             raise HTTPException(status_code=401, detail={"reason": "session_expired", "message": "Sesi akun telah kedaluwarsa."})
         email = str(payload["email"])
-        return db.ensure_user(email, is_vip=is_vip_email(email))
+        return db.ensure_user(email, is_vip=is_vip_email(email), is_admin=is_admin_email(email))
 
     def require_admin(x_admin_token: str | None = Header(default=None)) -> None:
         if not x_admin_token or x_admin_token != cfg.admin_token:
@@ -226,7 +227,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=400, detail={"reason": "invalid_email", "message": str(exc)}) from exc
         if not verify_otp_challenge(db, cfg, clean, body.code):
             raise HTTPException(status_code=401, detail={"reason": "invalid_otp", "message": "Kode OTP salah atau telah kedaluwarsa."})
-        user = db.ensure_user(clean, name=body.name, is_vip=is_vip_email(clean))
+        user = db.ensure_user(clean, name=body.name, is_vip=is_vip_email(clean), is_admin=is_admin_email(clean))
         token = issue_session_token(cfg, clean)
         owned = db.list_owned_book_ids(clean)
         return {
@@ -238,6 +239,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "name": user["name"],
                 "role": user["role"],
                 "is_vip": bool(user["is_vip"]),
+                "is_admin": user["role"] == "admin" or is_admin_email(user["email"]),
                 "max_devices": int(user["max_devices"]),
                 "owned_book_ids": owned,
             },
@@ -254,6 +256,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "name": user["name"],
                 "role": user["role"],
                 "is_vip": bool(user["is_vip"]),
+                "is_admin": user["role"] == "admin" or is_admin_email(user["email"]),
                 "max_devices": int(user["max_devices"]),
                 "owned_book_ids": owned,
             },
@@ -933,48 +936,194 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Admin — Ngaji Tahawwulat</title>
+<title>Studio Admin · Ngaji Tahawwulat</title>
 <style>
-  body{font-family:system-ui,-apple-system,sans-serif;background:#f6f6f6;color:#171717;margin:0;padding:24px;max-width:960px;margin-inline:auto}
-  .card{background:#fff;border:1px solid #dadada;border-radius:16px;padding:20px;margin-bottom:16px}
-  h1,h2{margin:0 0 12px} input,select,button{padding:10px 14px;border-radius:10px;border:1px solid #dadada;font:inherit}
-  button{background:#171717;color:#fff;cursor:pointer;border:none;border-radius:999px}
-  table{width:100%;border-collapse:collapse;font-size:14px} th,td{text-align:left;padding:8px;border-bottom:1px solid #ebebeb}
-  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  :root{--bg:#ffffff;--subtle:#f6f6f4;--ink:#111214;--muted:#4b4f55;--line:#e5e5e1;--accent:#1e3a5f}
+  *{box-sizing:border-box} body{font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;background:var(--bg);color:var(--ink);margin:0;padding:32px 24px;max-width:1040px;margin-inline:auto;line-height:1.55}
+  h1{font-family:Georgia,serif;font-size:28px;margin:0 0 6px;letter-spacing:-0.4px}
+  h2{font-size:15px;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);margin:0 0 14px}
+  .top{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:24px;flex-wrap:wrap}
+  .tabs{display:flex;gap:20px;border-bottom:1px solid var(--line);margin-bottom:24px}
+  .tab{background:none;border:none;border-bottom:2px solid transparent;padding:10px 2px;cursor:pointer;font-size:14px;color:var(--muted);font-weight:500}
+  .tab.active{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+  .panel{display:none}.panel.active{display:block}
+  .box{border:1px solid var(--line);border-radius:8px;padding:20px;margin-bottom:18px;background:#fff}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:20px}
+  .stat{border:1px solid var(--line);border-radius:6px;padding:14px;background:var(--subtle)}
+  .stat b{display:block;font-size:24px;margin-top:4px;color:var(--ink)}
+  input,select,textarea{padding:10px 12px;border-radius:6px;border:1px solid #8c9097;font:inherit;width:100%;background:#fff}
+  textarea{min-height:140px;resize:vertical}
+  .btn{background:var(--accent);color:#fff;border:1px solid var(--accent);border-radius:6px;padding:10px 16px;cursor:pointer;font-weight:600;font-size:14px}
+  .btn.ghost{background:#fff;color:var(--ink);border-color:var(--line)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  table{width:100%;border-collapse:collapse;font-size:14px} th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+  .msg{font-size:13px;color:var(--accent);margin-top:8px}
 </style>
 </head>
 <body>
-  <h1>Ngaji Tahawwulat · Panel Penerbit</h1>
-  <div class="card row">
-    <input id="tok" type="password" placeholder="Masukkan Admin Token" style="flex:1;min-width:240px">
-    <button onclick="loadDash()">Muat Data</button>
-    <button onclick="dlCsv()" style="background:#fff;color:#171717;border:1px solid #171717">Unduh CSV Pre-Order</button>
+  <div class="top">
+    <div style="flex:1"><h1>Studio Admin · Ngaji Tahawwulat</h1><div style="font-size:13px;color:var(--muted)">Kelola Artikel Komunitas, Modul PDF+TOC, Kode Akses & Penjualan</div></div>
+    <input id="tok" type="password" placeholder="X-Admin-Token" style="width:240px">
+    <button class="btn" onclick="loadAll()">Muat Data</button>
   </div>
-  <div class="card">
-    <h2>Buat Batch Kode Akses</h2>
-    <div class="row">
-      <select id="tType"><option value="book">Kitab Satuan</option><option value="bundle">Bundel</option><option value="all_books">Semua Kitab</option></select>
-      <input id="tId" value="syarh_al_usus" placeholder="book_id / bundle_id">
-      <input id="cnt" type="number" value="10" style="width:90px" title="Jumlah kode">
-      <input id="uses" type="number" value="1" style="width:90px" title="Maks pemakaian per kode">
-      <input id="pfx" value="USUS" style="width:90px" placeholder="Prefix">
-      <input id="note" placeholder="Catatan (mis. Pesantren Tarim)" style="flex:1">
-      <button onclick="genCodes()">Buat Kode</button>
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('overview',this)">01 · Ringkasan</button>
+    <button class="tab" onclick="showTab('articles',this)">02 · Artikel Komunitas</button>
+    <button class="tab" onclick="showTab('courses',this)">03 · Modul & Upload PDF</button>
+    <button class="tab" onclick="showTab('codes',this)">04 · Kode & Penjualan</button>
+  </div>
+
+  <div id="tab-overview" class="panel active">
+    <div class="grid" id="metrics"></div>
+    <div class="box"><h2>Artikel Terbaru</h2><div id="ovPosts">Klik Muat Data.</div></div>
+  </div>
+
+  <div id="tab-articles" class="panel">
+    <div class="box">
+      <h2>Tulis / Terbitkan Artikel Komunitas</h2>
+      <div class="row" style="margin-bottom:10px">
+        <select id="pType" style="width:160px"><option value="article">Artikel</option><option value="note">Catatan Singkat</option></select>
+        <input id="pTopic" value="Fikih Tahawwulat" placeholder="Topik" style="width:220px">
+        <input id="pBook" placeholder="Tautan book_id (opsional)" style="width:180px">
+        <label style="font-size:13px"><input id="pPin" type="checkbox" style="width:auto"> Sematkan</label>
+        <label style="font-size:13px"><input id="pPub" type="checkbox" checked style="width:auto"> Langsung Terbit</label>
+      </div>
+      <input id="pTitle" placeholder="Judul Artikel" style="margin-bottom:10px">
+      <textarea id="pBody" placeholder="Tulis isi artikel (mendukung paragraf Arab & > kutipan)…"></textarea>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" onclick="createPost()">Terbitkan</button>
+        <span id="pMsg" class="msg"></span>
+      </div>
     </div>
-    <pre id="outCodes" style="background:#ededed;padding:12px;border-radius:12px;display:none"></pre>
+    <div class="box"><h2>Daftar Tulisan (Terbit & Draf)</h2><div id="postsTable">-</div></div>
   </div>
-  <div class="card"><h2>Penjualan Lunas</h2><div id="sales">Muat data terlebih dahulu.</div></div>
-  <div class="card"><h2>Pendaftar Pre-Order Cetak Fisik</h2><div id="preorders">-</div></div>
+
+  <div id="tab-courses" class="panel">
+    <div class="box">
+      <h2>1 · Buat Modul Baru</h2>
+      <div class="row" style="margin-bottom:10px">
+        <input id="cTitle" placeholder="Judul Modul (mis. Modul 01: Dasar Fikih Tahawwulat)" style="flex:2">
+        <input id="cTitleAr" placeholder="Judul Arab (opsional)" style="flex:1" dir="rtl">
+        <label style="font-size:13px"><input id="cFree" type="checkbox" checked style="width:auto"> Gratis</label>
+      </div>
+      <input id="cSub" placeholder="Ringkasan singkat modul" style="margin-bottom:10px">
+      <button class="btn" onclick="createCourse()">Simpan Modul</button>
+      <span id="cMsg" class="msg"></span>
+    </div>
+    <div class="box">
+      <h2>2 · Tambah Bab, Pelajaran & Unggah PDF (Ekstrak TOC Otomatis)</h2>
+      <div class="row" style="margin-bottom:10px">
+        <input id="lCourseId" placeholder="course_id" style="width:180px">
+        <input id="lSecTitle" placeholder="Nama Bab (mis. Bab 1: Muqaddimah)" style="flex:1">
+        <input id="lTitle" placeholder="Judul Pelajaran" style="flex:1">
+      </div>
+      <textarea id="lSum" placeholder="Ringkasan pelajaran (opsional)" style="min-height:80px;margin-bottom:10px"></textarea>
+      <div class="row">
+        <input id="lPdf" type="file" accept="application/pdf" style="width:320px">
+        <button class="btn" onclick="addLessonAndUpload()">Buat Pelajaran & Unggah PDF</button>
+        <span id="lMsg" class="msg"></span>
+      </div>
+    </div>
+    <div class="box"><h2>Daftar Modul Aktif</h2><div id="coursesTable">-</div></div>
+  </div>
+
+  <div id="tab-codes" class="panel">
+    <div class="box">
+      <h2>Buat Batch Kode Akses</h2>
+      <div class="row">
+        <select id="tType" style="width:160px"><option value="book">Kitab Satuan</option><option value="bundle">Bundel</option><option value="all_books">Semua Kitab</option></select>
+        <input id="tId" value="syarh_al_usus" placeholder="book_id / bundle_id" style="width:180px">
+        <input id="cnt" type="number" value="10" style="width:80px">
+        <input id="uses" type="number" value="1" style="width:80px">
+        <input id="pfx" value="USUS" style="width:90px">
+        <input id="note" placeholder="Catatan pesantren/majelis" style="flex:1">
+        <button class="btn" onclick="genCodes()">Buat Kode</button>
+        <button class="btn ghost" onclick="dlCsv()">Unduh CSV PO</button>
+      </div>
+      <pre id="outCodes" style="background:var(--subtle);padding:12px;border-radius:6px;display:none"></pre>
+    </div>
+    <div class="box"><h2>Penjualan Lunas</h2><div id="sales">-</div></div>
+    <div class="box"><h2>Pre-Order Cetak Fisik</h2><div id="preorders">-</div></div>
+  </div>
+
 <script>
 const h = () => ({'Content-Type':'application/json','X-Admin-Token':document.getElementById('tok').value});
-async function loadDash(){
-  const r = await fetch('/api/v1/maktabah/admin/dashboard',{headers:h()});
-  if(!r.ok){alert('Token salah atau gagal memuat');return;}
-  const d = await r.json();
+const hAuth = () => ({'X-Admin-Token':document.getElementById('tok').value});
+function showTab(id, el){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  el.classList.add('active');
+}
+async function loadAll(){
+  const [ovR, postsR, cR, dashR] = await Promise.all([
+    fetch('/api/v1/maktabah/admin/overview',{headers:h()}),
+    fetch('/api/v1/maktabah/admin/community/posts',{headers:h()}),
+    fetch('/api/v1/maktabah/courses',{headers:h()}),
+    fetch('/api/v1/maktabah/admin/dashboard',{headers:h()})
+  ]);
+  if(!ovR.ok){alert('Admin Token tidak valid.');return;}
+  const ov = await ovR.json();
+  document.getElementById('metrics').innerHTML = [
+    ['Anggota', ov.users_count], ['Artikel Terbit', ov.published_posts], ['Draf', ov.draft_posts],
+    ['Total Suka', ov.total_likes], ['Komentar', ov.total_comments], ['Modul', ov.courses_count], ['Pelajaran Selesai', ov.completed_lessons]
+  ].map(([k,v])=>`<div class="stat"><span>${k}</span><b>${v}</b></div>`).join('');
+  const posts = (await postsR.json()).posts || [];
+  const tbl = '<table><tr><th>ID</th><th>Judul</th><th>Topik</th><th>Status</th><th>Suka</th><th>Komen</th><th>Aksi</th></tr>' +
+    posts.map(p=>`<tr><td>${p.id}</td><td>${p.title||'(Catatan)'}</td><td>${p.topic}</td><td>${p.is_published?'Terbit':'Draf'}</td><td>${p.likes_count}</td><td>${p.comments_count}</td><td><button class="btn ghost" onclick="delPost(${p.id})">Hapus</button></td></tr>`).join('') + '</table>';
+  document.getElementById('postsTable').innerHTML = tbl;
+  document.getElementById('ovPosts').innerHTML = tbl;
+  const courses = (await cR.json()).courses || [];
+  document.getElementById('coursesTable').innerHTML = '<table><tr><th>ID</th><th>Judul</th><th>Bab</th><th>Materi</th><th>Akses</th></tr>' +
+    courses.map(c=>`<tr><td><code>${c.course_id}</code></td><td>${c.title}</td><td>${c.sections_count}</td><td>${c.lessons_count}</td><td>${c.is_free?'Gratis':'Berbayar'}</td></tr>`).join('') + '</table>';
+  const d = await dashR.json();
   document.getElementById('sales').innerHTML = '<table><tr><th>Jenis</th><th>ID</th><th>Pesanan</th><th>Total IDR</th></tr>' +
     d.sales.map(s=>`<tr><td>${s.item_type}</td><td>${s.item_id}</td><td>${s.orders_count}</td><td>Rp ${s.revenue_idr.toLocaleString('id-ID')}</td></tr>`).join('') + '</table>';
   document.getElementById('preorders').innerHTML = '<table><tr><th>Kitab</th><th>Nama</th><th>WA</th><th>Kota</th><th>Jml</th></tr>' +
     d.preorders.map(p=>`<tr><td>${p.book_id}</td><td>${p.full_name}</td><td>${p.whatsapp}</td><td>${p.city}</td><td>${p.quantity}</td></tr>`).join('') + '</table>';
+}
+async function createPost(){
+  const r = await fetch('/api/v1/maktabah/community/posts',{method:'POST',headers:h(),body:JSON.stringify({
+    post_type:document.getElementById('pType').value, title:document.getElementById('pTitle').value,
+    topic:document.getElementById('pTopic').value, linked_book_id:document.getElementById('pBook').value,
+    body_md:document.getElementById('pBody').value, is_pinned:document.getElementById('pPin').checked,
+    is_published:document.getElementById('pPub').checked
+  })});
+  document.getElementById('pMsg').textContent = r.ok ? 'Tersimpan!' : 'Gagal menyimpan';
+  if(r.ok){document.getElementById('pTitle').value='';document.getElementById('pBody').value='';loadAll();}
+}
+async function delPost(id){
+  if(!confirm('Hapus tulisan #'+id+'?')) return;
+  await fetch('/api/v1/maktabah/community/posts/'+id,{method:'DELETE',headers:h()}); loadAll();
+}
+async function createCourse(){
+  const r = await fetch('/api/v1/maktabah/admin/courses',{method:'POST',headers:h(),body:JSON.stringify({
+    title:document.getElementById('cTitle').value, title_ar:document.getElementById('cTitleAr').value,
+    subtitle:document.getElementById('cSub').value, is_free:document.getElementById('cFree').checked
+  })});
+  const d = await r.json();
+  document.getElementById('cMsg').textContent = r.ok ? 'Modul dibuat: '+d.course_id : 'Gagal';
+  if(r.ok){document.getElementById('lCourseId').value=d.course_id;loadAll();}
+}
+async function addLessonAndUpload(){
+  const cid = document.getElementById('lCourseId').value.trim();
+  const sR = await fetch(`/api/v1/maktabah/admin/courses/${cid}/sections`,{method:'POST',headers:h(),body:JSON.stringify({title:document.getElementById('lSecTitle').value||'Bab 1'})});
+  const sD = await sR.json();
+  const lR = await fetch(`/api/v1/maktabah/admin/courses/${cid}/lessons`,{method:'POST',headers:h(),body:JSON.stringify({
+    section_id:sD.section_id, title:document.getElementById('lTitle').value, lesson_type:'pdf',
+    summary_md:document.getElementById('lSum').value, is_preview:true
+  })});
+  const lD = await lR.json();
+  const fileEl = document.getElementById('lPdf');
+  if(fileEl.files.length){
+    const fd = new FormData(); fd.append('file', fileEl.files[0]);
+    const uR = await fetch(`/api/v1/maktabah/admin/courses/${cid}/lessons/${lD.lesson_id}/upload-pdf`,{method:'POST',headers:hAuth(),body:fd});
+    const uD = await uR.json();
+    document.getElementById('lMsg').textContent = uR.ok ? `PDF terunggah (${uD.pdf_page_count} hal, ${uD.toc_count} TOC)` : 'Gagal unggah PDF';
+  } else {
+    document.getElementById('lMsg').textContent = 'Pelajaran dibuat tanpa PDF.';
+  }
+  loadAll();
 }
 async function genCodes(){
   const r = await fetch('/api/v1/maktabah/admin/codes',{method:'POST',headers:h(),body:JSON.stringify({

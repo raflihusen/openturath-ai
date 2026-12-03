@@ -1,10 +1,12 @@
-"""Router FastAPI untuk Komunitas Artikel & Modul Belajar Fikih Tahawwulat."""
+"""Router FastAPI untuk Komunitas Artikel, Modul Belajar & Studio Admin Ngaji Tahawwulat."""
 from __future__ import annotations
 
 import html
 import json
 import re
 import secrets
+import time
+from collections import defaultdict
 from pathlib import Path
 from typing import Any, Callable
 
@@ -14,7 +16,7 @@ from pydantic import BaseModel, Field
 
 from app.config import Settings
 from app.db import Database, utc_now_iso
-from app.security import is_vip_email, verify_session_token
+from app.security import is_admin_email, is_vip_email, verify_session_token
 
 
 def _slugify(text: str) -> str:
@@ -32,9 +34,9 @@ def _reading_minutes(body: str) -> int:
 def _extract_pdf_toc_and_pages(pdf_path: Path) -> tuple[int, list[dict[str, Any]]]:
     """Mengekstrak jumlah halaman dan Daftar Isi (outline/TOC) otomatis dari PDF."""
     try:
-        import fitz  # type: ignore  # pymupdf (sudah terpasang di VPS)
+        import pymupdf  # type: ignore
 
-        doc = fitz.open(str(pdf_path))
+        doc = pymupdf.open(str(pdf_path))
         page_count = len(doc)
         toc = [
             {
@@ -100,11 +102,14 @@ class CreatePostIn(BaseModel):
 
 
 class UpdatePostIn(BaseModel):
+    post_type: str | None = Field(default=None, pattern="^(article|note)$")
     title: str | None = None
     excerpt: str | None = None
     body_md: str | None = None
     cover_image_url: str | None = None
     topic: str | None = None
+    linked_book_id: str | None = None
+    linked_lesson_id: str | None = None
     is_pinned: bool | None = None
     is_published: bool | None = None
 
@@ -151,6 +156,10 @@ class CreateLessonIn(BaseModel):
     is_preview: bool = False
 
 
+class UpdateTocIn(BaseModel):
+    toc: list[dict[str, Any]] = Field(default_factory=list)
+
+
 class LessonProgressIn(BaseModel):
     is_completed: bool | None = None
     last_pdf_page: int | None = Field(default=None, ge=1)
@@ -161,9 +170,23 @@ def build_community_courses_router(
     db: Database,
     get_current_user: Callable[..., dict[str, Any]],
 ) -> APIRouter:
-    router = APIRouter(prefix="/api/v1/maktabah", tags=["community", "courses"])
+    router = APIRouter(prefix="/api/v1/maktabah", tags=["community", "courses", "admin-studio"])
     lessons_storage_dir = cfg.storage_dir / "lessons"
     lessons_storage_dir.mkdir(parents=True, exist_ok=True)
+
+    # Anti-spam sliding window rate limiter (in-memory per user & action)
+    rate_buckets: dict[str, list[float]] = defaultdict(list)
+
+    def check_rate_limit(key: str, max_hits: int, window_sec: float = 60.0) -> None:
+        now = time.monotonic()
+        bucket = [t for t in rate_buckets[key] if now - t < window_sec]
+        if len(bucket) >= max_hits:
+            raise HTTPException(
+                status_code=429,
+                detail={"reason": "rate_limited", "message": "Terlalu cepat. Tunggu beberapa saat lalu coba lagi."},
+            )
+        bucket.append(now)
+        rate_buckets[key] = bucket
 
     def optional_user(authorization: str | None = Header(default=None)) -> dict[str, Any] | None:
         if not authorization or not authorization.lower().startswith("bearer "):
@@ -173,7 +196,12 @@ def build_community_courses_router(
         if not payload or not payload.get("email"):
             return None
         email = str(payload["email"])
-        return db.ensure_user(email, is_vip=is_vip_email(email))
+        return db.ensure_user(email, is_vip=is_vip_email(email), is_admin=is_admin_email(email))
+
+    def _is_user_admin(user: dict[str, Any] | None) -> bool:
+        if not user:
+            return False
+        return str(user.get("role", "")) == "admin" or is_admin_email(str(user.get("email", "")))
 
     def require_author_or_admin(
         authorization: str | None = Header(default=None),
@@ -182,11 +210,11 @@ def build_community_courses_router(
         if x_admin_token and x_admin_token == cfg.admin_token:
             return {"email": "admin@openturath.id", "name": "Penulis Ngaji Tahawwulat", "role": "admin", "is_vip": 1}
         user = optional_user(authorization)
-        if user and (int(user.get("is_vip", 0)) == 1 or user.get("role") in {"admin", "vip"}):
-            return user
+        if _is_user_admin(user):
+            return user  # type: ignore[return-value]
         raise HTTPException(
             status_code=403,
-            detail={"reason": "author_only", "message": "Hanya penulis / admin yang dapat mengelola konten ini."},
+            detail={"reason": "admin_only", "message": "Hanya akun Admin/Penulis yang dapat mengelola konten ini."},
         )
 
     def _serialize_post(
@@ -227,6 +255,46 @@ def build_community_courses_router(
         if include_body:
             out["body_md"] = d["body_md"]
         return out
+
+    # ══════════════════════════════════════════════════════════════════════════
+    # ADMIN STUDIO OVERVIEW & MANAGEMENT
+    # ══════════════════════════════════════════════════════════════════════════
+
+    @router.get("/admin/overview")
+    def admin_overview(admin: dict[str, Any] = Depends(require_author_or_admin)) -> dict[str, Any]:
+        del admin
+        with db.connect() as conn:
+            users_count = int(conn.execute("SELECT COUNT(*) AS n FROM users").fetchone()["n"])
+            pub_posts = int(conn.execute("SELECT COUNT(*) AS n FROM community_posts WHERE is_published = 1").fetchone()["n"])
+            draft_posts = int(conn.execute("SELECT COUNT(*) AS n FROM community_posts WHERE is_published = 0").fetchone()["n"])
+            total_likes = int(conn.execute("SELECT COUNT(*) AS n FROM community_likes").fetchone()["n"])
+            total_comments = int(conn.execute("SELECT COUNT(*) AS n FROM community_comments WHERE deleted_at IS NULL").fetchone()["n"])
+            courses_count = int(conn.execute("SELECT COUNT(*) AS n FROM courses").fetchone()["n"])
+            lessons_count = int(conn.execute("SELECT COUNT(*) AS n FROM course_lessons").fetchone()["n"])
+            completed_lessons = int(
+                conn.execute("SELECT COUNT(*) AS n FROM course_lesson_progress WHERE is_completed = 1").fetchone()["n"]
+            )
+        return {
+            "users_count": users_count,
+            "published_posts": pub_posts,
+            "draft_posts": draft_posts,
+            "total_likes": total_likes,
+            "total_comments": total_comments,
+            "courses_count": courses_count,
+            "lessons_count": lessons_count,
+            "completed_lessons": completed_lessons,
+        }
+
+    @router.get("/admin/community/posts")
+    def admin_list_all_posts(
+        admin: dict[str, Any] = Depends(require_author_or_admin),
+    ) -> dict[str, Any]:
+        del admin
+        with db.connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM community_posts ORDER BY is_published ASC, is_pinned DESC, updated_at DESC LIMIT 100"
+            ).fetchall()
+        return {"posts": [_serialize_post(r, set(), set(), include_body=True) for r in rows]}
 
     # ══════════════════════════════════════════════════════════════════════════
     # PILAR 2 — KOMUNITAS & ARTIKEL
@@ -300,6 +368,8 @@ def build_community_courses_router(
         with db.connect() as conn:
             row = conn.execute("SELECT * FROM community_posts WHERE id = ?", (post_id,)).fetchone()
             if not row:
+                raise HTTPException(status_code=404, detail="Tulisan tidak ditemukan.")
+            if int(row["is_published"]) == 0 and not _is_user_admin(user):
                 raise HTTPException(status_code=404, detail="Tulisan tidak ditemukan.")
             liked_ids = (
                 {post_id}
@@ -394,7 +464,16 @@ def build_community_courses_router(
                 raise HTTPException(status_code=404, detail="Tulisan tidak ditemukan.")
             updates = []
             params: list[Any] = []
-            for field in ("title", "excerpt", "body_md", "cover_image_url", "topic"):
+            for field in (
+                "post_type",
+                "title",
+                "excerpt",
+                "body_md",
+                "cover_image_url",
+                "topic",
+                "linked_book_id",
+                "linked_lesson_id",
+            ):
                 val = getattr(body, field)
                 if val is not None:
                     updates.append(f"{field} = ?")
@@ -428,6 +507,7 @@ def build_community_courses_router(
         user: dict[str, Any] = Depends(get_current_user),
     ) -> dict[str, Any]:
         email = str(user["email"])
+        check_rate_limit(f"like:{email}", max_hits=40, window_sec=60.0)
         with db.connect() as conn:
             exists = conn.execute("SELECT id FROM community_posts WHERE id = ?", (post_id,)).fetchone()
             if not exists:
@@ -489,7 +569,8 @@ def build_community_courses_router(
         user: dict[str, Any] = Depends(get_current_user),
     ) -> dict[str, Any]:
         email = str(user["email"])
-        is_author = 1 if (int(user.get("is_vip", 0)) == 1 or user.get("role") in {"admin", "vip"}) else 0
+        check_rate_limit(f"comment:{email}", max_hits=10, window_sec=60.0)
+        is_author = 1 if _is_user_admin(user) else 0
         now = utc_now_iso()
         with db.connect() as conn:
             post = conn.execute("SELECT id FROM community_posts WHERE id = ?", (post_id,)).fetchone()
@@ -547,7 +628,7 @@ def build_community_courses_router(
         user: dict[str, Any] = Depends(get_current_user),
     ) -> dict[str, Any]:
         email = str(user["email"])
-        is_admin = int(user.get("is_vip", 0)) == 1 or user.get("role") in {"admin", "vip"}
+        is_admin = _is_user_admin(user)
         with db.connect() as conn:
             c = conn.execute("SELECT * FROM community_comments WHERE id = ?", (comment_id,)).fetchone()
             if not c:
@@ -573,23 +654,48 @@ def build_community_courses_router(
             raise HTTPException(status_code=404, detail="Tulisan tidak ditemukan.")
         title = html.escape(str(row["title"] or "Catatan Ngaji Tahawwulat"))
         excerpt = html.escape(str(row["excerpt"] or row["body_md"][:200]))
-        body_html = html.escape(str(row["body_md"])).replace("\n", "<br>")
+        topic = html.escape(str(row["topic"] or "Fikih Tahawwulat"))
+        author = html.escape(str(row["author_name"] or "Penulis"))
+        cover = html.escape(str(row["cover_image_url"] or ""))
+        paragraphs = []
+        for blk in re.split(r"\n\s*\n", str(row["body_md"]).strip()):
+            clean = blk.strip()
+            if not clean:
+                continue
+            ar_cnt = len(re.findall(r"[\u0600-\u06FF]", clean))
+            is_ar = ar_cnt > 4 and ar_cnt >= len(clean) * 0.28
+            dir_attr = ' dir="rtl" class="ar"' if is_ar else ""
+            paragraphs.append(f"<p{dir_attr}>{html.escape(clean).replace(chr(10), '<br>')}</p>")
+        body_html = "\n".join(paragraphs)
+        og_img = f'<meta property="og:image" content="{cover}">' if cover else ""
         return f"""<!doctype html>
 <html lang="id"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title} · Ngaji Tahawwulat</title>
+<meta property="og:type" content="article">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{excerpt}">
-<style>body{{font-family:-apple-system,BlinkMacSystemFont,sans-serif;max-width:680px;margin:40px auto;padding:0 20px;color:#111214;line-height:1.7}}
-.meta{{color:#5E636B;font-size:13px;border-bottom:1px solid #E5E5E1;padding-bottom:12px;margin-bottom:24px}}</style>
+{og_img}
+<style>
+  body{{font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;background:#fff;color:#111214;max-width:660px;margin:0 auto;padding:48px 20px 80px;line-height:1.75}}
+  .brand{{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:#1e3a5f;font-weight:700;margin-bottom:24px}}
+  h1{{font-family:Georgia,serif;font-size:32px;line-height:1.22;margin:0 0 12px;letter-spacing:-0.4px}}
+  .meta{{color:#4b4f55;font-size:13px;border-bottom:1px solid #e5e5e1;padding-bottom:16px;margin-bottom:28px}}
+  p{{margin:0 0 18px;font-size:16px}}
+  p.ar{{font-family:'Amiri','Scheherazade New',serif;font-size:22px;line-height:1.95}}
+  .cta{{margin-top:40px;padding-top:20px;border-top:1px solid #e5e5e1;font-size:14px;color:#4b4f55}}
+  .cta strong{{color:#111214}}
+</style>
 </head><body>
+<div class="brand">NGAJI TAHAWWULAT · {topic}</div>
 <h1>{title}</h1>
-<div class="meta">Ngaji Tahawwulat · {html.escape(str(row['topic']))}</div>
+<div class="meta">{author} · {_reading_minutes(str(row['body_md']))} menit baca</div>
 <article>{body_html}</article>
+<div class="cta"><strong>Ikuti diskusi lengkap & modul belajar</strong> di aplikasi resmi <strong>Ngaji Tahawwulat</strong>.</div>
 </body></html>"""
 
     # ══════════════════════════════════════════════════════════════════════════
-    # PILAR 3 — MODUL BELAJAR FIKIH TAHAWWULAT (UDEMY-STYLE + PDF + TOC)
+    # PILAR 3 — MODUL BELAJAR FIKIH TAHAWWULAT (UDEMY-STYLE + PDF + TOC + Q&A)
     # ══════════════════════════════════════════════════════════════════════════
 
     def _user_has_course_access(conn: Any, user: dict[str, Any] | None, course_row: Any) -> bool:
@@ -787,6 +893,83 @@ def build_community_courses_router(
             )
         return {"success": True, "is_completed": bool(next_done), "last_pdf_page": next_page}
 
+    @router.get("/courses/{course_id}/lessons/{lesson_id}/comments")
+    def list_lesson_comments(course_id: str, lesson_id: str) -> dict[str, Any]:
+        with db.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM course_lesson_comments
+                WHERE course_id = ? AND lesson_id = ? AND deleted_at IS NULL
+                ORDER BY created_at ASC
+                """,
+                (course_id, lesson_id),
+            ).fetchall()
+        return {
+            "comments": [
+                {
+                    "id": int(c["id"]),
+                    "post_id": 0,
+                    "parent_comment_id": int(c["parent_comment_id"]) if c["parent_comment_id"] is not None else None,
+                    "user_email": c["user_email"],
+                    "user_name": c["user_name"] or c["user_email"].split("@")[0],
+                    "is_author": bool(c["is_author"]),
+                    "body": c["body"],
+                    "created_at": c["created_at"],
+                }
+                for c in rows
+            ]
+        }
+
+    @router.post("/courses/{course_id}/lessons/{lesson_id}/comments")
+    def add_lesson_comment(
+        course_id: str,
+        lesson_id: str,
+        body: CreateCommentIn,
+        user: dict[str, Any] = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        email = str(user["email"])
+        check_rate_limit(f"lcomment:{email}", max_hits=10, window_sec=60.0)
+        is_author = 1 if _is_user_admin(user) else 0
+        now = utc_now_iso()
+        with db.connect() as conn:
+            les = conn.execute(
+                "SELECT lesson_id FROM course_lessons WHERE course_id = ? AND lesson_id = ?",
+                (course_id, lesson_id),
+            ).fetchone()
+            if not les:
+                raise HTTPException(status_code=404, detail="Pelajaran tidak ditemukan.")
+            cur = conn.execute(
+                """
+                INSERT INTO course_lesson_comments (
+                    course_id, lesson_id, parent_comment_id, user_email, user_name, is_author, body, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    course_id,
+                    lesson_id,
+                    body.parent_comment_id,
+                    email,
+                    user.get("name") or email.split("@")[0],
+                    is_author,
+                    body.body.strip(),
+                    now,
+                ),
+            )
+            cid = int(cur.lastrowid)
+        return {
+            "success": True,
+            "comment": {
+                "id": cid,
+                "post_id": 0,
+                "parent_comment_id": body.parent_comment_id,
+                "user_email": email,
+                "user_name": user.get("name") or email.split("@")[0],
+                "is_author": bool(is_author),
+                "body": body.body.strip(),
+                "created_at": now,
+            },
+        }
+
     @router.get("/courses/{course_id}/lessons/{lesson_id}/pdf")
     def download_lesson_pdf(
         course_id: str,
@@ -813,7 +996,7 @@ def build_community_courses_router(
             raise HTTPException(status_code=404, detail="Berkas PDF tidak ditemukan di penyimpanan.")
         return FileResponse(path=file_path, media_type="application/pdf", filename=safe_name)
 
-    # ── Author / Admin Course Management Endpoints ──
+    # ── Admin Course CRUD & PDF/TOC Management ──
     @router.post("/admin/courses")
     def admin_create_course(
         body: CreateCourseIn,
@@ -860,6 +1043,16 @@ def build_community_courses_router(
             )
         return {"success": True, "course_id": cid}
 
+    @router.delete("/admin/courses/{course_id}")
+    def admin_delete_course(
+        course_id: str,
+        author: dict[str, Any] = Depends(require_author_or_admin),
+    ) -> dict[str, Any]:
+        del author
+        with db.connect() as conn:
+            conn.execute("DELETE FROM courses WHERE course_id = ?", (course_id,))
+        return {"success": True}
+
     @router.post("/admin/courses/{course_id}/sections")
     def admin_create_section(
         course_id: str,
@@ -881,6 +1074,16 @@ def build_community_courses_router(
                 (sid, course_id, body.order_index, body.title.strip(), body.title_ar.strip()),
             )
         return {"success": True, "section_id": sid}
+
+    @router.delete("/admin/sections/{section_id}")
+    def admin_delete_section(
+        section_id: str,
+        author: dict[str, Any] = Depends(require_author_or_admin),
+    ) -> dict[str, Any]:
+        del author
+        with db.connect() as conn:
+            conn.execute("DELETE FROM course_sections WHERE section_id = ?", (section_id,))
+        return {"success": True}
 
     @router.post("/admin/courses/{course_id}/lessons")
     def admin_create_lesson(
@@ -934,6 +1137,37 @@ def build_community_courses_router(
                 ),
             )
         return {"success": True, "lesson_id": lid}
+
+    @router.delete("/admin/lessons/{lesson_id}")
+    def admin_delete_lesson(
+        lesson_id: str,
+        author: dict[str, Any] = Depends(require_author_or_admin),
+    ) -> dict[str, Any]:
+        del author
+        with db.connect() as conn:
+            conn.execute("DELETE FROM course_lessons WHERE lesson_id = ?", (lesson_id,))
+        return {"success": True}
+
+    @router.patch("/admin/courses/{course_id}/lessons/{lesson_id}/toc")
+    def admin_update_lesson_toc(
+        course_id: str,
+        lesson_id: str,
+        body: UpdateTocIn,
+        author: dict[str, Any] = Depends(require_author_or_admin),
+    ) -> dict[str, Any]:
+        del author
+        with db.connect() as conn:
+            row = conn.execute(
+                "SELECT lesson_id FROM course_lessons WHERE course_id = ? AND lesson_id = ?",
+                (course_id, lesson_id),
+            ).fetchone()
+            if not row:
+                raise HTTPException(status_code=404, detail="Pelajaran tidak ditemukan.")
+            conn.execute(
+                "UPDATE course_lessons SET toc_json = ?, updated_at = ? WHERE course_id = ? AND lesson_id = ?",
+                (json.dumps(body.toc, ensure_ascii=False), utc_now_iso(), course_id, lesson_id),
+            )
+        return {"success": True, "toc_count": len(body.toc)}
 
     @router.post("/admin/courses/{course_id}/lessons/{lesson_id}/upload-pdf")
     async def admin_upload_lesson_pdf(
