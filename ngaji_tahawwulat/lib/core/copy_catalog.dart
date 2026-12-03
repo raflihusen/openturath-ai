@@ -2306,7 +2306,7 @@ const copyCatalog = <String, List<String>>{
   ],
   "desktopLoginHelp": [
     "Gunakan akun Google Anda untuk membuka akses AI dan katalog turats.",
-    "Use your Google account to access OpenTurath AI and the turath catalog.",
+    "Use your Google account to access Ngaji Tahawwulat and the turath catalog.",
     "استخدم حساب جوجل للوصول إلى الذكاء الاصطناعي ومكتبة التراث."
   ],
   "desktopConnectingGoogle": [
@@ -2528,9 +2528,9 @@ const copyCatalog = <String, List<String>>{
     "لم ترسل Google رمز التفويض."
   ],
   "authPageLinked": [
-    "Akun berhasil dihubungkan. Anda dapat menutup tab ini dan kembali ke aplikasi OpenTurath AI.",
-    "Account linked. You can close this tab and return to the OpenTurath AI app.",
-    "تم ربط الحساب. يمكنك إغلاق هذا التبويب والعودة إلى تطبيق OpenTurath AI."
+    "Akun berhasil dihubungkan. Anda dapat menutup tab ini dan kembali ke aplikasi Ngaji Tahawwulat.",
+    "Account linked. You can close this tab and return to the Ngaji Tahawwulat app.",
+    "تم ربط الحساب. يمكنك إغلاق هذا التبويب والعودة إلى تطبيق Ngaji Tahawwulat."
   ],
   "authPageError": [
     "Gagal menyelesaikan proses masuk. Kembali ke aplikasi dan coba lagi.",
@@ -2922,9 +2922,9 @@ const copyCatalog = <String, List<String>>{
     "تعذر تثبيت التحديث. الحزمة محفوظة؛ حاول من التطبيق المثبّت."
   ],
   "updateInstallLocationMac": [
-    "Pindahkan OpenTurath AI ke folder Applications, lalu jalankan ulang aplikasi sebelum memperbarui.",
-    "Move OpenTurath AI to Applications and reopen it before updating.",
-    "انقل OpenTurath AI إلى مجلد التطبيقات وأعد تشغيله قبل التحديث."
+    "Pindahkan Ngaji Tahawwulat ke folder Applications, lalu jalankan ulang aplikasi sebelum memperbarui.",
+    "Move Ngaji Tahawwulat to Applications and reopen it before updating.",
+    "انقل Ngaji Tahawwulat إلى مجلد التطبيقات وأعد تشغيله قبل التحديث."
   ],
   "updateInstallNotWritable": [
     "Folder aplikasi tidak dapat ditulis otomatis. Buka berkas penginstal yang sudah diunduh untuk memperbarui secara manual.",
@@ -3169,8 +3169,8 @@ const copyCatalog = <String, List<String>>{
   ],
   "workspaceHeadline": [
     "Akses AI OpenTurath.",
-    "Access OpenTurath AI.",
-    "الوصول إلى OpenTurath AI."
+    "Access Ngaji Tahawwulat.",
+    "الوصول إلى Ngaji Tahawwulat."
   ],
   "workspaceIntro": [
     "Masuk dengan Google di browser, lalu buka AI di browser dan profil yang sama. Login Google tidak dilakukan di dalam aplikasi.",

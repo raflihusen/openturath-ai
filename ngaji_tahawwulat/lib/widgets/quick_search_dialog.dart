@@ -7,12 +7,16 @@ import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
 import '../core/routes.dart';
+import '../models/community_and_course_models.dart';
 import '../models/maktabah_book.dart';
+import '../screens/community_screen.dart';
+import '../screens/course_workspace_screen.dart';
+import '../screens/secure_book_reader_screen.dart';
+import '../services/community_course_service.dart';
 import '../services/maktabah_api_service.dart';
 import '../services/offline_license_service.dart';
 import '../services/otbook_search_service.dart';
 import '../services/otbook_vault_service.dart';
-import '../screens/secure_book_reader_screen.dart';
 import 'book_cover_frame.dart';
 
 /// Palet Pencarian Cepat (`⌘K`) ala Readwise Reader / Apple Spotlight.
@@ -38,6 +42,8 @@ class _QuickSearchDialogState extends State<QuickSearchDialog> {
   final OfflineLicenseService _licenseService = OfflineLicenseService();
 
   List<MaktabahBook> _books = [MaktabahBook.syarhAlUsusFallback];
+  List<CommunityPost> _posts = const [];
+  List<CourseModule> _courses = const [];
   MaktabahSessionUser? _user;
   List<BookSearchHit> _passageHits = const [];
   bool _searchingPassages = false;
@@ -46,7 +52,7 @@ class _QuickSearchDialogState extends State<QuickSearchDialog> {
   @override
   void initState() {
     super.initState();
-    _loadBooks();
+    _loadAllSources();
   }
 
   @override
@@ -55,16 +61,47 @@ class _QuickSearchDialogState extends State<QuickSearchDialog> {
     super.dispose();
   }
 
-  Future<void> _loadBooks() async {
+  Future<void> _loadAllSources() async {
     final user = await MaktabahApiService.instance.restoreCachedUser();
     final catalog = await MaktabahApiService.instance.loadCachedCatalog();
+    List<CommunityPost> posts = const [];
+    List<CourseModule> courses = const [];
+    try {
+      final res = await CommunityCourseService.instance.fetchPosts();
+      posts = res.posts;
+    } catch (_) {}
+    try {
+      courses = await CommunityCourseService.instance.fetchCourses();
+    } catch (_) {}
     if (!mounted) return;
     setState(() {
       _user = user;
       if (catalog != null && catalog.books.isNotEmpty) {
         _books = catalog.books;
       }
+      _posts = posts;
+      _courses = courses;
     });
+  }
+
+  List<CommunityPost> get _matchingPosts {
+    final q = OtbookSearchService.normalizeArabicSearch(_query);
+    if (q.isEmpty) return _posts.take(3).toList();
+    return _posts.where((p) {
+      return OtbookSearchService.normalizeArabicSearch(
+        '${p.title} ${p.excerpt} ${p.topic}',
+      ).contains(q);
+    }).take(6).toList();
+  }
+
+  List<CourseModule> get _matchingCourses {
+    final q = OtbookSearchService.normalizeArabicSearch(_query);
+    if (q.isEmpty) return _courses.take(3).toList();
+    return _courses.where((c) {
+      return OtbookSearchService.normalizeArabicSearch(
+        '${c.title} ${c.titleAr} ${c.subtitle}',
+      ).contains(q);
+    }).take(6).toList();
   }
 
   List<MaktabahBook> get _matchingBooks {
@@ -118,6 +155,30 @@ class _QuickSearchDialogState extends State<QuickSearchDialog> {
     Navigator.of(context).pushNamed(AppRoutes.bookDetail, arguments: book);
   }
 
+  void _openPost(CommunityPost post) {
+    Navigator.of(context).pop();
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CommunityPostDetailScreen(
+          initialPost: post,
+          currentUser: _user,
+        ),
+      ),
+    );
+  }
+
+  void _openCourse(CourseModule course) {
+    Navigator.of(context).pop();
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CourseWorkspaceScreen(
+          initialCourse: course,
+          currentUser: _user,
+        ),
+      ),
+    );
+  }
+
   void _openHit(BookSearchHit hit) {
     final book = _books.firstWhere(
       (b) => b.bookId == hit.bookId,
@@ -138,6 +199,8 @@ class _QuickSearchDialogState extends State<QuickSearchDialog> {
     final primary = OTColors.textPrimary(dark);
     final secondary = OTColors.textSecondary(dark);
     final matchedBooks = _matchingBooks;
+    final matchedPosts = _matchingPosts;
+    final matchedCourses = _matchingCourses;
 
     return Dialog(
       backgroundColor: OTColors.surface(dark),
@@ -172,7 +235,7 @@ class _QuickSearchDialogState extends State<QuickSearchDialog> {
                       autofocus: true,
                       onChanged: _onChanged,
                       decoration: const InputDecoration(
-                        hintText: 'Cari kitab atau ibarah Arab…',
+                        hintText: 'Cari artikel, modul, kitab, atau ibarah Arab…',
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
@@ -199,6 +262,114 @@ class _QuickSearchDialogState extends State<QuickSearchDialog> {
                 shrinkWrap: true,
                 padding: const EdgeInsets.all(OTSpacing.md),
                 children: [
+                  if (matchedPosts.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: OTSpacing.sm,
+                        vertical: OTSpacing.xs,
+                      ),
+                      child: Text(
+                        'Komunitas',
+                        style: OTTypography.captionMedium(color: secondary),
+                      ),
+                    ),
+                    for (final p in matchedPosts)
+                      InkWell(
+                        onTap: () => _openPost(p),
+                        borderRadius: OTRadius.inputBorder,
+                        child: Padding(
+                          padding: const EdgeInsets.all(OTSpacing.sm),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.article_outlined,
+                                size: 18,
+                                color: OTColors.accent(dark),
+                              ),
+                              const SizedBox(width: OTSpacing.md),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      p.title.isNotEmpty ? p.title : p.excerpt,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: OTTypography.bodyMedium(
+                                        color: primary,
+                                      ),
+                                    ),
+                                    Text(
+                                      '${p.topic} · ${p.authorName}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: OTTypography.caption(
+                                        color: secondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: OTSpacing.sm),
+                  ],
+                  if (matchedCourses.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: OTSpacing.sm,
+                        vertical: OTSpacing.xs,
+                      ),
+                      child: Text(
+                        'Modul Belajar',
+                        style: OTTypography.captionMedium(color: secondary),
+                      ),
+                    ),
+                    for (final c in matchedCourses)
+                      InkWell(
+                        onTap: () => _openCourse(c),
+                        borderRadius: OTRadius.inputBorder,
+                        child: Padding(
+                          padding: const EdgeInsets.all(OTSpacing.sm),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.school_outlined,
+                                size: 18,
+                                color: OTColors.accent(dark),
+                              ),
+                              const SizedBox(width: OTSpacing.md),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      c.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: OTTypography.bodyMedium(
+                                        color: primary,
+                                      ),
+                                    ),
+                                    Text(
+                                      '${c.sectionsCount} bab · ${c.lessonsCount} materi',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: OTTypography.caption(
+                                        color: secondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: OTSpacing.sm),
+                  ],
                   if (matchedBooks.isNotEmpty) ...[
                     Padding(
                       padding: const EdgeInsets.symmetric(
@@ -329,7 +500,9 @@ class _QuickSearchDialogState extends State<QuickSearchDialog> {
                           ),
                         ),
                       ),
-                  ] else if (matchedBooks.isEmpty)
+                  ] else if (matchedBooks.isEmpty &&
+                      matchedPosts.isEmpty &&
+                      matchedCourses.isEmpty)
                     Padding(
                       padding: const EdgeInsets.all(OTSpacing.xl),
                       child: Center(

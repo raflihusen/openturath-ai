@@ -16,9 +16,12 @@ import '../services/community_course_service.dart';
 import '../services/maktabah_api_service.dart';
 import '../widgets/bookstore_surfaces.dart';
 import '../widgets/reader_overlays.dart';
+import '../widgets/redeem_code_sheet.dart';
 import 'secure_book_reader_screen.dart';
 
 enum _SidebarPane { syllabus, toc }
+
+enum _CompanionTab { pdf, summary, notes, qa }
 
 /// Ruang Belajar Modul ala Udemy × Maven × Craft (Option B Quiet Architectural Grid).
 /// - Desktop: Split-Pane (Kiri: Accordion Silabus + TOC PDF pelajaran; Kanan:
@@ -62,6 +65,18 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
   ReaderPaperPreset _paperPreset = ReaderPaperPreset.pureWhite;
   final ScrollController _pdfScrollCtrl = ScrollController();
 
+  // Offline download, companion notes & Q&A state
+  final Set<String> _cachedLessonIds = <String>{};
+  bool _downloadingAll = false;
+  String _downloadProgressLabel = '';
+  _CompanionTab _stageTab = _CompanionTab.pdf;
+  final TextEditingController _lessonNoteCtrl = TextEditingController();
+  bool _savingNote = false;
+  List<CommunityComment> _qaComments = const [];
+  bool _loadingQa = false;
+  final TextEditingController _qaCtrl = TextEditingController();
+  bool _submittingQa = false;
+
   bool get _isAuthor => widget.currentUser?.isAdmin == true;
 
   List<CourseLesson> get _flatLessons => [
@@ -77,6 +92,8 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
   @override
   void dispose() {
     _pdfScrollCtrl.dispose();
+    _lessonNoteCtrl.dispose();
+    _qaCtrl.dispose();
     unawaited(_pdfDoc?.dispose());
     super.dispose();
   }
@@ -107,6 +124,7 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
         _activeLesson = picked;
         _loading = false;
       });
+      unawaited(_refreshCachedBadges());
       if (picked != null) {
         unawaited(_loadLessonContent(picked));
       }
@@ -121,12 +139,101 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
     }
   }
 
+  Future<void> _refreshCachedBadges() async {
+    final next = <String>{};
+    for (final les in _flatLessons) {
+      if (await _service.isLessonPdfCached(les)) {
+        next.add(les.lessonId);
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _cachedLessonIds
+        ..clear()
+        ..addAll(next);
+    });
+  }
+
+  Future<void> _downloadAllPdfs() async {
+    if (_downloadingAll) return;
+    setState(() {
+      _downloadingAll = true;
+      _downloadProgressLabel = 'Menyiapkan unduhan…';
+    });
+    try {
+      final res = await _service.downloadAllCoursePdfs(
+        _sections,
+        onProgress: (done, total, title) {
+          if (!mounted) return;
+          setState(() {
+            _downloadProgressLabel = '$done/$total PDF offline';
+          });
+        },
+      );
+      await _refreshCachedBadges();
+      if (!mounted) return;
+      AppSnackBar.show(
+        context,
+        message: '${res.downloaded}/${res.total} PDF modul siap dibaca offline.',
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _downloadingAll = false;
+          _downloadProgressLabel = '';
+        });
+      }
+    }
+  }
+
+  Future<void> _saveCurrentLessonNote() async {
+    final les = _activeLesson;
+    if (les == null) return;
+    setState(() => _savingNote = true);
+    await _service.saveLessonNote(les.lessonId, _lessonNoteCtrl.text.trim());
+    if (!mounted) return;
+    setState(() => _savingNote = false);
+    AppSnackBar.show(context, message: 'Catatan materi disimpan offline.');
+  }
+
+  Future<void> _submitQaComment() async {
+    final les = _activeLesson;
+    final text = _qaCtrl.text.trim();
+    if (les == null || text.isEmpty) return;
+    if (widget.currentUser == null) {
+      AppSnackBar.show(
+        context,
+        message: 'Masuk terlebih dahulu untuk mengirim pertanyaan.',
+      );
+      return;
+    }
+    setState(() => _submittingQa = true);
+    try {
+      final comment = await _service.addLessonComment(
+        courseId: _course.courseId,
+        lessonId: les.lessonId,
+        body: text,
+      );
+      if (!mounted) return;
+      _qaCtrl.clear();
+      setState(() {
+        _qaComments = [..._qaComments, comment];
+        _submittingQa = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _submittingQa = false);
+      AppSnackBar.show(context, message: 'Gagal mengirim pertanyaan.');
+    }
+  }
+
   Future<void> _selectLesson(CourseLesson lesson) async {
     if (!lesson.isUnlocked) {
       AppSnackBar.show(
         context,
-        message: 'Materi ini memerlukan akses penuh modul.',
+        message: 'Aktifkan kode akses modul untuk membuka seluruh materi.',
       );
+      await RedeemCodeSheet.show(context, onSuccess: _load);
       return;
     }
     setState(() => _activeLesson = lesson);
@@ -137,12 +244,36 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
     unawaited(_pdfDoc?.dispose());
     _pdfDoc = null;
     _cachedPdfFile = null;
+    final savedNote = await _service.loadLessonNote(lesson.lessonId);
+    if (!mounted) return;
+    _lessonNoteCtrl.text = savedNote;
     setState(() {
       _activePdfToc = lesson.toc;
       _pdfError = null;
       _currentPdfPage = lesson.lastPdfPage.clamp(1, 99999);
       _loadingPdf = lesson.pdfUrl.isNotEmpty;
+      _stageTab =
+          lesson.pdfUrl.isNotEmpty ? _CompanionTab.pdf : _CompanionTab.summary;
+      _qaComments = const [];
+      _loadingQa = true;
     });
+
+    unawaited(() async {
+      try {
+        final list = await _service.fetchLessonComments(
+          courseId: _course.courseId,
+          lessonId: lesson.lessonId,
+        );
+        if (mounted && _activeLesson?.lessonId == lesson.lessonId) {
+          setState(() {
+            _qaComments = list;
+            _loadingQa = false;
+          });
+        }
+      } catch (_) {
+        if (mounted) setState(() => _loadingQa = false);
+      }
+    }());
 
     if (lesson.pdfUrl.isEmpty) return;
 
@@ -176,6 +307,7 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
       }
       setState(() {
         _cachedPdfFile = file;
+        _cachedLessonIds.add(lesson.lessonId);
         _pdfDoc = doc;
         _activePdfToc = toc;
         _currentPdfPage = lesson.lastPdfPage.clamp(1, doc.pages.length);
@@ -478,7 +610,10 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
         ],
       ),
       body: _loading
-          ? const QuietStateView.loading(message: 'Memuat ruang belajar…')
+          ? const Padding(
+              padding: EdgeInsets.all(OTSpacing.xl),
+              child: ArchitecturalSkeletonList(itemCount: 4),
+            )
           : _error != null
               ? Padding(
                   padding: const EdgeInsets.all(OTSpacing.xl),
@@ -550,6 +685,29 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
                 ),
               ),
               const SizedBox(height: OTSpacing.md),
+              if (_flatLessons.any((l) => l.isUnlocked && l.pdfUrl.isNotEmpty))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: OTSpacing.sm),
+                  child: OutlinedButton.icon(
+                    onPressed: _downloadingAll ? null : _downloadAllPdfs,
+                    icon: const Icon(Icons.download_for_offline_outlined, size: 16),
+                    label: Text(
+                      _downloadingAll
+                          ? _downloadProgressLabel
+                          : 'Simpan Semua PDF Offline (${_cachedLessonIds.length})',
+                    ),
+                  ),
+                ),
+              if (!_course.hasAccess)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: OTSpacing.sm),
+                  child: FilledButton.icon(
+                    onPressed: () =>
+                        RedeemCodeSheet.show(context, onSuccess: _load),
+                    icon: const Icon(Icons.key_outlined, size: 16),
+                    label: const Text('Aktifkan Akses Penuh Modul'),
+                  ),
+                ),
               BookstoreSegmentedTabs<_SidebarPane>(
                 selected: _pane,
                 onSelected: (v) => setState(() => _pane = v),
@@ -739,6 +897,7 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
                       les.lessonType.toUpperCase(),
                       if (les.pdfPageCount > 0) '${les.pdfPageCount} hal',
                       if (les.durationMinutes > 0) '${les.durationMinutes} mnt',
+                      if (_cachedLessonIds.contains(les.lessonId)) 'Offline',
                     ].join(' · '),
                     style: OTTypography.caption(color: secondary),
                   ),
@@ -771,30 +930,62 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
       ReaderInkBoldness.normal,
     );
 
+    final watermarkLabel = widget.currentUser?.email.isNotEmpty == true
+        ? widget.currentUser!.email
+        : 'Ngaji Tahawwulat';
+
     return Column(
       children: [
-        // Bar kontrol ringkas materi (kertas + nomor halaman PDF)
-        if (lesson.pdfUrl.isNotEmpty)
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: OTSpacing.base,
-              vertical: OTSpacing.sm,
+        if (_service.lastCourseDetailFromCache)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              OTSpacing.base,
+              OTSpacing.sm,
+              OTSpacing.base,
+              0,
             ),
-            decoration: BoxDecoration(
-              color: OTColors.surface(dark),
-              border: Border(
-                bottom: BorderSide(color: OTColors.borderSubtle(dark)),
+            child: OfflineCacheBanner(onRetry: _load),
+          ),
+
+        // Bar tab pendamping materi: PDF / Ringkasan / Catatan Saya / Tanya Jawab
+        Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: OTSpacing.base,
+            vertical: OTSpacing.xs,
+          ),
+          decoration: BoxDecoration(
+            color: OTColors.surface(dark),
+            border: Border(
+              bottom: BorderSide(color: OTColors.borderSubtle(dark)),
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: EditorialUnderlineTabs<_CompanionTab>(
+                  selected: _stageTab,
+                  onSelected: (t) => setState(() => _stageTab = t),
+                  items: [
+                    if (lesson.pdfUrl.isNotEmpty)
+                      const (value: _CompanionTab.pdf, label: 'PDF Materi'),
+                    const (value: _CompanionTab.summary, label: 'Ringkasan'),
+                    const (value: _CompanionTab.notes, label: 'Catatan Saya'),
+                    (
+                      value: _CompanionTab.qa,
+                      label: 'Tanya Jawab (${_qaComments.length})'
+                    ),
+                  ],
+                ),
               ),
-            ),
-            child: Row(
-              children: [
+              if (_stageTab == _CompanionTab.pdf && lesson.pdfUrl.isNotEmpty) ...[
+                const SizedBox(width: OTSpacing.md),
                 Text(
                   _pdfDoc != null
-                      ? 'Halaman $_currentPdfPage / ${_pdfDoc!.pages.length}'
-                      : 'PDF Materi',
+                      ? 'Hal. $_currentPdfPage/${_pdfDoc!.pages.length}'
+                      : 'PDF',
                   style: OTTypography.captionMedium(color: primary),
                 ),
-                const Spacer(),
+                const SizedBox(width: OTSpacing.sm),
                 for (final preset in [
                   ReaderPaperPreset.pureWhite,
                   ReaderPaperPreset.shamwaCream,
@@ -806,8 +997,8 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
                       onTap: () => setState(() => _paperPreset = preset),
                       borderRadius: OTRadius.xsBorder,
                       child: Container(
-                        width: 22,
-                        height: 22,
+                        width: 20,
+                        height: 20,
                         decoration: BoxDecoration(
                           color: ReaderPaperTheme.of(preset).background,
                           borderRadius: OTRadius.xsBorder,
@@ -822,112 +1013,127 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
                     ),
                   ),
               ],
-            ),
+            ],
           ),
+        ),
 
-        // Area konten utama (PDF Viewer tersemat atau Artikel Markdown)
+        // Area konten utama sesuai tab aktif
         Expanded(
-          child: lesson.pdfUrl.isNotEmpty
-              ? _loadingPdf
-                  ? const QuietStateView.loading(
-                      message: 'Menyiapkan PDF materi…',
-                    )
-                  : _pdfError != null || _pdfDoc == null
-                      ? Padding(
-                          padding: const EdgeInsets.all(OTSpacing.xl),
-                          child: QuietStateView.error(
-                            title: 'PDF materi belum termuat',
-                            message: _pdfError,
-                            onAction: () => _loadLessonContent(lesson),
-                          ),
-                        )
-                      : Container(
-                          color: paperStyle.background,
-                          child: NotificationListener<ScrollNotification>(
-                            onNotification: (n) {
-                              if (n.metrics.maxScrollExtent > 0 &&
-                                  _pdfDoc != null) {
-                                final ratio =
-                                    (n.metrics.pixels / n.metrics.maxScrollExtent)
-                                        .clamp(0.0, 1.0);
-                                final est =
-                                    (1 + ratio * (_pdfDoc!.pages.length - 1))
-                                        .round();
-                                if (est != _currentPdfPage) {
-                                  setState(() => _currentPdfPage = est);
-                                }
+          child: switch (_stageTab) {
+            _CompanionTab.pdf when lesson.pdfUrl.isNotEmpty => _loadingPdf
+                ? const Padding(
+                    padding: EdgeInsets.all(OTSpacing.xl),
+                    child: ArchitecturalSkeletonList(itemCount: 3),
+                  )
+                : _pdfError != null || _pdfDoc == null
+                    ? Padding(
+                        padding: const EdgeInsets.all(OTSpacing.xl),
+                        child: QuietStateView.error(
+                          title: 'PDF materi belum termuat',
+                          message: _pdfError,
+                          onAction: () => _loadLessonContent(lesson),
+                        ),
+                      )
+                    : Container(
+                        color: paperStyle.background,
+                        child: NotificationListener<ScrollNotification>(
+                          onNotification: (n) {
+                            if (n.metrics.maxScrollExtent > 0 &&
+                                _pdfDoc != null) {
+                              final ratio =
+                                  (n.metrics.pixels / n.metrics.maxScrollExtent)
+                                      .clamp(0.0, 1.0);
+                              final est =
+                                  (1 + ratio * (_pdfDoc!.pages.length - 1))
+                                      .round();
+                              if (est != _currentPdfPage) {
+                                setState(() => _currentPdfPage = est);
                               }
-                              return false;
-                            },
-                            child: ListView.builder(
-                              controller: _pdfScrollCtrl,
-                              padding: const EdgeInsets.symmetric(
-                                vertical: OTSpacing.lg,
-                                horizontal: OTSpacing.md,
-                              ),
-                              itemCount: _pdfDoc!.pages.length,
-                              itemBuilder: (_, pIdx) {
-                                final page = _pdfDoc!.pages[pIdx];
-                                final ratio =
-                                    (page.width > 0 && page.height > 0)
-                                        ? page.width / page.height
-                                        : 17.0 / 24.0;
-                                Widget view = PdfPageView(
-                                  document: _pdfDoc!,
-                                  pageNumber: pIdx + 1,
-                                  maximumDpi: 240,
-                                  decoration: const BoxDecoration(),
-                                  backgroundColor: Colors.transparent,
+                            }
+                            return false;
+                          },
+                          child: ListView.builder(
+                            controller: _pdfScrollCtrl,
+                            padding: const EdgeInsets.symmetric(
+                              vertical: OTSpacing.lg,
+                              horizontal: OTSpacing.md,
+                            ),
+                            itemCount: _pdfDoc!.pages.length,
+                            itemBuilder: (_, pIdx) {
+                              final page = _pdfDoc!.pages[pIdx];
+                              final ratio =
+                                  (page.width > 0 && page.height > 0)
+                                      ? page.width / page.height
+                                      : 17.0 / 24.0;
+                              Widget view = PdfPageView(
+                                document: _pdfDoc!,
+                                pageNumber: pIdx + 1,
+                                maximumDpi: 240,
+                                decoration: const BoxDecoration(),
+                                backgroundColor: Colors.transparent,
+                              );
+                              if (matrix != null) {
+                                view = ColorFiltered(
+                                  colorFilter: ColorFilter.matrix(matrix),
+                                  child: view,
                                 );
-                                if (matrix != null) {
-                                  view = ColorFiltered(
-                                    colorFilter: ColorFilter.matrix(matrix),
-                                    child: view,
-                                  );
-                                }
-                                return Center(
-                                  child: ConstrainedBox(
-                                    constraints:
-                                        const BoxConstraints(maxWidth: 780),
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(
-                                        bottom: OTSpacing.md,
-                                      ),
-                                      child: AspectRatio(
-                                        aspectRatio: ratio,
-                                        child: view,
+                              }
+                              return Center(
+                                child: ConstrainedBox(
+                                  constraints:
+                                      const BoxConstraints(maxWidth: 780),
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(
+                                      bottom: OTSpacing.md,
+                                    ),
+                                    child: AspectRatio(
+                                      aspectRatio: ratio,
+                                      child: Stack(
+                                        fit: StackFit.expand,
+                                        children: [
+                                          view,
+                                          ForensicWatermarkOverlay(
+                                            label: watermarkLabel,
+                                            pageNumber: pIdx + 1,
+                                            inkColor: paperStyle.ink,
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ),
-                                );
-                              },
-                            ),
+                                ),
+                              );
+                            },
                           ),
-                        )
-              : Align(
-                  alignment: Alignment.topCenter,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 680),
-                    child: ListView(
-                      padding: const EdgeInsets.all(OTSpacing.xl),
-                      children: [
-                        Text(
-                          lesson.title,
-                          style: OTTypography.editorialHero(color: primary),
                         ),
-                        const SizedBox(height: OTSpacing.md),
-                        Divider(height: 1, color: OTColors.borderSubtle(dark)),
-                        const SizedBox(height: OTSpacing.lg),
-                        SelectableText(
-                          lesson.summaryMd.isNotEmpty
-                              ? lesson.summaryMd
-                              : 'Ringkasan pelajaran belum ditambahkan.',
-                          style: OTTypography.body(color: primary),
-                        ),
-                      ],
-                    ),
+                      ),
+            _CompanionTab.notes => _buildLessonNotesPane(dark, lesson),
+            _CompanionTab.qa => _buildLessonQaPane(dark, lesson),
+            _ => Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 680),
+                  child: ListView(
+                    padding: const EdgeInsets.all(OTSpacing.xl),
+                    children: [
+                      Text(
+                        lesson.title,
+                        style: OTTypography.editorialHero(color: primary),
+                      ),
+                      const SizedBox(height: OTSpacing.md),
+                      Divider(height: 1, color: OTColors.borderSubtle(dark)),
+                      const SizedBox(height: OTSpacing.lg),
+                      SelectableText(
+                        lesson.summaryMd.isNotEmpty
+                            ? lesson.summaryMd
+                            : 'Ringkasan pelajaran belum ditambahkan.',
+                        style: OTTypography.body(color: primary),
+                      ),
+                    ],
                   ),
                 ),
+              ),
+          },
         ),
 
         // Footer navigasi kurikulum: Sebelumnya | Tandai Selesai & Lanjut
@@ -970,6 +1176,197 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
                   child: const Text('Selesai & Lanjut'),
                 ),
               ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLessonNotesPane(bool dark, CourseLesson lesson) {
+    final primary = OTColors.textPrimary(dark);
+    final secondary = OTColors.textSecondary(dark);
+
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 680),
+        child: ListView(
+          padding: const EdgeInsets.all(OTSpacing.xl),
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Catatan Pribadi Materi',
+                        style: OTTypography.sectionTitle(color: primary),
+                      ),
+                      const SizedBox(height: OTSpacing.xs),
+                      Text(
+                        'Tersimpan lokal di perangkat Anda untuk "${lesson.title}".',
+                        style: OTTypography.caption(color: secondary),
+                      ),
+                    ],
+                  ),
+                ),
+                FilledButton.icon(
+                  onPressed: _savingNote ? null : _saveCurrentLessonNote,
+                  icon: const Icon(Icons.save_outlined, size: 16),
+                  label: Text(_savingNote ? 'Menyimpan…' : 'Simpan'),
+                ),
+              ],
+            ),
+            const SizedBox(height: OTSpacing.lg),
+            TextField(
+              controller: _lessonNoteCtrl,
+              maxLines: 14,
+              decoration: const InputDecoration(
+                hintText:
+                    'Tulis rangkuman faedah, istilah penting, atau poin kajian dari materi ini…',
+                alignLabelWithHint: true,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLessonQaPane(bool dark, CourseLesson lesson) {
+    final primary = OTColors.textPrimary(dark);
+    final secondary = OTColors.textSecondary(dark);
+
+    return Column(
+      children: [
+        Expanded(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: _loadingQa
+                  ? const Padding(
+                      padding: EdgeInsets.all(OTSpacing.xl),
+                      child: ArchitecturalSkeletonList(
+                        itemCount: 3,
+                        compact: true,
+                      ),
+                    )
+                  : ListView(
+                      padding: const EdgeInsets.all(OTSpacing.xl),
+                      children: [
+                        Text(
+                          'Tanya Jawab Materi',
+                          style: OTTypography.sectionTitle(color: primary),
+                        ),
+                        const SizedBox(height: OTSpacing.xs),
+                        Text(
+                          'Ajukan pertanyaan seputar "${lesson.title}" dengan adab ilmiah.',
+                          style: OTTypography.caption(color: secondary),
+                        ),
+                        const SizedBox(height: OTSpacing.lg),
+                        Divider(height: 1, color: OTColors.borderSubtle(dark)),
+                        if (_qaComments.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: OTSpacing.xl,
+                            ),
+                            child: Text(
+                              'Belum ada pertanyaan pada materi ini.',
+                              style: OTTypography.body(color: secondary),
+                            ),
+                          )
+                        else
+                          for (final c in _qaComments) ...[
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: OTSpacing.md,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Text(
+                                        c.userName,
+                                        style: OTTypography.captionMedium(
+                                          color: primary,
+                                        ),
+                                      ),
+                                      if (c.isAuthor) ...[
+                                        const SizedBox(width: OTSpacing.sm),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: OTSpacing.xs,
+                                            vertical: OTSpacing.xxs,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color:
+                                                OTColors.primaryContainer(dark),
+                                            borderRadius: OTRadius.xsBorder,
+                                          ),
+                                          child: Text(
+                                            'Penulis',
+                                            style: OTTypography.captionMedium(
+                                              color:
+                                                  OTColors.onPrimaryContainer(
+                                                dark,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  const SizedBox(height: OTSpacing.xs),
+                                  Text(
+                                    c.body,
+                                    style: OTTypography.body(color: primary),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Divider(
+                              height: 1,
+                              color: OTColors.borderSubtle(dark),
+                            ),
+                          ],
+                      ],
+                    ),
+            ),
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.all(OTSpacing.base),
+          decoration: BoxDecoration(
+            color: OTColors.surface(dark),
+            border: Border(
+              top: BorderSide(color: OTColors.borderSubtle(dark)),
+            ),
+          ),
+          child: Align(
+            alignment: Alignment.center,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _qaCtrl,
+                      decoration: const InputDecoration(
+                        hintText: 'Tulis pertanyaan atau catatan diskusi…',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: OTSpacing.sm),
+                  FilledButton(
+                    onPressed: _submittingQa ? null : _submitQaComment,
+                    child: Text(_submittingQa ? 'Mengirim…' : 'Kirim'),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

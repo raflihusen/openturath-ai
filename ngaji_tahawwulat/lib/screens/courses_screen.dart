@@ -221,6 +221,11 @@ class _CoursesScreenState extends State<CoursesScreen> {
                   Divider(height: 1, color: OTColors.borderSubtle(dark)),
                   const SizedBox(height: OTSpacing.xl),
 
+                  if (_service.lastCoursesFromCache && _courses.isNotEmpty) ...[
+                    OfflineCacheBanner(onRetry: _load),
+                    const SizedBox(height: OTSpacing.lg),
+                  ],
+
                   if (activeCourses.isNotEmpty) ...[
                     _ContinueCourseBanner(
                       course: activeCourses.first,
@@ -231,9 +236,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                   ],
 
                   if (_loading)
-                    const QuietStateView.loading(
-                      message: 'Memuat kurikulum modul…',
-                    )
+                    const ArchitecturalSkeletonList(itemCount: 3)
                   else if (_error != null && _courses.isEmpty)
                     QuietStateView.error(
                       title: 'Modul belum termuat',

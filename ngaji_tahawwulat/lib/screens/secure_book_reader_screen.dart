@@ -25,6 +25,7 @@ import '../services/reading_progress_service.dart';
 import '../services/screen_security_service.dart';
 import '../widgets/app_loader.dart';
 import '../widgets/bookstore_surfaces.dart';
+import '../widgets/quote_card_dialog.dart';
 import '../widgets/reader_overlays.dart';
 
 enum _InspectorTab { toc, search, annotations, settings }
@@ -82,6 +83,10 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
   // In-reader annotations state
   List<BookPageBookmark> _bookBookmarks = const [];
   List<BookPageNote> _bookNotes = const [];
+  List<ReflowHighlight> _bookHighlights = const [];
+
+  // Desktop floating footnote popover
+  ({String id, String text, ReaderPaperStyle paperStyle})? _activeFootnote;
 
   // Desktop docked side inspector
   bool _inspectorOpen = false;
@@ -130,12 +135,31 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
   Future<void> _reloadAnnotations() async {
     final bm = await _progressService.loadBookmarks(bookId: widget.book.bookId);
     final notes = await _progressService.loadNotes(bookId: widget.book.bookId);
+    final highlights =
+        await _progressService.loadHighlights(bookId: widget.book.bookId);
     if (!mounted) return;
     setState(() {
       _bookBookmarks = bm;
       _bookNotes = notes;
+      _bookHighlights = highlights;
       _isBookmarked = bm.any((b) => b.pdfPage == _currentPdfPage);
     });
+  }
+
+  void _exportBookMarkdown() {
+    final md = _progressService.exportBookNotesMarkdown(
+      bookTitle: widget.book.titleId.isNotEmpty
+          ? widget.book.titleId
+          : widget.book.titleAr,
+      bookmarks: _bookBookmarks,
+      notes: _bookNotes,
+      highlights: _bookHighlights,
+    );
+    Clipboard.setData(ClipboardData(text: md));
+    AppSnackBar.show(
+      context,
+      message: 'Catatan, markah, dan sorotan kitab disalin dalam format Markdown.',
+    );
   }
 
   Future<void> _initReader() async {
@@ -280,12 +304,15 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
           await _progressService.loadBookmarks(bookId: widget.book.bookId);
       final noteList =
           await _progressService.loadNotes(bookId: widget.book.bookId);
+      final hlList =
+          await _progressService.loadHighlights(bookId: widget.book.bookId);
       if (mounted) {
         setState(() {
           _prefs = loadedPrefs;
           _currentPdfPage = clampedStart;
           _bookBookmarks = bmList;
           _bookNotes = noteList;
+          _bookHighlights = hlList;
           _isBookmarked = bmList.any((b) => b.pdfPage == clampedStart);
           _loading = false;
         });
@@ -673,6 +700,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
             child: ReaderAnnotationsPanel(
               bookmarks: _bookBookmarks,
               notes: _bookNotes,
+              highlights: _bookHighlights,
               onJumpToPage: (p) => _jumpToPdfPage(p, recordJumpBack: true),
               onAddNote: () {
                 Navigator.of(ctx).pop();
@@ -692,6 +720,12 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
                 await _reloadAnnotations();
                 if (ctx.mounted) Navigator.of(ctx).pop();
               },
+              onDeleteHighlight: (h) async {
+                await _progressService.deleteHighlight(h.id);
+                await _reloadAnnotations();
+                if (ctx.mounted) Navigator.of(ctx).pop();
+              },
+              onExportMarkdown: _exportBookMarkdown,
             ),
           ),
         );
@@ -1041,6 +1075,74 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
             ],
           ),
         ),
+        if (isWide && _activeFootnote != null)
+          Positioned(
+            right: OTSpacing.xl,
+            bottom: OTSpacing.massive,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420, maxHeight: 320),
+              child: Material(
+                color: _activeFootnote!.paperStyle.background,
+                elevation: 8,
+                shape: RoundedRectangleBorder(
+                  borderRadius: OTRadius.cardBorder,
+                  side: BorderSide(
+                    color: _activeFootnote!.paperStyle.secondaryInk
+                        .withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(OTSpacing.base),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            'حاشية ${_activeFootnote!.id}',
+                            style: OTTypography.cardTitle(
+                              color: _activeFootnote!.paperStyle.accentRed,
+                            ),
+                          ),
+                          const Spacer(),
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            tooltip: 'Tutup hasyiyah',
+                            onPressed: () =>
+                                setState(() => _activeFootnote = null),
+                            icon: Icon(
+                              Icons.close_rounded,
+                              size: 18,
+                              color: _activeFootnote!.paperStyle.ink,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: OTSpacing.xs),
+                      Flexible(
+                        child: SingleChildScrollView(
+                          child: Directionality(
+                            textDirection: TextDirection.rtl,
+                            child: SelectableText(
+                              _formatReflowDisplayText(_activeFootnote!.text),
+                              style: ReaderPaperTheme.reflowStyle(
+                                font: _prefs.reflowFont,
+                                color: _activeFootnote!.paperStyle.ink,
+                                scale:
+                                    (_prefs.reflowScale * 0.92).clamp(0.85, 1.5),
+                                bold: false,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
       ],
     );
 
@@ -1457,6 +1559,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
               _InspectorTab.annotations => ReaderAnnotationsPanel(
                   bookmarks: _bookBookmarks,
                   notes: _bookNotes,
+                  highlights: _bookHighlights,
                   embedded: true,
                   onJumpToPage: (p) => _jumpToPdfPage(p, recordJumpBack: true),
                   onAddNote: () => unawaited(_openNoteDialog()),
@@ -1470,6 +1573,11 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
                     await _progressService.deleteBookmarkById(bm.id);
                     await _reloadAnnotations();
                   },
+                  onDeleteHighlight: (h) async {
+                    await _progressService.deleteHighlight(h.id);
+                    await _reloadAnnotations();
+                  },
+                  onExportMarkdown: _exportBookMarkdown,
                 ),
               _InspectorTab.settings => ReaderSettingsSheet(
                   prefs: _prefs,
@@ -1715,6 +1823,12 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
 
   void _showFootnoteSheet(String fnId, ReaderPaperStyle paperStyle) {
     final text = _reflowDoc?.footnotes[fnId] ?? 'Catatan kaki tidak ditemukan.';
+    if (MediaQuery.sizeOf(context).width >= 900) {
+      setState(() {
+        _activeFootnote = (id: fnId, text: text, paperStyle: paperStyle);
+      });
+      return;
+    }
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: paperStyle.background,
@@ -1763,9 +1877,29 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
   /// diketuk (menggantikan tumpukan ActionChip yang mengganggu alur baca).
   Widget _buildReflowParagraph({
     required ReflowBlock blk,
+    required int blockIndex,
+    required int pdfPage,
     required ReaderPaperStyle paperStyle,
     required int printedPage,
   }) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final activeHighlight = _bookHighlights
+        .where((h) => h.blockIndex == blockIndex)
+        .firstOrNull;
+    final Color? highlightBg = activeHighlight == null
+        ? null
+        : switch (activeHighlight.colorKey) {
+            'manuscript' => OTColors.goldSurface(dark),
+            'marja' => OTColors.marja(dark).withValues(alpha: 0.14),
+            _ => OTColors.accent(dark).withValues(alpha: 0.12),
+          };
+    final Color? highlightStripe = activeHighlight == null
+        ? null
+        : switch (activeHighlight.colorKey) {
+            'manuscript' => OTColors.goldText(dark),
+            'marja' => OTColors.marja(dark),
+            _ => OTColors.accent(dark),
+          };
     final baseStyle = ReaderPaperTheme.reflowStyle(
       font: _prefs.reflowFont,
       color: blk.type == 'heading' && blk.level <= 2
@@ -1806,18 +1940,42 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
       }
     }
 
+    final textWidget = SelectableText.rich(
+      TextSpan(children: spans),
+      textDirection: TextDirection.rtl,
+      textAlign: TextAlign.justify,
+    );
+
     return Padding(
       padding: EdgeInsets.only(
         top: blk.type == 'heading' ? OTSpacing.lg : OTSpacing.xs,
         bottom: OTSpacing.sm,
       ),
       child: GestureDetector(
-        onLongPress: () => _showPassageActionSheet(blk.text, printedPage, paperStyle),
-        child: SelectableText.rich(
-          TextSpan(children: spans),
-          textDirection: TextDirection.rtl,
-          textAlign: TextAlign.justify,
+        onLongPress: () => _showPassageActionSheet(
+          rawText: blk.text,
+          blockIndex: blockIndex,
+          pdfPage: pdfPage,
+          printedPage: printedPage,
+          paperStyle: paperStyle,
+          existingHighlight: activeHighlight,
         ),
+        child: activeHighlight == null
+            ? textWidget
+            : Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: OTSpacing.md,
+                  vertical: OTSpacing.sm,
+                ),
+                decoration: BoxDecoration(
+                  color: highlightBg,
+                  borderRadius: OTRadius.xsBorder,
+                  border: Border(
+                    right: BorderSide(color: highlightStripe!, width: 3),
+                  ),
+                ),
+                child: textWidget,
+              ),
       ),
     );
   }
@@ -1849,11 +2007,38 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
     );
   }
 
-  void _showPassageActionSheet(
-    String rawText,
-    int printedPage,
-    ReaderPaperStyle paperStyle,
-  ) {
+  void _showPassageActionSheet({
+    required String rawText,
+    required int blockIndex,
+    required int pdfPage,
+    required int printedPage,
+    required ReaderPaperStyle paperStyle,
+    ReflowHighlight? existingHighlight,
+  }) {
+    final clean = _formatReflowDisplayText(
+      rawText.replaceAll(_footnoteRefRe, ''),
+    ).trim();
+
+    Future<void> saveColor(String colorKey) async {
+      await _progressService.saveHighlight(
+        ReflowHighlight(
+          id: '${widget.book.bookId}_hl_$blockIndex',
+          bookId: widget.book.bookId,
+          bookTitle: widget.book.titleAr,
+          blockIndex: blockIndex,
+          pdfPage: pdfPage,
+          printedPage: printedPage,
+          excerpt: clean,
+          colorKey: colorKey,
+          createdAt: DateTime.now(),
+        ),
+      );
+      await _reloadAnnotations();
+      if (mounted) {
+        AppSnackBar.show(context, message: 'Sorotan paragraf disimpan.');
+      }
+    }
+
     showModalBottomSheet<void>(
       context: context,
       shape: RoundedRectangleBorder(borderRadius: OTRadius.sheetBorder),
@@ -1869,6 +2054,44 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
                 style: OTTypography.cardTitle(color: paperStyle.ink),
               ),
               const SizedBox(height: OTSpacing.md),
+              Wrap(
+                spacing: OTSpacing.sm,
+                runSpacing: OTSpacing.sm,
+                children: [
+                  OutlinedButton(
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      unawaited(saveColor('archive'));
+                    },
+                    child: const Text('Sorot Biru Arsip'),
+                  ),
+                  OutlinedButton(
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      unawaited(saveColor('manuscript'));
+                    },
+                    child: const Text('Sorot Manuskrip'),
+                  ),
+                  OutlinedButton(
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      unawaited(saveColor('marja'));
+                    },
+                    child: const Text('Sorot Marja'),
+                  ),
+                  if (existingHighlight != null)
+                    TextButton(
+                      onPressed: () async {
+                        Navigator.of(ctx).pop();
+                        await _progressService
+                            .deleteHighlight(existingHighlight.id);
+                        await _reloadAnnotations();
+                      },
+                      child: const Text('Hapus Sorotan'),
+                    ),
+                ],
+              ),
+              const SizedBox(height: OTSpacing.md),
               FilledButton.icon(
                 onPressed: () {
                   Navigator.of(ctx).pop();
@@ -1881,9 +2104,23 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
               OutlinedButton.icon(
                 onPressed: () {
                   Navigator.of(ctx).pop();
-                  final clean = _formatReflowDisplayText(
-                    rawText.replaceAll(_footnoteRefRe, ''),
-                  ).trim();
+                  QuoteCardDialog.show(
+                    context,
+                    quoteText: clean,
+                    sourceTitle: widget.book.titleAr,
+                    authorName: widget.book.authorAr.isNotEmpty
+                        ? widget.book.authorAr
+                        : widget.book.authorId,
+                    subtitle: 'ص ${toArabicIndicDigits(printedPage)}',
+                  );
+                },
+                icon: const Icon(Icons.format_quote_rounded, size: 18),
+                label: const Text('Buat Kartu Kutipan (PNG)'),
+              ),
+              const SizedBox(height: OTSpacing.sm),
+              OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(ctx).pop();
                   unawaited(_openNoteDialog(initialBody: '«$clean»\n\n'));
                 },
                 icon: const Icon(Icons.edit_note_rounded, size: 18),
@@ -2016,9 +2253,13 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
                         ),
                       ),
                     ),
-                    for (final blk in pageGroup.blocks)
-                      if (blk.type == 'image') ...[
-                        if (_cachedImageBytes(doc, blk.imageSrc) != null)
+                    for (var bIdx = 0; bIdx < pageGroup.blocks.length; bIdx++)
+                      if (pageGroup.blocks[bIdx].type == 'image') ...[
+                        if (_cachedImageBytes(
+                              doc,
+                              pageGroup.blocks[bIdx].imageSrc,
+                            ) !=
+                            null)
                           Padding(
                             padding: const EdgeInsets.symmetric(
                               vertical: OTSpacing.md,
@@ -2026,16 +2267,22 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
                             child: ClipRRect(
                               borderRadius: OTRadius.cardBorder,
                               child: Image.memory(
-                                _cachedImageBytes(doc, blk.imageSrc)!,
+                                _cachedImageBytes(
+                                  doc,
+                                  pageGroup.blocks[bIdx].imageSrc,
+                                )!,
                                 fit: BoxFit.contain,
                               ),
                             ),
                           ),
-                      ] else if (blk.type == 'table' && blk.rows.isNotEmpty)
-                        _buildReflowTable(blk, paperStyle)
+                      ] else if (pageGroup.blocks[bIdx].type == 'table' &&
+                          pageGroup.blocks[bIdx].rows.isNotEmpty)
+                        _buildReflowTable(pageGroup.blocks[bIdx], paperStyle)
                       else
                         _buildReflowParagraph(
-                          blk: blk,
+                          blk: pageGroup.blocks[bIdx],
+                          blockIndex: pageGroup.pdfPage * 10000 + bIdx,
+                          pdfPage: pageGroup.pdfPage,
                           paperStyle: paperStyle,
                           printedPage: pageGroup.printedPage,
                         ),

@@ -377,7 +377,7 @@ Corrections can be submitted through the official channel, support@openturath.id
     ),
     (
       'Limits of Safe Use',
-      '''Do not use OpenTurath AI as the only basis for matters with real consequences for you or others, such as inheritance, divorce, disputes, or legal decisions. Treat the AI's answer as a starting point, then take it to a competent teacher or scholar.
+      '''Do not use Ngaji Tahawwulat as the only basis for matters with real consequences for you or others, such as inheritance, divorce, disputes, or legal decisions. Treat the AI's answer as a starting point, then take it to a competent teacher or scholar.
 
 Do not enter sensitive personal data of your own or others into your questions.''',
     ),

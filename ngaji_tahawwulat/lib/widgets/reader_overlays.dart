@@ -628,30 +628,36 @@ class _ReaderSearchSheetState extends State<ReaderSearchSheet> {
   }
 }
 
-enum _AnnotationTab { bookmarks, notes }
+enum _AnnotationTab { bookmarks, notes, highlights }
 
-/// Panel / Lembar Markah & Catatan di dalam Reader — memungkinkan pengguna
-/// melihat, melompat ke halaman, menyunting, dan menghapus catatan tanpa keluar kitab.
+/// Panel / Lembar Markah, Catatan & Sorotan di dalam Reader — memungkinkan pengguna
+/// melihat, melompat ke halaman, menyunting, menghapus, dan mengekspor catatan ke Markdown.
 class ReaderAnnotationsPanel extends StatefulWidget {
   const ReaderAnnotationsPanel({
     super.key,
     required this.bookmarks,
     required this.notes,
+    this.highlights = const [],
     required this.onJumpToPage,
     required this.onAddNote,
     required this.onEditNote,
     required this.onDeleteNote,
     required this.onDeleteBookmark,
+    this.onDeleteHighlight,
+    this.onExportMarkdown,
     this.embedded = false,
   });
 
   final List<BookPageBookmark> bookmarks;
   final List<BookPageNote> notes;
+  final List<ReflowHighlight> highlights;
   final ValueChanged<int> onJumpToPage;
   final VoidCallback onAddNote;
   final ValueChanged<BookPageNote> onEditNote;
   final ValueChanged<BookPageNote> onDeleteNote;
   final ValueChanged<BookPageBookmark> onDeleteBookmark;
+  final ValueChanged<ReflowHighlight>? onDeleteHighlight;
+  final VoidCallback? onExportMarkdown;
   final bool embedded;
 
   @override
@@ -708,22 +714,44 @@ class _ReaderAnnotationsPanelState extends State<ReaderAnnotationsPanel> {
                         value: _AnnotationTab.bookmarks,
                         label: 'Markah (${widget.bookmarks.length})'
                       ),
+                      (
+                        value: _AnnotationTab.highlights,
+                        label: 'Sorotan (${widget.highlights.length})'
+                      ),
                     ],
                   ),
                 ),
               ],
             ),
             const SizedBox(height: OTSpacing.sm),
-            OutlinedButton.icon(
-              onPressed: widget.onAddNote,
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('Catatan Halaman Ini'),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: widget.onAddNote,
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('Catatan Halaman'),
+                  ),
+                ),
+                if (widget.onExportMarkdown != null) ...[
+                  const SizedBox(width: OTSpacing.sm),
+                  OutlinedButton.icon(
+                    onPressed: widget.onExportMarkdown,
+                    icon: const Icon(Icons.download_outlined, size: 16),
+                    label: const Text('.md'),
+                  ),
+                ],
+              ],
             ),
             const SizedBox(height: OTSpacing.md),
             Expanded(
-              child: _tab == _AnnotationTab.notes
-                  ? _buildNotes(dark, primary, secondary)
-                  : _buildBookmarks(dark, primary, secondary),
+              child: switch (_tab) {
+                _AnnotationTab.notes => _buildNotes(dark, primary, secondary),
+                _AnnotationTab.bookmarks =>
+                  _buildBookmarks(dark, primary, secondary),
+                _AnnotationTab.highlights =>
+                  _buildHighlights(dark, primary, secondary),
+              },
             ),
           ],
         ),
@@ -863,6 +891,78 @@ class _ReaderAnnotationsPanelState extends State<ReaderAnnotationsPanel> {
                     Icons.delete_outline_rounded,
                     size: 16,
                     color: OTColors.destructive(dark),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildHighlights(bool dark, Color primary, Color secondary) {
+    if (widget.highlights.isEmpty) {
+      return Center(
+        child: Text(
+          'Belum ada sorotan teks. Tekan lama paragraf pada mode Reflow untuk menyorot.',
+          textAlign: TextAlign.center,
+          style: OTTypography.body(color: secondary),
+        ),
+      );
+    }
+    return ListView.separated(
+      itemCount: widget.highlights.length,
+      separatorBuilder: (_, __) =>
+          Divider(height: 1, color: OTColors.borderSubtle(dark)),
+      itemBuilder: (context, i) {
+        final h = widget.highlights[i];
+        final stripeColor = switch (h.colorKey) {
+          'manuscript' => OTColors.goldText(dark),
+          'marja' => OTColors.marja(dark),
+          _ => OTColors.accent(dark),
+        };
+        return InkWell(
+          onTap: () {
+            if (!widget.embedded) Navigator.of(context).pop();
+            widget.onJumpToPage(h.pdfPage);
+          },
+          child: Container(
+            margin: const EdgeInsets.symmetric(vertical: OTSpacing.sm),
+            padding: const EdgeInsets.only(left: OTSpacing.md),
+            decoration: BoxDecoration(
+              border: Border(left: BorderSide(color: stripeColor, width: 3)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      'ص ${toArabicIndicDigits(h.printedPage)}',
+                      style: OTTypography.captionMedium(color: primary),
+                    ),
+                    const Spacer(),
+                    if (widget.onDeleteHighlight != null)
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        tooltip: 'Hapus sorotan',
+                        onPressed: () => widget.onDeleteHighlight!(h),
+                        icon: Icon(
+                          Icons.delete_outline_rounded,
+                          size: 16,
+                          color: OTColors.destructive(dark),
+                        ),
+                      ),
+                  ],
+                ),
+                Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: Text(
+                    h.excerpt,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: OTTypography.arabicQuote(color: primary),
                   ),
                 ),
               ],
