@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../core/app_copy.dart';
 import '../core/app_snackbar.dart';
 import '../core/design/ot_colors.dart';
+import '../core/design/ot_motion.dart';
 import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
@@ -184,13 +185,13 @@ class _MainShellScreenState extends State<MainShellScreen> {
           body: Row(
             children: [
               AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
+                duration: OTMotion.resolve(context, OTMotion.fast),
                 curve: Curves.easeOutCubic,
                 width: isExtendedSidebar ? 204 : 68,
                 decoration: BoxDecoration(
                   color: OTColors.surfaceSubtle(dark),
-                  border: Border(
-                    right: BorderSide(color: OTColors.borderSubtle(dark)),
+                  border: BorderDirectional(
+                    end: BorderSide(color: OTColors.borderSubtle(dark)),
                   ),
                 ),
                 child: SafeArea(
@@ -321,7 +322,7 @@ class _EditorialSidebarItemState extends State<_EditorialSidebarItem> {
             : OTColors.textSecondary(dark);
 
     final content = AnimatedContainer(
-      duration: const Duration(milliseconds: 160),
+      duration: OTMotion.resolve(context, OTMotion.fast),
       padding: EdgeInsets.symmetric(
         horizontal: widget.extended ? OTSpacing.md : OTSpacing.sm,
         vertical: OTSpacing.md,
@@ -349,10 +350,10 @@ class _EditorialSidebarItemState extends State<_EditorialSidebarItem> {
         children: [
           if (widget.extended) ...[
             AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
+              duration: OTMotion.resolve(context, OTMotion.fast),
               width: 3,
               height: selected ? 16 : 0,
-              margin: const EdgeInsets.only(right: OTSpacing.sm),
+              margin: const EdgeInsetsDirectional.only(end: OTSpacing.sm),
               decoration: BoxDecoration(
                 color: OTColors.accent(dark),
                 borderRadius: OTRadius.xsBorder,
@@ -381,16 +382,21 @@ class _EditorialSidebarItemState extends State<_EditorialSidebarItem> {
       ),
     );
 
-    final tile = Focus(
-      onFocusChange: (f) => setState(() => _focused = f),
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hovered = true),
-        onExit: (_) => setState(() => _hovered = false),
-        child: InkWell(
-          onTap: widget.onTap,
-          borderRadius: OTRadius.inputBorder,
-          child: content,
+    final tile = Semantics(
+      button: true,
+      selected: selected,
+      label: widget.label,
+      child: Focus(
+        onFocusChange: (f) => setState(() => _focused = f),
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _hovered = true),
+          onExit: (_) => setState(() => _hovered = false),
+          child: InkWell(
+            onTap: widget.onTap,
+            borderRadius: OTRadius.inputBorder,
+            child: content,
+          ),
         ),
       ),
     );
@@ -399,7 +405,7 @@ class _EditorialSidebarItemState extends State<_EditorialSidebarItem> {
   }
 }
 
-class _EditorialSidebarAction extends StatelessWidget {
+class _EditorialSidebarAction extends StatefulWidget {
   const _EditorialSidebarAction({
     required this.icon,
     required this.label,
@@ -417,42 +423,67 @@ class _EditorialSidebarAction extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_EditorialSidebarAction> createState() => _EditorialSidebarActionState();
+}
+
+class _EditorialSidebarActionState extends State<_EditorialSidebarAction> {
+  bool _focused = false;
+
+  @override
   Widget build(BuildContext context) {
+    final dark = widget.dark;
     final muted = OTColors.textSecondary(dark);
-    final child = InkWell(
-      onTap: onTap,
-      borderRadius: OTRadius.inputBorder,
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: extended ? OTSpacing.md : OTSpacing.sm,
-          vertical: OTSpacing.sm,
-        ),
-        child: Row(
-          mainAxisAlignment:
-              extended ? MainAxisAlignment.start : MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 17, color: muted),
-            if (extended) ...[
-              const SizedBox(width: OTSpacing.md),
-              Expanded(
-                child: Text(
-                  label,
-                  style: OTTypography.caption(color: muted),
-                ),
+    final child = Semantics(
+      button: true,
+      label: widget.label,
+      child: Focus(
+        onFocusChange: (f) => setState(() => _focused = f),
+        child: InkWell(
+          onTap: widget.onTap,
+          borderRadius: OTRadius.inputBorder,
+          child: Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: widget.extended ? OTSpacing.md : OTSpacing.sm,
+              vertical: OTSpacing.sm,
+            ),
+            decoration: BoxDecoration(
+              borderRadius: OTRadius.inputBorder,
+              border: Border.all(
+                color: _focused ? OTColors.accent(dark) : Colors.transparent,
+                width: 2,
               ),
-              if (shortcut != null)
-                Text(
-                  shortcut!,
-                  style: OTTypography.caption(
-                    color: OTColors.textTertiary(dark),
+            ),
+            child: Row(
+              mainAxisAlignment: widget.extended
+                  ? MainAxisAlignment.start
+                  : MainAxisAlignment.center,
+              children: [
+                Icon(widget.icon, size: 17, color: muted),
+                if (widget.extended) ...[
+                  const SizedBox(width: OTSpacing.md),
+                  Expanded(
+                    child: Text(
+                      widget.label,
+                      style: OTTypography.caption(color: muted),
+                    ),
                   ),
-                ),
-            ],
-          ],
+                  if (widget.shortcut != null)
+                    Text(
+                      widget.shortcut!,
+                      style: OTTypography.caption(
+                        color: OTColors.textTertiary(dark),
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
     );
 
-    return extended ? child : Tooltip(message: label, child: child);
+    return widget.extended
+        ? child
+        : Tooltip(message: widget.label, child: child);
   }
 }

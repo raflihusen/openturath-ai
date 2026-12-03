@@ -2,7 +2,9 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import '../core/design/ot_buttons.dart';
 import '../core/design/ot_colors.dart';
+import '../core/design/ot_motion.dart';
 import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
@@ -189,7 +191,7 @@ class BookstoreSegmentedTabs<T> extends StatelessWidget {
       decoration: BoxDecoration(
         color: OTColors.surfaceSubtle(dark),
         borderRadius: OTRadius.inputBorder,
-        border: Border.all(color: OTColors.borderSubtle(dark)),
+        border: Border.all(color: OTColors.border(dark)),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -236,14 +238,18 @@ class _SegmentItemState extends State<_SegmentItem> {
   Widget build(BuildContext context) {
     final active = widget.active;
     final dark = widget.dark;
-    return Focus(
-      onFocusChange: (f) => setState(() => _focused = f),
-      child: InkWell(
-        onTap: widget.onTap,
-        borderRadius: OTRadius.chipBorder,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          curve: Curves.easeOutCubic,
+    return Semantics(
+      button: true,
+      selected: active,
+      label: widget.label,
+      child: Focus(
+        onFocusChange: (f) => setState(() => _focused = f),
+        child: InkWell(
+          onTap: widget.onTap,
+          borderRadius: OTRadius.chipBorder,
+          child: AnimatedContainer(
+            duration: OTMotion.resolve(context, OTMotion.fast),
+            curve: Curves.easeOutCubic,
           padding: const EdgeInsets.symmetric(
             horizontal: OTSpacing.md,
             vertical: OTSpacing.sm,
@@ -269,6 +275,7 @@ class _SegmentItemState extends State<_SegmentItem> {
             ),
           ),
         ),
+      ),
       ),
     );
   }
@@ -346,26 +353,35 @@ class _BottomDockButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = active ? OTColors.accent(dark) : OTColors.textSecondary(dark);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: OTRadius.chipBorder,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: OTSpacing.md,
-          vertical: OTSpacing.xs,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 22, color: color),
-            const SizedBox(height: OTSpacing.xs),
-            Text(
-              label,
-              style: active
-                  ? OTTypography.captionMedium(color: color)
-                  : OTTypography.caption(color: color),
+    return Semantics(
+      button: true,
+      selected: active,
+      label: label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: OTRadius.chipBorder,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 44),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: OTSpacing.md,
+              vertical: OTSpacing.xs,
             ),
-          ],
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 22, color: color),
+                const SizedBox(height: OTSpacing.xs),
+                Text(
+                  label,
+                  style: active
+                      ? OTTypography.captionMedium(color: color)
+                      : OTTypography.caption(color: color),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -704,4 +720,36 @@ class OfflineCacheBanner extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Dialog konfirmasi standar untuk aksi destruktif/permanen (verb + object).
+Future<bool> showDestructiveConfirmDialog(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String confirmLabel,
+  String cancelLabel = 'Batal',
+}) async {
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (ctx) {
+      final dark = Theme.of(ctx).brightness == Brightness.dark;
+      return AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(cancelLabel),
+          ),
+          FilledButton(
+            style: OTButtons.destructive(dark),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(confirmLabel),
+          ),
+        ],
+      );
+    },
+  );
+  return result == true;
 }

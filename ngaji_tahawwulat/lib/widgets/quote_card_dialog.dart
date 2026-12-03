@@ -171,6 +171,7 @@ class _QuoteCardDialogState extends State<QuoteCardDialog> {
                     ),
                   ),
                   IconButton(
+                    tooltip: 'Tutup kartu kutipan',
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close_rounded, size: 20),
                   ),

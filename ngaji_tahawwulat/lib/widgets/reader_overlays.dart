@@ -218,6 +218,7 @@ class _ReaderTocSheetState extends State<ReaderTocSheet> {
                 prefixIcon: const Icon(Icons.search_rounded, size: 18),
                 suffixIcon: _query.isNotEmpty
                     ? IconButton(
+                        tooltip: 'Hapus pencarian bab',
                         onPressed: () {
                           _searchController.clear();
                           setState(() => _query = '');
@@ -277,6 +278,9 @@ class _ReaderTocSheetState extends State<ReaderTocSheet> {
                               children: [
                                 if (isL1 && _query.isEmpty)
                                   IconButton(
+                                    tooltip: isExpanded
+                                        ? 'Tutup subbab'
+                                        : 'Buka subbab',
                                     visualDensity: VisualDensity.compact,
                                     onPressed: () => setState(() {
                                       if (isExpanded) {
@@ -506,6 +510,7 @@ class _ReaderSearchSheetState extends State<ReaderSearchSheet> {
                 prefixIcon: const Icon(Icons.search_rounded, size: 18),
                 suffixIcon: _query.isNotEmpty
                     ? IconButton(
+                        tooltip: 'Hapus pencarian teks',
                         onPressed: () {
                           _controller.clear();
                           _runSearch('');
@@ -929,9 +934,11 @@ class _ReaderAnnotationsPanelState extends State<ReaderAnnotationsPanel> {
           },
           child: Container(
             margin: const EdgeInsets.symmetric(vertical: OTSpacing.sm),
-            padding: const EdgeInsets.only(left: OTSpacing.md),
+            padding: const EdgeInsetsDirectional.only(start: OTSpacing.md),
             decoration: BoxDecoration(
-              border: Border(left: BorderSide(color: stripeColor, width: 3)),
+              border: BorderDirectional(
+                start: BorderSide(color: stripeColor, width: 3),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1403,6 +1410,7 @@ class ReaderSettingsSheet extends StatelessWidget {
                     ),
                   ),
                   IconButton(
+                    tooltip: 'Tutup pengaturan tampilan',
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close_rounded),
                   ),

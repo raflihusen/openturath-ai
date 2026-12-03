@@ -150,6 +150,7 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
                   prefixIcon: const Icon(Icons.search_rounded, size: 20),
                   suffixIcon: _query.isNotEmpty
                       ? IconButton(
+                          tooltip: 'Hapus pencarian',
                           onPressed: () {
                             _searchCtrl.clear();
                             setState(() => _query = '');

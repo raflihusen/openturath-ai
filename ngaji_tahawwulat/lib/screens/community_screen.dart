@@ -442,10 +442,10 @@ class _CommunityScreenState extends State<CommunityScreen> {
   Widget _buildDesktopSideIndex(bool dark, Color primary, Color secondary) {
     final pinned = _posts.where((p) => p.isPinned).toList();
     return Container(
-      padding: const EdgeInsets.only(left: OTSpacing.xl),
+      padding: const EdgeInsetsDirectional.only(start: OTSpacing.xl),
       decoration: BoxDecoration(
-        border: Border(
-          left: BorderSide(color: OTColors.borderSubtle(dark)),
+        border: BorderDirectional(
+          start: BorderSide(color: OTColors.borderSubtle(dark)),
         ),
       ),
       child: Column(
@@ -503,7 +503,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
   }
 }
 
-class _TopicFilterChip extends StatelessWidget {
+class _TopicFilterChip extends StatefulWidget {
   const _TopicFilterChip({
     required this.label,
     required this.selected,
@@ -517,30 +517,48 @@ class _TopicFilterChip extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_TopicFilterChip> createState() => _TopicFilterChipState();
+}
+
+class _TopicFilterChipState extends State<_TopicFilterChip> {
+  bool _focused = false;
+
+  @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: OTRadius.chipBorder,
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: OTSpacing.md,
-          vertical: OTSpacing.xs,
-        ),
-        decoration: BoxDecoration(
-          color: selected ? OTColors.accent(dark) : Colors.transparent,
+    final dark = widget.dark;
+    final selected = widget.selected;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: widget.label,
+      child: Focus(
+        onFocusChange: (f) => setState(() => _focused = f),
+        child: InkWell(
+          onTap: widget.onTap,
           borderRadius: OTRadius.chipBorder,
-          border: Border.all(
-            color: selected
-                ? OTColors.accent(dark)
-                : OTColors.borderSubtle(dark),
-          ),
-        ),
-        child: Text(
-          label,
-          style: OTTypography.captionMedium(
-            color: selected
-                ? OTColors.onAccent(dark)
-                : OTColors.textSecondary(dark),
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: OTSpacing.md,
+              vertical: OTSpacing.sm,
+            ),
+            decoration: BoxDecoration(
+              color: selected ? OTColors.accent(dark) : Colors.transparent,
+              borderRadius: OTRadius.chipBorder,
+              border: Border.all(
+                color: _focused || selected
+                    ? OTColors.accent(dark)
+                    : OTColors.border(dark),
+                width: _focused ? 2 : 1,
+              ),
+            ),
+            child: Text(
+              widget.label,
+              style: OTTypography.captionMedium(
+                color: selected
+                    ? OTColors.onAccent(dark)
+                    : OTColors.textSecondary(dark),
+              ),
+            ),
           ),
         ),
       ),
@@ -1206,16 +1224,20 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                         ),
                         for (final reply in repliesByParent[c.id] ?? const [])
                           Padding(
-                            padding: const EdgeInsets.only(left: OTSpacing.xl),
+                            padding: const EdgeInsetsDirectional.only(
+                              start: OTSpacing.xl,
+                            ),
                             child: Container(
                               decoration: BoxDecoration(
-                                border: Border(
-                                  left: BorderSide(
+                                border: BorderDirectional(
+                                  start: BorderSide(
                                     color: OTColors.borderSubtle(dark),
                                   ),
                                 ),
                               ),
-                              padding: const EdgeInsets.only(left: OTSpacing.md),
+                              padding: const EdgeInsetsDirectional.only(
+                                start: OTSpacing.md,
+                              ),
                               child: _CommentTile(
                                 comment: reply,
                                 dark: dark,

@@ -257,21 +257,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ),
                       ),
                       const Spacer(),
-                      InkWell(
-                        onTap: () => QuickSearchDialog.show(context),
-                        borderRadius: OTRadius.inputBorder,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: OTSpacing.md,
-                            vertical: OTSpacing.sm,
-                          ),
-                          decoration: BoxDecoration(
-                            color: OTColors.surface(dark),
-                            borderRadius: OTRadius.inputBorder,
-                            border: Border.all(
-                              color: OTColors.borderSubtle(dark),
+                      Semantics(
+                        button: true,
+                        label: 'Cari artikel, modul, dan kitab',
+                        child: InkWell(
+                          onTap: () => QuickSearchDialog.show(context),
+                          borderRadius: OTRadius.inputBorder,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: OTSpacing.md,
+                              vertical: OTSpacing.sm,
                             ),
-                          ),
+                            decoration: BoxDecoration(
+                              color: OTColors.surface(dark),
+                              borderRadius: OTRadius.inputBorder,
+                              border: Border.all(
+                                color: OTColors.border(dark),
+                              ),
+                            ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -294,6 +297,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             ],
                           ),
                         ),
+                      ),
                       ),
                       if (_bundles.isNotEmpty) ...[
                         const SizedBox(width: OTSpacing.sm),

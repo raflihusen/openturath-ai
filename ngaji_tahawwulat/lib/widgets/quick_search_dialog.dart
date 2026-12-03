@@ -246,6 +246,7 @@ class _QuickSearchDialogState extends State<QuickSearchDialog> {
                   ),
                   if (_query.isNotEmpty)
                     IconButton(
+                      tooltip: 'Hapus pencarian',
                       visualDensity: VisualDensity.compact,
                       onPressed: () {
                         _ctrl.clear();

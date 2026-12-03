@@ -103,6 +103,7 @@ class _RedeemCodeSheetState extends State<RedeemCodeSheet> {
                   ),
                 ),
                 IconButton(
+                  tooltip: 'Tutup',
                   onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
                   icon: const Icon(Icons.close_rounded),
                 ),

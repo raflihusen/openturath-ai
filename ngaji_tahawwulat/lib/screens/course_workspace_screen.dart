@@ -631,8 +631,8 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
                             width: 328,
                             decoration: BoxDecoration(
                               color: OTColors.surfaceSubtle(dark),
-                              border: Border(
-                                right: BorderSide(
+                              border: BorderDirectional(
+                                end: BorderSide(
                                   color: OTColors.borderSubtle(dark),
                                 ),
                               ),
@@ -861,8 +861,8 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
       child: Container(
         decoration: BoxDecoration(
           color: active ? OTColors.surface(dark) : Colors.transparent,
-          border: Border(
-            left: BorderSide(
+          border: BorderDirectional(
+            start: BorderSide(
               color: active ? OTColors.accent(dark) : Colors.transparent,
               width: 3,
             ),
@@ -991,22 +991,30 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
                   ReaderPaperPreset.shamwaCream,
                   ReaderPaperPreset.smartDark,
                 ])
-                  Padding(
-                    padding: const EdgeInsets.only(left: OTSpacing.xs),
+                  Semantics(
+                    button: true,
+                    selected: _paperPreset == preset,
+                    label: 'Tema kertas ${preset.name}',
                     child: InkWell(
                       onTap: () => setState(() => _paperPreset = preset),
                       borderRadius: OTRadius.xsBorder,
-                      child: Container(
-                        width: 20,
-                        height: 20,
-                        decoration: BoxDecoration(
-                          color: ReaderPaperTheme.of(preset).background,
-                          borderRadius: OTRadius.xsBorder,
-                          border: Border.all(
-                            color: _paperPreset == preset
-                                ? OTColors.accent(dark)
-                                : OTColors.border(dark),
-                            width: _paperPreset == preset ? 2 : 1,
+                      child: SizedBox(
+                        width: 40,
+                        height: 40,
+                        child: Center(
+                          child: Container(
+                            width: 20,
+                            height: 20,
+                            decoration: BoxDecoration(
+                              color: ReaderPaperTheme.of(preset).background,
+                              borderRadius: OTRadius.xsBorder,
+                              border: Border.all(
+                                color: _paperPreset == preset
+                                    ? OTColors.accent(dark)
+                                    : OTColors.border(dark),
+                                width: _paperPreset == preset ? 2 : 1,
+                              ),
+                            ),
                           ),
                         ),
                       ),

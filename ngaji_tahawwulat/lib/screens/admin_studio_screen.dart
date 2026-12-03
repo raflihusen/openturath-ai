@@ -1076,8 +1076,8 @@ class _PreviewMarkdownBlock extends StatelessWidget {
         padding: const EdgeInsets.all(OTSpacing.md),
         decoration: BoxDecoration(
           color: OTColors.surfaceSubtle(dark),
-          border: Border(
-            left: BorderSide(color: OTColors.accent(dark), width: 3),
+          border: BorderDirectional(
+            start: BorderSide(color: OTColors.accent(dark), width: 3),
           ),
         ),
         child: Text(
@@ -1436,10 +1436,12 @@ class _CourseBuilderScreenState extends State<_CourseBuilderScreen> {
                                   entry.level > 1 ? OTSpacing.lg : 0.0;
                               return ListTile(
                                 dense: true,
-                                contentPadding: EdgeInsets.only(left: leftPad),
+                                contentPadding:
+                                    EdgeInsetsDirectional.only(start: leftPad),
                                 title: Text(entry.title),
                                 subtitle: Text('Halaman ${entry.pdfPage}'),
                                 trailing: IconButton(
+                                  tooltip: 'Hapus entri daftar isi',
                                   onPressed: () =>
                                       setModal(() => items.removeAt(idx)),
                                   icon: Icon(

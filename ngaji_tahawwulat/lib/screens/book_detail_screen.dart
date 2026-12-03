@@ -320,7 +320,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
         actions: [
           if (_refreshing)
             Padding(
-              padding: const EdgeInsets.only(right: OTSpacing.base),
+              padding: const EdgeInsetsDirectional.only(end: OTSpacing.base),
               child: Center(
                 child: SizedBox(
                   width: 16,

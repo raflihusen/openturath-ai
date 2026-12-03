@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/design/ot_colors.dart';
+import '../core/design/ot_motion.dart';
 import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
@@ -96,7 +97,7 @@ class _BookCoverFrameState extends State<BookCoverFrame> {
           );
 
     final coverWidget = AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
+      duration: OTMotion.resolve(context, OTMotion.normal),
       curve: Curves.easeOutCubic,
       transform: Matrix4.translationValues(0, lift ? -5 : 0, 0),
       width: widget.width + (showPages ? 4 : 0),
@@ -138,7 +139,7 @@ class _BookCoverFrameState extends State<BookCoverFrame> {
             right: 0,
             bottom: 0,
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
+              duration: OTMotion.resolve(context, OTMotion.normal),
               curve: Curves.easeOutCubic,
               decoration: BoxDecoration(
                 borderRadius: OTRadius.xsBorder,

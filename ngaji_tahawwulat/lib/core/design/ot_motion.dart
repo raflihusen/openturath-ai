@@ -57,6 +57,13 @@ class OTMotion {
   static const Curve curve = Curves.easeOutCubic;
   static const Curve sheetCurve = Curves.easeOutQuart;
 
+  /// Hormati preferensi Reduce Motion / disableAnimations sistem operasi.
+  static Duration resolve(BuildContext context, Duration duration) {
+    return MediaQuery.maybeDisableAnimationsOf(context) == true
+        ? Duration.zero
+        : duration;
+  }
+
   // ── Scholarly Haptic Feedback ──
   static void selection() {
     HapticFeedback.selectionClick();

@@ -11,6 +11,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../core/app_snackbar.dart';
 import '../core/design/ot_colors.dart';
+import '../core/design/ot_motion.dart';
 import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
@@ -1038,7 +1039,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
 
         // Top Bar Minimalis
         AnimatedPositioned(
-          duration: const Duration(milliseconds: 200),
+          duration: OTMotion.resolve(context, OTMotion.normal),
           curve: Curves.easeOutCubic,
           top: _chromeVisible ? 0 : -112,
           left: 0,
@@ -1048,7 +1049,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
 
         // Bottom Scrubber + Inline Audio Mini-Player
         AnimatedPositioned(
-          duration: const Duration(milliseconds: 200),
+          duration: OTMotion.resolve(context, OTMotion.normal),
           curve: Curves.easeOutCubic,
           bottom: (_chromeVisible || _activeAudioTrack != null) ? 0 : -180,
           left: 0,
@@ -1504,8 +1505,8 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
       width: 336,
       decoration: BoxDecoration(
         color: OTColors.surface(dark),
-        border: Border(
-          left: BorderSide(color: OTColors.borderSubtle(dark)),
+        border: BorderDirectional(
+          start: BorderSide(color: OTColors.borderSubtle(dark)),
         ),
       ),
       child: Column(
@@ -1848,6 +1849,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
                   ),
                   const Spacer(),
                   IconButton(
+                    tooltip: 'Tutup hasyiyah',
                     onPressed: () => Navigator.of(ctx).pop(),
                     icon: Icon(Icons.close_rounded, color: paperStyle.ink),
                   ),
@@ -1970,8 +1972,8 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
                 decoration: BoxDecoration(
                   color: highlightBg,
                   borderRadius: OTRadius.xsBorder,
-                  border: Border(
-                    right: BorderSide(color: highlightStripe!, width: 3),
+                  border: BorderDirectional(
+                    start: BorderSide(color: highlightStripe!, width: 3),
                   ),
                 ),
                 child: textWidget,
