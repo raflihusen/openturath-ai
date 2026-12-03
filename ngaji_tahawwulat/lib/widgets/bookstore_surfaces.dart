@@ -568,3 +568,140 @@ class BookstoreSectionHeader extends StatelessWidget {
     );
   }
 }
+
+/// Kerangka muat arsitektural tipis 1px bergaya Quiet Architectural Grid
+/// menggantikan spinner besar di tengah layar.
+class ArchitecturalSkeletonList extends StatelessWidget {
+  const ArchitecturalSkeletonList({
+    super.key,
+    this.itemCount = 3,
+    this.compact = false,
+  });
+
+  final int itemCount;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final bar = OTColors.surfaceSubtle(dark);
+    final hairline = OTColors.borderSubtle(dark);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < itemCount; i++) ...[
+          Container(
+            padding: EdgeInsets.symmetric(
+              vertical: compact ? OTSpacing.md : OTSpacing.lg,
+            ),
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: hairline),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 88,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: bar,
+                        borderRadius: OTRadius.xsBorder,
+                      ),
+                    ),
+                    const SizedBox(width: OTSpacing.md),
+                    Container(
+                      width: 56,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: bar,
+                        borderRadius: OTRadius.xsBorder,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: OTSpacing.md),
+                FractionallySizedBox(
+                  widthFactor: i.isEven ? 0.78 : 0.64,
+                  child: Container(
+                    height: compact ? 16 : 20,
+                    decoration: BoxDecoration(
+                      color: bar,
+                      borderRadius: OTRadius.xsBorder,
+                    ),
+                  ),
+                ),
+                if (!compact) ...[
+                  const SizedBox(height: OTSpacing.sm),
+                  FractionallySizedBox(
+                    widthFactor: 0.92,
+                    child: Container(
+                      height: 14,
+                      decoration: BoxDecoration(
+                        color: bar,
+                        borderRadius: OTRadius.xsBorder,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Pita tipis tenang ketika menampilkan arsip lokal saat koneksi offline.
+class OfflineCacheBanner extends StatelessWidget {
+  const OfflineCacheBanner({
+    super.key,
+    this.message = 'Menampilkan arsip tersimpan (mode offline).',
+    this.onRetry,
+  });
+
+  final String message;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: OTSpacing.md,
+        vertical: OTSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: OTColors.surfaceSubtle(dark),
+        borderRadius: OTRadius.inputBorder,
+        border: Border.all(color: OTColors.borderSubtle(dark)),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.cloud_off_outlined,
+            size: 16,
+            color: OTColors.textSecondary(dark),
+          ),
+          const SizedBox(width: OTSpacing.sm),
+          Expanded(
+            child: Text(
+              message,
+              style: OTTypography.caption(color: OTColors.textSecondary(dark)),
+            ),
+          ),
+          if (onRetry != null)
+            TextButton(
+              onPressed: onRetry,
+              child: const Text('Muat Ulang'),
+            ),
+        ],
+      ),
+    );
+  }
+}

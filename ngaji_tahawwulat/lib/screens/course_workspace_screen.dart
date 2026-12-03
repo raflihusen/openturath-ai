@@ -62,11 +62,7 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
   ReaderPaperPreset _paperPreset = ReaderPaperPreset.pureWhite;
   final ScrollController _pdfScrollCtrl = ScrollController();
 
-  bool get _isAuthor =>
-      widget.currentUser != null &&
-      (widget.currentUser!.isVip ||
-          widget.currentUser!.role == 'admin' ||
-          widget.currentUser!.role == 'vip');
+  bool get _isAuthor => widget.currentUser?.isAdmin == true;
 
   List<CourseLesson> get _flatLessons => [
         for (final s in _sections) ...s.lessons,

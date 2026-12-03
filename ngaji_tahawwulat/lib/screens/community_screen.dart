@@ -59,9 +59,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
   bool _loading = true;
   String? _error;
 
-  bool get _isAuthor =>
-      _user != null &&
-      (_user!.isVip || _user!.role == 'admin' || _user!.role == 'vip');
+  bool get _isAuthor => _user?.isAdmin == true;
 
   @override
   void initState() {
@@ -737,11 +735,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
   bool _loading = true;
   bool _submitting = false;
 
-  bool get _isAdmin =>
-      widget.currentUser != null &&
-      (widget.currentUser!.isVip ||
-          widget.currentUser!.role == 'admin' ||
-          widget.currentUser!.role == 'vip');
+  bool get _isAdmin => widget.currentUser?.isAdmin == true;
 
   @override
   void initState() {
