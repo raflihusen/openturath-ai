@@ -34,6 +34,7 @@ class MaktabahSessionUser {
   final String name;
   final String role;
   final bool isVip;
+  final bool isAdmin;
   final int maxDevices;
   final List<String> ownedBookIds;
 
@@ -42,27 +43,34 @@ class MaktabahSessionUser {
     required this.name,
     this.role = 'reader',
     this.isVip = false,
+    this.isAdmin = false,
     this.maxDevices = 2,
     this.ownedBookIds = const [],
   });
 
-  factory MaktabahSessionUser.fromJson(Map<String, dynamic> j) =>
-      MaktabahSessionUser(
-        email: (j['email'] ?? '').toString().trim().toLowerCase(),
-        name: (j['name'] ?? '').toString(),
-        role: (j['role'] ?? 'reader').toString(),
-        isVip: j['is_vip'] == true,
-        maxDevices: (j['max_devices'] as num?)?.toInt() ?? 2,
-        ownedBookIds: (j['owned_book_ids'] as List? ?? [])
-            .map((e) => e.toString())
-            .toList(),
-      );
+  factory MaktabahSessionUser.fromJson(Map<String, dynamic> j) {
+    final roleStr = (j['role'] ?? 'reader').toString().trim().toLowerCase();
+    final rawAdmin = j['is_admin'];
+    final resolvedAdmin = rawAdmin is bool ? rawAdmin : roleStr == 'admin';
+    return MaktabahSessionUser(
+      email: (j['email'] ?? '').toString().trim().toLowerCase(),
+      name: (j['name'] ?? '').toString(),
+      role: roleStr,
+      isVip: j['is_vip'] == true || resolvedAdmin,
+      isAdmin: resolvedAdmin,
+      maxDevices: (j['max_devices'] as num?)?.toInt() ?? 2,
+      ownedBookIds: (j['owned_book_ids'] as List? ?? [])
+          .map((e) => e.toString())
+          .toList(),
+    );
+  }
 
   Map<String, dynamic> toJson() => {
         'email': email,
         'name': name,
         'role': role,
         'is_vip': isVip,
+        'is_admin': isAdmin,
         'max_devices': maxDevices,
         'owned_book_ids': ownedBookIds,
       };

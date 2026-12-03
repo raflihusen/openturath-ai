@@ -110,6 +110,7 @@ class ReadingProgressService {
   static const _progressKey = 'ntw_book_progress_v1';
   static const _bookmarksKey = 'ntw_book_bookmarks_v1';
   static const _notesKey = 'ntw_book_notes_v1';
+  static const _highlightsKey = 'ntw_reflow_highlights_v1';
 
   static Timer? _syncDebounce;
 
@@ -344,5 +345,107 @@ class ReadingProgressService {
       jsonEncode(all.map((e) => e.toJson()).toList()),
     );
     if (target != null) _schedulePushForBook(target);
+  }
+
+  Future<List<ReflowHighlight>> loadHighlights({String? bookId}) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_highlightsKey);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final list = (jsonDecode(raw) as List)
+          .whereType<Map>()
+          .map((e) => ReflowHighlight.fromJson(Map<String, dynamic>.from(e)))
+          .toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      if (bookId == null) return list;
+      return list.where((h) => h.bookId == bookId).toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> saveHighlight(ReflowHighlight highlight) async {
+    final prefs = await SharedPreferences.getInstance();
+    final all = await loadHighlights();
+    all.removeWhere(
+      (e) =>
+          e.id == highlight.id ||
+          (e.bookId == highlight.bookId && e.blockIndex == highlight.blockIndex),
+    );
+    all.insert(0, highlight);
+    await prefs.setString(
+      _highlightsKey,
+      jsonEncode(all.map((e) => e.toJson()).toList()),
+    );
+  }
+
+  Future<void> deleteHighlight(String id) async {
+    final prefs = await SharedPreferences.getInstance();
+    final all = await loadHighlights();
+    all.removeWhere((e) => e.id == id);
+    await prefs.setString(
+      _highlightsKey,
+      jsonEncode(all.map((e) => e.toJson()).toList()),
+    );
+  }
+
+  /// Ekspor penanda, catatan, dan sorotan kitab ke format Markdown siap pakai
+  /// untuk Obsidian, Notion, atau arsip penelitian ilmiah.
+  String exportBookNotesMarkdown({
+    required String bookTitle,
+    required List<BookPageBookmark> bookmarks,
+    required List<BookPageNote> notes,
+    List<ReflowHighlight> highlights = const [],
+  }) {
+    final buf = StringBuffer()
+      ..writeln('# Catatan Mutalaah: $bookTitle')
+      ..writeln()
+      ..writeln('Diekspor dari Ngaji Tahawwulat.')
+      ..writeln();
+
+    if (highlights.isNotEmpty) {
+      buf.writeln('## Sorotan Teks (${highlights.length})');
+      buf.writeln();
+      for (final h in highlights) {
+        buf.writeln('> ${h.excerpt.trim()}');
+        buf.writeln();
+        buf.writeln('- Halaman cetak: ${h.printedPage} (PDF ${h.pdfPage})');
+        if (h.note.trim().isNotEmpty) {
+          buf.writeln('- Catatan: ${h.note.trim()}');
+        }
+        buf.writeln();
+      }
+    }
+
+    if (notes.isNotEmpty) {
+      buf.writeln('## Catatan Halaman (${notes.length})');
+      buf.writeln();
+      for (final n in notes) {
+        final heading = n.title.trim().isNotEmpty
+            ? n.title.trim()
+            : 'Halaman ${n.printedPage}';
+        buf.writeln('### $heading');
+        buf.writeln(
+          '- Halaman cetak: ${n.printedPage} · Bab: ${n.chapterTitle.isEmpty ? "-" : n.chapterTitle}',
+        );
+        buf.writeln();
+        buf.writeln(n.body.trim());
+        buf.writeln();
+      }
+    }
+
+    if (bookmarks.isNotEmpty) {
+      buf.writeln('## Penanda Halaman (${bookmarks.length})');
+      buf.writeln();
+      for (final b in bookmarks) {
+        final label = b.label.trim().isNotEmpty ? ' (${b.label.trim()})' : '';
+        buf.writeln(
+          '- Hal. ${b.printedPage}$label · ${b.chapterTitle.isEmpty ? b.bookTitle : b.chapterTitle}',
+        );
+      }
+      buf.writeln();
+    }
+
+    return buf.toString().trim();
   }
 }

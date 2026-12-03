@@ -348,6 +348,14 @@ class TocEntry {
         pdfPage: (j['pdf_page'] as num?)?.toInt() ?? 1,
         printedPage: (j['printed_page'] as num?)?.toInt() ?? 1,
       );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'level': level,
+        'title': title,
+        'pdf_page': pdfPage,
+        'printed_page': printedPage,
+      };
 }
 
 class BookSearchHit {
@@ -523,6 +531,60 @@ class BookPageNote {
         'title': title,
         'body': body,
         'updated_at': updatedAt.toIso8601String(),
+      };
+}
+
+/// Sorotan (highlight) permanen pada paragraf teks Reflow Kitab.
+class ReflowHighlight {
+  final String id;
+  final String bookId;
+  final String bookTitle;
+  final int blockIndex;
+  final int pdfPage;
+  final int printedPage;
+  final String excerpt;
+  final String colorKey; // 'archive' | 'manuscript' | 'marja'
+  final String note;
+  final DateTime createdAt;
+
+  const ReflowHighlight({
+    required this.id,
+    required this.bookId,
+    required this.bookTitle,
+    required this.blockIndex,
+    required this.pdfPage,
+    required this.printedPage,
+    required this.excerpt,
+    this.colorKey = 'archive',
+    this.note = '',
+    required this.createdAt,
+  });
+
+  factory ReflowHighlight.fromJson(Map<String, dynamic> j) => ReflowHighlight(
+        id: (j['id'] ?? '').toString(),
+        bookId: (j['book_id'] ?? '').toString(),
+        bookTitle: (j['book_title'] ?? '').toString(),
+        blockIndex: (j['block_index'] as num?)?.toInt() ?? 0,
+        pdfPage: (j['pdf_page'] as num?)?.toInt() ?? 1,
+        printedPage: (j['printed_page'] as num?)?.toInt() ?? 1,
+        excerpt: (j['excerpt'] ?? '').toString(),
+        colorKey: (j['color_key'] ?? 'archive').toString(),
+        note: (j['note'] ?? '').toString(),
+        createdAt: DateTime.tryParse((j['created_at'] ?? '').toString()) ??
+            DateTime.now(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'book_id': bookId,
+        'book_title': bookTitle,
+        'block_index': blockIndex,
+        'pdf_page': pdfPage,
+        'printed_page': printedPage,
+        'excerpt': excerpt,
+        'color_key': colorKey,
+        'note': note,
+        'created_at': createdAt.toIso8601String(),
       };
 }
 

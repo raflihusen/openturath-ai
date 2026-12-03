@@ -15,6 +15,7 @@ class CommunityPost {
   final String linkedBookId;
   final String linkedLessonId;
   final bool isPinned;
+  final bool isPublished;
   final int likesCount;
   final int commentsCount;
   final int readingMinutes;
@@ -37,6 +38,7 @@ class CommunityPost {
     this.linkedBookId = '',
     this.linkedLessonId = '',
     this.isPinned = false,
+    this.isPublished = true,
     this.likesCount = 0,
     this.commentsCount = 0,
     this.readingMinutes = 1,
@@ -49,12 +51,19 @@ class CommunityPost {
   bool get isNote => postType == 'note';
 
   CommunityPost copyWith({
+    String? title,
+    String? excerpt,
     String? bodyMd,
+    String? coverImageUrl,
+    String? topic,
+    String? linkedBookId,
+    String? linkedLessonId,
     int? likesCount,
     int? commentsCount,
     bool? likedByMe,
     bool? bookmarkedByMe,
     bool? isPinned,
+    bool? isPublished,
   }) =>
       CommunityPost(
         id: id,
@@ -62,14 +71,15 @@ class CommunityPost {
         authorEmail: authorEmail,
         authorName: authorName,
         postType: postType,
-        title: title,
-        excerpt: excerpt,
+        title: title ?? this.title,
+        excerpt: excerpt ?? this.excerpt,
         bodyMd: bodyMd ?? this.bodyMd,
-        coverImageUrl: coverImageUrl,
-        topic: topic,
-        linkedBookId: linkedBookId,
-        linkedLessonId: linkedLessonId,
+        coverImageUrl: coverImageUrl ?? this.coverImageUrl,
+        topic: topic ?? this.topic,
+        linkedBookId: linkedBookId ?? this.linkedBookId,
+        linkedLessonId: linkedLessonId ?? this.linkedLessonId,
         isPinned: isPinned ?? this.isPinned,
+        isPublished: isPublished ?? this.isPublished,
         likesCount: likesCount ?? this.likesCount,
         commentsCount: commentsCount ?? this.commentsCount,
         readingMinutes: readingMinutes,
@@ -93,6 +103,7 @@ class CommunityPost {
         linkedBookId: (j['linked_book_id'] ?? '').toString(),
         linkedLessonId: (j['linked_lesson_id'] ?? '').toString(),
         isPinned: j['is_pinned'] == true,
+        isPublished: j['is_published'] != false,
         likesCount: (j['likes_count'] as num?)?.toInt() ?? 0,
         commentsCount: (j['comments_count'] as num?)?.toInt() ?? 0,
         readingMinutes: (j['reading_minutes'] as num?)?.toInt() ?? 1,
@@ -308,5 +319,40 @@ class CourseLesson {
         isUnlocked: j['is_unlocked'] != false,
         isCompleted: j['is_completed'] == true,
         lastPdfPage: (j['last_pdf_page'] as num?)?.toInt() ?? 1,
+      );
+}
+
+/// Ringkasan statistik untuk Studio Admin.
+class AdminOverviewStats {
+  final int usersCount;
+  final int publishedPosts;
+  final int draftPosts;
+  final int totalLikes;
+  final int totalComments;
+  final int coursesCount;
+  final int lessonsCount;
+  final int completedLessons;
+
+  const AdminOverviewStats({
+    this.usersCount = 0,
+    this.publishedPosts = 0,
+    this.draftPosts = 0,
+    this.totalLikes = 0,
+    this.totalComments = 0,
+    this.coursesCount = 0,
+    this.lessonsCount = 0,
+    this.completedLessons = 0,
+  });
+
+  factory AdminOverviewStats.fromJson(Map<String, dynamic> j) =>
+      AdminOverviewStats(
+        usersCount: (j['users_count'] as num?)?.toInt() ?? 0,
+        publishedPosts: (j['published_posts'] as num?)?.toInt() ?? 0,
+        draftPosts: (j['draft_posts'] as num?)?.toInt() ?? 0,
+        totalLikes: (j['total_likes'] as num?)?.toInt() ?? 0,
+        totalComments: (j['total_comments'] as num?)?.toInt() ?? 0,
+        coursesCount: (j['courses_count'] as num?)?.toInt() ?? 0,
+        lessonsCount: (j['lessons_count'] as num?)?.toInt() ?? 0,
+        completedLessons: (j['completed_lessons'] as num?)?.toInt() ?? 0,
       );
 }
