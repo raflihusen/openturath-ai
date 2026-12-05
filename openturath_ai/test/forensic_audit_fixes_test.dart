@@ -193,7 +193,7 @@ void main() {
     });
 
     testWidgets(
-        '6 active Khazanah Ulama are free (habib_umar hidden) and ScholarPopoutCard renders without overflow',
+        'all 7 Khazanah Ulama are hidden (coming_soon) and ScholarPopoutCard renders without overflow',
         (tester) async {
       final freeUser = UserModel(
         uid: 'free-uid',
@@ -203,7 +203,8 @@ void main() {
         plan: 'free',
         questionsUsed: 0,
       );
-      const expectedActiveScholars = <String, String>{
+      const allScholars = <String, String>{
+        'habib_umar': '3e4e3e92-a31b-49c9-b9a5-4c7217d86a6e',
         'syaikh_al_buthi': '502f3cc9-2d61-40d5-b296-85501d2a978e',
         'syaikh_syarawi': '6b2e1192-c5ec-4b2a-83f8-c4693b6188e3',
         'dr_yousry_gabr': '2589362e-12db-41d6-9db2-a0066cdf1ad5',
@@ -211,24 +212,30 @@ void main() {
         'prof_ahmad_mabad': '345d6b26-9bb8-4d6e-acb9-3c65d2669d8e',
         'syaikh_awwamah': '7d18211c-1c63-435e-8883-db16322f415e',
       };
-      for (final entry in expectedActiveScholars.entries) {
+      for (final entry in allScholars.entries) {
         expect(UserModel.isFreeAgent(entry.key), isTrue);
         expect(freeUser.hasAccessToAgent(entry.key), isTrue);
         expect(
           CanonicalNotebookCatalog.getUrl(entry.key),
           endsWith('/${entry.value}'),
         );
+        expect(AgentService.defaultLaunchActiveIds, isNot(contains(entry.key)));
+        final scholar = AgentModel.defaultAgents
+            .firstWhere((agent) => agent.id == entry.key);
+        expect(scholar.isComingSoon, isTrue);
+        expect(scholar.isActive, isFalse);
       }
-      expect(AgentService.defaultLaunchActiveIds, isNot(contains('habib_umar')));
-      final habibUmar = AgentModel.defaultAgents
-          .firstWhere((agent) => agent.id == 'habib_umar');
-      expect(habibUmar.isComingSoon, isTrue);
+      expect(
+        AgentService.getActiveAgentsSync()
+            .where((a) => a.kind == CorpusKind.scholar && !a.isComingSoon),
+        isEmpty,
+      );
       expect(freeUser.hasAccessToAgent('tasawwuf'), isFalse);
 
       final scholars = AgentModel.defaultAgents
-          .where((agent) => expectedActiveScholars.containsKey(agent.id))
+          .where((agent) => allScholars.containsKey(agent.id))
           .toList();
-      expect(scholars.length, 6);
+      expect(scholars.length, 7);
 
       // Verifikasi geometri pada desktop spotlight (1040px), desktop grid cell (480px), dan mobile (350px)
       for (final slotWidth in [1040.0, 480.0, 350.0]) {

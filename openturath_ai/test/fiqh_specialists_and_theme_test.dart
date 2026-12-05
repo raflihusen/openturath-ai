@@ -66,17 +66,19 @@ void main() {
     test('AgentModel defaultAgents contains valid active specialists', () {
       final activeAgents =
           AgentModel.defaultAgents.where((a) => a.isActive).toList();
-      // 26 AI aktif: 19 disiplin non-Tahawwulat + 1 fiqh_tahawwulat + 6 ulama aktif (habib_umar ditunda tampilannya).
-      expect(activeAgents.length, equals(26));
-      expect(activeAgents.map((a) => a.id), isNot(contains('habib_umar')));
-      expect(activeAgents.map((a) => a.id), containsAll([
+      // 20 AI aktif: 19 disiplin non-Tahawwulat + 1 fiqh_tahawwulat (semua 7 tokoh Khazanah Ulama dinonaktifkan / coming_soon).
+      expect(activeAgents.length, equals(20));
+      for (final scholarId in const [
+        'habib_umar',
         'syaikh_al_buthi',
         'syaikh_syarawi',
         'dr_yousry_gabr',
         'prof_ali_gomaa',
         'prof_ahmad_mabad',
         'syaikh_awwamah',
-      ]));
+      ]) {
+        expect(activeAgents.map((a) => a.id), isNot(contains(scholarId)));
+      }
       expect(activeAgents.map((a) => a.id), contains('qawaid_fiqhiyyah'));
       expect(activeAgents.map((a) => a.id), contains('fatawa_masail'));
       expect(activeAgents.map((a) => a.id), contains('fiqh_tahawwulat'));
