@@ -6,6 +6,7 @@
 #include <wrl/event.h>
 
 #include "cookie_manager.h"
+#include "in_app_webview/in_app_webview_manager.h"
 #include "types/callbacks_complete.h"
 #include "utils/flutter.h"
 #include "utils/log.h"
@@ -16,9 +17,33 @@ namespace flutter_inappwebview_plugin
 
   namespace
   {
-    wil::com_ptr<ICoreWebView2CookieManager> getNativeCookieManager(WebViewEnvironment* webViewEnvironment)
+    wil::com_ptr<ICoreWebView2> resolveWebViewForCookies(
+      const FlutterInappwebviewWindowsPlugin* plugin,
+      WebViewEnvironment* webViewEnvironment)
     {
-      auto webView = webViewEnvironment ? webViewEnvironment->getWebView() : nullptr;
+      if (webViewEnvironment && webViewEnvironment->getWebView()) {
+        return webViewEnvironment->getWebView();
+      }
+      if (plugin && plugin->inAppWebViewManager) {
+        for (const auto& kv : plugin->inAppWebViewManager->webViews) {
+          if (kv.second && kv.second->view && kv.second->view->webView) {
+            return kv.second->view->webView;
+          }
+        }
+        for (const auto& kv : plugin->inAppWebViewManager->keepAliveWebViews) {
+          if (kv.second && kv.second->view && kv.second->view->webView) {
+            return kv.second->view->webView;
+          }
+        }
+      }
+      return nullptr;
+    }
+
+    wil::com_ptr<ICoreWebView2CookieManager> getNativeCookieManager(
+      const FlutterInappwebviewWindowsPlugin* plugin,
+      WebViewEnvironment* webViewEnvironment)
+    {
+      auto webView = resolveWebViewForCookies(plugin, webViewEnvironment);
       if (!webView) {
         return nullptr;
       }
@@ -64,7 +89,7 @@ namespace flutter_inappwebview_plugin
       }
 
       const int64_t expiresVal = (!isSession && expires > 0)
-        ? static_cast<int64_t>(expires)
+        ? static_cast<int64_t>(expires * 1000.0)
         : -1;
 
       return flutter::EncodableMap{
@@ -105,7 +130,7 @@ namespace flutter_inappwebview_plugin
     auto alive = alive_;
     auto callback = [this, alive, result_, methodName, arguments](WebViewEnvironment* webViewEnvironment)
       {
-        if (!*alive || !webViewEnvironment) {
+        if (!*alive || (!webViewEnvironment && !resolveWebViewForCookies(plugin, nullptr))) {
           result_->Error("0", "Cannot obtain the WebViewEnvironment!");
           return;
         }
@@ -174,7 +199,7 @@ namespace flutter_inappwebview_plugin
 
   void CookieManager::setCookie(WebViewEnvironment* webViewEnvironment, const flutter::EncodableMap& map, std::function<void(const bool&)> completionHandler) const
   {
-    auto webView = webViewEnvironment ? webViewEnvironment->getWebView() : nullptr;
+    auto webView = resolveWebViewForCookies(plugin, webViewEnvironment);
     if (!plugin || !plugin->webViewEnvironmentManager || !webView) {
       if (completionHandler) {
         completionHandler(false);
@@ -262,7 +287,7 @@ namespace flutter_inappwebview_plugin
 
   void CookieManager::getCookies(WebViewEnvironment* webViewEnvironment, const std::string& url, std::function<void(const flutter::EncodableList&)> completionHandler) const
   {
-    auto cookieManager = getNativeCookieManager(webViewEnvironment);
+    auto cookieManager = getNativeCookieManager(plugin, webViewEnvironment);
     if (!plugin || !plugin->webViewEnvironmentManager || !cookieManager) {
       if (completionHandler) {
         completionHandler({});
@@ -303,7 +328,7 @@ namespace flutter_inappwebview_plugin
 
   void CookieManager::deleteCookie(WebViewEnvironment* webViewEnvironment, const std::string& url, const std::string& name, const std::string& path, const std::optional<std::string>& domain, std::function<void(const bool&)> completionHandler) const
   {
-    auto cookieManager = getNativeCookieManager(webViewEnvironment);
+    auto cookieManager = getNativeCookieManager(plugin, webViewEnvironment);
     if (!plugin || !plugin->webViewEnvironmentManager || !cookieManager) {
       if (completionHandler) {
         completionHandler(false);
@@ -331,7 +356,7 @@ namespace flutter_inappwebview_plugin
 
   void CookieManager::deleteCookies(WebViewEnvironment* webViewEnvironment, const std::string& url, const std::string& path, const std::optional<std::string>& domain, std::function<void(const bool&)> completionHandler) const
   {
-    auto webView = webViewEnvironment ? webViewEnvironment->getWebView() : nullptr;
+    auto webView = resolveWebViewForCookies(plugin, webViewEnvironment);
     if (!plugin || !plugin->webViewEnvironmentManager || !webView) {
       if (completionHandler) {
         completionHandler(false);
@@ -368,7 +393,7 @@ namespace flutter_inappwebview_plugin
 
   void CookieManager::deleteAllCookies(WebViewEnvironment* webViewEnvironment, std::function<void(const bool&)> completionHandler) const
   {
-    auto cookieManager = getNativeCookieManager(webViewEnvironment);
+    auto cookieManager = getNativeCookieManager(plugin, webViewEnvironment);
     if (!plugin || !plugin->webViewEnvironmentManager || !cookieManager) {
       if (completionHandler) {
         completionHandler(false);

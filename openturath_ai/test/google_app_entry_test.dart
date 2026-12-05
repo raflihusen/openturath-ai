@@ -389,4 +389,102 @@ void main() {
       await close(tester);
     }
   });
+
+  testWidgets(
+      'Windows WebView2 connection stopped abort during ServiceLogin does not trigger recovery',
+      (tester) async {
+    final controller = await open(tester);
+    final native = controller.platform as _Controller;
+    try {
+      platform.lastView!.params.onReceivedError!(
+        controller,
+        WebResourceRequest(
+          url: WebUri('https://accounts.google.com/ServiceLogin'),
+          isForMainFrame: true,
+        ),
+        WebResourceError(
+          type: WebResourceErrorType.UNKNOWN,
+          description: 'Indicates that the connection was stopped.',
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(InAppWebView), findsOneWidget);
+      expect(find.text('Masuk dengan Google belum selesai'), findsNothing);
+      expect(find.text(Loc.tr('googleSessionUnverifiedTitle')), findsNothing);
+
+      final signInUrl = WebUri(
+          'https://accounts.google.com/v3/signin/identifier?continue=https%3A%2F%2Fnotebook.google.com%2F');
+      native.currentUrl = signInUrl;
+      platform.lastView!.params.onLoadStart!(controller, signInUrl);
+      await finishLoad(tester, controller);
+      expect(find.byType(AppLoader), findsNothing);
+    } finally {
+      await close(tester);
+    }
+  });
+
+  testWidgets(
+      'in-flight myaccount load before onLoadStop does not fail verification prematurely',
+      (tester) async {
+    final controller = await open(tester);
+    final native = controller.platform as _Controller;
+    try {
+      final accountUrl = WebUri('https://myaccount.google.com/');
+      native
+        ..currentUrl = accountUrl
+        ..detectedEmail = null;
+      platform.lastView!.params.onLoadStart!(controller, accountUrl);
+      platform.lastView!.params.onUpdateVisitedHistory!(
+          controller, accountUrl, false);
+      await tester.pump();
+
+      expect(find.byType(InAppWebView), findsOneWidget);
+      expect(find.text('Masuk dengan Google belum selesai'), findsNothing);
+      expect(find.text('OpenTurath home'), findsNothing);
+
+      native.detectedEmail = _email;
+      await finishLoad(tester, controller);
+      expect(find.text('OpenTurath home'), findsOneWidget);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('google_session_ready'), isTrue);
+      expect(prefs.getString('webview_session_owner_verified_v1'), _email);
+    } finally {
+      await close(tester);
+    }
+  });
+
+  testWidgets(
+      'app entry hard failure renders back and diagnostic report without postpone action',
+      (tester) async {
+    AppConfig.localeNotifier.value = 'id';
+    final controller = await open(tester);
+    try {
+      platform.lastView!.params.onReceivedError!(
+        controller,
+        WebResourceRequest(
+          url: WebUri('https://accounts.google.com/ServiceLogin'),
+          isForMainFrame: true,
+        ),
+        WebResourceError(
+          type: WebResourceErrorType.HOST_LOOKUP,
+          description: 'ERR_NAME_NOT_RESOLVED',
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('Masuk dengan Google belum selesai'), findsOneWidget);
+      expect(find.text(Loc.tr('googleSessionUnverifiedTitle')), findsNothing);
+      expect(find.text(Loc.tr('tryAgain')), findsOneWidget);
+      expect(find.text(Loc.tr('back')), findsOneWidget);
+      expect(find.text(Loc.tr('reportSend')), findsOneWidget);
+      expect(find.text(Loc.tr('cancelGoogleConnectionAction')), findsNothing);
+
+      await tester.tap(find.text(Loc.tr('back')));
+      await tester.pumpAndSettle();
+      expect(find.text('OpenTurath sign in'), findsOneWidget);
+      expect(find.text('OpenTurath home'), findsNothing);
+    } finally {
+      await close(tester);
+    }
+  });
 }
