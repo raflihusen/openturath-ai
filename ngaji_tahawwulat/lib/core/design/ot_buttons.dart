@@ -48,4 +48,10 @@ abstract final class OTButtons {
         padding: const EdgeInsets.symmetric(horizontal: OTSpacing.md),
         textStyle: OTTypography.captionMedium(),
       );
+
+  /// Tombol aksi di atas permukaan tinta gelap / stage (mis. rail navigasi gelap).
+  static ButtonStyle onDarkSurface() => OutlinedButton.styleFrom(
+        foregroundColor: OTColors.onHero,
+        side: BorderSide(color: OTColors.onHero.withValues(alpha: 0.24)),
+      );
 }

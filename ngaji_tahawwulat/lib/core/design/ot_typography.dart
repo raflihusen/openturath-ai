@@ -143,10 +143,10 @@ class OTTypography {
         color: color,
       );
 
-  static TextStyle pageTitle({Color? color}) => _outfit(
+  static TextStyle pageTitle({Color? color}) => _newsreader(
         fontSize: OTFontSize.s26,
         fontWeight: FontWeight.w600,
-        letterSpacing: -0.6,
+        letterSpacing: -0.5,
         color: color,
       );
 
@@ -188,7 +188,7 @@ class OTTypography {
       );
 
   // ── Interface & Body Styles ──
-  static TextStyle sectionTitle({Color? color}) => _outfit(
+  static TextStyle sectionTitle({Color? color}) => _newsreader(
         fontSize: OTFontSize.s18,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.2,

@@ -414,26 +414,54 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
   }
 
   Widget _buildCoverAndActions(bool dark, Color primary, Color secondary) {
+    final hasDiscount =
+        !_hasAccess && _book.regularPriceIdr > _book.priceIdr;
+    final savingPct = hasDiscount
+        ? (((_book.regularPriceIdr - _book.priceIdr) * 100) /
+                _book.regularPriceIdr)
+            .round()
+        : 0;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
           padding: const EdgeInsets.symmetric(
-            vertical: OTSpacing.xl,
+            vertical: OTSpacing.xxl,
             horizontal: OTSpacing.lg,
           ),
           decoration: BoxDecoration(
             color: OTColors.surfaceSubtle(dark),
             borderRadius: OTRadius.cardBorder,
+            border: Border.all(color: OTColors.borderSubtle(dark)),
           ),
-          child: Center(
-            child: BookCoverFrame(
-              book: _book,
-              width: 204,
-              height: 288,
-              interactive: true,
-              heroTag: 'cover_${_book.bookId}',
-            ),
+          child: Column(
+            children: [
+              Center(
+                child: BookCoverFrame(
+                  book: _book,
+                  width: 204,
+                  height: 288,
+                  interactive: true,
+                  heroTag: 'cover_${_book.bookId}',
+                ),
+              ),
+              if (hasDiscount || _hasAccess) ...[
+                const SizedBox(height: OTSpacing.base),
+                Text(
+                  _hasAccess
+                      ? (_isDownloaded ? 'OFFLINE SIAP BACA' : 'MILIK ANDA')
+                      : 'HEMAT $savingPct% EDISI DIGITAL',
+                  style: OTTypography.numeric(
+                    OTTypography.metadataTag(
+                      color: _hasAccess
+                          ? OTColors.marja(dark)
+                          : OTColors.rubric(dark),
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
         const SizedBox(height: OTSpacing.lg),
@@ -639,34 +667,95 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
             style: OTTypography.body(color: primary),
           ),
         const SizedBox(height: OTSpacing.xl),
-        Divider(height: 1, color: OTColors.borderSubtle(dark)),
-        EditorialLedgerRow(
-          label: 'Tebal Kitab',
-          value: '${_book.pageCount} halaman',
+        Text(
+          'KOLOFON & SPESIFIKASI EDISI',
+          style: OTTypography.metadataTag(color: secondary),
         ),
-        Divider(height: 1, color: OTColors.borderSubtle(dark)),
-        if (_book.lessonsCount > 0) ...[
-          EditorialLedgerRow(
-            label: 'Struktur Kajian',
-            value: '${_book.lessonsCount} pelajaran',
-          ),
-          Divider(height: 1, color: OTColors.borderSubtle(dark)),
-        ],
-        if (_book.footnotesCount > 0) ...[
-          EditorialLedgerRow(
-            label: 'Catatan Kaki',
-            value: '${_book.footnotesCount} hasyiyah',
-          ),
-          Divider(height: 1, color: OTColors.borderSubtle(dark)),
-        ],
-        if (_book.dimensionsCm.isNotEmpty) ...[
-          EditorialLedgerRow(
-            label: 'Format Cetak',
-            value: _book.dimensionsCm,
-          ),
-          Divider(height: 1, color: OTColors.borderSubtle(dark)),
-        ],
+        const SizedBox(height: OTSpacing.sm),
+        Wrap(
+          spacing: OTSpacing.sm,
+          runSpacing: OTSpacing.sm,
+          children: [
+            _ColophonSpecTile(
+              label: 'Tebal Kitab',
+              value: '${_book.pageCount} halaman',
+              dark: dark,
+              primary: primary,
+              secondary: secondary,
+            ),
+            if (_book.lessonsCount > 0)
+              _ColophonSpecTile(
+                label: 'Struktur Kajian',
+                value: '${_book.lessonsCount} pelajaran',
+                dark: dark,
+                primary: primary,
+                secondary: secondary,
+              ),
+            if (_book.footnotesCount > 0)
+              _ColophonSpecTile(
+                label: 'Catatan Kaki',
+                value: '${_book.footnotesCount} hasyiyah',
+                dark: dark,
+                primary: primary,
+                secondary: secondary,
+              ),
+            if (_book.dimensionsCm.isNotEmpty)
+              _ColophonSpecTile(
+                label: 'Format Cetak',
+                value: _book.dimensionsCm,
+                dark: dark,
+                primary: primary,
+                secondary: secondary,
+              ),
+          ],
+        ),
       ],
+    );
+  }
+}
+
+class _ColophonSpecTile extends StatelessWidget {
+  const _ColophonSpecTile({
+    required this.label,
+    required this.value,
+    required this.dark,
+    required this.primary,
+    required this.secondary,
+  });
+
+  final String label;
+  final String value;
+  final bool dark;
+  final Color primary;
+  final Color secondary;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minWidth: 148),
+      padding: const EdgeInsets.symmetric(
+        horizontal: OTSpacing.md,
+        vertical: OTSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: OTColors.surfaceSubtle(dark),
+        borderRadius: OTRadius.inputBorder,
+        border: Border.all(color: OTColors.borderSubtle(dark)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label, style: OTTypography.caption(color: secondary)),
+          const SizedBox(height: OTSpacing.xxs),
+          Text(
+            value,
+            style: OTTypography.numeric(
+              OTTypography.bodyMedium(color: primary),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

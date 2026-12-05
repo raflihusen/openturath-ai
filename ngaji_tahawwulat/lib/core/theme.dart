@@ -43,8 +43,8 @@ class AppTheme {
   static const Color citationTextDark = OTColors.textPrimaryDark;
   static const Color queryBoxBgDark = OTColors.surfaceDark;
   static const Color surfaceElevated = OTColors.surfaceSubtleDark;
-  static const Color readingCanvasParchmentLight = Color(0xFFFAFAFA);
-  static const Color readingCanvasParchmentDark = Color(0xFF191919);
+  static const Color readingCanvasParchmentLight = Color(0xFFFAF7F0);
+  static const Color readingCanvasParchmentDark = Color(0xFF17191C);
 
   // ── 3. Backwards Compatibility Aliases ────────────────────────────────────
   static const Color lmLightCanvas = canvasLight;
@@ -157,9 +157,9 @@ class AppTheme {
           backgroundColor: pillActionBgDark,
           foregroundColor: pillActionTextDark,
           elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(radiusPill)),
+              borderRadius: BorderRadius.circular(OTRadius.button)),
           textStyle: ScholarlyFonts.outfit(
             fontSize: OTFontSize.s14,
             fontWeight: FontWeight.w600,
@@ -173,7 +173,7 @@ class AppTheme {
           side: const BorderSide(color: borderDark, width: 1),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(radiusPill)),
+              borderRadius: BorderRadius.circular(OTRadius.button)),
           textStyle: ScholarlyFonts.outfit(
             fontSize: OTFontSize.s14,
             fontWeight: FontWeight.w600,
@@ -301,7 +301,7 @@ class AppTheme {
         onErrorContainer: OTColors.destructiveLight,
         surface: canvasLight,
         onSurface: textPrimaryLight,
-        surfaceContainerLowest: Color(0xFFFFFFFF),
+        surfaceContainerLowest: surfaceCardLight,
         surfaceContainerLow: canvasLight,
         surfaceContainer: surfaceCardLight,
         surfaceContainerHigh: pillSecondaryBgLight,
@@ -351,9 +351,9 @@ class AppTheme {
           backgroundColor: pillActionBgLight,
           foregroundColor: pillActionTextLight,
           elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(radiusPill)),
+              borderRadius: BorderRadius.circular(OTRadius.button)),
           textStyle: ScholarlyFonts.outfit(
             fontSize: OTFontSize.s14,
             fontWeight: FontWeight.w600,
@@ -367,7 +367,7 @@ class AppTheme {
           side: const BorderSide(color: borderLight, width: 1),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(radiusPill)),
+              borderRadius: BorderRadius.circular(OTRadius.button)),
           textStyle: ScholarlyFonts.outfit(
             fontSize: OTFontSize.s14,
             fontWeight: FontWeight.w600,
@@ -519,14 +519,20 @@ class AppTheme {
   }
 
   // ── Text Theme Generator ──────────────────────────────────────────────────
-  /// Satu lapis komponen untuk kedua tema: tombol pil setinggi 48, chip pil,
-  /// judul halaman Newsreader, dan bilah navigasi. Layar tidak menimpa ini.
+  /// Satu lapis komponen untuk kedua tema: tombol tegas beradius arsitektural
+  /// (`OTRadius.button`), chip tajam, pilihan teks berpalet arsip, dan bilah
+  /// gulir terintegrasi tanpa bentuk kapsul generik.
   static ThemeData _withComponents(ThemeData base, bool dark) {
     final ink = OTColors.textPrimary(dark);
     final muted = OTColors.textSecondary(dark);
-    const pill = StadiumBorder();
-    const size = Size(0, 48);
-    const padding = EdgeInsets.symmetric(horizontal: 24);
+    final buttonShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(OTRadius.button),
+    );
+    final chipShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(OTRadius.chip),
+    );
+    const size = Size(0, 44);
+    const padding = EdgeInsets.symmetric(horizontal: 20);
     final label = OTTypography.button();
     final filled = FilledButton.styleFrom(
       backgroundColor: OTColors.accent(dark),
@@ -536,7 +542,7 @@ class AppTheme {
       elevation: 0,
       minimumSize: size,
       padding: padding,
-      shape: pill,
+      shape: buttonShape,
       textStyle: label,
     );
     TextStyle navLabel(Set<WidgetState> states) => OTTypography.caption(
@@ -550,6 +556,22 @@ class AppTheme {
     return base.copyWith(
       appBarTheme: base.appBarTheme
           .copyWith(titleTextStyle: OTTypography.screenTitle(color: ink)),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: OTColors.accent(dark),
+        selectionColor: OTColors.accent(dark).withValues(alpha: 0.22),
+        selectionHandleColor: OTColors.accent(dark),
+      ),
+      scrollbarTheme: ScrollbarThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.hovered) ||
+              states.contains(WidgetState.dragged)) {
+            return OTColors.borderStrong(dark);
+          }
+          return OTColors.border(dark).withValues(alpha: 0.45);
+        }),
+        thickness: const WidgetStatePropertyAll(6),
+        radius: const Radius.circular(3),
+      ),
       filledButtonTheme: FilledButtonThemeData(style: filled),
       elevatedButtonTheme: ElevatedButtonThemeData(style: filled),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -558,16 +580,16 @@ class AppTheme {
           side: BorderSide(color: OTColors.borderStrong(dark)),
           minimumSize: size,
           padding: padding,
-          shape: pill,
+          shape: buttonShape,
           textStyle: label,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: ink,
+          foregroundColor: OTColors.accent(dark),
           minimumSize: const Size(0, 44),
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          shape: pill,
+          shape: buttonShape,
           textStyle: label,
         ),
       ),
@@ -575,8 +597,8 @@ class AppTheme {
         backgroundColor: OTColors.surfaceSubtle(dark),
         selectedColor: OTColors.accent(dark),
         disabledColor: OTColors.surfaceSubtle(dark),
-        side: BorderSide.none,
-        shape: pill,
+        side: BorderSide(color: OTColors.borderSubtle(dark)),
+        shape: chipShape,
         showCheckmark: false,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         labelStyle: OTTypography.captionMedium(

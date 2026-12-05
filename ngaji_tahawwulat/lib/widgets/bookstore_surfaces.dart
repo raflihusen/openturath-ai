@@ -361,7 +361,7 @@ class _BottomDockButton extends StatelessWidget {
         onTap: onTap,
         borderRadius: OTRadius.chipBorder,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 44),
+          constraints: const BoxConstraints(minWidth: 56, minHeight: 44),
           child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: OTSpacing.md,
@@ -371,8 +371,17 @@ class _BottomDockButton extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
+                Container(
+                  width: active ? 20 : 0,
+                  height: 2,
+                  margin: const EdgeInsets.only(bottom: OTSpacing.xs),
+                  decoration: BoxDecoration(
+                    color: active ? OTColors.accent(dark) : Colors.transparent,
+                    borderRadius: OTRadius.xsBorder,
+                  ),
+                ),
                 Icon(icon, size: 22, color: color),
-                const SizedBox(height: OTSpacing.xs),
+                const SizedBox(height: OTSpacing.xxs),
                 Text(
                   label,
                   style: active
@@ -389,17 +398,23 @@ class _BottomDockButton extends StatelessWidget {
 }
 
 /// Kontainer editorial tenang untuk panel/kartu bila memang dibutuhkan.
+/// Memilih antara elevasi bayangan halus ATAU garis tepi 1px agar tidak
+/// menghasilkan "ghost card".
 class QuietSurfaceCard extends StatelessWidget {
   const QuietSurfaceCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(OTSpacing.lg),
     this.subtle = false,
+    this.elevated = false,
+    this.borderColor,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final bool subtle;
+  final bool elevated;
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
@@ -409,7 +424,18 @@ class QuietSurfaceCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: subtle ? OTColors.surfaceSubtle(dark) : OTColors.surface(dark),
         borderRadius: OTRadius.cardBorder,
-        border: Border.all(color: OTColors.borderSubtle(dark)),
+        border: elevated
+            ? null
+            : Border.all(color: borderColor ?? OTColors.borderSubtle(dark)),
+        boxShadow: elevated && !dark
+            ? [
+                BoxShadow(
+                  color: OTColors.shadow.withValues(alpha: 0.06),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ]
+            : null,
       ),
       child: child,
     );

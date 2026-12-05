@@ -201,7 +201,7 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
           if (Navigator.of(context).canPop()) {
             Navigator.of(context).pop();
           } else {
-            MainShellController.switchActiveTab(2);
+            MainShellController.switchActiveTab(0);
           }
         },
       );
@@ -243,7 +243,9 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
               ),
               child: Text(
                 'ص ${toArabicIndicDigits(bm.printedPage)}',
-                style: OTTypography.captionMedium(color: primary),
+                style: OTTypography.numeric(
+                  OTTypography.captionMedium(color: OTColors.rubric(dark)),
+                ),
               ),
             ),
             const SizedBox(width: OTSpacing.md),
@@ -313,7 +315,7 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
           if (Navigator.of(context).canPop()) {
             Navigator.of(context).pop();
           } else {
-            MainShellController.switchActiveTab(2);
+            MainShellController.switchActiveTab(0);
           }
         },
       );
@@ -482,15 +484,28 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
                         ),
                       ],
                     ),
-                    Directionality(
-                      textDirection: TextDirection.rtl,
-                      child: Text(
-                        _highlights[i].excerpt,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: OTTypography.arabicQuote(color: primary),
+                      Directionality(
+                        textDirection: TextDirection.rtl,
+                        child: Container(
+                          padding: const EdgeInsetsDirectional.only(
+                            start: OTSpacing.md,
+                          ),
+                          decoration: BoxDecoration(
+                            border: BorderDirectional(
+                              start: BorderSide(
+                                color: OTColors.rubric(dark),
+                                width: 2,
+                              ),
+                            ),
+                          ),
+                          child: Text(
+                            _highlights[i].excerpt,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: OTTypography.arabicQuote(color: primary),
+                          ),
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),

@@ -22,7 +22,8 @@ void main() {
       for (final dark in [false, true]) {
         for (final background in [
           OTColors.canvas(dark),
-          OTColors.surface(dark)
+          OTColors.surface(dark),
+          OTColors.surfaceSubtle(dark),
         ]) {
           expect(contrast(OTColors.textPrimary(dark), background),
               greaterThanOrEqualTo(4.5));
@@ -32,11 +33,19 @@ void main() {
               greaterThanOrEqualTo(4.5));
           expect(contrast(OTColors.destructive(dark), background),
               greaterThanOrEqualTo(4.5));
+          expect(contrast(OTColors.marja(dark), background),
+              greaterThanOrEqualTo(4.5));
           expect(contrast(OTColors.border(dark), background),
               greaterThanOrEqualTo(3.0));
           expect(contrast(OTColors.borderStrong(dark), background),
               greaterThanOrEqualTo(3.0));
         }
+        expect(contrast(OTColors.railBg(dark), OTColors.railText(dark)),
+            greaterThanOrEqualTo(7.0));
+        expect(contrast(OTColors.railBg(dark), OTColors.railMuted(dark)),
+            greaterThanOrEqualTo(4.5));
+        expect(contrast(OTColors.railElevated(dark), OTColors.railAccent(dark)),
+            greaterThanOrEqualTo(4.5));
         expect(contrast(OTColors.accent(dark), OTColors.onAccent(dark)),
             greaterThanOrEqualTo(4.5));
         expect(

@@ -55,35 +55,59 @@ class _BookCoverFrameState extends State<BookCoverFrame> {
             color: fallbackBg,
             borderRadius: OTRadius.xsBorder,
           ),
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Directionality(
-                  textDirection: TextDirection.rtl,
-                  child: Text(
-                    book.titleAr,
-                    textAlign: TextAlign.center,
-                    maxLines: isCompact ? 2 : 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: (isCompact
-                            ? OTTypography.captionMedium(color: OTColors.onHero)
-                            : OTTypography.arabicQuote(color: OTColors.onHero))
-                        .copyWith(fontWeight: FontWeight.w700),
+          child: Container(
+            padding: EdgeInsets.all(isCompact ? OTSpacing.xs : OTSpacing.sm),
+            decoration: BoxDecoration(
+              borderRadius: OTRadius.xsBorder,
+              border: Border.all(
+                color: OTColors.brandGoldBright.withValues(alpha: 0.36),
+              ),
+            ),
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  if (!isCompact) ...[
+                    Container(
+                      width: 24,
+                      height: 1,
+                      color: OTColors.brandGoldBright.withValues(alpha: 0.55),
+                    ),
+                    const SizedBox(height: OTSpacing.sm),
+                  ],
+                  Directionality(
+                    textDirection: TextDirection.rtl,
+                    child: Text(
+                      book.titleAr,
+                      textAlign: TextAlign.center,
+                      maxLines: isCompact ? 2 : 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: (isCompact
+                              ? OTTypography.captionMedium(
+                                  color: OTColors.onHero)
+                              : OTTypography.arabicQuote(color: OTColors.onHero))
+                          .copyWith(fontWeight: FontWeight.w700),
+                    ),
                   ),
-                ),
-                if (!isCompact) ...[
-                  const SizedBox(height: OTSpacing.xs),
-                  Text(
-                    book.titleId,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: OTTypography.caption(color: OTColors.onHeroMuted),
-                  ),
+                  if (!isCompact) ...[
+                    const SizedBox(height: OTSpacing.xs),
+                    Text(
+                      book.titleId,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: OTTypography.caption(color: OTColors.onHeroMuted),
+                    ),
+                    const SizedBox(height: OTSpacing.sm),
+                    Container(
+                      width: 16,
+                      height: 1,
+                      color: OTColors.brandGoldBright.withValues(alpha: 0.45),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         );

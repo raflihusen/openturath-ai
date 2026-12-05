@@ -401,4 +401,32 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Kartu Kutipan'), findsOneWidget);
   });
+
+  testWidgets('MainShellScreen adapts cleanly to mobile dark mode and switches tabs',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.darkTheme,
+        home: const MainShellScreen(),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Catatan').last);
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Markah (0)'), findsOneWidget);
+
+    await tester.tap(find.text('Akun').last);
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(tester.takeException(), isNull);
+
+    await tester.pump(const Duration(seconds: 16));
+    await tester.pump(const Duration(seconds: 22));
+  });
 }
