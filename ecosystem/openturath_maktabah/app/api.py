@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 import secrets
+import time
+from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -33,6 +35,7 @@ from app.security import (
     verify_session_token,
 )
 from app.storage import BookStorage
+from app.fts_vault import ServerFtsVault
 
 
 class RequestOtpIn(BaseModel):
@@ -84,6 +87,12 @@ class SyncStateIn(BaseModel):
     last_printed_page: int = Field(default=1, ge=1)
     bookmarks: list[dict[str, Any]] = Field(default_factory=list)
     notes: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class SearchVaultIn(BaseModel):
+    query: str = Field(..., min_length=2, max_length=120)
+    book_id: str | None = None
+    limit: int = Field(default=25, ge=1, le=40)
 
 
 class AdminRegisterBookIn(BaseModel):
@@ -162,6 +171,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     cfg = settings or load_settings()
     db = Database(cfg.db_path)
     storage = BookStorage(cfg)
+    fts_vault = ServerFtsVault(cfg.data_dir / "fts_vault.db")
+    search_rate_buckets: dict[str, deque[float]] = defaultdict(deque)
 
     app = FastAPI(
         title="Ngaji Tahawwulat Maktabah API",
@@ -818,6 +829,65 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "notes": "",
             "platforms": {},
         }
+
+    @app.get("/api/v1/maktabah/books/{book_id}/toc")
+    def get_book_toc(book_id: str) -> dict[str, Any]:
+        with db.connect() as conn:
+            row = conn.execute(
+                "SELECT book_id, book_version FROM books WHERE book_id = ? AND is_published = 1",
+                (book_id,),
+            ).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Kitab tidak ditemukan.")
+        ver = int(row["book_version"])
+        toc_path = cfg.books_storage_dir / book_id / f"{book_id}_v{ver}_toc.json"
+        if not toc_path.exists():
+            toc_path = cfg.books_storage_dir / book_id / f"{book_id}_v1_toc.json"
+        entries = json.loads(toc_path.read_text(encoding="utf-8")) if toc_path.exists() else []
+        return {"success": True, "book_id": book_id, "entries": entries}
+
+    @app.post("/api/v1/maktabah/search")
+    def search_books_vault(
+        body: SearchVaultIn,
+        request: Request,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        caller_key = f"ip:{request.client.host if request.client else 'unknown'}"
+        allowed_ids: list[str]
+        if authorization and authorization.lower().startswith("bearer "):
+            payload = verify_session_token(cfg, authorization.split(" ", 1)[1].strip())
+            if payload and payload.get("email"):
+                email = str(payload["email"])
+                db.ensure_user(email, is_vip=is_vip_email(email), is_admin=is_admin_email(email))
+                caller_key = f"user:{email}"
+                allowed_ids = db.list_owned_book_ids(email)
+            else:
+                with db.connect() as conn:
+                    rows = conn.execute("SELECT book_id FROM books WHERE is_free = 1 AND is_published = 1").fetchall()
+                allowed_ids = [str(r["book_id"]) for r in rows]
+        else:
+            with db.connect() as conn:
+                rows = conn.execute("SELECT book_id FROM books WHERE is_free = 1 AND is_published = 1").fetchall()
+            allowed_ids = [str(r["book_id"]) for r in rows]
+
+        now_ts = time.monotonic()
+        bucket = search_rate_buckets[caller_key]
+        while bucket and now_ts - bucket[0] > 60.0:
+            bucket.popleft()
+        if len(bucket) >= 30:
+            raise HTTPException(
+                status_code=429,
+                detail={"reason": "rate_limited", "message": "Terlalu banyak permintaan pencarian. Coba lagi beberapa detik."},
+            )
+        bucket.append(now_ts)
+
+        hits = fts_vault.search(
+            query=body.query,
+            allowed_book_ids=allowed_ids,
+            book_id=body.book_id,
+            limit=body.limit,
+        )
+        return {"success": True, "hits": hits, "max_snippet_words": 18}
 
     @app.get("/api/v1/maktabah/books/{book_id}/audio")
     def get_book_audio(book_id: str) -> dict[str, Any]:

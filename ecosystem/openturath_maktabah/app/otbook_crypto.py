@@ -22,6 +22,7 @@ from __future__ import annotations
 import base64
 import gzip
 import hashlib
+import hmac
 import json
 import os
 import secrets
@@ -36,6 +37,8 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 OTBOOK_MAGIC = b"OTBK"
 OTBOOK_VERSION = 1
+OTBOOK_V2 = 2
+SUPPORTED_OTBOOK_VERSIONS = {OTBOOK_VERSION, OTBOOK_V2}
 DEFAULT_CHUNK_SIZE = 65536  # 64 KB
 GCM_NONCE_LEN = 12
 GCM_TAG_LEN = 16
@@ -45,6 +48,60 @@ WRAP_KDF_SALT = b"otbook-wrap-v1"
 FLAG_HAS_TOC = 1 << 0
 FLAG_HAS_SEARCH = 1 << 1
 FLAG_HAS_REFLOW = 1 << 2
+FLAG_HAS_SSE = 1 << 3
+
+
+def hmac_sse_token(sse_key: bytes, normalized_token: str) -> str:
+    """Meng-HMAC-kan 1 kata Arab ternormalisasi menjadi tag buta 8-byte (Zero-Word-On-Client)."""
+    digest = hmac.new(sse_key, normalized_token.encode("utf-8"), hashlib.sha256).digest()
+    return b64u_encode(digest[:8])
+
+
+def build_sse_payload(
+    *,
+    cek: bytes,
+    book_id: str,
+    book_version: int,
+    search_pages: list[dict[str, Any]],
+    toc_entries: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Menyusun indeks pencarian terbutakan (Blinded SSE) bebas naskah mentah Word."""
+    sse_key = derive_stream_key(cek, book_id, book_version, "sse_token")
+    sorted_toc = sorted(toc_entries, key=lambda e: int(e.get("pdf_page", 1)))
+
+    def _chapter_id_for_pdf_page(pdf_pg: int) -> int:
+        best_id = 0
+        for e in sorted_toc:
+            if int(e.get("pdf_page", 1)) <= pdf_pg:
+                best_id = int(e.get("id", 0))
+            else:
+                break
+        return best_id
+
+    pages_meta: list[list[int]] = []
+    tokens_map: dict[str, list[int]] = {}
+    for row in search_pages:
+        pdf_pg = int(row.get("pdf_page", 1))
+        printed_pg = int(row.get("printed_page", pdf_pg))
+        chap_id = _chapter_id_for_pdf_page(pdf_pg)
+        row_idx = len(pages_meta)
+        pages_meta.append([pdf_pg, printed_pg, chap_id])
+
+        norm_text = str(row.get("norm_text") or "")
+        seen_tags: set[str] = set()
+        for tok in norm_text.split():
+            if len(tok) < 2:
+                continue
+            tag = hmac_sse_token(sse_key, tok)
+            if tag not in seen_tags:
+                seen_tags.add(tag)
+                tokens_map.setdefault(tag, []).append(row_idx)
+
+    return {
+        "v": 2,
+        "pages": pages_meta,
+        "tokens": tokens_map,
+    }
 
 
 def b64u_encode(data: bytes) -> str:
@@ -200,6 +257,8 @@ def build_otbook_container(
     toc_entries: list[dict[str, Any]] | None = None,
     search_pages: list[dict[str, Any]] | None = None,
     reflow_payload: dict[str, Any] | None = None,
+    sse_payload: dict[str, Any] | None = None,
+    container_version: int = OTBOOK_VERSION,
     chunk_size: int = DEFAULT_CHUNK_SIZE,
 ) -> OtbookPackageResult:
     """Mengemas PDF + TOC + indeks FTS5 + Reflow AST menjadi kontainer `.otbook` v1."""
@@ -246,6 +305,13 @@ def build_otbook_container(
         reflow_blob = encrypt_blob(reflow_key, reflow_gz, f"{book_id}:{book_version}:reflow".encode("utf-8"))
         extra_streams.append(("reflow", reflow_blob))
 
+    if sse_payload is not None:
+        flags |= FLAG_HAS_SSE
+        sse_key = derive_stream_key(cek, book_id, book_version, "sse")
+        sse_gz = gzip.compress(json.dumps(sse_payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8"), compresslevel=6)
+        sse_blob = encrypt_blob(sse_key, sse_gz, f"{book_id}:{book_version}:sse".encode("utf-8"))
+        extra_streams.append(("sse", sse_blob))
+
     # Iterasi 2 langkah agar offset absolut di header_json persis akurat
     stream_meta["pdf"] = {"offset": 0, "length": len(pdf_stream_bytes)}
     cursor = len(pdf_stream_bytes)
@@ -260,7 +326,7 @@ def build_otbook_container(
         }
         payload = {
             "format": "otbook",
-            "version": OTBOOK_VERSION,
+            "version": container_version,
             "book_id": book_id,
             "book_version": book_version,
             "page_count": page_count,
@@ -285,7 +351,7 @@ def build_otbook_container(
     prefix = struct.pack(
         "<4sHHIQII",
         OTBOOK_MAGIC,
-        OTBOOK_VERSION,
+        container_version,
         flags,
         chunk_size,
         original_pdf_size,
@@ -320,7 +386,7 @@ class OtbookReader:
         magic, version, flags, chunk_size, orig_size, total_chunks, header_len = struct.unpack(
             "<4sHHIQII", otbook_bytes[:28]
         )
-        if version != OTBOOK_VERSION:
+        if version not in SUPPORTED_OTBOOK_VERSIONS:
             raise ValueError(f"Versi .otbook tidak didukung: {version}")
         self.data = otbook_bytes
         self.cek = cek

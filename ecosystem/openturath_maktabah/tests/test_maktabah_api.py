@@ -16,14 +16,19 @@ from app.api import create_app
 from app.arabic_text import normalize_arabic_search
 from app.config import Settings
 from app.otbook_crypto import (
+    OTBOOK_V2,
+    FLAG_HAS_SSE,
     OtbookReader,
     b64u_decode,
     b64u_encode,
     build_otbook_container,
+    build_sse_payload,
     ed25519_public_from_seed,
+    hmac_sse_token,
     unwrap_cek_on_device,
     verify_license_signature,
 )
+from app.fts_vault import MAX_SNIPPET_WORDS, ServerFtsVault
 from cli.pack_book import package_book
 
 
@@ -468,3 +473,178 @@ def test_mailer_smtp_and_resend_paths(monkeypatch, tmp_path: Path) -> None:
     send_otp_email(smtp_cfg, "santri@example.com", "112233")
     assert ("login", "mailer@openturath.id", "secret") in sent_smtp
     assert any(x[0] == "msg" and x[1] == "santri@example.com" for x in sent_smtp)
+
+
+def test_otbook_v2_zero_word_on_client_and_sse_roundtrip(tmp_path: Path) -> None:
+    pdf_bytes = _make_sample_pdf(tmp_path / "tahawwulat.pdf", pages=4)
+    cek = secrets.token_bytes(32)
+    book_id = "al_iqlid_test"
+    toc = [
+        {"id": 1, "level": 1, "title": "المطلع القرآني", "pdf_page": 1, "printed_page": 1},
+        {"id": 2, "level": 1, "title": "الدهليز والركن الرابع", "pdf_page": 3, "printed_page": 3},
+    ]
+    secret_prose = "هذا نص سري من ملف الوورد لفقه التحولات والركن الرابع ولا يجوز تسريبه"
+    search_pages = [
+        {
+            "pdf_page": 1,
+            "printed_page": 1,
+            "chapter": "المطلع القرآني",
+            "display_text": "مقدمة فقه التحولات وسنة الموقف",
+            "norm_text": normalize_arabic_search("مقدمة فقه التحولات وسنة الموقف"),
+        },
+        {
+            "pdf_page": 3,
+            "printed_page": 3,
+            "chapter": "الدهليز والركن الرابع",
+            "display_text": secret_prose,
+            "norm_text": normalize_arabic_search(secret_prose),
+        },
+    ]
+    sse_payload = build_sse_payload(
+        cek=cek,
+        book_id=book_id,
+        book_version=2,
+        search_pages=search_pages,
+        toc_entries=toc,
+    )
+    res = build_otbook_container(
+        book_id=book_id,
+        book_version=2,
+        container_version=OTBOOK_V2,
+        pdf_bytes=pdf_bytes,
+        page_count=4,
+        printed_page_offset=0,
+        toc_entries=toc,
+        search_pages=None,
+        reflow_payload=None,
+        sse_payload=sse_payload,
+        cek=cek,
+    )
+
+    reader = OtbookReader(res.otbook_bytes, cek)
+    assert reader.header["version"] == OTBOOK_V2
+    assert (reader.flags & FLAG_HAS_SSE) != 0
+    assert reader.read_stream_json("search") is None
+    assert reader.read_stream_json("reflow") is None
+
+    decrypted_sse = reader.read_stream_json("sse")
+    assert decrypted_sse is not None
+    sse_dump = json.dumps(decrypted_sse, ensure_ascii=False)
+    for forbidden_word in ("تحولات", "سنة", "الركن", "الوورد", "سري", "مقدمة"):
+        assert forbidden_word not in sse_dump
+
+    # Cek lookup Blinded HMAC cocok persis ke halaman & bab
+    from app.otbook_crypto import derive_stream_key
+    sse_key = derive_stream_key(cek, book_id, 2, "sse_token")
+    tag_raab = hmac_sse_token(sse_key, normalize_arabic_search("الرابع"))
+    tag_tahawwulat = hmac_sse_token(sse_key, normalize_arabic_search("التحولات"))
+    assert tag_raab in decrypted_sse["tokens"]
+    row_indices = set(decrypted_sse["tokens"][tag_raab]) & set(decrypted_sse["tokens"][tag_tahawwulat])
+    assert len(row_indices) == 1
+    row_meta = decrypted_sse["pages"][next(iter(row_indices))]
+    assert row_meta[0] == 3  # pdf_page
+    assert row_meta[2] == 2  # chap_id
+
+
+def test_server_fts_search_snippet_cap_access_and_rate_limit(tmp_path: Path) -> None:
+    settings = _make_settings(tmp_path)
+    app = create_app(settings)
+    client = TestClient(app)
+
+    # Populasikan vault FTS5 untuk kitab gratis & kitab berbayar
+    vault = ServerFtsVault(settings.data_dir / "fts_vault.db")
+    long_arabic = " ".join([f"كلمة{i}" for i in range(1, 35)]) + " التحولات الشرعية " + " ".join([f"لفظ{j}" for j in range(1, 25)])
+    vault.replace_book_pages("free_kitab", [
+        {
+            "pdf_page": 5,
+            "printed_page": 4,
+            "chapter": "الباب الأول",
+            "display_text": long_arabic,
+            "norm_text": normalize_arabic_search(long_arabic),
+        }
+    ])
+    vault.replace_book_pages("paid_kitab", [
+        {
+            "pdf_page": 9,
+            "printed_page": 8,
+            "chapter": "فصل خاص",
+            "display_text": "نص مدفوع في الأسس والمنطلقات التحولات الشرعية",
+            "norm_text": normalize_arabic_search("نص مدفوع في الأسس والمنطلقات التحولات الشرعية"),
+        }
+    ])
+
+    # Daftarkan kitab gratis dan berbayar via admin
+    for bid, is_free, price in [("free_kitab", True, 0), ("paid_kitab", False, 99000)]:
+        cek_b = secrets.token_bytes(32)
+        toc_path = settings.books_storage_dir / bid
+        toc_path.mkdir(parents=True, exist_ok=True)
+        (toc_path / f"{bid}_v2_toc.json").write_text(
+            json.dumps([{"id": 1, "level": 1, "title": "المقدمة", "pdf_page": 1, "printed_page": 1}], ensure_ascii=False),
+            encoding="utf-8",
+        )
+        res = client.post(
+            "/api/v1/maktabah/admin/books",
+            headers={"X-Admin-Token": settings.admin_token},
+            json={
+                "book_id": bid,
+                "book_version": 2,
+                "title_ar": bid,
+                "title_id": bid,
+                "author_ar": "المؤلف",
+                "author_id": "Penulis",
+                "page_count": 20,
+                "printed_page_offset": 1,
+                "is_free": is_free,
+                "price_idr": price,
+                "regular_price_idr": price,
+                "otbook_object_key": f"books/{bid}/{bid}_v2.otbook",
+                "otbook_size": 100,
+                "otbook_sha256": "0" * 64,
+                "sample_object_key": f"books/{bid}/{bid}_v2_sample.pdf",
+                "cover_object_key": f"books/{bid}/{bid}_v2_cover.webp",
+                "cek_b64": b64u_encode(cek_b),
+            },
+        )
+        assert res.status_code == 200
+
+    # 1. Endpoint TOC resmi berfungsi
+    toc_r = client.get("/api/v1/maktabah/books/free_kitab/toc")
+    assert toc_r.status_code == 200
+    assert toc_r.json()["entries"][0]["title"] == "المقدمة"
+
+    # 2. Tamu hanya boleh menembus kitab gratis & snippet dibatasi <= MAX_SNIPPET_WORDS (18 kata)
+    guest_r = client.post("/api/v1/maktabah/search", json={"query": "التحولات الشرعية", "limit": 10})
+    assert guest_r.status_code == 200
+    hits = guest_r.json()["hits"]
+    assert len(hits) == 1
+    assert hits[0]["book_id"] == "free_kitab"
+    assert len(hits[0]["snippet"].split()) <= MAX_SNIPPET_WORDS + 1
+
+    # 3. Pengguna dengan kode akses paid_kitab bisa mencari di paid_kitab
+    otp = client.post("/api/v1/maktabah/auth/request-otp", json={"email": "cari@example.com"}).json()["dev_otp"]
+    token = client.post("/api/v1/maktabah/auth/verify-otp", json={"email": "cari@example.com", "code": otp}).json()["token"]
+    code = client.post(
+        "/api/v1/maktabah/admin/codes",
+        headers={"X-Admin-Token": settings.admin_token},
+        json={"target_type": "book", "target_id": "paid_kitab", "count": 1, "max_uses": 1, "prefix": "SRCH"},
+    ).json()["codes"][0]
+    assert client.post("/api/v1/maktabah/redeem-code", headers={"Authorization": f"Bearer {token}"}, json={"code": code, "device_hash": "d1"}).status_code == 200
+
+    paid_r = client.post(
+        "/api/v1/maktabah/search",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"query": "التحولات", "book_id": "paid_kitab"},
+    )
+    assert paid_r.status_code == 200
+    assert paid_r.json()["hits"][0]["book_id"] == "paid_kitab"
+
+    # 4. Rate limit anti-scraping (30 req/menit) memicu 429 pada panggilan beruntun
+    statuses = []
+    for _ in range(31):
+        rr = client.post(
+            "/api/v1/maktabah/search",
+            headers={"Authorization": f"Bearer {token}"},
+            json={"query": "التحولات"},
+        )
+        statuses.append(rr.status_code)
+    assert 429 in statuses
