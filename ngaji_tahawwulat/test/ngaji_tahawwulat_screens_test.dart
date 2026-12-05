@@ -3,13 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ngaji_tahawwulat/core/design/ot_typography.dart';
 import 'package:ngaji_tahawwulat/core/reader_paper_theme.dart';
 import 'package:ngaji_tahawwulat/core/theme.dart';
-import 'package:ngaji_tahawwulat/models/community_and_course_models.dart';
 import 'package:ngaji_tahawwulat/models/maktabah_book.dart';
-import 'package:ngaji_tahawwulat/screens/admin_studio_screen.dart';
 import 'package:ngaji_tahawwulat/screens/book_catalog_screen.dart';
 import 'package:ngaji_tahawwulat/screens/book_detail_screen.dart';
-import 'package:ngaji_tahawwulat/screens/community_screen.dart';
 import 'package:ngaji_tahawwulat/screens/login_screen.dart';
+import 'package:ngaji_tahawwulat/screens/main_shell_screen.dart';
 import 'package:ngaji_tahawwulat/services/maktabah_api_service.dart';
 import 'package:ngaji_tahawwulat/services/otbook_search_service.dart';
 import 'package:ngaji_tahawwulat/services/reading_progress_service.dart';
@@ -230,37 +228,6 @@ void main() {
     expect(jumpedPage, 45);
   });
 
-  testWidgets('CommunityPostDetailScreen renders article body, like/share/comment UI',
-      (tester) async {
-    final post = CommunityPost(
-      id: 1,
-      slug: 'pengantar-fikih-tahawwulat',
-      authorEmail: 'penulis@openturath.id',
-      authorName: 'Ustadz Penulis',
-      postType: 'article',
-      title: 'Pengantar Fikih Tahawwulat',
-      excerpt: 'Memahami sunnah perubahan zaman secara ilmiah.',
-      bodyMd: 'Fikih Tahawwulat adalah rukun keempat dalam kajian Islam klasik.',
-      topic: 'Dasar Tahawwulat',
-      likesCount: 7,
-      commentsCount: 2,
-      readingMinutes: 3,
-      shareUrl: 'https://maktabah.openturath.id/api/v1/maktabah/share/post/pengantar',
-      createdAt: DateTime(2026, 12, 3),
-    );
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.lightTheme,
-        home: CommunityPostDetailScreen(initialPost: post),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Pengantar Fikih Tahawwulat'), findsOneWidget);
-    expect(find.text('7 Suka'), findsOneWidget);
-    expect(find.text('Bagikan'), findsOneWidget);
-    expect(find.text('Kirim'), findsOneWidget);
-  });
 
   test('MaktabahSessionUser strictly separates admin vs non-admin VIP', () {
     final vipReader = MaktabahSessionUser.fromJson({
@@ -343,7 +310,7 @@ void main() {
     expect(find.text('Arah: LTR'), findsOneWidget);
   });
 
-  testWidgets('AuthorArticleEditorScreen renders Split-Preview on desktop',
+  testWidgets('MainShellScreen shows focused 3 Maktabah tabs without Komunitas/Modul',
       (tester) async {
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1.0;
@@ -352,45 +319,19 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.lightTheme,
-        home: const AuthorArticleEditorScreen(),
+        home: const MainShellScreen(),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('Tulis Artikel Baru'), findsOneWidget);
-    expect(find.text('PRATINJAU LANGSUNG'), findsOneWidget);
-    expect(find.text('Simpan Draf'), findsOneWidget);
-    expect(find.text('Terbitkan'), findsOneWidget);
-  });
+    expect(find.text('Maktabah'), findsWidgets);
+    expect(find.text('Catatan'), findsWidgets);
+    expect(find.text('Akun'), findsWidgets);
+    expect(find.text('Komunitas'), findsNothing);
+    expect(find.text('Modul'), findsNothing);
 
-  testWidgets('CommunityPostDetailScreen displays cross-pillar linked cards',
-      (tester) async {
-    final linkedPost = CommunityPost(
-      id: 99,
-      slug: 'tautan-lintas-pilar',
-      authorEmail: 'mas.raflihusen@gmail.com',
-      authorName: 'Penulis',
-      postType: 'article',
-      title: 'Kaidah Sunnah Tahawwulat',
-      excerpt: 'Ringkasan kajian utama.',
-      bodyMd: 'Paragraf utama artikel kajian.',
-      topic: 'Fikih Tahawwulat',
-      linkedBookId: 'syarh_al_usus',
-      linkedLessonId: 'modul_dasar_tahawwulat',
-      createdAt: DateTime(2026, 12, 3),
-    );
-
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.lightTheme,
-        home: CommunityPostDetailScreen(initialPost: linkedPost),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('RUJUKAN TERKAIT'), findsOneWidget);
-    expect(find.text('syarh_al_usus'), findsOneWidget);
-    expect(find.text('modul_dasar_tahawwulat'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 16));
+    await tester.pump(const Duration(seconds: 22));
   });
 
   testWidgets(

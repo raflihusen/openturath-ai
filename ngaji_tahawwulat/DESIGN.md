@@ -40,12 +40,11 @@ Dokumen ini adalah *Single Source of Truth* untuk sistem desain **Ngaji Tahawwul
 2. **Antarmuka & Numerik:** `Outfit` (navigasi, tombol, metadata, plus `OTTypography.numeric` / `tabular-nums` untuk indeks `01`, harga, halaman, dan statistik).
 3. **Arab & Turats:** `Scheherazade New` (`TextDirection.rtl`, `height >= 1.85` agar harakat sempurna tidak terpotong).
 
-## 4. Variasi Komposisi per Pilar (Anti-Template Seragam)
+## 4. Arsitektur 3-Tab Fokus Maktabah
 
-- **Komunitas (`⌘1`):** *Editorial Broadsheet* — tulisan unggulan tampil sebagai *Lead Story* di atas, diikuti indeks 1px + rail samping desktop.
-- **Modul (`⌘2`):** *Curriculum Spine* — garis tulang belakang progres vertikal bernomor tabular (`01`, `02`, `03`) + kartu tinggi intrinsik tahan zoom.
-- **Kitab (`⌘3`):** *Tactile Gallery* — sampul kitab fisik berlipatan punggung + transisi *Hero* ke detail kitab & Pro Reader.
-- **Akun (`⌘4`):** *Calm Settings Ledger* — daftar arsitektural 1px untuk profil, Markah & Catatan, Pengenalan Aplikasi, Studio Admin (khusus `isAdmin`), tema/bahasa, dan perangkat.
+- **Maktabah (`⌘1`):** *Tactile Library & Bookstore Gallery* — sampul kitab fisik berlipatan punggung, etalase harga satuan & bundel, pratinjau sampel 30 halaman, dan *skeleton* arsitektural.
+- **Catatan (`⌘2`):** *Study Notes & Highlights Ledger* — Markah, Catatan, dan Sorotan Reflow per kitab dengan **Urungkan** 5 detik dan ekspor `.md`.
+- **Akun (`⌘3`):** *Calm Settings Ledger* — profil kepemilikan kitab, aktivasi kode akses, Pengenalan Aplikasi, tema/bahasa, dan manajemen perangkat.
 
 ## 5. Aksesibilitas, RTL & Keamanan Aksi
 

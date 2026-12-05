@@ -12,8 +12,7 @@ import '../core/localization.dart';
 import '../widgets/bookstore_surfaces.dart';
 import '../widgets/openturath_brand.dart';
 import '../widgets/quick_search_dialog.dart';
-import 'community_screen.dart';
-import 'courses_screen.dart';
+import 'bookmark_screen.dart';
 import 'dashboard_screen.dart';
 import 'profile_screen.dart';
 
@@ -58,7 +57,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialTab.clamp(0, 3);
+    _currentIndex = widget.initialTab.clamp(0, 2);
     _pageController = PageController(initialPage: _currentIndex);
     MainShellController._activeSwitchTab = _onTabSelected;
   }
@@ -74,7 +73,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
   }
 
   void _onTabSelected(int index) {
-    final clamped = index.clamp(0, 3);
+    final clamped = index.clamp(0, 2);
     if (!mounted) return;
     AppSnackBar.clear(context);
     if (_pageController.hasClients && _currentIndex != clamped) {
@@ -95,8 +94,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
     final primary = OTColors.textPrimary(dark);
     final secondary = OTColors.textSecondary(dark);
     final items = [
-      ('⌘K / Ctrl+K', Loc.pick('Pencarian cepat 3 pilar', 'Unified 3-pillar search', 'البحث الموحّد السريع')),
-      ('⌘1 – ⌘4', Loc.pick('Pindah tab utama', 'Switch main tabs', 'التبديل بين التبويبات')),
+      ('⌘K / Ctrl+K', Loc.pick('Cari kitab & ibarah Arab', 'Search books & Arabic passages', 'بحث في الكتب والعبارات')),
+      ('⌘1 – ⌘3', Loc.pick('Pindah tab (Maktabah, Catatan, Akun)', 'Switch tabs (Library, Notes, Account)', 'التبديل بين التبويبات')),
       ('Z', Loc.pick('Mode baca fokus (Zen) di Reader', 'Zen reading mode in Reader', 'وضع القراءة المركّزة')),
       ('← / →', Loc.pick('Halaman sebelumnya / berikutnya', 'Previous / next page', 'الصفحة السابقة / التالية')),
       ('+ / - / 0', Loc.pick('Perbesar / perkecil / reset zoom', 'Zoom in / out / reset', 'تكبير / تصغير / إعادة')),
@@ -168,27 +167,21 @@ class _MainShellScreenState extends State<MainShellScreen> {
     final isExtendedSidebar = width >= 960 && !_sidebarCollapsed;
 
     final pages = [
-      const CommunityScreen(),
-      const CoursesScreen(),
       DashboardScreen(searchFocusNode: _searchFocus),
+      const BookmarkScreen(),
       const ProfileScreen(),
     ];
 
     final navItems = [
       (
-        icon: Icons.article_outlined,
-        active: Icons.article_rounded,
-        label: Loc.pick('Komunitas', 'Community', 'المجتمع'),
-      ),
-      (
-        icon: Icons.school_outlined,
-        active: Icons.school_rounded,
-        label: Loc.pick('Modul', 'Modules', 'الوحدات'),
-      ),
-      (
         icon: Icons.auto_stories_outlined,
         active: Icons.auto_stories_rounded,
-        label: Loc.pick('Kitab', 'Books', 'الكتب'),
+        label: Loc.pick('Maktabah', 'Library', 'المكتبة'),
+      ),
+      (
+        icon: Icons.bookmarks_outlined,
+        active: Icons.bookmarks_rounded,
+        label: Loc.pick('Catatan', 'Notes', 'الملاحظات'),
       ),
       (
         icon: Icons.person_outline_rounded,
@@ -216,16 +209,12 @@ class _MainShellScreenState extends State<MainShellScreen> {
               _onTabSelected(1),
           const SingleActivator(LogicalKeyboardKey.digit3, meta: true): () =>
               _onTabSelected(2),
-          const SingleActivator(LogicalKeyboardKey.digit4, meta: true): () =>
-              _onTabSelected(3),
           const SingleActivator(LogicalKeyboardKey.digit1, control: true): () =>
               _onTabSelected(0),
           const SingleActivator(LogicalKeyboardKey.digit2, control: true): () =>
               _onTabSelected(1),
           const SingleActivator(LogicalKeyboardKey.digit3, control: true): () =>
               _onTabSelected(2),
-          const SingleActivator(LogicalKeyboardKey.digit4, control: true): () =>
-              _onTabSelected(3),
           const SingleActivator(LogicalKeyboardKey.slash, shift: true):
               _openShortcutsHelp,
         },

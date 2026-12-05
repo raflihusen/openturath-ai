@@ -234,7 +234,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Text(
-                        Loc.pick('Kitab', 'Books', 'الكتب'),
+                        Loc.pick('Maktabah', 'Library', 'المكتبة'),
                         style: OTTypography.displayLarge(color: primary),
                       ),
                       const SizedBox(width: OTSpacing.md),
@@ -301,11 +301,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                       if (_bundles.isNotEmpty) ...[
                         const SizedBox(width: OTSpacing.sm),
-                        TextButton(
+                        OutlinedButton.icon(
                           onPressed: () => Navigator.of(context)
                               .pushNamed(AppRoutes.subscription)
                               .then((_) => _load()),
-                          child: const Text('Bundel'),
+                          icon: const Icon(Icons.layers_outlined, size: 16),
+                          label: const Text('Bundel & Harga'),
                         ),
                       ],
                       const SizedBox(width: OTSpacing.xs),
@@ -328,7 +329,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       selected: _filter,
                       onSelected: (v) => setState(() => _filter = v),
                       items: const [
-                        (value: _LibraryFilter.all, label: 'Semua'),
+                        (value: _LibraryFilter.all, label: 'Semua Kitab'),
                         (value: _LibraryFilter.owned, label: 'Milik Saya'),
                         (value: _LibraryFilter.offline, label: 'Offline'),
                       ],
@@ -336,6 +337,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
 
                   const SizedBox(height: OTSpacing.xxl),
+
+                  if (!_loading && _bundles.any((b) => !b.isFullyOwned)) ...[
+                    _BundlePromoStrip(
+                      bundle: _bundles.firstWhere((b) => !b.isFullyOwned),
+                      dark: dark,
+                      onTap: () => Navigator.of(context)
+                          .pushNamed(AppRoutes.subscription)
+                          .then((_) => _load()),
+                    ),
+                    const SizedBox(height: OTSpacing.xxl),
+                  ],
 
                   // ── 3. Isi Pustaka ──
                   if (_loading)
@@ -770,7 +782,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             if (_user == null || _user!.email.isEmpty) {
               Navigator.of(context).pushNamed(AppRoutes.login);
             } else {
-              MainShellController.switchActiveTab(3);
+              MainShellController.switchActiveTab(2);
             }
           },
         ),
@@ -892,12 +904,69 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   owned
                       ? 'Milik Anda'
                       : ProductPricing.formatLocalPrice(book.priceIdr),
-                  style: OTTypography.caption(color: secondary),
+                  style: OTTypography.numeric(
+                    OTTypography.captionMedium(
+                      color: owned ? OTColors.marja(dark) : OTColors.accent(dark),
+                    ),
+                  ),
                 ),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+/// Pita penawaran bundel maktabah yang bersih tanpa ornamen promo berlebihan.
+class _BundlePromoStrip extends StatelessWidget {
+  const _BundlePromoStrip({
+    required this.bundle,
+    required this.dark,
+    required this.onTap,
+  });
+
+  final MaktabahBundle bundle;
+  final bool dark;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = OTColors.textPrimary(dark);
+    final secondary = OTColors.textSecondary(dark);
+
+    return QuietSurfaceCard(
+      subtle: true,
+      padding: const EdgeInsets.all(OTSpacing.lg),
+      child: Wrap(
+        spacing: OTSpacing.lg,
+        runSpacing: OTSpacing.md,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                bundle.titleId,
+                style: OTTypography.sectionTitle(color: primary),
+              ),
+              const SizedBox(height: OTSpacing.xs),
+              Text(
+                '${bundle.remainingBookIds.length} kitab tersedia dalam paket · ${ProductPricing.formatLocalPrice(bundle.priceIdr)}',
+                style: OTTypography.numeric(
+                  OTTypography.body(color: secondary),
+                ),
+              ),
+            ],
+          ),
+          FilledButton(
+            onPressed: onTap,
+            child: const Text('Lihat Penawaran Bundel'),
+          ),
+        ],
+      ),
     );
   }
 }

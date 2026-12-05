@@ -19,7 +19,6 @@ import '../services/otbook_vault_service.dart';
 import '../widgets/bookstore_surfaces.dart';
 import '../widgets/language_switcher.dart';
 import '../widgets/redeem_code_sheet.dart';
-import 'admin_studio_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -267,19 +266,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   onTap: () =>
                       Navigator.of(context).pushNamed(AppRoutes.onboarding),
                 ),
-                if (_user?.isAdmin == true) ...[
-                  Divider(height: 1, color: OTColors.borderSubtle(dark)),
-                  EditorialLedgerRow(
-                    label: 'Studio Admin (Artikel, Modul & PDF)',
-                    value: 'Kelola',
-                    trailingIcon: Icons.chevron_right_rounded,
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const AdminStudioScreen(),
-                      ),
-                    ),
-                  ),
-                ],
                 Divider(height: 1, color: OTColors.borderSubtle(dark)),
                 const SizedBox(height: OTSpacing.xl),
 

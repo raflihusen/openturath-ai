@@ -417,7 +417,7 @@ class _EditorialPrintStage extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Komunitas · Modul · Kitab',
+                  'Maktabah Fikih Tahawwulat',
                   style: OTTypography.captionMedium(
                     color: OTColors.onHero.withValues(alpha: 0.88),
                   ),
