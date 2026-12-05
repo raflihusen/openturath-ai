@@ -170,12 +170,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                     const SizedBox(height: OTSpacing.xl),
                   ],
                   const BookstoreSectionHeader(
-                    title: 'Kitab Satuan',
+                    title: 'Kitab Induk Berbayar',
                     subtitle:
-                        'Setiap pembelian berlaku permanen di akun dan hingga 2 perangkat.',
+                        '43 kitab matan, risalah, dan marsad Fikih Tahawwulat tersedia gratis penuh; Syarh al-Usus mendukung perawatan maktabah.',
                   ),
                   const SizedBox(height: OTSpacing.md),
-                  for (final book in _books)
+                  for (final book in _books.where((b) => !b.isFree).isNotEmpty
+                      ? _books.where((b) => !b.isFree)
+                      : _books.take(1))
                     Padding(
                       padding: const EdgeInsets.only(bottom: OTSpacing.md),
                       child: _buildBookOfferRow(

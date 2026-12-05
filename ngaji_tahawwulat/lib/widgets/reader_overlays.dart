@@ -11,6 +11,7 @@ import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
 import '../core/reader_paper_theme.dart';
 import '../models/maktabah_book.dart';
+import '../services/maktabah_api_service.dart';
 import '../services/otbook_search_service.dart';
 import '../services/reading_progress_service.dart';
 import 'bookstore_surfaces.dart';
@@ -351,18 +352,19 @@ class _ReaderTocSheetState extends State<ReaderTocSheet> {
   }
 }
 
-/// Panel / Lembar Pencarian FTS5 di dalam kitab dengan sorotan kata kunci Arab
-/// toleran harakat & variasi hamzah.
+/// Panel / Lembar Pencarian di dalam kitab (Offline Blinded HMAC SSE & Server Vault).
 class ReaderSearchSheet extends StatefulWidget {
   const ReaderSearchSheet({
     super.key,
     required this.searchService,
     required this.onSelectHit,
+    this.bookId,
     this.embedded = false,
   });
 
   final OtbookSearchService searchService;
   final ValueChanged<BookSearchHit> onSelectHit;
+  final String? bookId;
   final bool embedded;
 
   @override
@@ -373,12 +375,39 @@ class _ReaderSearchSheetState extends State<ReaderSearchSheet> {
   final TextEditingController _controller = TextEditingController();
   List<BookSearchHit> _hits = const [];
   String _query = '';
+  bool _searchingServer = false;
 
   void _runSearch(String value) {
+    final trimmed = value.trim();
+    final local = widget.searchService.search(value, limit: 100);
     setState(() {
       _query = value;
-      _hits = widget.searchService.search(value, limit: 100);
+      _hits = local;
     });
+    if (trimmed.length >= 2 &&
+        widget.bookId != null &&
+        widget.bookId!.isNotEmpty) {
+      setState(() => _searchingServer = true);
+      MaktabahApiService.instance
+          .searchVault(query: trimmed, bookId: widget.bookId, limit: 35)
+          .then((serverHits) {
+        if (!mounted || _query.trim() != trimmed) return;
+        final merged = <int, BookSearchHit>{
+          for (final s in serverHits) s.pdfPage: s,
+        };
+        for (final l in local) {
+          merged.putIfAbsent(l.pdfPage, () => l);
+        }
+        final ordered = merged.values.toList()
+          ..sort((a, b) => a.pdfPage.compareTo(b.pdfPage));
+        setState(() {
+          _hits = ordered;
+          _searchingServer = false;
+        });
+      }).catchError((_) {
+        if (mounted) setState(() => _searchingServer = false);
+      });
+    }
   }
 
   @override
@@ -522,16 +551,28 @@ class _ReaderSearchSheetState extends State<ReaderSearchSheet> {
             ),
             const SizedBox(height: OTSpacing.sm),
             if (_query.trim().isNotEmpty)
-              Text(
-                '${_hits.length} hasil ditemukan',
-                style: OTTypography.caption(color: OTColors.textSecondary(dark)),
+              Row(
+                children: [
+                  Text(
+                    '${_hits.length} hasil ditemukan',
+                    style: OTTypography.caption(color: OTColors.textSecondary(dark)),
+                  ),
+                  if (_searchingServer) ...[
+                    const SizedBox(width: OTSpacing.sm),
+                    const SizedBox(
+                      width: 12,
+                      height: 12,
+                      child: CircularProgressIndicator(strokeWidth: 1.5),
+                    ),
+                  ],
+                ],
               ),
             const SizedBox(height: OTSpacing.sm),
             Expanded(
               child: _query.trim().isEmpty
                   ? Center(
                       child: Text(
-                        'Pencarian Arab toleran harakat & hamzah (FTS5).',
+                        'Pencarian Arab toleran harakat & hamzah (Blinded HMAC & Server Vault).',
                         textAlign: TextAlign.center,
                         style: OTTypography.body(
                           color: OTColors.textSecondary(dark),

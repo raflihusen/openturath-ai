@@ -1077,9 +1077,23 @@ def main() -> None:
                 )
 
     if not args.audit_only and exported_catalog:
+        all_ids = [b["book_id"] for b in exported_catalog]
+        paid_ids = [b["book_id"] for b in exported_catalog if not b.get("is_free", False)]
+        bundle_meta = {
+            "bundle_id": "maktabah_tahawwulat_lengkap",
+            "title_id": "Bundel Lengkap Maktabah Fikih Tahawwulat (44 Kitab)",
+            "title_ar": "المكتبة الكاملة لفقه التحولات (٤٤ كتابًا)",
+            "title_en": "Complete Fiqh al-Tahawwulat Library Bundle (44 Books)",
+            "description_id": "Akses penuh ke kitab induk berbayar Syarh al-Usus wa al-Munthalaqat beserta koleksi 43 kitab matan, syarah, dan risalah Fikih Tahawwulat.",
+            "book_ids": all_ids,
+            "remaining_book_ids": paid_ids,
+            "price_idr": 99000,
+            "base_price_idr": 99000,
+            "regular_price_idr": 149000,
+            "is_fully_owned": False,
+        }
         if args.register_db:
             now = utc_now_iso()
-            all_ids = [b["book_id"] for b in exported_catalog]
             with db.connect() as conn:
                 conn.execute(
                     """
@@ -1098,20 +1112,25 @@ def main() -> None:
                         is_active = 1
                     """,
                     (
-                        "maktabah_tahawwulat_lengkap",
-                        "Bundel Lengkap Maktabah Fikih Tahawwulat (44 Kitab)",
-                        "المكتبة الكاملة لفقه التحولات (٤٤ كتابًا)",
-                        "Complete Fiqh al-Tahawwulat Library Bundle (44 Books)",
-                        "Akses penuh ke kitab induk berbayar Syarh al-Usus wa al-Munthalaqat beserta koleksi 43 kitab matan, syarah, dan risalah Fikih Tahawwulat.",
+                        bundle_meta["bundle_id"],
+                        bundle_meta["title_id"],
+                        bundle_meta["title_ar"],
+                        bundle_meta["title_en"],
+                        bundle_meta["description_id"],
                         json.dumps(all_ids),
-                        99000,
-                        149000,
+                        bundle_meta["price_idr"],
+                        bundle_meta["regular_price_idr"],
                         now,
                     ),
                 )
         catalog_meta_out.parent.mkdir(parents=True, exist_ok=True)
+        catalog_payload = {
+            "books": exported_catalog,
+            "bundles": [bundle_meta],
+            "ed25519_pub_b64": "",
+        }
         catalog_meta_out.write_text(
-            json.dumps(exported_catalog, ensure_ascii=False, indent=2),
+            json.dumps(catalog_payload, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
         print(f"Katalog metadata klien ditulis ke {catalog_meta_out} ({len(exported_catalog)} kitab).")

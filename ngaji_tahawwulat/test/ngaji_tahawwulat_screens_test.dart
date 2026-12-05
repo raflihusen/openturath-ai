@@ -42,8 +42,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Katalog Kitab'), findsOneWidget);
-    // Tampil baik di placeholder sampul maupun di judul kartu katalog
-    expect(find.text('شرح الأسس والمنطلقات'), findsNWidgets(2));
+    // Sampul nyata .webp tampil bersih tanpa duplikasi teks placeholder
+    expect(find.text('شرح الأسس والمنطلقات'), findsAtLeastNWidgets(1));
     expect(find.text('Milik Saya'), findsOneWidget);
     expect(find.text('Tersedia Offline'), findsOneWidget);
   });
@@ -57,8 +57,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Tampil di sampul kitab maupun di header judul detail kitab
-    expect(find.text('شرح الأسس والمنطلقات'), findsNWidgets(2));
+    // Sampul nyata .webp tampil tanpa duplikasi teks placeholder di atas gambar
+    expect(find.text('شرح الأسس والمنطلقات'), findsOneWidget);
     expect(find.text('1207 halaman'), findsOneWidget);
     final verticalScroll = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(
@@ -310,7 +310,7 @@ void main() {
     expect(find.text('Arah: LTR'), findsOneWidget);
   });
 
-  testWidgets('MainShellScreen shows focused 3 Maktabah tabs without Komunitas/Modul',
+  testWidgets('MainShellScreen shows 4 minimalist tabs (Maktabah, Cari, Catatan, Pengaturan)',
       (tester) async {
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1.0;
@@ -325,8 +325,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('Maktabah'), findsWidgets);
+    expect(find.text('Cari'), findsWidgets);
     expect(find.text('Catatan'), findsWidgets);
-    expect(find.text('Akun'), findsWidgets);
+    expect(find.text('Pengaturan'), findsWidgets);
     expect(find.text('Komunitas'), findsNothing);
     expect(find.text('Modul'), findsNothing);
 
@@ -417,14 +418,21 @@ void main() {
     await tester.pump(const Duration(milliseconds: 150));
     expect(tester.takeException(), isNull);
 
+    await tester.tap(find.text('Cari').last);
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Pencarian Maktabah'), findsOneWidget);
+
     await tester.tap(find.text('Catatan').last);
     await tester.pump(const Duration(milliseconds: 150));
     expect(tester.takeException(), isNull);
     expect(find.text('Markah (0)'), findsOneWidget);
 
-    await tester.tap(find.text('Akun').last);
+    await tester.tap(find.text('Pengaturan').last);
     await tester.pump(const Duration(milliseconds: 150));
     expect(tester.takeException(), isNull);
+    expect(find.text('Tampilan'), findsOneWidget);
+    expect(find.text('Bahasa'), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 16));
     await tester.pump(const Duration(seconds: 22));

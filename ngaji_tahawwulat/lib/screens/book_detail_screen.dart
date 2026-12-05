@@ -10,6 +10,8 @@ import '../core/product_pricing.dart';
 import '../core/routes.dart';
 import '../models/maktabah_book.dart';
 import '../services/maktabah_api_service.dart';
+import '../services/offline_license_service.dart';
+import '../services/otbook_search_service.dart';
 import '../services/otbook_vault_service.dart';
 import '../services/payment_service.dart';
 import '../widgets/book_cover_frame.dart';
@@ -43,11 +45,50 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
   double _downloadProgress = 0.0;
   bool _purchasing = false;
   String? _syncError;
+  List<TocEntry> _tocEntries = const [];
+  bool _loadingToc = false;
+  String _tocFilter = '';
+  bool _showAllToc = false;
 
   @override
   void initState() {
     super.initState();
     _refreshStatus();
+    _loadToc();
+  }
+
+  Future<void> _loadToc() async {
+    try {
+      List<TocEntry> entries = const [];
+      // 1. Baca TOC offline jika kontainer .otbook sudah ada dan terlisensi
+      try {
+        final hasLocal =
+            await _vault.hasLocalOtbook(_book.bookId, _book.bookVersion);
+        if (hasLocal) {
+          final lic = await OfflineLicenseService().verifyAndUnwrapLicense(
+            bookId: _book.bookId,
+          );
+          if (lic.isValid && lic.cekBytes != null) {
+            final otb = await _vault.getOtbookFile(_book.bookId, _book.bookVersion);
+            entries = await _vault.readToc(otbookFile: otb, cekBytes: lic.cekBytes!);
+            lic.cekBytes!.fillRange(0, lic.cekBytes!.length, 0);
+          }
+        }
+      } catch (_) {}
+
+      // 2. Fallback ke TOC terverifikasi dari server bila belum diunduh
+      if (entries.isEmpty) {
+        entries = await MaktabahApiService.instance.fetchBookToc(_book.bookId);
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _tocEntries = entries;
+        _loadingToc = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadingToc = false);
+    }
   }
 
   Future<void> _refreshStatus({bool showSpinner = false}) async {
@@ -707,6 +748,124 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 : 'Naskah kitab edisi digital resmi.',
             style: OTTypography.body(color: primary),
           ),
+        const SizedBox(height: OTSpacing.xl),
+        _buildTocPreviewSection(dark, primary, secondary),
+      ],
+    );
+  }
+
+  Widget _buildTocPreviewSection(bool dark, Color primary, Color secondary) {
+    final normQ = OtbookSearchService.normalizeArabicSearch(_tocFilter);
+    final filtered = normQ.isEmpty
+        ? _tocEntries
+        : _tocEntries
+            .where(
+              (e) => OtbookSearchService.normalizeArabicSearch(e.title)
+                  .contains(normQ),
+            )
+            .toList();
+    final displayed =
+        _showAllToc || normQ.isNotEmpty ? filtered : filtered.take(18).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Daftar Isi (${_tocEntries.isNotEmpty ? _tocEntries.length : _book.tocCount})',
+                style: OTTypography.sectionTitle(color: primary),
+              ),
+            ),
+            if (filtered.length > 18 && normQ.isEmpty)
+              TextButton(
+                onPressed: () => setState(() => _showAllToc = !_showAllToc),
+                child: Text(
+                  _showAllToc ? 'Ringkas' : 'Lihat Semua (${filtered.length})',
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: OTSpacing.sm),
+        if (_loadingToc)
+          Text(
+            'Memuat daftar isi kitab...',
+            style: OTTypography.caption(color: secondary),
+          )
+        else if (_tocEntries.isEmpty)
+          Text(
+            'Daftar isi lengkap terbuka otomatis saat kitab diunduh.',
+            style: OTTypography.caption(color: secondary),
+          )
+        else ...[
+          TextField(
+            textDirection: TextDirection.rtl,
+            onChanged: (v) => setState(() => _tocFilter = v),
+            decoration: const InputDecoration(
+              hintText: 'Saring bab di daftar isi...',
+              prefixIcon: Icon(Icons.toc_rounded, size: 18),
+            ),
+          ),
+          const SizedBox(height: OTSpacing.md),
+          QuietSurfaceCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (var i = 0; i < displayed.length; i++) ...[
+                  if (i > 0) Divider(height: 1, color: OTColors.borderSubtle(dark)),
+                  InkWell(
+                    onTap: _hasAccess
+                        ? () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => SecureBookReaderScreen(
+                                  book: _book,
+                                  initialPdfPage: displayed[i].pdfPage,
+                                ),
+                              ),
+                            )
+                        : (displayed[i].pdfPage <= _book.samplePages
+                            ? _readSample
+                            : null),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: OTSpacing.base,
+                        vertical: OTSpacing.md,
+                      ),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: (displayed[i].level - 1) * 12.0,
+                          ),
+                          Expanded(
+                            child: Directionality(
+                              textDirection: TextDirection.rtl,
+                              child: Text(
+                                displayed[i].title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: displayed[i].level <= 1
+                                    ? OTTypography.bodyMedium(color: primary)
+                                    : OTTypography.body(color: secondary),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: OTSpacing.md),
+                          Text(
+                            'ص ${displayed[i].printedPage}',
+                            style: OTTypography.numeric(
+                              OTTypography.captionMedium(color: secondary),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }

@@ -112,12 +112,18 @@ class _BookCoverFrameState extends State<BookCoverFrame> {
           ),
         );
 
+    Widget bundledOrFallback() => Image.asset(
+          'assets/covers/${book.bookId}.webp',
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => fallbackCover(),
+        );
+
     final innerArt = book.coverUrl.trim().isEmpty
-        ? fallbackCover()
+        ? bundledOrFallback()
         : Image.network(
             book.coverUrl,
             fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => fallbackCover(),
+            errorBuilder: (_, __, ___) => bundledOrFallback(),
           );
 
     final coverWidget = AnimatedContainer(

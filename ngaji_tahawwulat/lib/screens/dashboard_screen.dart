@@ -28,7 +28,15 @@ import '../widgets/update_ready_banner.dart';
 import 'main_shell_screen.dart';
 import 'secure_book_reader_screen.dart';
 
-enum _LibraryFilter { all, owned, offline }
+enum _LibraryFilter {
+  all,
+  owned,
+  offline,
+  ushul,
+  syarah,
+  dakwah,
+  marsad,
+}
 
 /// Etalase Maktabah & Toko Kitab (*Alabaster Gallery & Tarim Emerald*).
 /// Prinsip pemain besar (Apple Books × Readwise × Folio):
@@ -61,6 +69,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _loading = true;
   String? _loadError;
   _LibraryFilter _filter = _LibraryFilter.all;
+  String _titleQuery = '';
+  final TextEditingController _filterCtrl = TextEditingController();
   bool _openingSample = false;
   bool _purchasing = false;
   bool _showArabicSynopsis = false;
@@ -79,6 +89,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   void dispose() {
+    _filterCtrl.dispose();
     _updateService.removeListener(_onUpdateChanged);
     super.dispose();
   }
@@ -155,12 +166,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
       b.isOwned || b.isFree || _user?.isVip == true;
 
   List<MaktabahBook> get _filteredBooks {
+    final q = _titleQuery.trim().toLowerCase();
     return _books.where((b) {
-      return switch (_filter) {
+      final matchFilter = switch (_filter) {
         _LibraryFilter.all => true,
         _LibraryFilter.owned => _isOwned(b),
         _LibraryFilter.offline => _downloadedBookIds.contains(b.bookId),
+        _LibraryFilter.ushul => b.seriesId == 'ushul_tahawwulat' || b.seriesId == 'fikih_tahawwulat',
+        _LibraryFilter.syarah => b.seriesId == 'syarah_manzumah',
+        _LibraryFilter.dakwah => b.seriesId == 'dakwah_tarbiyah',
+        _LibraryFilter.marsad => b.seriesId == 'tarikh_marsad',
       };
+      if (!matchFilter) return false;
+      if (q.isEmpty) return true;
+      return b.titleId.toLowerCase().contains(q) ||
+          b.titleAr.toLowerCase().contains(q) ||
+          b.titleEn.toLowerCase().contains(q) ||
+          b.authorId.toLowerCase().contains(q);
     }).toList();
   }
 
@@ -307,48 +329,94 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 children: [
                   const UpdateReadyBanner(),
 
-                  // ── 1. Toolbar Atas Gaya Apple Books / Readwise ──
+                  // ── 1. Toolbar Atas Gaya Minimalis Responsif ──
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: OTSpacing.sm,
+                    runSpacing: OTSpacing.sm,
+                    children: [
+                      Text(
+                        Loc.pick('Maktabah', 'Library', 'المكتبة'),
+                        style: OTTypography.displayLarge(color: primary),
+                      ),
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: OTSpacing.xs,
+                        children: [
+                          if (isMobile)
+                            IconButton(
+                              tooltip: Loc.pick(
+                                'Cari kitab',
+                                'Search books',
+                                'بحث في الكتب',
+                              ),
+                              onPressed: () => QuickSearchDialog.show(context),
+                              icon: const Icon(Icons.search_rounded),
+                            ),
+                          if (_bundles.isNotEmpty)
+                            OutlinedButton(
+                              onPressed: () => Navigator.of(context)
+                                  .pushNamed(AppRoutes.subscription)
+                                  .then((_) => _load()),
+                              child: Text(
+                                Loc.pick('Bundel', 'Bundles', 'الحزم'),
+                              ),
+                            ),
+                          TextButton(
+                            onPressed: _openRedeem,
+                            child: Text(
+                              Loc.pick('Kode Akses', 'Access Code', 'رمز الدخول'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: OTSpacing.md),
+
+                  // ── 1b. Bilah Cari Cepat Judul & Pindah ke Pencarian 44 Kitab ──
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(
-                        child: Text(
-                          Loc.pick('Maktabah', 'Library', 'المكتبة'),
-                          style: OTTypography.displayLarge(color: primary),
+                        child: TextField(
+                          controller: _filterCtrl,
+                          onChanged: (v) => setState(() => _titleQuery = v),
+                          onSubmitted: (_) => MainShellController.switchActiveTab(1),
+                          style: OTTypography.body(color: primary),
+                          decoration: InputDecoration(
+                            hintText: Loc.pick(
+                              'Saring 44 judul kitab, atau tekan Enter untuk cari isi...',
+                              'Filter 44 book titles, or press Enter to search contents...',
+                              'تصفية ٤٤ عنوانًا أو البحث داخل النصوص...',
+                            ),
+                            prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                            suffixIcon: _titleQuery.isNotEmpty
+                                ? IconButton(
+                                    icon: const Icon(Icons.close_rounded, size: 16),
+                                    onPressed: () {
+                                      _filterCtrl.clear();
+                                      setState(() => _titleQuery = '');
+                                    },
+                                  )
+                                : null,
+                          ),
                         ),
                       ),
-                      if (isMobile)
-                        IconButton(
-                          tooltip: Loc.pick(
-                            'Cari kitab',
-                            'Search books',
-                            'بحث في الكتب',
-                          ),
-                          onPressed: () => QuickSearchDialog.show(context),
-                          icon: const Icon(Icons.search_rounded),
-                        ),
-                      if (_bundles.isNotEmpty) ...[
-                        OutlinedButton(
-                          onPressed: () => Navigator.of(context)
-                              .pushNamed(AppRoutes.subscription)
-                              .then((_) => _load()),
-                          child: Text(
-                            Loc.pick('Bundel & Harga', 'Bundles', 'الحزم'),
-                          ),
-                        ),
-                        const SizedBox(width: OTSpacing.xs),
-                      ],
-                      TextButton(
-                        onPressed: _openRedeem,
-                        child: Text(
-                          Loc.pick('Kode Akses', 'Access Code', 'رمز الدخول'),
+                      const SizedBox(width: OTSpacing.sm),
+                      SizedBox(
+                        height: 44,
+                        child: OutlinedButton.icon(
+                          onPressed: () => MainShellController.switchActiveTab(1),
+                          icon: const Icon(Icons.manage_search_rounded, size: 18),
+                          label: Text(Loc.pick('Cari Isi', 'Deep Search', 'بحث العمق')),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: OTSpacing.md),
 
-                  // ── 2. Segmented Filter + Jumlah Koleksi ──
+                  // ── 2. Segmented Filter Seri & Kepemilikan + Jumlah Koleksi ──
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -360,6 +428,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             (
                               value: _LibraryFilter.all,
                               label: Loc.pick('Semua', 'All', 'الكل'),
+                            ),
+                            (
+                              value: _LibraryFilter.ushul,
+                              label: Loc.pick('Ushul', 'Foundations', 'الأصول'),
+                            ),
+                            (
+                              value: _LibraryFilter.syarah,
+                              label: Loc.pick('Syarah', 'Commentaries', 'الشروح'),
+                            ),
+                            (
+                              value: _LibraryFilter.dakwah,
+                              label: Loc.pick('Dakwah', 'Da\'wah', 'الدعوة'),
+                            ),
+                            (
+                              value: _LibraryFilter.marsad,
+                              label: Loc.pick('Marsad', 'Marsad', 'المراصد'),
                             ),
                             (
                               value: _LibraryFilter.owned,
@@ -809,11 +893,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     required Color primary,
     required Color secondary,
   }) {
-    final columns = maxWidth >= 920
-        ? 3
-        : maxWidth >= 560
-            ? 2
-            : 1;
+    final columns = maxWidth >= 1060
+        ? 4
+        : maxWidth >= 780
+            ? 3
+            : maxWidth >= 520
+                ? 2
+                : 1;
 
     final rows = <List<MaktabahBook>>[];
     for (var i = 0; i < books.length; i += columns) {
@@ -867,7 +953,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         BookstoreSectionHeader(
           title: 'Catatan & Markah Terakhir',
           trailing: TextButton(
-            onPressed: () => MainShellController.switchActiveTab(1),
+            onPressed: () => MainShellController.switchActiveTab(2),
             child: const Text('Lihat Semua'),
           ),
         ),

@@ -249,6 +249,66 @@ void main() {
       expect(hits.length, greaterThan(20));
       search.dispose();
     });
+
+    test('Dart decrypts Python-packed .otbook v2 Blinded HMAC SSE with ZERO plaintext Word prose',
+        () async {
+      final otbFile = File(
+        '/Users/apple/Downloads/ramadhan/ecosystem/openturath_maktabah/storage/books/al_iqlid/al_iqlid_v2.otbook',
+      );
+      final manifestFile = File(
+        '/Users/apple/Downloads/ramadhan/ecosystem/openturath_maktabah/storage/books/al_iqlid/al_iqlid_v2_manifest.secret.json',
+      );
+      if (!await otbFile.exists() || !await manifestFile.exists()) {
+        return;
+      }
+      final manifest =
+          jsonDecode(await manifestFile.readAsString()) as Map<String, dynamic>;
+      final cek = OtbookCrypto.b64uDecode(manifest['cek_b64'].toString());
+
+      final vault = OtbookVaultService(vaultDirOverride: otbFile.parent);
+      final header = await vault.readHeader(otbFile);
+      expect(header.version, 2);
+      expect(header.bookId, 'al_iqlid');
+      expect(
+        await vault.readStreamJson(
+          otbookFile: otbFile,
+          cekBytes: cek,
+          streamName: 'search',
+        ),
+        isNull,
+      );
+      expect(
+        await vault.readReflowDocument(otbookFile: otbFile, cekBytes: cek),
+        isNull,
+      );
+
+      final sse = await vault.readStreamJson(
+        otbookFile: otbFile,
+        cekBytes: cek,
+        streamName: 'sse',
+      );
+      expect(sse, isA<Map>());
+      final rawDump = jsonEncode(sse);
+      expect(rawDump.contains('التحولات'), isFalse);
+      expect(rawDump.contains('الإقليد'), isFalse);
+
+      final search = OtbookSearchService();
+      await search.loadBookIndex(
+        vault: vault,
+        book: const MaktabahBook(
+          bookId: 'al_iqlid',
+          bookVersion: 2,
+          titleAr: 'الإقليد',
+          titleId: 'Al-Iqlid',
+          authorAr: 'الحبيب أبو بكر العدني',
+          pageCount: 70,
+        ),
+        cekBytes: cek,
+      );
+      final hits = search.search('التحولات');
+      expect(hits, isNotEmpty);
+      search.dispose();
+    });
   });
 
   group('TLS Pinning, VIP Sync, & Cross-Device Reading Sync', () {
@@ -355,6 +415,21 @@ void main() {
       final roundTrip = MaktabahBook.fromJson(book.toJson());
       expect(roundTrip.audioTracks.first.audioUrl,
           'https://maktabah.openturath.id/media/dars_01.mp3');
+    });
+
+    test('loadBundledCatalog loads 44 books and full bundle offline cleanly',
+        () async {
+      final api = MaktabahApiService(
+        baseUrl: 'https://maktabah.openturath.id',
+        secureStore: InMemoryKeyValueStore(),
+      );
+      final snap = await api.loadBundledCatalog();
+      expect(snap, isNotNull);
+      expect(snap!.books.length, 44);
+      expect(
+        snap.bundles.any((b) => b.bundleId == 'maktabah_tahawwulat_lengkap'),
+        isTrue,
+      );
     });
   });
 }

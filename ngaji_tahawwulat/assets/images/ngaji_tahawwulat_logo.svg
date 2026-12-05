@@ -1,25 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
-  <!-- Rub el Hizb (8-pointed compass star of Tahawwulat) at apex -->
-  <rect x="442" y="138" width="140" height="140" rx="10" stroke="#000000" stroke-width="34"/>
-  <rect x="442" y="138" width="140" height="140" rx="10" transform="rotate(45 512 208)" stroke="#000000" stroke-width="34"/>
-  <circle cx="512" cy="208" r="24" fill="#000000"/>
+  <!-- Dawa'ir al-Tahawwul: Lingkar orbit perubahan zaman dengan celah zenith terukur -->
+  <path d="M 358 176 A 376 376 0 1 0 666 176"
+        stroke="#000000" stroke-width="56" stroke-linecap="round"/>
 
-  <!-- Open classical kitab (left & right folios curving toward spine) -->
-  <path d="M512 436 C444 388 318 378 206 400 C186 404 172 420 172 440 L172 676 C172 696 188 710 208 706 C320 686 442 696 512 742 C582 696 704 686 816 706 C836 710 852 696 852 676 L852 440 C852 420 838 404 818 400 C706 378 580 388 512 436 Z"
-        stroke="#000000" stroke-width="44" stroke-linejoin="round" stroke-linecap="round"/>
-  <!-- Center kitab spine -->
-  <line x1="512" y1="436" x2="512" y2="742" stroke="#000000" stroke-width="34" stroke-linecap="round"/>
+  <!-- Kompas Bintang Al-Rukn ar-Rabi' (Penjaga Thawabit di atas Lengkung) -->
+  <path d="M 512 72 L 542 138 L 608 168 L 542 198 L 512 264 L 482 198 L 416 168 L 482 138 Z"
+        fill="#000000"/>
 
-  <!-- Subtle manuscript ruling lines on left & right pages -->
-  <path d="M254 484 C326 474 398 480 448 504" stroke="#000000" stroke-width="26" stroke-linecap="round"/>
-  <path d="M254 556 C326 546 398 552 448 576" stroke="#000000" stroke-width="26" stroke-linecap="round"/>
-  <path d="M254 628 C316 620 382 624 432 642" stroke="#000000" stroke-width="26" stroke-linecap="round"/>
+  <!-- Lengkung Fikih Tahawwulat menaungi Tiga Tiang Tetap (Islam, Iman, Ihsan) -->
+  <path d="M 304 646 L 304 512 C 304 396 392 336 512 310 C 632 336 720 396 720 512 L 720 646"
+        stroke="#000000" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
 
-  <path d="M770 484 C698 474 626 480 576 504" stroke="#000000" stroke-width="26" stroke-linecap="round"/>
-  <path d="M770 556 C698 546 626 552 576 576" stroke="#000000" stroke-width="26" stroke-linecap="round"/>
-  <path d="M770 628 C708 620 642 624 592 642" stroke="#000000" stroke-width="26" stroke-linecap="round"/>
+  <!-- Tiga Tiang Thawabit dengan ruang napas sejajar -->
+  <line x1="410" y1="628" x2="410" y2="458" stroke="#000000" stroke-width="48" stroke-linecap="round"/>
+  <line x1="512" y1="628" x2="512" y2="416" stroke="#000000" stroke-width="48" stroke-linecap="round"/>
+  <line x1="614" y1="628" x2="614" y2="458" stroke="#000000" stroke-width="48" stroke-linecap="round"/>
 
-  <!-- Rehal (crossed wooden kitab stand) -->
-  <path d="M312 738 L672 908" stroke="#000000" stroke-width="42" stroke-linecap="round"/>
-  <path d="M712 738 L352 908" stroke="#000000" stroke-width="42" stroke-linecap="round"/>
+  <!-- Lembaran Kitab Terbuka di dasar lengkung -->
+  <path d="M 244 720 C 344 694 440 708 512 752 C 584 708 680 694 780 720"
+        stroke="#000000" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

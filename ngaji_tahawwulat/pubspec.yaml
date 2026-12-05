@@ -94,4 +94,5 @@ flutter:
     - assets/updater/
     - assets/native_fonts/Cairo-OFL.txt
     - assets/images/
+    - assets/covers/
     - assets/data/

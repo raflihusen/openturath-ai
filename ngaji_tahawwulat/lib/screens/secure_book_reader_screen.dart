@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:ui';
 
@@ -26,7 +25,6 @@ import '../services/reading_progress_service.dart';
 import '../services/screen_security_service.dart';
 import '../widgets/app_loader.dart';
 import '../widgets/bookstore_surfaces.dart';
-import '../widgets/quote_card_dialog.dart';
 import '../widgets/reader_overlays.dart';
 
 enum _InspectorTab { toc, search, annotations, settings }
@@ -64,14 +62,9 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
   PdfDocument? _pdfDoc;
   Uint8List? _cekBytes;
   List<TocEntry> _toc = const [];
-  ReflowDocument? _reflowDoc;
-  List<({int pdfPage, int printedPage, List<ReflowBlock> blocks})> _reflowPages =
-      const [];
-  final Map<String, Uint8List> _decodedImageCache = {};
   String _watermarkLabel = '';
 
   ReaderPreferences _prefs = const ReaderPreferences();
-  ReaderEngineMode _engineMode = ReaderEngineMode.printedPdf;
 
   bool _loading = true;
   String? _errorMessage;
@@ -86,9 +79,6 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
   List<BookPageNote> _bookNotes = const [];
   List<ReflowHighlight> _bookHighlights = const [];
 
-  // Desktop floating footnote popover
-  ({String id, String text, ReaderPaperStyle paperStyle})? _activeFootnote;
-
   // Desktop docked side inspector
   bool _inspectorOpen = false;
   _InspectorTab _inspectorTab = _InspectorTab.toc;
@@ -102,15 +92,9 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
 
   PageController? _singlePageController;
   PageController? _spreadPageController;
-  PageController? _reflowPageController;
   final ScrollController _verticalController = ScrollController();
-  final ScrollController _reflowScrollController = ScrollController();
   final TransformationController _zoomController = TransformationController();
   final FocusNode _keyboardFocus = FocusNode();
-
-  static final RegExp _footnoteRefRe = RegExp(r'\[\^([^\]]+)\]');
-  static final RegExp _harakatStripRe =
-      RegExp(r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]');
 
   @override
   void initState() {
@@ -263,32 +247,13 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
         );
         final toc = await _vault.readToc(otbookFile: otbFile, cekBytes: cek);
         unawaited(_searchService
-            .loadBookIndex(vault: _vault, book: widget.book, cekBytes: cek)
+            .loadBookIndex(
+              vault: _vault,
+              book: widget.book,
+              cekBytes: cek,
+              tocEntries: toc,
+            )
             .catchError((_) {}));
-        if (widget.book.hasReflow) {
-          unawaited(_vault
-              .readReflowDocument(otbookFile: otbFile, cekBytes: cek)
-              .then((r) {
-            if (mounted && r != null) {
-              final grouped = <int, List<ReflowBlock>>{};
-              for (final blk in r.blocks) {
-                grouped.putIfAbsent(blk.pdfPage, () => []).add(blk);
-              }
-              final pages = grouped.entries
-                  .map((e) => (
-                        pdfPage: e.key,
-                        printedPage: widget.book.toPrintedPage(e.key),
-                        blocks: e.value,
-                      ))
-                  .toList()
-                ..sort((a, b) => a.pdfPage.compareTo(b.pdfPage));
-              setState(() {
-                _reflowDoc = r;
-                _reflowPages = pages;
-              });
-            }
-          }).catchError((_) {}));
-        }
         unawaited(MaktabahApiService.instance
             .silentRefreshLicenseIfNeeded(widget.book.bookId));
         _pdfDoc = doc;
@@ -340,13 +305,10 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
     _zoomController.removeListener(_onZoomChanged);
     _singlePageController?.dispose();
     _spreadPageController?.dispose();
-    _reflowPageController?.dispose();
     _verticalController.dispose();
-    _reflowScrollController.dispose();
     _zoomController.dispose();
     _keyboardFocus.dispose();
     _searchService.dispose();
-    _decodedImageCache.clear();
     OtbookCrypto.zeroFill(_cekBytes);
     _cekBytes = null;
     unawaited(_pdfDoc?.dispose());
@@ -415,42 +377,22 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
     }
   }
 
-  int _reflowIndexForPdfPage(int pdfPage) {
-    if (_reflowPages.isEmpty) return 0;
-    int best = 0;
-    for (int i = 0; i < _reflowPages.length; i++) {
-      if (_reflowPages[i].pdfPage <= pdfPage) {
-        best = i;
-      } else {
-        break;
-      }
-    }
-    return best;
-  }
-
   /// Menyelaraskan controller halaman aktif persis ke [targetPage] saat ganti
-  /// mode layout atau mesin pembaca (perbaikan BUG #6).
+  /// mode layout (perbaikan BUG #6).
   void _syncActiveControllerToPage(int targetPage) {
     final total = _pdfDoc?.pages.length ?? 1;
     final clamped = targetPage.clamp(1, total);
-    if (_engineMode == ReaderEngineMode.printedPdf) {
-      if (_prefs.layoutMode == ReaderLayoutMode.rtlSinglePage &&
-          _singlePageController?.hasClients == true) {
-        _singlePageController!.jumpToPage(clamped - 1);
-      } else if (_prefs.layoutMode == ReaderLayoutMode.rtlTwoPageSpread &&
-          _spreadPageController?.hasClients == true) {
-        _spreadPageController!.jumpToPage((clamped - 1) ~/ 2);
-      } else if (_prefs.layoutMode == ReaderLayoutMode.verticalScroll &&
-          _verticalController.hasClients) {
-        final maxExtent = _verticalController.position.maxScrollExtent;
-        final ratio = total <= 1 ? 0.0 : (clamped - 1) / (total - 1);
-        _verticalController.jumpTo(maxExtent * ratio);
-      }
-    } else if (_reflowPageController?.hasClients == true) {
-      _reflowPageController!.jumpToPage(_reflowIndexForPdfPage(clamped));
-      if (_reflowScrollController.hasClients) {
-        _reflowScrollController.jumpTo(0);
-      }
+    if (_prefs.layoutMode == ReaderLayoutMode.rtlSinglePage &&
+        _singlePageController?.hasClients == true) {
+      _singlePageController!.jumpToPage(clamped - 1);
+    } else if (_prefs.layoutMode == ReaderLayoutMode.rtlTwoPageSpread &&
+        _spreadPageController?.hasClients == true) {
+      _spreadPageController!.jumpToPage((clamped - 1) ~/ 2);
+    } else if (_prefs.layoutMode == ReaderLayoutMode.verticalScroll &&
+        _verticalController.hasClients) {
+      final maxExtent = _verticalController.position.maxScrollExtent;
+      final ratio = total <= 1 ? 0.0 : (clamped - 1) / (total - 1);
+      _verticalController.jumpTo(maxExtent * ratio);
     }
   }
 
@@ -488,28 +430,6 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
     } else {
       unawaited(WakelockPlus.disable().catchError((_) {}));
     }
-  }
-
-  void _switchEngineMode(ReaderEngineMode mode) {
-    if (mode == _engineMode) return;
-    final pageToKeep = _currentPdfPage;
-    _zoomController.value = Matrix4.identity();
-    if (mode == ReaderEngineMode.reflowText && _reflowPages.isNotEmpty) {
-      _reflowPageController?.dispose();
-      _reflowPageController = PageController(
-        initialPage: _reflowIndexForPdfPage(pageToKeep),
-      );
-    } else if (mode == ReaderEngineMode.printedPdf) {
-      _singlePageController?.dispose();
-      _singlePageController = PageController(initialPage: pageToKeep - 1);
-      _spreadPageController?.dispose();
-      _spreadPageController =
-          PageController(initialPage: (pageToKeep - 1) ~/ 2);
-    }
-    setState(() => _engineMode = mode);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _syncActiveControllerToPage(pageToKeep);
-    });
   }
 
   Future<void> _toggleBookmark() async {
@@ -686,6 +606,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
             height: MediaQuery.of(ctx).size.height * 0.85,
             child: ReaderSearchSheet(
               searchService: _searchService,
+              bookId: widget.book.bookId,
               onSelectHit: (hit) =>
                   _jumpToPdfPage(hit.pdfPage, recordJumpBack: true),
             ),
@@ -738,16 +659,13 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
           builder: (ctx) => StatefulBuilder(
             builder: (ctx, setSheetState) => ReaderSettingsSheet(
               prefs: _prefs,
-              engineMode: _engineMode,
-              hasReflow: !widget.isSampleOnly && _reflowDoc != null,
+              engineMode: ReaderEngineMode.printedPdf,
+              hasReflow: false,
               onPrefsChanged: (next) {
                 setSheetState(() {});
                 unawaited(_updatePrefs(next));
               },
-              onEngineChanged: (mode) {
-                setSheetState(() {});
-                _switchEngineMode(mode);
-              },
+              onEngineChanged: (_) {},
             ),
           ),
         );
@@ -875,34 +793,10 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.space || key == LogicalKeyboardKey.pageDown) {
-      if (_engineMode == ReaderEngineMode.reflowText &&
-          _reflowScrollController.hasClients) {
-        final pos = _reflowScrollController.position;
-        if (pos.pixels + 32 < pos.maxScrollExtent) {
-          _reflowScrollController.animateTo(
-            (pos.pixels + 360).clamp(0.0, pos.maxScrollExtent),
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOutCubic,
-          );
-          return KeyEventResult.handled;
-        }
-      }
       _jumpToPdfPage(_currentPdfPage + 1);
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.pageUp) {
-      if (_engineMode == ReaderEngineMode.reflowText &&
-          _reflowScrollController.hasClients) {
-        final pos = _reflowScrollController.position;
-        if (pos.pixels > 32) {
-          _reflowScrollController.animateTo(
-            (pos.pixels - 360).clamp(0.0, pos.maxScrollExtent),
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOutCubic,
-          );
-          return KeyEventResult.handled;
-        }
-      }
       _jumpToPdfPage(_currentPdfPage - 1);
       return KeyEventResult.handled;
     }
@@ -981,13 +875,8 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
             onTap: () => setState(() => _chromeVisible = !_chromeVisible),
-            onDoubleTap: _engineMode == ReaderEngineMode.printedPdf
-                ? _toggleDoubleTapZoom
-                : null,
-            child: _engineMode == ReaderEngineMode.reflowText &&
-                    _reflowDoc != null
-                ? _buildReflowCanvas(paperStyle)
-                : _buildPdfCanvas(paperStyle, colorMatrix),
+            onDoubleTap: _toggleDoubleTapZoom,
+            child: _buildPdfCanvas(paperStyle, colorMatrix),
           ),
         ),
 
@@ -1076,74 +965,6 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
             ],
           ),
         ),
-        if (isWide && _activeFootnote != null)
-          Positioned(
-            right: OTSpacing.xl,
-            bottom: OTSpacing.massive,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420, maxHeight: 320),
-              child: Material(
-                color: _activeFootnote!.paperStyle.background,
-                elevation: 8,
-                shape: RoundedRectangleBorder(
-                  borderRadius: OTRadius.cardBorder,
-                  side: BorderSide(
-                    color: _activeFootnote!.paperStyle.secondaryInk
-                        .withValues(alpha: 0.35),
-                  ),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(OTSpacing.base),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Text(
-                            'حاشية ${_activeFootnote!.id}',
-                            style: OTTypography.cardTitle(
-                              color: _activeFootnote!.paperStyle.accentRed,
-                            ),
-                          ),
-                          const Spacer(),
-                          IconButton(
-                            visualDensity: VisualDensity.compact,
-                            tooltip: 'Tutup hasyiyah',
-                            onPressed: () =>
-                                setState(() => _activeFootnote = null),
-                            icon: Icon(
-                              Icons.close_rounded,
-                              size: 18,
-                              color: _activeFootnote!.paperStyle.ink,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: OTSpacing.xs),
-                      Flexible(
-                        child: SingleChildScrollView(
-                          child: Directionality(
-                            textDirection: TextDirection.rtl,
-                            child: SelectableText(
-                              _formatReflowDisplayText(_activeFootnote!.text),
-                              style: ReaderPaperTheme.reflowStyle(
-                                font: _prefs.reflowFont,
-                                color: _activeFootnote!.paperStyle.ink,
-                                scale:
-                                    (_prefs.reflowScale * 0.92).clamp(0.85, 1.5),
-                                bold: false,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
       ],
     );
 
@@ -1170,7 +991,6 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
     String chapterTitle,
     bool isWide,
   ) {
-    final hasReflow = !widget.isSampleOnly && _reflowDoc != null;
     final barBg = paperStyle.background.withValues(alpha: 0.86);
     final ink = paperStyle.ink;
     final muted = paperStyle.secondaryInk;
@@ -1227,7 +1047,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
                       ],
                     ),
                   ),
-                  if (isWide && _engineMode == ReaderEngineMode.printedPdf) ...[
+                  if (isWide) ...[
                     IconButton(
                       tooltip: 'Perkecil (-)',
                       visualDensity: VisualDensity.compact,
@@ -1267,24 +1087,6 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
                       ),
                     ),
                   ],
-                  if (hasReflow)
-                    IconButton(
-                      tooltip: _engineMode == ReaderEngineMode.printedPdf
-                          ? 'Beralih ke Teks Reflow'
-                          : 'Beralih ke Halaman Cetak',
-                      onPressed: () => _switchEngineMode(
-                        _engineMode == ReaderEngineMode.printedPdf
-                            ? ReaderEngineMode.reflowText
-                            : ReaderEngineMode.printedPdf,
-                      ),
-                      icon: Icon(
-                        _engineMode == ReaderEngineMode.printedPdf
-                            ? Icons.text_fields_rounded
-                            : Icons.menu_book_outlined,
-                        size: 20,
-                        color: ink,
-                      ),
-                    ),
                   if (widget.book.audioTracks.isNotEmpty)
                     IconButton(
                       tooltip: 'Audio Dars',
@@ -1553,6 +1355,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
                 ),
               _InspectorTab.search => ReaderSearchSheet(
                   searchService: _searchService,
+                  bookId: widget.book.bookId,
                   embedded: true,
                   onSelectHit: (h) =>
                       _jumpToPdfPage(h.pdfPage, recordJumpBack: true),
@@ -1582,11 +1385,11 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
                 ),
               _InspectorTab.settings => ReaderSettingsSheet(
                   prefs: _prefs,
-                  engineMode: _engineMode,
-                  hasReflow: !widget.isSampleOnly && _reflowDoc != null,
+                  engineMode: ReaderEngineMode.printedPdf,
+                  hasReflow: false,
                   embedded: true,
                   onPrefsChanged: (next) => unawaited(_updatePrefs(next)),
-                  onEngineChanged: _switchEngineMode,
+                  onEngineChanged: (_) {},
                 ),
             },
           ),
@@ -1787,514 +1590,5 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
           ),
         );
     }
-  }
-
-  String _formatReflowDisplayText(String raw) {
-    var out = raw.replaceAll('**', '').replaceAll('*', '');
-    if (!_prefs.reflowShowHarakat) {
-      out = out.replaceAll(_harakatStripRe, '');
-    }
-    return out;
-  }
-
-  Uint8List? _cachedImageBytes(ReflowDocument doc, String key) {
-    if (_decodedImageCache.containsKey(key)) {
-      return _decodedImageCache[key];
-    }
-    final b64 = doc.imagesBase64[key];
-    if (b64 == null || b64.isEmpty) return null;
-    try {
-      final bytes = base64Decode(b64);
-      _decodedImageCache[key] = bytes;
-      return bytes;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  void _copyPassageWithCitation(String rawArabic, int printedPage) {
-    final clean = _formatReflowDisplayText(
-      rawArabic.replaceAll(_footnoteRefRe, ''),
-    ).trim();
-    final citation =
-        '«$clean»\n(${widget.book.titleAr}، ص ${toArabicIndicDigits(printedPage)})';
-    Clipboard.setData(ClipboardData(text: citation));
-    AppSnackBar.show(context, message: 'Kutipan beserta rujukan halaman disalin.');
-  }
-
-  void _showFootnoteSheet(String fnId, ReaderPaperStyle paperStyle) {
-    final text = _reflowDoc?.footnotes[fnId] ?? 'Catatan kaki tidak ditemukan.';
-    if (MediaQuery.sizeOf(context).width >= 900) {
-      setState(() {
-        _activeFootnote = (id: fnId, text: text, paperStyle: paperStyle);
-      });
-      return;
-    }
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: paperStyle.background,
-      shape: RoundedRectangleBorder(borderRadius: OTRadius.sheetBorder),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(OTSpacing.xl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Text(
-                    'حاشية $fnId',
-                    style: OTTypography.sectionTitle(color: paperStyle.ink),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    tooltip: 'Tutup hasyiyah',
-                    onPressed: () => Navigator.of(ctx).pop(),
-                    icon: Icon(Icons.close_rounded, color: paperStyle.ink),
-                  ),
-                ],
-              ),
-              const SizedBox(height: OTSpacing.md),
-              Directionality(
-                textDirection: TextDirection.rtl,
-                child: SelectableText(
-                  _formatReflowDisplayText(text),
-                  style: ReaderPaperTheme.reflowStyle(
-                    font: _prefs.reflowFont,
-                    color: paperStyle.ink,
-                    scale: _prefs.reflowScale,
-                    bold: false,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Membangun paragraf Arab dengan angka superskrip hasyiyah inline yang bisa
-  /// diketuk (menggantikan tumpukan ActionChip yang mengganggu alur baca).
-  Widget _buildReflowParagraph({
-    required ReflowBlock blk,
-    required int blockIndex,
-    required int pdfPage,
-    required ReaderPaperStyle paperStyle,
-    required int printedPage,
-  }) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final activeHighlight = _bookHighlights
-        .where((h) => h.blockIndex == blockIndex)
-        .firstOrNull;
-    final Color? highlightBg = activeHighlight == null
-        ? null
-        : switch (activeHighlight.colorKey) {
-            'manuscript' => OTColors.goldSurface(dark),
-            'marja' => OTColors.marja(dark).withValues(alpha: 0.14),
-            _ => OTColors.accent(dark).withValues(alpha: 0.12),
-          };
-    final Color? highlightStripe = activeHighlight == null
-        ? null
-        : switch (activeHighlight.colorKey) {
-            'manuscript' => OTColors.goldText(dark),
-            'marja' => OTColors.marja(dark),
-            _ => OTColors.accent(dark),
-          };
-    final baseStyle = ReaderPaperTheme.reflowStyle(
-      font: _prefs.reflowFont,
-      color: blk.type == 'heading' && blk.level <= 2
-          ? paperStyle.accentRed
-          : paperStyle.ink,
-      scale: _prefs.reflowScale,
-      bold: _prefs.reflowBold,
-      headingLevel: blk.type == 'heading' ? blk.level : 0,
-    );
-
-    final spans = <InlineSpan>[];
-    final matches = _footnoteRefRe.allMatches(blk.text).toList();
-    int cursor = 0;
-
-    for (final m in matches) {
-      if (m.start > cursor) {
-        spans.add(TextSpan(
-          text: _formatReflowDisplayText(blk.text.substring(cursor, m.start)),
-          style: baseStyle,
-        ));
-      }
-      final fnId = m.group(1) ?? '';
-      spans.add(_footnoteInlineSpan(fnId, paperStyle));
-      cursor = m.end;
-    }
-    if (cursor < blk.text.length) {
-      spans.add(TextSpan(
-        text: _formatReflowDisplayText(blk.text.substring(cursor)),
-        style: baseStyle,
-      ));
-    }
-
-    // Jika ada fnRefs yang tidak muncul sebagai token inline [^n], sisipkan rapi di akhir kalimat
-    final inlineIds = matches.map((m) => m.group(1)).toSet();
-    for (final fnId in blk.fnRefs) {
-      if (!inlineIds.contains(fnId)) {
-        spans.add(_footnoteInlineSpan(fnId, paperStyle));
-      }
-    }
-
-    final textWidget = SelectableText.rich(
-      TextSpan(children: spans),
-      textDirection: TextDirection.rtl,
-      textAlign: TextAlign.justify,
-    );
-
-    return Padding(
-      padding: EdgeInsets.only(
-        top: blk.type == 'heading' ? OTSpacing.lg : OTSpacing.xs,
-        bottom: OTSpacing.sm,
-      ),
-      child: GestureDetector(
-        onLongPress: () => _showPassageActionSheet(
-          rawText: blk.text,
-          blockIndex: blockIndex,
-          pdfPage: pdfPage,
-          printedPage: printedPage,
-          paperStyle: paperStyle,
-          existingHighlight: activeHighlight,
-        ),
-        child: activeHighlight == null
-            ? textWidget
-            : Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: OTSpacing.md,
-                  vertical: OTSpacing.sm,
-                ),
-                decoration: BoxDecoration(
-                  color: highlightBg,
-                  borderRadius: OTRadius.xsBorder,
-                  border: BorderDirectional(
-                    start: BorderSide(color: highlightStripe!, width: 3),
-                  ),
-                ),
-                child: textWidget,
-              ),
-      ),
-    );
-  }
-
-  WidgetSpan _footnoteInlineSpan(String fnId, ReaderPaperStyle paperStyle) {
-    return WidgetSpan(
-      alignment: PlaceholderAlignment.top,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: OTSpacing.xs),
-        child: InkWell(
-          onTap: () => _showFootnoteSheet(fnId, paperStyle),
-          borderRadius: OTRadius.xsBorder,
-          child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: OTSpacing.xs,
-              vertical: OTSpacing.xxs,
-            ),
-            decoration: BoxDecoration(
-              color: paperStyle.accentRed.withValues(alpha: 0.14),
-              borderRadius: OTRadius.xsBorder,
-            ),
-            child: Text(
-              fnId,
-              style: OTTypography.captionMedium(color: paperStyle.accentRed),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showPassageActionSheet({
-    required String rawText,
-    required int blockIndex,
-    required int pdfPage,
-    required int printedPage,
-    required ReaderPaperStyle paperStyle,
-    ReflowHighlight? existingHighlight,
-  }) {
-    final clean = _formatReflowDisplayText(
-      rawText.replaceAll(_footnoteRefRe, ''),
-    ).trim();
-
-    Future<void> saveColor(String colorKey) async {
-      await _progressService.saveHighlight(
-        ReflowHighlight(
-          id: '${widget.book.bookId}_hl_$blockIndex',
-          bookId: widget.book.bookId,
-          bookTitle: widget.book.titleAr,
-          blockIndex: blockIndex,
-          pdfPage: pdfPage,
-          printedPage: printedPage,
-          excerpt: clean,
-          colorKey: colorKey,
-          createdAt: DateTime.now(),
-        ),
-      );
-      await _reloadAnnotations();
-      if (mounted) {
-        AppSnackBar.show(context, message: 'Sorotan paragraf disimpan.');
-      }
-    }
-
-    showModalBottomSheet<void>(
-      context: context,
-      shape: RoundedRectangleBorder(borderRadius: OTRadius.sheetBorder),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(OTSpacing.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Aksi Kutipan · ص ${toArabicIndicDigits(printedPage)}',
-                style: OTTypography.cardTitle(color: paperStyle.ink),
-              ),
-              const SizedBox(height: OTSpacing.md),
-              Wrap(
-                spacing: OTSpacing.sm,
-                runSpacing: OTSpacing.sm,
-                children: [
-                  OutlinedButton(
-                    onPressed: () {
-                      Navigator.of(ctx).pop();
-                      unawaited(saveColor('archive'));
-                    },
-                    child: const Text('Sorot Biru Arsip'),
-                  ),
-                  OutlinedButton(
-                    onPressed: () {
-                      Navigator.of(ctx).pop();
-                      unawaited(saveColor('manuscript'));
-                    },
-                    child: const Text('Sorot Manuskrip'),
-                  ),
-                  OutlinedButton(
-                    onPressed: () {
-                      Navigator.of(ctx).pop();
-                      unawaited(saveColor('marja'));
-                    },
-                    child: const Text('Sorot Marja'),
-                  ),
-                  if (existingHighlight != null)
-                    TextButton(
-                      onPressed: () async {
-                        Navigator.of(ctx).pop();
-                        await _progressService
-                            .deleteHighlight(existingHighlight.id);
-                        await _reloadAnnotations();
-                      },
-                      child: const Text('Hapus Sorotan'),
-                    ),
-                ],
-              ),
-              const SizedBox(height: OTSpacing.md),
-              FilledButton.icon(
-                onPressed: () {
-                  Navigator.of(ctx).pop();
-                  _copyPassageWithCitation(rawText, printedPage);
-                },
-                icon: const Icon(Icons.copy_rounded, size: 18),
-                label: const Text('Salin dengan Rujukan Halaman'),
-              ),
-              const SizedBox(height: OTSpacing.sm),
-              OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.of(ctx).pop();
-                  QuoteCardDialog.show(
-                    context,
-                    quoteText: clean,
-                    sourceTitle: widget.book.titleAr,
-                    authorName: widget.book.authorAr.isNotEmpty
-                        ? widget.book.authorAr
-                        : widget.book.authorId,
-                    subtitle: 'ص ${toArabicIndicDigits(printedPage)}',
-                  );
-                },
-                icon: const Icon(Icons.format_quote_rounded, size: 18),
-                label: const Text('Buat Kartu Kutipan (PNG)'),
-              ),
-              const SizedBox(height: OTSpacing.sm),
-              OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.of(ctx).pop();
-                  unawaited(_openNoteDialog(initialBody: '«$clean»\n\n'));
-                },
-                icon: const Icon(Icons.edit_note_rounded, size: 18),
-                label: const Text('Simpan ke Catatan Kajian'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Tabel RTL sejati untuk mode Reflow (perbaikan BUG #10).
-  Widget _buildReflowTable(ReflowBlock blk, ReaderPaperStyle paperStyle) {
-    final maxCols = blk.rows.fold<int>(0, (m, r) => r.length > m ? r.length : m);
-    if (maxCols == 0) return const SizedBox.shrink();
-    final borderColor = paperStyle.secondaryInk.withValues(alpha: 0.30);
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: OTSpacing.md),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 320, maxWidth: 680),
-          child: Table(
-            border: TableBorder.all(color: borderColor, width: 1),
-            defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-            children: [
-              for (int rIdx = 0; rIdx < blk.rows.length; rIdx++)
-                TableRow(
-                  decoration: rIdx == 0
-                      ? BoxDecoration(
-                          color: paperStyle.secondaryInk.withValues(alpha: 0.08),
-                        )
-                      : null,
-                  children: [
-                    for (int cIdx = 0; cIdx < maxCols; cIdx++)
-                      Padding(
-                        padding: const EdgeInsets.all(OTSpacing.sm),
-                        child: Text(
-                          cIdx < blk.rows[rIdx].length
-                              ? _formatReflowDisplayText(blk.rows[rIdx][cIdx])
-                              : '',
-                          textDirection: TextDirection.rtl,
-                          style: ReaderPaperTheme.reflowStyle(
-                            font: _prefs.reflowFont,
-                            color: paperStyle.ink,
-                            scale: (_prefs.reflowScale * 0.9).clamp(0.8, 1.6),
-                            bold: rIdx == 0 || _prefs.reflowBold,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildReflowCanvas(ReaderPaperStyle paperStyle) {
-    final doc = _reflowDoc!;
-    final pages = _reflowPages;
-    if (pages.isEmpty) {
-      return Center(
-        child: Text(
-          'Teks reflow belum tersedia untuk kitab ini.',
-          style: OTTypography.body(color: paperStyle.secondaryInk),
-        ),
-      );
-    }
-
-    _reflowPageController ??= PageController(
-      initialPage: _reflowIndexForPdfPage(_currentPdfPage),
-    );
-
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: PageView.builder(
-        controller: _reflowPageController,
-        itemCount: pages.length,
-        onPageChanged: (idx) {
-          if (_reflowScrollController.hasClients) {
-            _reflowScrollController.jumpTo(0);
-          }
-          final targetPdf = pages[idx].pdfPage;
-          if (targetPdf != _currentPdfPage) {
-            unawaited(_onPageChanged(targetPdf));
-          }
-        },
-        itemBuilder: (ctx, pageIdx) {
-          final pageGroup = pages[pageIdx];
-          final topPad = MediaQuery.of(context).padding.top + OTSpacing.massive;
-          return SingleChildScrollView(
-            controller: pageIdx == _reflowIndexForPdfPage(_currentPdfPage)
-                ? _reflowScrollController
-                : null,
-            padding: EdgeInsets.only(
-              top: topPad,
-              bottom: OTSpacing.jumbo,
-              left: OTSpacing.lg,
-              right: OTSpacing.lg,
-            ),
-            child: Center(
-              // Perbaikan BUG #10: batas lebar optimal 680px agar nyaman dibaca
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 680),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: Container(
-                        margin: const EdgeInsets.only(bottom: OTSpacing.lg),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: OTSpacing.md,
-                          vertical: OTSpacing.xs,
-                        ),
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: paperStyle.secondaryInk.withValues(alpha: 0.3),
-                          ),
-                          borderRadius: OTRadius.xsBorder,
-                        ),
-                        child: Text(
-                          'ص ${toArabicIndicDigits(pageGroup.printedPage)}',
-                          style: OTTypography.captionMedium(
-                            color: paperStyle.secondaryInk,
-                          ),
-                        ),
-                      ),
-                    ),
-                    for (var bIdx = 0; bIdx < pageGroup.blocks.length; bIdx++)
-                      if (pageGroup.blocks[bIdx].type == 'image') ...[
-                        if (_cachedImageBytes(
-                              doc,
-                              pageGroup.blocks[bIdx].imageSrc,
-                            ) !=
-                            null)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: OTSpacing.md,
-                            ),
-                            child: ClipRRect(
-                              borderRadius: OTRadius.cardBorder,
-                              child: Image.memory(
-                                _cachedImageBytes(
-                                  doc,
-                                  pageGroup.blocks[bIdx].imageSrc,
-                                )!,
-                                fit: BoxFit.contain,
-                              ),
-                            ),
-                          ),
-                      ] else if (pageGroup.blocks[bIdx].type == 'table' &&
-                          pageGroup.blocks[bIdx].rows.isNotEmpty)
-                        _buildReflowTable(pageGroup.blocks[bIdx], paperStyle)
-                      else
-                        _buildReflowParagraph(
-                          blk: pageGroup.blocks[bIdx],
-                          blockIndex: pageGroup.pdfPage * 10000 + bIdx,
-                          pdfPage: pageGroup.pdfPage,
-                          paperStyle: paperStyle,
-                          printedPage: pageGroup.printedPage,
-                        ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
   }
 }

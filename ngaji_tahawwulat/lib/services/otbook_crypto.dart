@@ -2,10 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:cryptography/cryptography.dart';
 import 'package:cryptography_flutter/cryptography_flutter.dart';
 
-/// Implementasi kriptografi `.otbook` v1 di Dart (kompatibel byte-per-byte dengan Python `app/otbook_crypto.py`).
+/// Implementasi kriptografi `.otbook` v1 & v2 di Dart (kompatibel byte-per-byte dengan Python `app/otbook_crypto.py`).
 class OtbookHeader {
   final int version;
   final int flags;
@@ -45,7 +46,7 @@ class OtbookHeader {
     }
     final bd = ByteData.sublistView(prefix);
     final version = bd.getUint16(4, Endian.little);
-    if (version != 1) {
+    if (version != 1 && version != 2) {
       throw FormatException('Versi .otbook tidak didukung: $version');
     }
     final flags = bd.getUint16(6, Endian.little);
@@ -89,9 +90,20 @@ class OtbookHeader {
 class OtbookCrypto {
   static const int gcmNonceLen = 12;
   static const int gcmTagLen = 16;
+  static const int flagHasToc = 1 << 0;
+  static const int flagHasSearch = 1 << 1;
+  static const int flagHasReflow = 1 << 2;
+  static const int flagHasSse = 1 << 3;
 
   static final List<int> _otbookSalt = utf8.encode('otbook-v1');
   static final List<int> _wrapSalt = utf8.encode('otbook-wrap-v1');
+
+  /// Meng-HMAC-kan 1 kata Arab ternormalisasi menjadi tag buta 8-byte (Zero-Word-On-Client).
+  static String hmacSseToken(List<int> sseKeyBytes, String normalizedToken) {
+    final hmac = crypto.Hmac(crypto.sha256, sseKeyBytes);
+    final digest = hmac.convert(utf8.encode(normalizedToken));
+    return b64uEncode(digest.bytes.sublist(0, 8));
+  }
 
   static AesGcm _aesGcm() {
     try {

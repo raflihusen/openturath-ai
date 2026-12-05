@@ -1,65 +1,66 @@
 import 'package:flutter/material.dart';
 
-/// Ngaji Tahawwulat Design System — Alabaster Gallery & Tarim Emerald.
-/// Terinspirasi Apple Books × Readwise Reader × Aesop:
-/// kanvas terang netral yang bersih (#FAFAFA / #FFFFFF) di Mode Terang,
-/// obsidian tenang (#111214 / #181A1D) di Mode Gelap, dan SATU aksen merek
-/// Hijau Zamrud Tarim (#0E4D38 / #55C496) sehingga sampul kitab menjadi pusat warna.
+/// Ngaji Tahawwulat Design System — Minimalist Monochrome Editorial.
+/// Terinspirasi OpenTurath AI × Craft × Maktabah Syamilah Modern:
+/// kanvas terang murni (#FAFAFA / #FFFFFF) di Mode Terang,
+/// arang obsidian tenang (#111214 / #1B1C1F) di Mode Gelap,
+/// tinta arang murni (#141517 / #F4F5F7) sebagai kontrol aksen primer sehingga
+/// sampul kitab dan teks Arab menjadi fokus utama tanpa gangguan warna berlebih.
 ///
 /// KONTRAK: berkas ini adalah SATU-SATUNYA tempat nilai warna mentah boleh ditulis.
 /// Seluruh teks >= 4.5:1 (WCAG AA) dan border kontrol >= 3.0:1 (WCAG 1.4.11).
 class OTColors {
-  // ── 1. Light Mode (Clean Gallery Alabaster & Deep Tarim Emerald) ──
+  // ── 1. Light Mode (Clean Gallery Alabaster & Charcoal Ink) ──
   static const Color canvasLight = Color(0xFFFAFAFA);
   static const Color surfaceLight = Color(0xFFFFFFFF);
-  static const Color surfaceSubtleLight = Color(0xFFF3F2EE);
+  static const Color surfaceSubtleLight = Color(0xFFF0F0ED);
   static const Color textPrimaryLight = Color(0xFF141517); // 18.2:1 on white
-  static const Color textSecondaryLight = Color(0xFF505358); // 7.8:1
-  static const Color textTertiaryLight = Color(0xFF63666B); // 5.7:1
-  static const Color borderLight = Color(0xFF888A8E); // 3.4:1 kontrol interaktif
-  static const Color borderSubtleLight = Color(0xFFE6E4DF); // Hairline 1px
-  static const Color borderStrongLight = Color(0xFF52555A); // 7.5:1 fokus
-  static const Color accentLight = Color(0xFF0E4D38); // Zamrud Tarim (9.8:1)
-  static const Color primaryContainerLight = Color(0xFFE5EFEA);
-  static const Color onPrimaryContainerLight = Color(0xFF0B3B2B);
+  static const Color textSecondaryLight = Color(0xFF52555A); // 7.5:1
+  static const Color textTertiaryLight = Color(0xFF606369); // 5.1:1 on subtle
+  static const Color borderLight = Color(0xFF82858B); // 3.3:1 kontrol interaktif
+  static const Color borderSubtleLight = Color(0xFFE6E6E1); // Hairline 1px
+  static const Color borderStrongLight = Color(0xFF4F5258); // 7.8:1 fokus
+  static const Color accentLight = Color(0xFF141517); // Tinta Arang Primer
+  static const Color primaryContainerLight = Color(0xFFE8E8E4);
+  static const Color onPrimaryContainerLight = Color(0xFF141517);
 
-  // ── 2. Dark Mode (Clean Obsidian Slate & Luminous Sage Emerald) ──
+  // ── 2. Dark Mode (OpenTurath AI Obsidian Slate & Crisp Ink) ──
   static const Color canvasDark = Color(0xFF111214);
-  static const Color surfaceDark = Color(0xFF181A1D);
-  static const Color surfaceSubtleDark = Color(0xFF202327);
+  static const Color surfaceDark = Color(0xFF1B1C1F);
+  static const Color surfaceSubtleDark = Color(0xFF25272B);
   static const Color textPrimaryDark = Color(0xFFF3F4F6); // 16.9:1 on canvas
   static const Color textSecondaryDark = Color(0xFFA9AEB5); // 8.1:1
-  static const Color textTertiaryDark = Color(0xFF8C929B); // 5.7:1
-  static const Color borderDark = Color(0xFF72767D); // 3.5:1
-  static const Color borderSubtleDark = Color(0xFF26292F);
-  static const Color borderStrongDark = Color(0xFF8F949C); // 5.9:1
-  static const Color accentDark = Color(0xFF55C496); // Zamrud Terang (8.3:1)
-  static const Color primaryContainerDark = Color(0xFF162B22);
-  static const Color onPrimaryContainerDark = Color(0xFFD3F2E4);
+  static const Color textTertiaryDark = Color(0xFF90959E); // 5.2:1 on subtle
+  static const Color borderDark = Color(0xFF767A82); // 3.2:1 on subtle
+  static const Color borderSubtleDark = Color(0xFF2A2C31);
+  static const Color borderStrongDark = Color(0xFF9398A1); // 5.6:1
+  static const Color accentDark = Color(0xFFF4F5F7); // Putih Gading Primer
+  static const Color primaryContainerDark = Color(0xFF282A2E);
+  static const Color onPrimaryContainerDark = Color(0xFFF3F4F6);
 
-  // ── 2b. Desktop Sidebar Rail (Apple Books Light / Obsidian Dark) ──
-  static const Color railLight = Color(0xFFF3F2EE);
-  static const Color railDark = Color(0xFF0D0E10);
-  static const Color railElevatedLight = Color(0xFFE5EFEA);
-  static const Color railElevatedDark = Color(0xFF1B2B24);
+  // ── 2b. Desktop Slim Left Rail (Minimalist Monochrome Rail) ──
+  static const Color railLight = Color(0xFFF5F5F3);
+  static const Color railDark = Color(0xFF131416);
+  static const Color railElevatedLight = Color(0xFFE6E6E2);
+  static const Color railElevatedDark = Color(0xFF27292D);
   static const Color railTextLight = Color(0xFF141517);
   static const Color railTextDark = Color(0xFFF3F4F6);
-  static const Color railMutedLight = Color(0xFF505358);
+  static const Color railMutedLight = Color(0xFF52555A);
   static const Color railMutedDark = Color(0xFFA0A5AC);
-  static const Color railBorderLight = Color(0xFFE4E2DC);
-  static const Color railBorderDark = Color(0xFF24272C);
+  static const Color railBorderLight = Color(0xFFE5E5E0);
+  static const Color railBorderDark = Color(0xFF24262A);
   static const Color railAccentLight = accentLight;
   static const Color railAccentDark = accentDark;
 
   // ── 3. Tinta Balik (Foreground di atas permukaan ber-accent) ──
   static const Color onAccentLight = Color(0xFFFFFFFF);
-  static const Color onAccentDark = Color(0xFF082419);
+  static const Color onAccentDark = Color(0xFF141517);
 
-  // ── 4. Panggung Gelap Login Print Stage (Deep Tarim Emerald) ──
-  static const Color brandHero = Color(0xFF0B261C);
-  static const Color brandHeroElevated = Color(0xFF123629);
-  static const Color onHero = Color(0xFFF7F8F7);
-  static const Color onHeroMuted = Color(0xFFB5C7BE);
+  // ── 4. Panggung Gelap Monokrom (Splash, Logo Mark, Login Stage) ──
+  static const Color brandHero = Color(0xFF111214);
+  static const Color brandHeroElevated = Color(0xFF1B1C1F);
+  static const Color onHero = Color(0xFFF5F5F4);
+  static const Color onHeroMuted = Color(0xFFA6A9B0);
 
   // ── 4b. Penanda Terkendali (Fallback Sampul Kitab & Diskon Coret) ──
   static const Color brandGold = Color(0xFFC89B3C);

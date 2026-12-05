@@ -318,12 +318,14 @@ class BookstoreCurvedBottomBar extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   for (var i = 0; i < items.length; i++)
-                    _BottomDockButton(
-                      icon: i == currentIndex ? items[i].active : items[i].icon,
-                      label: items[i].label,
-                      active: i == currentIndex,
-                      dark: dark,
-                      onTap: () => onTap(i),
+                    Expanded(
+                      child: _BottomDockButton(
+                        icon: i == currentIndex ? items[i].active : items[i].icon,
+                        label: items[i].label,
+                        active: i == currentIndex,
+                        dark: dark,
+                        onTap: () => onTap(i),
+                      ),
                     ),
                 ],
               ),
@@ -361,10 +363,10 @@ class _BottomDockButton extends StatelessWidget {
         onTap: onTap,
         borderRadius: OTRadius.chipBorder,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 56, minHeight: 44),
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 44),
           child: Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: OTSpacing.md,
+              horizontal: OTSpacing.xs,
               vertical: OTSpacing.xs,
             ),
             child: Column(
@@ -384,6 +386,9 @@ class _BottomDockButton extends StatelessWidget {
                 const SizedBox(height: OTSpacing.xxs),
                 Text(
                   label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  softWrap: false,
                   style: active
                       ? OTTypography.captionMedium(color: color)
                       : OTTypography.caption(color: color),

@@ -1157,14 +1157,14 @@ const copyCatalog = <String, List<String>>{
     "فلسفة الشعار"
   ],
   "logoPhilosophyRowSub": [
-    "Tiga ruang di bawah satu lengkung",
-    "Three spaces under one arch",
-    "ثلاثة فراغات تحت قوس واحد"
+    "Kompas Tahawwulat dan tiga pilar di bawah satu lengkung",
+    "Compass of Tahawwulat and three pillars under one arch",
+    "بوصلة التحولات والأركان الثلاثة تحت قوس واحد"
   ],
   "logoPhilosophyLead": [
-    "Dalam hadis Jibril, Nabi menjawab empat pertanyaan. Tiga yang pertama adalah ilmu yang tetap. Yang keempat membahas yang berubah dan menjaga ketiganya. Itulah yang tergambar pada lambang OpenTurath.",
-    "In the hadith of Jibril, the Prophet answered four questions. The first three are the constant sciences. The fourth deals with what changes and guards the other three. That is what the OpenTurath mark draws.",
-    "في حديث جبريل أجاب النبي عن أربعة أسئلة. الثلاثة الأولى علوم الثوابت، والرابع يبحث في المتغيرات ويحفظ الثلاثة. وذلك ما يرسمه شعار OpenTurath."
+    "Dalam hadis Jibril, Nabi menjawab empat pertanyaan: tiga rukun yang tetap (Islam, Iman, Ihsan) dan satu ilmu penjaga zaman (Fikih Tahawwulat). Lambang Ngaji Tahawwulat memadukan orbit penunjuk zaman, bintang fajar, dan lengkung tiga pilar di atas kitab terbuka.",
+    "In the Hadith of Jibril, the Prophet answered four questions: three constant pillars (Islam, Iman, Ihsan) and the science that reads turning eras (Fiqh al-Tahawwulat). The Ngaji Tahawwulat emblem joins the compass orbit, dawn star, and triple-pillar arch above an open book.",
+    "في حديث جبريل أجاب النبي عن أربعة أسئلة: ثلاثة ثوابت (الإسلام والإيمان والإحسان) والرابع فقه التحولات الحافظ لها. يجمع شعار التطبيق بين دائرة التحولات ونجمة الفجر والقوس الحاضن للأركان الثلاثة فوق الكتاب المفتوح."
   ],
   "logoPart1": ["Islam · Fikih", "Islam · Fiqh", "الإسلام · الفقه"],
   "logoPart1Sub": ["Rukun yang tetap", "A constant pillar", "من الثوابت"],
@@ -1173,24 +1173,24 @@ const copyCatalog = <String, List<String>>{
   "logoPart3": ["Ihsan · Tasawuf", "Ihsan · Tasawwuf", "الإحسان · التصوف"],
   "logoPart3Sub": ["Rukun yang tetap", "A constant pillar", "من الثوابت"],
   "logoPart4": [
-    "Lengkung · Fikih Tahawwulat",
-    "The arch · Fiqh al-Tahawwulat",
-    "القوس · فقه التحولات"
+    "Kompas & Lengkung · Fikih Tahawwulat",
+    "Orbit & Arch · Fiqh al-Tahawwulat",
+    "المدار والقوس · فقه التحولات"
   ],
   "logoPart4Sub": [
-    "Membahas yang berubah dan menjaga tiga rukun di bawahnya",
-    "Studies what changes and guards the three pillars beneath it",
-    "يبحث في المتغيرات ويحفظ الأركان الثلاثة تحته"
+    "Membaca perubahan zaman dengan bimbingan wahyu sambil menjaga tiga rukun di bawahnya",
+    "Reads historical shifts by revelation while guarding the three pillars beneath it",
+    "يقرأ متغيرات الزمان بهدي النبوة ويحفظ الأركان الثلاثة تحته"
   ],
   "brandPhilosophyTitle": [
-    "Lambang OpenTurath",
-    "The OpenTurath mark",
-    "شعار OpenTurath"
+    "Lambang Ngaji Tahawwulat",
+    "The Ngaji Tahawwulat mark",
+    "شعار Ngaji Tahawwulat"
   ],
   "brandPhilosophy": [
-    "Tiga ruang di dalam lambang mewakili Islam, Iman, dan Ihsan. Lengkung di luarnya mewakili Fikih Tahawwulat, ilmu yang menjaga ketiganya. Bentuknya juga terbaca sebagai kitab yang terbuka.",
-    "The three spaces inside the mark stand for Islam, Iman, and Ihsan. The arch around them stands for Fiqh al-Tahawwulat, the knowledge that guards all three. The shape also reads as an open book.",
-    "تمثل الفراغات الثلاثة داخل الشعار الإسلام والإيمان والإحسان، ويمثل القوس المحيط بها فقه التحولات الذي يحفظها جميعًا، كما يبدو الشعار كتابًا مفتوحًا."
+    "Lingkar putus di puncak melambangkan putaran zaman (Dawair Tahawwulat) dengan bintang fajar sebagai arah hidayah. Lengkung di dalamnya menaungi tiga pilar Islam, Iman, dan Ihsan yang berdiri teguh di atas lembaran kitab terbuka.",
+    "The broken orbit rings symbolize historical turning cycles (Dawair Tahawwulat) anchored by the guiding dawn star. Within sits an arch sheltering the three constant pillars: Islam, Iman, and Ihsan, resting upon an open scholarly volume.",
+    "يرمز المدار المتقطع إلى دوائر التحولات الزمانية وتهدي نجمة الفجر إلى السنة النبوية، ويحتضن القوس أركان الإسلام والإيمان والإحسان فوق صفحات الكتاب المفتوح."
   ],
   "launchOffer": ["Harga perdana", "Launch offer", "عرض الافتتاح"],
   "saving": ["Hemat {0}%", "Save {0}%", "توفير {0}٪"],

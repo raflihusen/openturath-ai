@@ -25,13 +25,13 @@ class OnboardingCopy {
   // ── Slide 1: Maktabah Digital ──
   static String get p1Kicker => 'NGAJI TAHAWWULAT';
   static String get p1Title => _l(
-      'Maktabah kitab Fikih Tahawwulat dalam genggaman.',
-      'The Fiqh al-Tahawwulat library, in your hands.',
-      'مكتبة كتب فقه التحوّلات بين يديك.');
+      'Maktabah 44 kitab Fikih Tahawwulat dalam genggaman.',
+      'A 44-volume Fiqh al-Tahawwulat library, in your hands.',
+      'مكتبة ٤٤ كتابًا في فقه التحوّلات بين يديك.');
   static String get p1Body => _l(
-      'Baca kitab-kitab mu\'tabar dengan halaman cetak asli atau mode teks Arab Reflow yang jernih dan nyaman.',
-      'Read authentic works in their original printed layout or a crisp, comfortable Arabic reflow mode.',
-      'اقرأ الكتب المعتمدة بهيئتها المطبوعة الأصلية أو بنمط النص المنساب الواضح المريح للعين.');
+      'Baca 44 karya otentik Al-Habib Abu Bakr al-\'Adni bin \'Ali al-Masyhur dalam antarmuka monokrom yang tenang, presisi halaman cetak, dan cepat dicari.',
+      'Read 44 authentic volumes by Al-Habib Abu Bakr al-\'Adni ibn \'Ali al-Masyhur in a calm monochrome workspace with exact printed pagination and instant search.',
+      'اقرأ ٤٤ مصنّفًا أصيلًا للحبيب أبي بكر العدني بن علي المشهور في واجهة أحادية اللون هادئة، مطابقة للترقيم المطبوع وسريعة البحث.');
 
   // ── Slide 2: Pembaca Ilmiah ──
   static String get p2Title => _l(
@@ -46,97 +46,97 @@ class OnboardingCopy {
           _l('Teks Arab sulit dicari atau terbalik',
               'Arabic text is unsearchable or reversed',
               'النص العربي يتعذّر البحث فيه أو يظهر معكوسًا'),
-          _l('Pencarian instan FTS5 tanpa harakat',
-              'Instant Arabic FTS5 search without diacritics',
-              'بحث عربي فوري دقيق بدون تشكيل'),
+          _l('Pencarian Arab instan lintas 44 kitab tanpa harakat',
+              'Instant Arabic search across 44 books without diacritics',
+              'بحث عربي فوري عبر ٤٤ كتابًا بدون تشكيل'),
         ),
         (
-          _l('Layar silau & tata letak kaku',
-              'Harsh white glare & rigid zoom',
-              'إضاءة ساطعة متعبة وتنسيق جامد'),
-          _l('6 tema kertas, mode gelap, & mode teks Reflow',
-              '6 paper themes, dark ink mode, & Reflow text',
-              '٦ ألوان للورق، نمط ليلي مريح، ونص منساب'),
+          _l('Layar ramai & daftar isi acak',
+              'Cluttered chrome & broken chapter trees',
+              'واجهة مزدحمة وفهارس غير دقيقة'),
+          _l('Desain monokrom bersih, 6 tema baca, & fihris presisi',
+              'Minimal monochrome design, 6 paper tones, & verified TOC',
+              'تصميم أحادي نظيف، ٦ أوضاع للقراءة، وفهرسة محقّقة'),
         ),
         (
-          _l('Tanpa struktur bab & rentan bocor',
-              'No chapter tree & unprotected files',
-              'بلا فهارس دقيقة وملفات معرّضة للتسريب'),
-          _l('Daftar isi 3 tingkat, hasyiyah, & brankas terenkripsi',
-              '3-level TOC, footnotes, & encrypted offline vault',
-              'فهرسة ثلاثية، حواشٍ محقّقة، وخزنة مشفّرة'),
+          _l('Berkas mentah rentan dieksploitasi',
+              'Unprotected raw documents & leaks',
+              'ملفات خام معرّضة للتسريب والاستغلال'),
+          _l('Brankas .otbook AES-256 & indeks HMAC tanpa teks mentah',
+              'AES-256 .otbook vault & Blinded HMAC index with zero text leak',
+              'خزنة مشفّرة وفهرس معمّى دون تسريب أي نص'),
         ),
       ];
 
   // ── Slide 3: Koleksi Resmi ──
-  static String get p3Title => _l('Seri Fikih Tahawwulat dalam satu rak.',
-      'Fiqh al-Tahawwulat series on one shelf.',
-      'سلسلة فقه التحوّلات في رفّ واحد.');
+  static String get p3Title => _l('Empat puluh empat kitab dalam satu rak.',
+      'Forty-four volumes on one curated shelf.',
+      'أربعة وأربعون كتابًا في رفّ واحد.');
   static String get p3Body => _l(
-      'Miliki Syarh al-Usus wa al-Munthalaqat dan koleksi kitab Fikih Tahawwulat lainnya secara satuan atau bundel hemat.',
-      'Own Syarh al-Usus wa al-Munthalaqat and upcoming Fiqh al-Tahawwulat works individually or via value bundles.',
-      'اقتنِ «شرح الأسس والمنطلقات» وسائر مؤلفات فقه التحوّلات كتابًا تلو الآخر أو ضمن حزم التوفير.');
+      'Akses 43 kitab matan, risalah, dan marsad secara gratis langsung di aplikasi, serta Syarh al-Usus wa al-Munthalaqat melalui akses penuh atau bundel.',
+      'Access 43 foundational treatises and marsad works free inside the library, plus Syarh al-Usus wa al-Munthalaqat via single unlock or full bundle.',
+      'تصفّح ٤٣ كتابًا من المتون والرسائل والمراصد مجانًا داخل المكتبة، مع «شرح الأسس والمنطلقات» منفردًا أو ضمن الحزمة الكاملة.');
   static List<String> get p3Fields => [
-        _l('Syarh al-Usus', 'Syarh al-Usus', 'شرح الأسس والمنطلقات'),
-        _l('Fikih Tahawwulat', 'Fiqh al-Tahawwulat', 'فقه التحولات'),
-        _l('Sunnah & Sejarah', 'Sunnah & History', 'السنن والتاريخ'),
-        _l('Sampel 30 Hal.', '30-Page Sample', 'عيّنة ٣٠ صفحة'),
-        _l('Bundel Seri', 'Series Bundles', 'حزم السلسلة'),
+        _l('Ushul Tahawwulat', 'Foundations', 'أصول التحولات'),
+        _l('Syarah & Manzumah', 'Commentaries', 'الشروح والمنظومات'),
+        _l('Dakwah & Tarbiyah', 'Da\'wah & Tarbiyah', 'الدعوة والتربية'),
+        _l('Tarikh & Marsad', 'History & Marsad', 'التاريخ والمراصد'),
+        _l('44 Kitab Terintegrasi', '44 Integrated Books', '٤٤ كتابًا متكاملًا'),
       ];
   static String get p3Exclusive => _l(
-      'Edisi Resmi · Enkripsi Offline · Sampel Gratis',
-      'Official Edition · Encrypted Offline · Free Sample',
-      'إصدار رسمي · تشفير أوفلاين · عيّنة مجانية');
+      '43 Kitab Gratis · Syarh al-Usus Premium · Brankas Offline',
+      '43 Free Books · Premium Syarh al-Usus · Encrypted Vault',
+      '٤٣ كتابًا مجانيًّا · شرح الأسس المميّز · خزنة أوفلاين');
 
-  // ── Slide 4: Mutalaah, Sorotan & Ekspor ──
+  // ── Slide 4: Mutalaah, Pencarian & Markah ──
   static String get p4Title => _l(
-      'Telusuri bab, sorot faedah, dan ekspor catatan.',
-      'Browse chapters, highlight insights, and export notes.',
-      'تصفّح الفصول، ظلل الفوائد، وصدّر ملاحظاتك.');
+      'Cari lintas kitab, tandai bab, dan ekspor catatan.',
+      'Search across books, bookmark chapters, and export notes.',
+      'ابحث عبر الكتب، وثّق الفوائد، وصدّر ملاحظاتك.');
   static String get p4Body => _l(
-      'Lompat lewat daftar isi, klik catatan kaki seketika, beri sorotan warna pada teks Reflow, lalu ekspor ke Markdown.',
-      'Jump via table of contents, inspect footnotes instantly, highlight Reflow passages, and export to Markdown.',
-      'انتقل عبر الفهرس، طالع الحواشي فورًا، ظلل النصوص المنسابة، وصدّر فوائدك بصيغة Markdown.');
+      'Lompat langsung dari hasil pencarian ke halaman PDF kitab, pasang markah per bab, tulis catatan kajian, lalu ekspor ke Markdown.',
+      'Jump straight from search results to the exact PDF page, bookmark key chapters, take study notes, and export cleanly to Markdown.',
+      'انتقل مباشرة من نتائج البحث إلى صفحة الكتاب، واحفظ العلامات، ودوّن الفوائد، ثم صدّرها بصيغة Markdown.');
   static String get p4Note => _l(
-      'Tersedia juga pemutar Audio Dars per bab serta pencarian cepat ⌘K di seluruh isi kitab.',
-      'Includes per-chapter Audio Dars playback and instant ⌘K search across every owned book.',
-      'يتضمّن أيضًا دروسًا صوتية وبحثًا سريعًا عبر لوحة المفاتيح في جميع الكتب.');
+      'Tersedia juga pencarian cepat ⌘K di seluruh 44 kitab serta mode baca 1 halaman, 2 halaman berdampingan RTL, dan gulir vertikal.',
+      'Includes fast ⌘K search across all 44 volumes with single-page, RTL two-page spread, and vertical scroll reading modes.',
+      'مع بحث سريع عبر لوحة المفاتيح في الكتب الـ٤٤، وأنماط قراءة فردية ومزدوجة من اليمين لليسار.');
   static String get p4Question => _l('Cari ⌘K: الأسس والمنطلقات',
       'Search ⌘K: الأسس والمنطلقات', 'بحث: الأسس والمنطلقات');
   static String get p4Explain => _l('Halaman Cetak · ص ٢٤',
       'Printed Page · p. 24', 'الصفحة المطبوعة · ص ٢٤');
-  static String get p4Passage => _l('Teks Reflow, Sorotan & Hasyiyah',
-      'Reflow, Highlights & Footnotes', 'النص المنساب والتظليل والحاشية');
-  static String get p4Reference => _l('Syarh al-Usus · Pelajaran 1 · Hal. 24',
-      'Syarh al-Usus · Lesson 1 · p. 24', 'شرح الأسس · الدرس ١ · ص ٢٤');
+  static String get p4Passage => _l('Pencarian 44 Kitab, Fihris & Catatan',
+      '44-Book Search, TOC & Study Notes', 'البحث الشامل والفهرس والملاحظات');
+  static String get p4Reference => _l('Syarh al-Usus · Daftar Isi · Hal. 24',
+      'Syarh al-Usus · Table of Contents · p. 24', 'شرح الأسس · الفهرس · ص ٢٤');
 
   // ── Slide 5: Amanah & Privasi ──
   static String get p5Title => _l('Amanah ilmu & privasi terjaga.',
       'Knowledge protected, privacy respected.',
       'أمانة العلم وخصوصيتك محفوظة.');
   static String get p5Body => _l(
-      'Kitab yang sudah diunduh dapat dibaca sepenuhnya offline tanpa iklan maupun pelacakan pihak ketiga.',
-      'Downloaded books work completely offline with zero ads and zero third-party tracking.',
-      'الكتب المحمّلة تُقرأ دون إنترنت بالكامل، ولا نبيع بياناتك ولا نتتبّع قراءتك للإعلانات.');
+      'Kitab yang sudah diunduh dapat dibaca dan dicari secara offline tanpa iklan maupun pelacakan pihak ketiga.',
+      'Downloaded books can be read and searched offline with zero ads and zero third-party tracking.',
+      'الكتب المحمّلة تُقرأ ويُبحث فيها دون إنترنت بالكامل، بلا إعلانات ولا تتبّع.');
   static String get p5Note => _l(
-      'Lisensi terenkripsi terikat pada perangkat Anda untuk menjaga hak karya ilmiah, sementara catatan tetap milik Anda.',
-      'Encrypted licenses are bound to your own devices to protect scholarly work, while your notes remain yours.',
-      'التراخيص المشفّرة مرتبطة بأجهزتك صونًا لحقوق المؤلف، وملاحظاتك محفوظة لك وحدك.');
+      'Kontainer `.otbook` terenkripsi menjaga naskah dari eksploitasi massal sambil tetap menyimpan markah dan catatan kajian pribadi Anda.',
+      'Encrypted `.otbook` containers shield raw texts from scraping while keeping your personal bookmarks and notes intact.',
+      'الحاويات المشفّرة تحمي الأصول العلمية من الاستغلال وتحفظ علاماتك وملاحظاتك الشخصية.');
   static List<String> get p5Promises => [
-        _l('Baca kitab penuh offline setelah diunduh',
-            'Read full books offline once downloaded',
-            'قراءة كاملة بلا إنترنت بعد التحميل'),
-        _l('Tanpa iklan dan tanpa pelacakan pihak ketiga',
-            'No ads and no third-party tracking',
-            'بلا إعلانات ولا تتبّع من أطراف أخرى'),
-        _l('Markah, catatan, dan sorotan tersinkronisasi antar perangkat',
-            'Bookmarks, notes, and highlights stay synced',
-            'تزامن العلامات والملاحظات والتظليلات بين أجهزتك'),
-        _l('Sampel 30 halaman gratis sebelum membeli kitab',
-            'Free 30-page sample before purchasing',
-            'عيّنة مجانية من ٣٠ صفحة قبل الشراء'),
-        _l('Ekspor catatan ke Markdown & kelola perangkat di tab Akun',
-            'Export notes to Markdown & manage devices in Account',
-            'تصدير الملاحظات إلى Markdown وإدارة أجهزتك من تبويب الحساب'),
+        _l('Baca 44 kitab dengan TOC terverifikasi & penomoran cetak asli',
+            'Read 44 volumes with verified TOC & authentic printed pages',
+            'قراءة ٤٤ كتابًا بفهارس محقّقة وترقيم مطبوع أصلي'),
+        _l('Cari isi kitab offline dengan indeks HMAC tanpa membocorkan naskah',
+            'Search offline with Blinded HMAC index with zero plaintext leak',
+            'بحث أوفلاين بفهرس معمّى دون كشف النص الخام'),
+        _l('Markah dan catatan kajian tersimpan rapi & bisa diekspor',
+            'Study bookmarks and notes stay organized and exportable',
+            'حفظ العلامات والملاحظات مع إمكانية التصدير'),
+        _l('Tanpa iklan, tanpa pelacak, dan mendukung mode terang & gelap',
+            'Ad-free, tracker-free, with clean Light & Dark monochrome themes',
+            'خالٍ من الإعلانات والتتبّع مع وضعَيْن نهاري وليلي'),
+        _l('Kelola lisensi perangkat & kode akses di menu Pengaturan',
+            'Manage device licenses and access codes in Settings',
+            'إدارة الأجهزة ورموز التفعيل من صفحة الإعدادات'),
       ];
 }

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -292,11 +293,52 @@ class MaktabahApiService {
       if (!allowCacheFallback) rethrow;
       final cached = await loadCachedCatalog();
       if (cached != null) return cached;
+      final bundled = await loadBundledCatalog();
+      if (bundled != null) return bundled;
       return const MaktabahCatalogSnapshot(
         books: [MaktabahBook.syarhAlUsusFallback],
         bundles: [],
         ed25519PubB64: '',
       );
+    }
+  }
+
+  /// Muat katalog bawaan 44 kitab offline (`assets/data/books_catalog.json`) bila offline & belum ada cache.
+  Future<MaktabahCatalogSnapshot?> loadBundledCatalog() async {
+    try {
+      final raw = await rootBundle.loadString('assets/data/books_catalog.json');
+      final decoded = jsonDecode(raw);
+      final List rawBooks;
+      final List rawBundles;
+      final String pubB64;
+      if (decoded is Map) {
+        final data = Map<String, dynamic>.from(decoded);
+        rawBooks = data['books'] as List? ?? const [];
+        rawBundles = data['bundles'] as List? ?? const [];
+        pubB64 = (data['ed25519_pub_b64'] ?? '').toString();
+      } else if (decoded is List) {
+        rawBooks = decoded;
+        rawBundles = const [];
+        pubB64 = '';
+      } else {
+        return null;
+      }
+      final books = rawBooks
+          .whereType<Map>()
+          .map((e) => MaktabahBook.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+      final bundles = rawBundles
+          .whereType<Map>()
+          .map((e) => MaktabahBundle.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+      if (books.isEmpty) return null;
+      return MaktabahCatalogSnapshot(
+        books: books,
+        bundles: bundles,
+        ed25519PubB64: pubB64,
+      );
+    } catch (_) {
+      return null;
     }
   }
 
@@ -518,6 +560,51 @@ class MaktabahApiService {
         )
         .timeout(const Duration(seconds: 10));
     _parseBodyOrThrow(res);
+  }
+
+  Future<List<TocEntry>> fetchBookToc(String bookId) async {
+    final res = await _client
+        .get(_uri('/books/${Uri.encodeComponent(bookId)}/toc'), headers: await _headers(withAuth: false))
+        .timeout(const Duration(seconds: 12));
+    final data = _parseBodyOrThrow(res);
+    return (data['entries'] as List? ?? [])
+        .whereType<Map>()
+        .map((e) => TocEntry.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<List<BookSearchHit>> searchVault({
+    required String query,
+    String? bookId,
+    int limit = 25,
+  }) async {
+    final q = query.trim();
+    if (q.isEmpty) return const [];
+    final res = await _client
+        .post(
+          _uri('/search'),
+          headers: await _headers(),
+          body: jsonEncode({
+            'query': q,
+            if (bookId != null && bookId.isNotEmpty) 'book_id': bookId,
+            'limit': limit,
+          }),
+        )
+        .timeout(const Duration(seconds: 12));
+    final data = _parseBodyOrThrow(res);
+    return (data['hits'] as List? ?? [])
+        .whereType<Map>()
+        .map(
+          (e) => BookSearchHit(
+            bookId: (e['book_id'] ?? '').toString(),
+            bookTitle: (e['title_ar'] ?? e['title_id'] ?? e['book_id'] ?? '').toString(),
+            pdfPage: (e['pdf_page'] as num?)?.toInt() ?? 1,
+            printedPage: (e['printed_page'] as num?)?.toInt() ?? 1,
+            chapter: (e['chapter'] ?? '').toString(),
+            snippet: (e['snippet'] ?? '').toString(),
+          ),
+        )
+        .toList();
   }
 
   Future<List<Map<String, dynamic>>> fetchReadingSync() async {

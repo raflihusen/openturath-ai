@@ -8,6 +8,7 @@ import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
 import '../core/routes.dart';
 import '../models/maktabah_book.dart';
+import '../screens/main_shell_screen.dart';
 import '../screens/secure_book_reader_screen.dart';
 import '../services/maktabah_api_service.dart';
 import '../services/offline_license_service.dart';
@@ -88,6 +89,17 @@ class _QuickSearchDialogState extends State<QuickSearchDialog> {
     }
     setState(() => _searchingPassages = true);
     try {
+      final combined = <String, BookSearchHit>{};
+      try {
+        final serverHits = await MaktabahApiService.instance.searchVault(
+          query: value,
+          limit: 16,
+        );
+        for (final h in serverHits) {
+          combined['${h.bookId}:${h.pdfPage}'] = h;
+        }
+      } catch (_) {}
+
       final unlocked = <({MaktabahBook book, Uint8List cek})>[];
       for (final b in _books) {
         if (!b.isOwned && !b.isFree && _user?.isVip != true) continue;
@@ -97,14 +109,20 @@ class _QuickSearchDialogState extends State<QuickSearchDialog> {
           unlocked.add((book: b, cek: res.cekBytes!));
         }
       }
-      final hits = await OtbookSearchService.searchAcrossBooks(
+      final localHits = await OtbookSearchService.searchAcrossBooks(
         query: value,
         vault: _vault,
         unlockedBooks: unlocked,
       );
+      for (final item in unlocked) {
+        item.cek.fillRange(0, item.cek.length, 0);
+      }
+      for (final h in localHits) {
+        combined.putIfAbsent('${h.bookId}:${h.pdfPage}', () => h);
+      }
       if (mounted) {
         setState(() {
-          _passageHits = hits;
+          _passageHits = combined.values.toList();
           _searchingPassages = false;
         });
       }
@@ -195,6 +213,30 @@ class _QuickSearchDialogState extends State<QuickSearchDialog> {
               ),
             ),
             Divider(height: 1, color: OTColors.borderSubtle(dark)),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: OTSpacing.base,
+                vertical: OTSpacing.sm,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Mencakup 44 kitab Fikih Tahawwulat',
+                      style: OTTypography.caption(color: secondary),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      MainShellController.switchActiveTab(1);
+                    },
+                    icon: const Icon(Icons.open_in_new_rounded, size: 15),
+                    label: const Text('Buka Pencarian Penuh'),
+                  ),
+                ],
+              ),
+            ),
             Flexible(
               child: ListView(
                 shrinkWrap: true,
