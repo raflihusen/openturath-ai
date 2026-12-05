@@ -243,10 +243,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       return Container(
         padding: const EdgeInsets.all(OTSpacing.xl),
         decoration: BoxDecoration(
-          color: OTColors.brandHero,
+          color: OTColors.surface(dark),
           borderRadius: OTRadius.cardBorder,
           border: Border.all(
-            color: OTColors.onHero.withValues(alpha: 0.14),
+            color: OTColors.accent(dark),
+            width: 1.5,
           ),
         ),
         child: Column(
@@ -269,21 +270,21 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               const SizedBox(height: OTSpacing.base),
             ],
             Text(
-              'PAKET KOLEKSI · ${bundle.remainingBookIds.length} KITAB TERSISA',
+              'Paket Koleksi · ${bundle.remainingBookIds.length} kitab tersisa',
               style: OTTypography.numeric(
-                OTTypography.metadataTag(color: OTColors.brandGoldBright),
+                OTTypography.captionMedium(color: OTColors.accent(dark)),
               ),
             ),
             const SizedBox(height: OTSpacing.xs),
             Text(
               bundle.titleId,
-              style: OTTypography.editorialHero(color: OTColors.onHero),
+              style: OTTypography.editorialHero(color: primary),
             ),
             if (bundle.descriptionId.isNotEmpty) ...[
               const SizedBox(height: OTSpacing.xs),
               Text(
                 bundle.descriptionId,
-                style: OTTypography.body(color: OTColors.onHeroMuted),
+                style: OTTypography.body(color: secondary),
               ),
             ],
             const SizedBox(height: OTSpacing.lg),
@@ -298,11 +299,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   regularAmount: bundle.regularPriceIdr,
                   display: true,
                   inlineSaving: true,
-                  foregroundColor: OTColors.onHero,
-                  secondaryColor: OTColors.onHeroMuted,
                 ),
                 FilledButton(
-                  style: OTButtons.onInk(),
                   onPressed: _processing
                       ? null
                       : () => _checkout(

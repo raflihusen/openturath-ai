@@ -779,3 +779,117 @@ Future<bool> showDestructiveConfirmDialog(
   );
   return result == true;
 }
+
+/// Strip spesifikasi edisi kitab horizontal beraturan (gaya Apple Books / Folio)
+/// di antara dua garis rambut 1px agar metadata terbaca cepat tanpa kotak bertumpuk.
+class EditorialSpecStrip extends StatelessWidget {
+  const EditorialSpecStrip({
+    super.key,
+    required this.items,
+  });
+
+  final List<({String label, String value})> items;
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) return const SizedBox.shrink();
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final primary = OTColors.textPrimary(dark);
+    final secondary = OTColors.textSecondary(dark);
+    final hairline = OTColors.borderSubtle(dark);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final useRow = constraints.maxWidth >= 460 || items.length <= 2;
+
+        Widget buildCell(String label, String value) => Padding(
+              padding: const EdgeInsets.symmetric(vertical: OTSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: OTTypography.numeric(
+                      OTTypography.cardTitle(color: primary),
+                    ),
+                  ),
+                  const SizedBox(height: OTSpacing.xxs),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: OTTypography.caption(color: secondary),
+                  ),
+                ],
+              ),
+            );
+
+        if (useRow) {
+          return Container(
+            decoration: BoxDecoration(
+              border: Border.symmetric(
+                horizontal: BorderSide(color: hairline),
+              ),
+            ),
+            child: IntrinsicHeight(
+              child: Row(
+                children: [
+                  for (var i = 0; i < items.length; i++) ...[
+                    if (i > 0)
+                      VerticalDivider(
+                        width: 24,
+                        thickness: 1,
+                        indent: 12,
+                        endIndent: 12,
+                        color: hairline,
+                      ),
+                    Expanded(
+                      child: buildCell(items[i].label, items[i].value),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        }
+
+        final pairs = <List<({String label, String value})>>[];
+        for (var i = 0; i < items.length; i += 2) {
+          pairs.add(items.sublist(
+              i, (i + 2) > items.length ? items.length : i + 2));
+        }
+
+        return Container(
+          decoration: BoxDecoration(
+            border: Border.symmetric(
+              horizontal: BorderSide(color: hairline),
+            ),
+          ),
+          child: Column(
+            children: [
+              for (var r = 0; r < pairs.length; r++) ...[
+                if (r > 0) Divider(height: 1, color: hairline),
+                Row(
+                  children: [
+                    for (var c = 0; c < pairs[r].length; c++) ...[
+                      if (c > 0) const SizedBox(width: OTSpacing.base),
+                      Expanded(
+                        child:
+                            buildCell(pairs[r][c].label, pairs[r][c].value),
+                      ),
+                    ],
+                    if (pairs[r].length == 1)
+                      const Expanded(child: SizedBox.shrink()),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+}

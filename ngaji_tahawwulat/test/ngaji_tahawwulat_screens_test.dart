@@ -62,11 +62,11 @@ void main() {
     expect(find.text('1207 halaman'), findsOneWidget);
     final verticalScroll = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(
-      find.text('Baca Sampel Gratis (30 Hal.)'),
+      find.text('Sampel (30 Hal.)'),
       200,
       scrollable: verticalScroll,
     );
-    expect(find.text('Baca Sampel Gratis (30 Hal.)'), findsOneWidget);
+    expect(find.text('Sampel (30 Hal.)'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Minat Versi Cetak Fisik? Daftar Pre-Order'),
       200,

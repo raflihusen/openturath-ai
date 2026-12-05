@@ -237,7 +237,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
       );
     }
 
-    // Desktop: Rail Arsip Tinta Gelap yang Berkomitmen (Darul Kutub Shell)
+    // Desktop: Sidebar Apple Books / Readwise (tenang di Terang, obsidian di Gelap)
     return MainShellController(
       switchTab: _onTabSelected,
       child: wrapShortcuts(
@@ -276,45 +276,32 @@ class _MainShellScreenState extends State<MainShellScreen> {
                                 : MainAxisAlignment.center,
                             children: [
                               OpenTurathMark(
-                                size: 26,
+                                size: 24,
                                 color: OTColors.railAccent(dark),
                               ),
                               if (isExtendedSidebar) ...[
                                 const SizedBox(width: OTSpacing.md),
                                 Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        AppCopy.appName,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: OTTypography.cardTitle(
-                                          color: OTColors.railText(dark),
-                                        ),
-                                      ),
-                                      Text(
-                                        Loc.pick(
-                                          'Maktabah Turats',
-                                          'Turats Library',
-                                          'مكتبة التراث',
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: OTTypography.caption(
-                                          color: OTColors.railMuted(dark),
-                                        ),
-                                      ),
-                                    ],
+                                  child: Text(
+                                    AppCopy.appName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: OTTypography.cardTitle(
+                                      color: OTColors.railText(dark),
+                                    ),
                                   ),
                                 ),
                               ],
                             ],
                           ),
                         ),
-                        const SizedBox(height: OTSpacing.lg),
-                        Divider(height: 1, color: OTColors.railBorder(dark)),
+                        const SizedBox(height: OTSpacing.base),
+                        _RailSearchTrigger(
+                          extended: isExtendedSidebar,
+                          dark: dark,
+                          label: Loc.pick('Cari', 'Search', 'بحث'),
+                          onTap: _openQuickSearch,
+                        ),
                         const SizedBox(height: OTSpacing.lg),
                         for (var i = 0; i < navItems.length; i++)
                           Padding(
@@ -324,7 +311,6 @@ class _MainShellScreenState extends State<MainShellScreen> {
                                   ? navItems[i].active
                                   : navItems[i].icon,
                               label: navItems[i].label,
-                              shortcut: '⌘${i + 1}',
                               selected: i == _currentIndex,
                               extended: isExtendedSidebar,
                               dark: dark,
@@ -333,16 +319,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
                           ),
                         const Spacer(),
                         Divider(height: 1, color: OTColors.railBorder(dark)),
-                        const SizedBox(height: OTSpacing.md),
-                        _EditorialSidebarAction(
-                          icon: Icons.search_rounded,
-                          label: Loc.pick('Cari', 'Search', 'بحث'),
-                          shortcut: '⌘K',
-                          extended: isExtendedSidebar,
-                          dark: dark,
-                          onTap: _openQuickSearch,
-                        ),
-                        const SizedBox(height: OTSpacing.xs),
+                        const SizedBox(height: OTSpacing.sm),
                         _EditorialSidebarAction(
                           icon: Icons.keyboard_outlined,
                           label: Loc.pick('Pintasan', 'Shortcuts', 'اختصارات'),
@@ -383,7 +360,6 @@ class _EditorialSidebarItem extends StatefulWidget {
   const _EditorialSidebarItem({
     required this.icon,
     required this.label,
-    required this.shortcut,
     required this.selected,
     required this.extended,
     required this.dark,
@@ -392,7 +368,6 @@ class _EditorialSidebarItem extends StatefulWidget {
 
   final IconData icon;
   final String label;
-  final String shortcut;
   final bool selected;
   final bool extended;
   final bool dark;
@@ -410,29 +385,27 @@ class _EditorialSidebarItemState extends State<_EditorialSidebarItem> {
   Widget build(BuildContext context) {
     final dark = widget.dark;
     final selected = widget.selected;
-    final fg = selected || _hovered
-        ? OTColors.railText(dark)
-        : OTColors.railMuted(dark);
+    final fg = selected
+        ? OTColors.railAccent(dark)
+        : _hovered
+            ? OTColors.railText(dark)
+            : OTColors.railMuted(dark);
 
     final content = AnimatedContainer(
       duration: OTMotion.resolve(context, OTMotion.fast),
       padding: EdgeInsets.symmetric(
         horizontal: widget.extended ? OTSpacing.md : OTSpacing.sm,
-        vertical: OTSpacing.md,
+        vertical: OTSpacing.sm,
       ),
       decoration: BoxDecoration(
         color: selected
             ? OTColors.railElevated(dark)
             : _hovered
-                ? OTColors.railElevated(dark).withValues(alpha: 0.55)
+                ? OTColors.surface(dark).withValues(alpha: 0.6)
                 : Colors.transparent,
         borderRadius: OTRadius.inputBorder,
         border: Border.all(
-          color: _focused
-              ? OTColors.railAccent(dark)
-              : selected
-                  ? OTColors.railBorder(dark)
-                  : Colors.transparent,
+          color: _focused ? OTColors.railAccent(dark) : Colors.transparent,
           width: _focused ? 2 : 1,
         ),
       ),
@@ -441,22 +414,10 @@ class _EditorialSidebarItemState extends State<_EditorialSidebarItem> {
             ? MainAxisAlignment.start
             : MainAxisAlignment.center,
         children: [
-          if (widget.extended) ...[
-            AnimatedContainer(
-              duration: OTMotion.resolve(context, OTMotion.fast),
-              width: 3,
-              height: selected ? 16 : 0,
-              margin: const EdgeInsetsDirectional.only(end: OTSpacing.sm),
-              decoration: BoxDecoration(
-                color: OTColors.railAccent(dark),
-                borderRadius: OTRadius.xsBorder,
-              ),
-            ),
-          ],
           Icon(
             widget.icon,
             size: 18,
-            color: selected ? OTColors.railAccent(dark) : fg,
+            color: fg,
           ),
           if (widget.extended) ...[
             const SizedBox(width: OTSpacing.md),
@@ -466,16 +427,8 @@ class _EditorialSidebarItemState extends State<_EditorialSidebarItem> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: selected
-                    ? OTTypography.bodyMedium(color: fg)
+                    ? OTTypography.bodyMedium(color: OTColors.railText(dark))
                     : OTTypography.body(color: fg),
-              ),
-            ),
-            Text(
-              widget.shortcut,
-              style: OTTypography.numeric(
-                OTTypography.caption(
-                  color: OTColors.railMuted(dark).withValues(alpha: 0.65),
-                ),
               ),
             ),
           ],
@@ -503,6 +456,96 @@ class _EditorialSidebarItemState extends State<_EditorialSidebarItem> {
     );
 
     return widget.extended ? tile : Tooltip(message: widget.label, child: tile);
+  }
+}
+
+class _RailSearchTrigger extends StatefulWidget {
+  const _RailSearchTrigger({
+    required this.extended,
+    required this.dark,
+    required this.label,
+    required this.onTap,
+  });
+
+  final bool extended;
+  final bool dark;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  State<_RailSearchTrigger> createState() => _RailSearchTriggerState();
+}
+
+class _RailSearchTriggerState extends State<_RailSearchTrigger> {
+  bool _focused = false;
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = widget.dark;
+    final muted = OTColors.railMuted(dark);
+    final box = Semantics(
+      button: true,
+      label: widget.label,
+      child: Focus(
+        onFocusChange: (f) => setState(() => _focused = f),
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _hovered = true),
+          onExit: (_) => setState(() => _hovered = false),
+          child: InkWell(
+            onTap: widget.onTap,
+            borderRadius: OTRadius.inputBorder,
+            child: Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: widget.extended ? OTSpacing.md : OTSpacing.sm,
+                vertical: OTSpacing.sm,
+              ),
+              decoration: BoxDecoration(
+                color: OTColors.surface(dark),
+                borderRadius: OTRadius.inputBorder,
+                border: Border.all(
+                  color: _focused
+                      ? OTColors.railAccent(dark)
+                      : _hovered
+                          ? OTColors.borderStrong(dark)
+                          : OTColors.railBorder(dark),
+                  width: _focused ? 2 : 1,
+                ),
+              ),
+              child: Row(
+                mainAxisAlignment: widget.extended
+                    ? MainAxisAlignment.start
+                    : MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.search_rounded, size: 16, color: muted),
+                  if (widget.extended) ...[
+                    const SizedBox(width: OTSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        widget.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: OTTypography.caption(color: muted),
+                      ),
+                    ),
+                    Text(
+                      '⌘K',
+                      style: OTTypography.numeric(
+                        OTTypography.caption(
+                          color: OTColors.textTertiary(dark),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return widget.extended ? box : Tooltip(message: widget.label, child: box);
   }
 }
 
