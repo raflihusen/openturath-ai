@@ -136,10 +136,15 @@ class NgajiTahawwulatApp extends StatelessWidget {
                       );
                       break;
                     case AppRoutes.onboarding:
+                      final obArgs = settings.arguments;
+                      final isReplay =
+                          obArgs is Map && obArgs['replay'] == true;
+                      final nextRoute = obArgs is Map && obArgs['next'] is String
+                          ? obArgs['next'] as String
+                          : (obArgs is String ? obArgs : AppRoutes.login);
                       page = OnboardingScreen(
-                        next: settings.arguments is String
-                            ? settings.arguments as String
-                            : AppRoutes.login,
+                        next: nextRoute,
+                        replay: isReplay,
                       );
                       break;
                     case AppRoutes.dashboard:

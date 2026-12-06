@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../core/app_copy.dart';
 import '../core/app_snackbar.dart';
@@ -95,9 +94,24 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  static String _normalizeOtpInput(String raw) {
+    final buf = StringBuffer();
+    for (final rune in raw.runes) {
+      if (rune >= 0x30 && rune <= 0x39) {
+        buf.writeCharCode(rune);
+      } else if (rune >= 0x0660 && rune <= 0x0669) {
+        buf.writeCharCode(0x30 + (rune - 0x0660));
+      } else if (rune >= 0x06F0 && rune <= 0x06F9) {
+        buf.writeCharCode(0x30 + (rune - 0x06F0));
+      }
+    }
+    final out = buf.toString();
+    return out.length > 6 ? out.substring(0, 6) : out;
+  }
+
   Future<void> _verifyOtp() async {
     final email = _emailCtrl.text.trim().toLowerCase();
-    final code = _otpCtrl.text.trim();
+    final code = _normalizeOtpInput(_otpCtrl.text);
     if (code.length < 6) {
       setState(() => _errorText = 'Masukkan 6 digit kode verifikasi.');
       return;
@@ -108,6 +122,10 @@ class _LoginScreenState extends State<LoginScreen> {
     });
     try {
       await MaktabahApiService.instance.verifyOtp(email: email, code: code);
+      try {
+        await MaktabahApiService.instance
+            .fetchCatalog(allowCacheFallback: false);
+      } catch (_) {}
       if (!mounted) return;
       Navigator.of(context).pushReplacementNamed(AppRoutes.dashboard);
     } catch (e) {
@@ -315,22 +333,26 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ] else ...[
-          TextField(
+          _OtpSixBoxField(
             controller: _otpCtrl,
             focusNode: _otpFocus,
-            keyboardType: TextInputType.number,
-            maxLength: 6,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            textAlign: TextAlign.center,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _verifyOtp(),
-            style: OTTypography.screenTitle(color: primary)
-                .copyWith(letterSpacing: 6),
-            decoration: const InputDecoration(
-              labelText: 'Kode 6 Digit',
-              hintText: '000000',
-              counterText: '',
-            ),
+            enabled: !_verifying,
+            dark: dark,
+            primary: primary,
+            onChanged: (raw) {
+              final normalized = _normalizeOtpInput(raw);
+              if (normalized != raw) {
+                _otpCtrl.value = TextEditingValue(
+                  text: normalized,
+                  selection: TextSelection.collapsed(offset: normalized.length),
+                );
+              }
+              setState(() {});
+              if (normalized.length == 6 && !_verifying) {
+                _verifyOtp();
+              }
+            },
+            onSubmitted: _verifyOtp,
           ),
           if (_devCodeHint != null && _devCodeHint!.isNotEmpty) ...[
             const SizedBox(height: OTSpacing.sm),
@@ -608,6 +630,93 @@ class _DesktopTahawwulatStage extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _OtpSixBoxField extends StatelessWidget {
+  const _OtpSixBoxField({
+    required this.controller,
+    required this.focusNode,
+    required this.enabled,
+    required this.dark,
+    required this.primary,
+    required this.onChanged,
+    required this.onSubmitted,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final bool enabled;
+  final bool dark;
+  final Color primary;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    final code = _LoginScreenState._normalizeOtpInput(controller.text);
+    final hasFocus = focusNode.hasFocus;
+
+    return GestureDetector(
+      onTap: enabled ? () => focusNode.requestFocus() : null,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: List.generate(6, (idx) {
+              final ch = idx < code.length ? code[idx] : '';
+              final active = hasFocus && idx == code.length.clamp(0, 5);
+              return Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: OTSpacing.xs),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    height: 54,
+                    alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: ch.isNotEmpty
+                        ? OTColors.surfaceSubtle(dark)
+                        : OTColors.surface(dark),
+                    borderRadius: OTRadius.inputBorder,
+                    border: Border.all(
+                      color: active
+                          ? OTColors.accent(dark)
+                          : (ch.isNotEmpty
+                              ? OTColors.borderStrong(dark)
+                              : OTColors.border(dark)),
+                      width: active ? 1.8 : 1.0,
+                    ),
+                  ),
+                  child: Text(
+                    ch,
+                    style: OTTypography.numeric(
+                      OTTypography.screenTitle(color: primary),
+                    ),
+                  ),
+                ),
+                ),
+              );
+            }),
+          ),
+          // TextField transparan penuh untuk tempel otomatis (ID/EN/Arab) & SMS autofill
+          Opacity(
+            opacity: 0.01,
+            child: TextField(
+              controller: controller,
+              focusNode: focusNode,
+              enabled: enabled,
+              keyboardType: TextInputType.number,
+              autofillHints: const [AutofillHints.oneTimeCode],
+              maxLength: 6,
+              onChanged: onChanged,
+              onSubmitted: (_) => onSubmitted(),
+              decoration: const InputDecoration(counterText: ''),
+            ),
+          ),
+        ],
       ),
     );
   }

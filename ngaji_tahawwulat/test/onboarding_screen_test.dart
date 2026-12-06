@@ -22,13 +22,18 @@ void main() {
         tester.view.devicePixelRatio = 1;
         await tester.pumpWidget(
             const MaterialApp(home: OnboardingScreen(replay: true)));
-        for (var page = 0; page < 5; page++) {
+        for (var page = 0; page < 4; page++) {
           for (var k = 0; k < 60; k++) {
             await tester.pump(const Duration(milliseconds: 100));
           }
           expect(tester.takeException(), isNull,
               reason: '$lang $width slide $page');
-          if (page < 4) {
+          if (page == 1) {
+            // Uji interaksi langsung penggantian tema kertas di dalam slide onboarding
+            await tester.tap(find.text('Malam'));
+            await tester.pump(const Duration(milliseconds: 200));
+          }
+          if (page < 3) {
             await tester.tap(find.text(OnboardingCopy.next));
             await tester.pump(const Duration(milliseconds: 600));
           }

@@ -847,8 +847,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         icon: Icons.slideshow_outlined,
                         title: OnboardingCopy.replayTitle,
                         subtitle: OnboardingCopy.replaySubtitle,
-                        onTap: () =>
-                            Navigator.of(context).pushNamed(AppRoutes.onboarding),
+                        onTap: () => Navigator.of(context).pushNamed(
+                          AppRoutes.onboarding,
+                          arguments: const {'replay': true},
+                        ),
                       ),
                       Divider(height: 1, color: OTColors.borderSubtle(dark)),
                       _SettingsListTile(

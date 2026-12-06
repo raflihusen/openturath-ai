@@ -13,7 +13,6 @@ import '../core/onboarding_copy.dart';
 import '../core/routes.dart';
 import '../services/onboarding_gate.dart';
 import '../widgets/onboarding_art.dart';
-import '../widgets/onboarding_promise_art.dart';
 import '../widgets/ot_motion_widgets.dart';
 
 /// Pengenalan aplikasi: empat slide singkat tentang OpenTurath, dengan grafik
@@ -32,7 +31,7 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  static const _count = 5;
+  static const _count = 4;
   final PageController _page = PageController();
   final FocusNode _focus = FocusNode();
   int _i = 0;
@@ -245,7 +244,7 @@ class _OnboardingPage extends StatelessWidget {
     late final int artFlex;
     switch (index) {
       case 0:
-        art = OnboardingLogoArt(dark: dark);
+        art = OnboardingPuzzleMorphArt(dark: dark);
         artFlex = 5;
         text = [
           r(Text(OnboardingCopy.p1Kicker,
@@ -256,52 +255,31 @@ class _OnboardingPage extends StatelessWidget {
           words(OnboardingCopy.p1Body, lead),
         ];
       case 1:
-        art = OnboardingVersusArt(
-            dark: dark,
-            left: OnboardingCopy.p2Left,
-            right: OnboardingCopy.p2Right,
-            rows: OnboardingCopy.p2Rows);
-        artFlex = 6;
-        text = [words(OnboardingCopy.p2Title, titleStyle)];
+        art = OnboardingLivePaperArt(dark: dark);
+        artFlex = 5;
+        text = [
+          words(OnboardingCopy.p2Title, titleStyle),
+          const SizedBox(height: OTSpacing.base),
+          words(OnboardingCopy.p2Body, lead),
+        ];
       case 2:
-        art = OnboardingFieldsArt(
-            dark: dark,
-            labels: OnboardingCopy.p3Fields,
-            exclusiveIndex: 1,
-            exclusiveText: OnboardingCopy.p3Exclusive);
+        art = OnboardingSyamilahSearchArt(dark: dark);
         artFlex = 5;
         text = [
           words(OnboardingCopy.p3Title, titleStyle),
           const SizedBox(height: OTSpacing.base),
           words(OnboardingCopy.p3Body, lead),
         ];
-      case 3:
-        art = OnboardingAskArt(
-            dark: dark,
-            question: OnboardingCopy.p4Question,
-            explain: OnboardingCopy.p4Explain,
-            passage: OnboardingCopy.p4Passage,
-            reference: OnboardingCopy.p4Reference);
-        artFlex = 6;
+      default:
+        art = OnboardingVaultResumeArt(
+          dark: dark,
+          checklist: OnboardingCopy.p4Checklist,
+        );
+        artFlex = 5;
         text = [
           words(OnboardingCopy.p4Title, titleStyle),
           const SizedBox(height: OTSpacing.base),
           words(OnboardingCopy.p4Body, lead),
-          const SizedBox(height: OTSpacing.base),
-          r(Text(OnboardingCopy.p4Note,
-              style: OTTypography.caption(color: sub))),
-        ];
-      default:
-        art = OnboardingPromiseArt(
-            dark: dark, promises: OnboardingCopy.p5Promises);
-        artFlex = 6;
-        text = [
-          words(OnboardingCopy.p5Title, titleStyle),
-          const SizedBox(height: OTSpacing.base),
-          words(OnboardingCopy.p5Body, lead),
-          const SizedBox(height: OTSpacing.base),
-          r(Text(OnboardingCopy.p5Note,
-              style: OTTypography.caption(color: sub))),
         ];
     }
 
@@ -330,7 +308,7 @@ class _OnboardingPage extends StatelessWidget {
                     flex: 6,
                     child: Padding(
                         padding: const EdgeInsets.all(OTSpacing.xl),
-                        child: ExcludeSemantics(child: art))),
+                        child: art)),
               ]),
             ),
           ));
@@ -340,10 +318,10 @@ class _OnboardingPage extends StatelessWidget {
       child: Padding(
           padding: const EdgeInsets.symmetric(
               horizontal: OTSpacing.lg, vertical: OTSpacing.sm),
-          child: ExcludeSemantics(child: art)),
+          child: SingleChildScrollView(child: art)),
     );
     final textBox = Expanded(
-      flex: index == 1 ? 2 : 4,
+      flex: 4,
       child: Padding(
         padding: const EdgeInsets.symmetric(
             horizontal: OTSpacing.lg, vertical: OTSpacing.sm),
@@ -352,7 +330,6 @@ class _OnboardingPage extends StatelessWidget {
             child: SingleChildScrollView(child: textBlock)),
       ),
     );
-    // Perbandingan: judul di atas sebagai pertanyaan, jawabannya di bawah.
-    return Column(children: index == 1 ? [textBox, artBox] : [artBox, textBox]);
+    return Column(children: [artBox, textBox]);
   }
 }
