@@ -23,7 +23,7 @@ class QuoteCardDialog extends StatefulWidget {
     super.key,
     required this.quoteText,
     required this.sourceTitle,
-    this.authorName = 'Ngaji Tahawwulat',
+    this.authorName = 'Maktabah Fikih Tahawwulat',
     this.subtitle = '',
   });
 
@@ -36,7 +36,7 @@ class QuoteCardDialog extends StatefulWidget {
     BuildContext context, {
     required String quoteText,
     required String sourceTitle,
-    String authorName = 'Ngaji Tahawwulat',
+    String authorName = 'Maktabah Fikih Tahawwulat',
     String subtitle = '',
   }) {
     return showDialog<void>(
@@ -84,7 +84,7 @@ class _QuoteCardDialogState extends State<QuoteCardDialog> {
       dir ??= await getApplicationDocumentsDirectory();
 
       final stamp = DateTime.now().millisecondsSinceEpoch;
-      final file = File(p.join(dir.path, 'ngaji_tahawwulat_kutipan_$stamp.png'));
+      final file = File(p.join(dir.path, 'maktabah_tahawwulat_kutipan_$stamp.png'));
       await file.writeAsBytes(bytes, flush: true);
 
       if (!mounted) return;
@@ -106,7 +106,7 @@ class _QuoteCardDialogState extends State<QuoteCardDialog> {
 
   void _copyQuoteText() {
     final text =
-        '«${widget.quoteText.trim()}»\n\n${widget.sourceTitle} · ${widget.authorName}\nNgaji Tahawwulat';
+        '«${widget.quoteText.trim()}»\n\n${widget.sourceTitle} · ${widget.authorName}\nMaktabah Fikih Tahawwulat';
     Clipboard.setData(ClipboardData(text: text));
     AppSnackBar.show(context, message: 'Teks kutipan beserta sumber disalin.');
   }

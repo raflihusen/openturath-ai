@@ -20,7 +20,7 @@ class MainFlutterWindow: NSWindow {
     self.isRestorable = false
     self.minSize = NSSize(width: 720, height: 640)
     self.setFrame(windowFrame, display: true)
-    self.title = "Ngaji Tahawwulat"
+    self.title = "Maktabah Fikih Tahawwulat"
 
     updaterChannel = FlutterMethodChannel(
       name: "id.openturath.ngajitahawwulat/updater",

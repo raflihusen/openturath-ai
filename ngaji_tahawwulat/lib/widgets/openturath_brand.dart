@@ -6,7 +6,7 @@ import '../core/design/ot_typography.dart';
 import '../core/localization.dart';
 
 class OpenTurathMark extends StatelessWidget {
-  const OpenTurathMark({super.key, this.size = 36, this.color});
+  const OpenTurathMark({super.key, this.size = 44, this.color});
   final double size;
   final Color? color;
   @override
@@ -40,7 +40,7 @@ class OpenTurathBrand extends StatelessWidget {
     final dark = onDark || Theme.of(context).brightness == Brightness.dark;
     return Row(mainAxisSize: MainAxisSize.min, children: [
       OpenTurathMark(
-          size: compact ? 28 : 36, color: OTColors.textPrimary(dark)),
+          size: compact ? 36 : 46, color: OTColors.textPrimary(dark)),
       const SizedBox(width: 10),
       Flexible(
           child: Column(

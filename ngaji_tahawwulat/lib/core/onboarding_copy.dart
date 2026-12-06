@@ -16,8 +16,8 @@ abstract final class OnboardingCopy {
         'جولة تعريفية',
       );
   static String get replaySubtitle => Loc.pick(
-        'Lihat kembali empat bab pengenalan Ngaji Tahawwulat',
-        'Replay the four interactive Ngaji Tahawwulat chapters',
+        'Lihat kembali empat bab pengenalan Maktabah Fikih Tahawwulat',
+        'Replay the four interactive Maktabah Fikih Tahawwulat chapters',
         'أعد استعراض الفصول الأربعة التفاعلية',
       );
 

@@ -2,8 +2,8 @@ import 'package:flutter/foundation.dart';
 
 class AppConstants {
   // ── App Info ──────────────────────────────────────────────────
-  static const String appName = 'Ngaji Tahawwulat';
-  static const String appTagline = 'Maktabah Digital Fikih Tahawwulat';
+  static const String appName = 'Maktabah Fikih Tahawwulat';
+  static const String appTagline = 'Khazanah Digital Fikih Tahawwulat';
 
   // ── VPS Backend Base URL ──────────────────────────────────────
   static const String maktabahBaseUrl = String.fromEnvironment(

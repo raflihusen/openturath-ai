@@ -61,7 +61,7 @@ const copyCatalog = <String, List<String>>{
     "بعد تفعيل جلسة حساب التطبيق، يمكنك اختيار الدخول إلى أوبن تراث لفتح الصفحة الرئيسية، وإكمال ربط الذكاء الاصطناعي عند الحاجة. لا تستلزم طلبات أمان Google حذف حساب أوبن تراث."
   ],
   "loadingProcess": ["Memuat…", "Loading…", "جارٍ التحميل…"],
-  "appName": ["Ngaji Tahawwulat", "Ngaji Tahawwulat", "فقه التحوّلات"],
+  "appName": ["Maktabah Fikih Tahawwulat", "Maktabah Fikih Tahawwulat", "مكتبة فقه التحوّلات"],
   "appTagline": [
     "Maktabah Digital Fikih Tahawwulat",
     "Offline Fiqh al-Tahawwulat Digital Library",
@@ -72,7 +72,7 @@ const copyCatalog = <String, List<String>>{
     "Choose a discipline to explore its books.",
     "اختر مجالًا للاطلاع على كتبه."
   ],
-  "aboutTitle": ["Tentang Ngaji Tahawwulat", "About Ngaji Tahawwulat", "عن فقه التحوّلات"],
+  "aboutTitle": ["Tentang Maktabah Fikih Tahawwulat", "About Maktabah Fikih Tahawwulat", "عن مكتبة فقه التحوّلات"],
   "aboutDescription": [
     "OpenTurath membantu Anda menelusuri pembahasan dan rujukan dalam kitab-kitab Islam dengan bantuan AI. Pilih bidang yang ingin dipelajari, ajukan pertanyaan, lalu baca kutipan dan keterangan kitab yang tersedia. Simpan jawaban atau kutipan ke Catatan untuk dipelajari kembali.",
     "OpenTurath helps you find passages and references in classical Islamic works with the aid of AI. Choose a field, ask a question, then read the passages and book details that are available. Save answers or quotations to Notes to revisit them.",
@@ -1162,9 +1162,9 @@ const copyCatalog = <String, List<String>>{
     "قوس المحراب وأربعة مجلدات متراصّة"
   ],
   "logoPhilosophyLead": [
-    "Dalam hadis Jibril, Nabi menjawab empat pertanyaan: tiga rukun yang tetap (Islam, Iman, Ihsan) dan satu ilmu penjaga zaman (Fikih Tahawwulat). Lambang Ngaji Tahawwulat memadukan susunan empat jilid kitab berjilid klasik di bawah naungan gerbang mihrab runcing sebagai pintu khazanah Maktabah.",
-    "In the Hadith of Jibril, the Prophet answered four questions: three constant pillars (Islam, Iman, Ihsan) and the science that reads turning eras (Fiqh al-Tahawwulat). The Ngaji Tahawwulat emblem frames four stacked scholarly codex volumes beneath a pointed Maktabah arch.",
-    "في حديث جبريل أجاب النبي عن أربعة أسئلة: ثلاثة ثوابت (الإسلام والإيمان والإحسان) والرابع فقه التحولات الحافظ لها. يجسّد شعار Ngaji Tahawwulat أربعة مجلدات تراثية متراصّة يظلّلها قوس المحراب بابًا للمكتبة."
+    "Dalam hadis Jibril, Nabi menjawab empat pertanyaan: tiga rukun yang tetap (Islam, Iman, Ihsan) dan satu ilmu penjaga zaman (Fikih Tahawwulat). Lambang Maktabah Fikih Tahawwulat memadukan susunan empat jilid kitab berjilid klasik di bawah naungan gerbang mihrab runcing sebagai pintu khazanah Maktabah.",
+    "In the Hadith of Jibril, the Prophet answered four questions: three constant pillars (Islam, Iman, Ihsan) and the science that reads turning eras (Fiqh al-Tahawwulat). The Maktabah Fikih Tahawwulat emblem frames four stacked scholarly codex volumes beneath a pointed Maktabah arch.",
+    "في حديث جبريل أجاب النبي عن أربعة أسئلة: ثلاثة ثوابت (الإسلام والإيمان والإحسان) والرابع فقه التحولات الحافظ لها. يجسّد شعار Maktabah Fikih Tahawwulat أربعة مجلدات تراثية متراصّة يظلّلها قوس المحراب بابًا للمكتبة."
   ],
   "logoPart1": ["Jilid Dasar · Islam & Fikih", "Base Volume · Islam & Fiqh", "المجلد الأول · الإسلام والفقه"],
   "logoPart1Sub": ["Fondasi syariat amaliah yang kokoh dalam susunan kitab", "Foundational pillar of outward practice in the codex stack", "أساس الشريعة والأحكام العملية في صلب التراث"],
@@ -1183,9 +1183,9 @@ const copyCatalog = <String, List<String>>{
     "المجلد الأعلى تحت قوس المحراب يرمز إلى فقه التحولات وعلامات الساعة قراءةً لمتغيرات الزمان مستندًا إلى أمهات الكتب"
   ],
   "brandPhilosophyTitle": [
-    "Lambang Ngaji Tahawwulat",
-    "The Ngaji Tahawwulat mark",
-    "شعار Ngaji Tahawwulat"
+    "Lambang Maktabah Fikih Tahawwulat",
+    "The Maktabah Fikih Tahawwulat mark",
+    "شعار مكتبة فقه التحوّلات"
   ],
   "brandPhilosophy": [
     "Empat jilid kitab tersusun melambangkan kesatuan empat rukun hadis Jibril (Islam, Iman, Ihsan, dan Fikih Tahawwulat), dinaungi lengkung gerbang mihrab runcing sebagai pintu adab dan khazanah Maktabah.",
@@ -2306,7 +2306,7 @@ const copyCatalog = <String, List<String>>{
   ],
   "desktopLoginHelp": [
     "Gunakan akun Google Anda untuk membuka akses AI dan katalog turats.",
-    "Use your Google account to access Ngaji Tahawwulat and the turath catalog.",
+    "Use your Google account to access Maktabah Fikih Tahawwulat and the turath catalog.",
     "استخدم حساب جوجل للوصول إلى الذكاء الاصطناعي ومكتبة التراث."
   ],
   "desktopConnectingGoogle": [
@@ -2528,9 +2528,9 @@ const copyCatalog = <String, List<String>>{
     "لم ترسل Google رمز التفويض."
   ],
   "authPageLinked": [
-    "Akun berhasil dihubungkan. Anda dapat menutup tab ini dan kembali ke aplikasi Ngaji Tahawwulat.",
-    "Account linked. You can close this tab and return to the Ngaji Tahawwulat app.",
-    "تم ربط الحساب. يمكنك إغلاق هذا التبويب والعودة إلى تطبيق Ngaji Tahawwulat."
+    "Akun berhasil dihubungkan. Anda dapat menutup tab ini dan kembali ke aplikasi Maktabah Fikih Tahawwulat.",
+    "Account linked. You can close this tab and return to the Maktabah Fikih Tahawwulat app.",
+    "تم ربط الحساب. يمكنك إغلاق هذا التبويب والعودة إلى تطبيق Maktabah Fikih Tahawwulat."
   ],
   "authPageError": [
     "Gagal menyelesaikan proses masuk. Kembali ke aplikasi dan coba lagi.",
@@ -2922,9 +2922,9 @@ const copyCatalog = <String, List<String>>{
     "تعذر تثبيت التحديث. الحزمة محفوظة؛ حاول من التطبيق المثبّت."
   ],
   "updateInstallLocationMac": [
-    "Pindahkan Ngaji Tahawwulat ke folder Applications, lalu jalankan ulang aplikasi sebelum memperbarui.",
-    "Move Ngaji Tahawwulat to Applications and reopen it before updating.",
-    "انقل Ngaji Tahawwulat إلى مجلد التطبيقات وأعد تشغيله قبل التحديث."
+    "Pindahkan Maktabah Fikih Tahawwulat ke folder Applications, lalu jalankan ulang aplikasi sebelum memperbarui.",
+    "Move Maktabah Fikih Tahawwulat to Applications and reopen it before updating.",
+    "انقل Maktabah Fikih Tahawwulat إلى مجلد التطبيقات وأعد تشغيله قبل التحديث."
   ],
   "updateInstallNotWritable": [
     "Folder aplikasi tidak dapat ditulis otomatis. Buka berkas penginstal yang sudah diunduh untuk memperbarui secara manual.",
@@ -3169,8 +3169,8 @@ const copyCatalog = <String, List<String>>{
   ],
   "workspaceHeadline": [
     "Akses AI OpenTurath.",
-    "Access Ngaji Tahawwulat.",
-    "الوصول إلى Ngaji Tahawwulat."
+    "Access Maktabah Fikih Tahawwulat.",
+    "الوصول إلى Maktabah Fikih Tahawwulat."
   ],
   "workspaceIntro": [
     "Masuk dengan Google di browser, lalu buka AI di browser dan profil yang sama. Login Google tidak dilakukan di dalam aplikasi.",

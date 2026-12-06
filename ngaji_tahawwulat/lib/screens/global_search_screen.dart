@@ -310,7 +310,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       AppSnackBar.show(
         context,
         message: Loc.pick(
-          'Aktifkan Syarh al-Usus atau Bundel Lengkap untuk membuka halaman penuh.',
+          'Aktifkan Edisi Eksklusif Syarh al-Usus untuk membuka halaman penuh.',
           'Unlock Syarh al-Usus or Full Bundle to open all pages.',
           'فعّل شرح الأسس أو الحزمة الكاملة لفتح الكتاب.',
         ),

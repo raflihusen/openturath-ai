@@ -188,7 +188,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
       (
         icon: Icons.auto_stories_outlined,
         active: Icons.auto_stories_rounded,
-        label: Loc.pick('Tahawwulat', 'Tahawwulat', 'التحولات'),
+        label: Loc.pick('Maktabah', 'Maktabah', 'المكتبة'),
       ),
       (
         icon: Icons.search_outlined,
@@ -289,7 +289,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
                     child: Column(
                       children: [
                         OpenTurathMark(
-                          size: 34,
+                          size: 48,
                           color: OTColors.railText(dark),
                         ),
                         const SizedBox(height: OTSpacing.xl),

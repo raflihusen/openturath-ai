@@ -547,7 +547,7 @@ abstract final class LegalCopy {
       id: 'guideline_10',
       title: 'Batas Pemakaian yang Aman',
       content:
-          'Jangan memakai Ngaji Tahawwulat sebagai satu-satunya dasar untuk perkara yang berakibat nyata bagi diri atau orang lain, seperti penetapan waris, talak, sengketa, atau keputusan hukum. Jadikan jawaban AI sebagai bahan awal, lalu bawa kepada guru atau ulama yang berkompeten.\n\nJangan memasukkan data pribadi sensitif milik Anda atau orang lain ke dalam pertanyaan.',
+          'Jangan memakai Maktabah Fikih Tahawwulat sebagai satu-satunya dasar untuk perkara yang berakibat nyata bagi diri atau orang lain, seperti penetapan waris, talak, sengketa, atau keputusan hukum. Jadikan jawaban AI sebagai bahan awal, lalu bawa kepada guru atau ulama yang berkompeten.\n\nJangan memasukkan data pribadi sensitif milik Anda atau orang lain ke dalam pertanyaan.',
     ),
     LegalSection(
       id: 'guideline_11',

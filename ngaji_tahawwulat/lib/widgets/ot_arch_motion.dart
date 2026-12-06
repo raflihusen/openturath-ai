@@ -94,7 +94,7 @@ class _OTSplashIntroState extends State<OTSplashIntro>
     super.dispose();
   }
 
-  static const _markH = 92.0;
+  static const _markH = 108.0;
   static const _vbW = 128.0, _vbH = 128.0;
 
   @override
@@ -115,12 +115,13 @@ class _OTSplashIntroState extends State<OTSplashIntro>
             OTMotion.splashDomeEndMs, OTMotion.curve);
         final tag = _phase(ms, OTMotion.splashTagStartMs,
             OTMotion.splashTagEndMs, OTMotion.curve);
-        const word = 'Ngaji Tahawwulat';
+        final line1 = Loc.isArabic ? 'مكتبة' : 'Maktabah';
+        final line2 = Loc.isArabic ? 'فقه التحوّلات' : 'Fikih Tahawwulat';
         final tagStyle = Loc.isArabic
             ? OTTypography.arabicReading(color: ink.withValues(alpha: 0.72))
                 .copyWith(fontSize: OTFontSize.s16, fontWeight: FontWeight.w400)
             : OTTypography.tagline(color: ink.withValues(alpha: 0.72));
-        const canvasW = markW * 3.2, canvasH = _markH;
+        const canvasW = markW * 3.0, canvasH = _markH;
         final shortest = MediaQuery.sizeOf(context).shortestSide;
         final scale = (shortest / 390).clamp(0.82, 1.12);
         return Semantics(
@@ -141,8 +142,8 @@ class _OTSplashIntroState extends State<OTSplashIntro>
                             scale: 0.90 + 0.10 * dome,
                             child: SvgPicture.asset(
                               'assets/images/ngaji_tahawwulat_logo.svg',
-                              width: _markH * 0.92,
-                              height: _markH * 0.92,
+                              width: _markH * 0.94,
+                              height: _markH * 0.94,
                               fit: BoxFit.contain,
                               excludeFromSemantics: true,
                               colorFilter:
@@ -152,18 +153,78 @@ class _OTSplashIntroState extends State<OTSplashIntro>
                         ),
                       ),
                     ),
-                    const SizedBox(height: OTSpacing.sm),
-                    Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          for (var i = 0; i < word.length; i++)
-                            _letter(word[i], i, ms, ink),
-                        ]),
+                    const SizedBox(height: OTSpacing.md),
+                    if (Loc.isArabic)
+                      Directionality(
+                        textDirection: TextDirection.rtl,
+                        child: Opacity(
+                          opacity: _phase(
+                            ms,
+                            OTMotion.splashWordStartMs,
+                            OTMotion.splashTagStartMs,
+                            OTMotion.curve,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                line1,
+                                style: OTTypography.arabicCardTitle(color: ink)
+                                    .copyWith(fontSize: OTFontSize.s28),
+                              ),
+                              Text(
+                                line2,
+                                style: OTTypography.arabicCardTitle(color: ink)
+                                    .copyWith(fontSize: OTFontSize.s22),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    else
+                      Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  for (var i = 0; i < line1.length; i++)
+                                    _letter(
+                                      line1[i],
+                                      i,
+                                      ms,
+                                      ink,
+                                      fontSize: OTFontSize.s36,
+                                      staggerMs: 20,
+                                    ),
+                                ],
+                              ),
+                            ),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  for (var i = 0; i < line2.length; i++)
+                                    _letter(
+                                      line2[i],
+                                      line1.length + i,
+                                      ms,
+                                      ink.withValues(alpha: 0.88),
+                                      fontSize: OTFontSize.s22,
+                                      staggerMs: 16,
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: OTSpacing.sm),
                     Opacity(
                       opacity: tag,
                       child: Transform.translate(
@@ -184,8 +245,15 @@ class _OTSplashIntroState extends State<OTSplashIntro>
     );
   }
 
-  Widget _letter(String ch, int i, double ms, Color ink) {
-    final start = OTMotion.splashWordStartMs + i * OTMotion.splashWordStaggerMs;
+  Widget _letter(
+    String ch,
+    int i,
+    double ms,
+    Color ink, {
+    double fontSize = OTFontSize.s36,
+    int staggerMs = 18,
+  }) {
+    final start = OTMotion.splashWordStartMs + i * staggerMs;
     final t =
         _phase(ms, start, start + OTMotion.splashWordLetterMs, OTMotion.curve);
     return Opacity(
@@ -194,7 +262,7 @@ class _OTSplashIntroState extends State<OTSplashIntro>
         offset: Offset(0, (1 - t) * 8),
         child: Text(ch,
             style: OTTypography.brandLogo(color: ink)
-                .copyWith(fontSize: OTFontSize.s36, letterSpacing: -0.6)),
+                .copyWith(fontSize: fontSize, letterSpacing: -0.5)),
       ),
     );
   }

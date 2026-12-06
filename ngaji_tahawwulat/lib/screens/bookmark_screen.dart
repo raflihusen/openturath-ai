@@ -69,7 +69,7 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
 
   void _exportAllMarkdown() {
     final md = _progressService.exportBookNotesMarkdown(
-      bookTitle: 'Semua Kitab Ngaji Tahawwulat',
+      bookTitle: 'Semua Kitab Maktabah Fikih Tahawwulat',
       bookmarks: _bookmarks,
       notes: _notes,
     );

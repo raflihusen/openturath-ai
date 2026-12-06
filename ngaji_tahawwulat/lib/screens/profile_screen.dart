@@ -390,7 +390,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Ngaji Tahawwulat'),
+        title: const Text('Maktabah Fikih Tahawwulat'),
         content: SizedBox(
           width: 400,
           child: Column(
@@ -587,9 +587,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                               'يشمل شرح الأسس والمنطلقات كاملة',
                                             )
                                           : Loc.pick(
-                                              'Aktifkan Syarh al-Usus & Bundel Lengkap 44 Kitab',
-                                              'Unlock Syarh al-Usus & Complete 44-Book Bundle',
-                                              'افتح شرح الأسس والحزمة الكاملة (٤٤ كتابًا)',
+                                              'Aktifkan Edisi Eksklusif Syarh al-Usus',
+                                              'Unlock Syarh al-Usus Exclusive Edition',
+                                              'افتح الإصدار الخاص لشرح الأسس',
                                             ),
                                       style: OTTypography.caption(color: secondary),
                                     ),
@@ -635,7 +635,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       .pushNamed(AppRoutes.subscription),
                                   icon: const Icon(Icons.menu_book_outlined, size: 18),
                                   label: Text(
-                                    Loc.pick('Langganan & Bundel', 'Subscription', 'الاشتراك والحزم'),
+                                    Loc.pick('Edisi Eksklusif', 'Exclusive Edition', 'الإصدار الخاص'),
                                   ),
                                 ),
                               ),
@@ -836,9 +836,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         dark: dark,
                         icon: Icons.info_outline_rounded,
                         title: Loc.pick(
-                          'Tentang Ngaji Tahawwulat',
-                          'About Ngaji Tahawwulat',
-                          'حول Ngaji Tahawwulat',
+                          'Tentang Maktabah Fikih Tahawwulat',
+                          'About Maktabah Fikih Tahawwulat',
+                          'حول مكتبة فقه التحوّلات',
                         ),
                         subtitle:
                             '${Loc.pick('Versi', 'Version', 'الإصدار')} $_version · Maktabah Fikih Tahawwulat',

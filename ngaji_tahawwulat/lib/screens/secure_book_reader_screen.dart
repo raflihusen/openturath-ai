@@ -238,7 +238,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
         flattenOutline(rawToc, 1);
         _pdfDoc = doc;
         _toc = toc;
-        _watermarkLabel = 'Sampel Gratis · Ngaji Tahawwulat';
+        _watermarkLabel = 'Sampel Gratis · Maktabah Fikih Tahawwulat';
       } else {
         final check = await _licenseService.resolveBookLicense(
           book: widget.book,
@@ -258,7 +258,8 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
         }
         final cek = check.cekBytes!;
         _cekBytes = cek;
-        _watermarkLabel = check.license?.watermarkLabel ?? 'Ngaji Tahawwulat';
+        _watermarkLabel =
+            check.license?.watermarkLabel ?? 'Maktabah Fikih Tahawwulat';
 
         var otbFile = await _vault.ensureBookAvailable(widget.book);
         if (!await otbFile.exists()) {
