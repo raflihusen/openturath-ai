@@ -169,30 +169,37 @@
   },
   {
     "level": 2,
+    "title": "مجال الهدم للإسلام",
+    "pdf_page": 99,
+    "printed_page": 99,
+    "id": 25
+  },
+  {
+    "level": 2,
     "title": "مربط الفرس",
     "pdf_page": 102,
     "printed_page": 102,
-    "id": 25
+    "id": 26
   },
   {
     "level": 2,
     "title": "سر حركة السقوف السياسية في الهيكل الإسلامي المعاصر",
     "pdf_page": 106,
     "printed_page": 106,
-    "id": 26
+    "id": 27
   },
   {
     "level": 2,
     "title": "(( اللغز الأخير )) في لعبة السقوف الجاهزة",
     "pdf_page": 110,
     "printed_page": 110,
-    "id": 27
+    "id": 28
   },
   {
     "level": 2,
     "title": "الفهرس",
     "pdf_page": 115,
     "printed_page": 115,
-    "id": 28
+    "id": 29
   }
 ]

@@ -46,6 +46,9 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
   final OtbookVaultService _vault = OtbookVaultService();
   final OfflineLicenseService _licenseService = OfflineLicenseService();
 
+  Timer? _debounceTimer;
+  int _searchGen = 0;
+
   List<MaktabahBook> _catalogBooks = const [];
   final Map<String, MaktabahBook> _bookById = {};
   final Set<String> _offlineBookIds = <String>{};
@@ -78,6 +81,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
 
   @override
   void dispose() {
+    _debounceTimer?.cancel();
     _queryController.dispose();
     _focusNode.dispose();
     super.dispose();
@@ -128,6 +132,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
   }
 
   Future<void> _runSearch([String? overrideQuery]) async {
+    _debounceTimer?.cancel();
     final q = (overrideQuery ?? _queryController.text).trim();
     if (overrideQuery != null) {
       _queryController.text = q;
@@ -135,6 +140,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
     }
     if (q.length < 2) {
       setState(() {
+        _searching = false;
         _hits = const [];
         _errorMessage = Loc.pick(
           'Masukkan minimal 2 huruf untuk mencari.',
@@ -145,6 +151,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       return;
     }
 
+    final gen = ++_searchGen;
     setState(() {
       _searching = true;
       _errorMessage = null;
@@ -157,67 +164,118 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
     bool usedOffline = false;
     String? errMsg;
 
-    // 1. Cari lewat Server FTS5 Vault (jika online & scope bukan khusus offline)
-    if (_scope != _SearchScope.offlineOnly) {
-      try {
-        final serverHits = await MaktabahApiService.instance.searchVault(
-          query: q,
-          bookId: _selectedBookId,
-          limit: 40,
-        );
-        usedServer = true;
-        for (final h in serverHits) {
-          if (!_matchesScope(h.bookId)) continue;
-          combined['${h.bookId}:${h.pdfPage}'] = h;
-        }
-      } catch (e) {
-        if (e is MaktabahApiException && e.statusCode == 429) {
-          errMsg = e.message;
-        }
-      }
+    final allowedIds = <String>{};
+    for (final b in _catalogBooks) {
+      if (_matchesScope(b.bookId)) allowedIds.add(b.bookId);
+    }
+    if (_selectedBookId != null && _selectedBookId!.isNotEmpty) {
+      allowedIds.add(_selectedBookId!);
     }
 
-    // 2. Cari secara lokal lewat Blinded HMAC SSE pada kitab .otbook terenkripsi
-    try {
-      final unlocked = <({MaktabahBook book, Uint8List cek})>[];
-      for (final b in _catalogBooks) {
-        if (!_matchesScope(b.bookId)) continue;
-        final ready = await _vault.hasBookReadyOffline(b);
-        if (!ready) continue;
-        final lic = await _licenseService.resolveBookLicense(book: b);
-        if (lic.isValid && lic.cekBytes != null) {
-          await _vault.ensureBookAvailable(b);
-          unlocked.add((book: b, cek: lic.cekBytes!));
-        }
-      }
-      if (unlocked.isNotEmpty) {
-        final localHits = await OtbookSearchService.searchAcrossBooks(
-          query: q,
-          vault: _vault,
-          unlockedBooks: unlocked,
-          limitPerBook: 15,
-        );
-        for (final item in unlocked) {
-          item.cek.fillRange(0, item.cek.length, 0);
-        }
+    // Jalankan pencarian bundel in-memory (43 kitab gratis, <20ms) + kitab ekstra lokal + server FTS5 paralel
+    final bundledFuture = OtbookSearchService.searchBundledFreeIndex(
+      query: q,
+      booksById: _bookById,
+      allowedBookIds: allowedIds.isEmpty ? null : allowedIds,
+      limitPerBook: 12,
+    ).then((hits) {
+      if (hits.isNotEmpty) {
         usedOffline = true;
-        for (final h in localHits) {
+        for (final h in hits) {
           combined.putIfAbsent('${h.bookId}:${h.pdfPage}', () => h);
         }
+        if (mounted && gen == _searchGen) {
+          final sortedEarly = combined.values.toList()
+            ..sort((a, b) => b.relevanceScore.compareTo(a.relevanceScore));
+          setState(() {
+            _usedOfflineSse = true;
+            _hits = sortedEarly;
+          });
+        }
       }
-    } catch (_) {}
+    }).catchError((_) {});
 
-    if (!mounted) return;
+    // Cek kitab berbayar / lokal non-bundel yang sudah ada di perangkat (mis. syarh_al_usus)
+    final vaultExtraFuture = () async {
+      try {
+        final unlocked = <({MaktabahBook book, Uint8List cek})>[];
+        for (final b in _catalogBooks) {
+          if (b.isFree || !_matchesScope(b.bookId)) continue;
+          final f = await _vault.getOtbookFile(b.bookId, b.bookVersion);
+          if (!await f.exists()) continue;
+          final lic = await _licenseService.resolveBookLicense(book: b);
+          if (lic.isValid && lic.cekBytes != null) {
+            unlocked.add((book: b, cek: lic.cekBytes!));
+          }
+        }
+        if (unlocked.isNotEmpty) {
+          final extraHits = await OtbookSearchService.searchAcrossBooks(
+            query: q,
+            vault: _vault,
+            unlockedBooks: unlocked,
+            limitPerBook: 15,
+          );
+          for (final item in unlocked) {
+            item.cek.fillRange(0, item.cek.length, 0);
+          }
+          if (extraHits.isNotEmpty) {
+            usedOffline = true;
+            for (final h in extraHits) {
+              combined.putIfAbsent('${h.bookId}:${h.pdfPage}', () => h);
+            }
+          }
+        }
+      } catch (_) {}
+    }();
+
+    final serverFuture = (_scope != _SearchScope.offlineOnly)
+        ? MaktabahApiService.instance
+            .searchVault(
+              query: q,
+              bookId: _selectedBookId,
+              limit: 40,
+            )
+            .then((serverHits) {
+            usedServer = true;
+            for (final h in serverHits) {
+              if (!_matchesScope(h.bookId)) continue;
+              combined['${h.bookId}:${h.pdfPage}'] = BookSearchHit(
+                bookId: h.bookId,
+                bookTitle: h.bookTitle,
+                pdfPage: h.pdfPage,
+                printedPage: h.printedPage,
+                chapter: h.chapter,
+                snippet: h.snippet,
+                relevanceScore: h.relevanceScore + 120,
+              );
+            }
+          }).catchError((Object e) {
+            if (e is MaktabahApiException && e.statusCode == 429) {
+              errMsg = e.message;
+            }
+          })
+        : Future.value();
+
+    await Future.wait([bundledFuture, vaultExtraFuture, serverFuture]);
+    if (!mounted || gen != _searchGen) return;
+
+    final merged = combined.values.toList()
+      ..sort((a, b) {
+        final c = b.relevanceScore.compareTo(a.relevanceScore);
+        if (c != 0) return c;
+        return a.pdfPage.compareTo(b.pdfPage);
+      });
+
     setState(() {
       _searching = false;
       _usedServerVault = usedServer;
       _usedOfflineSse = usedOffline;
-      _hits = combined.values.toList();
-      _errorMessage = (combined.isEmpty && !usedServer && !usedOffline && errMsg == null)
+      _hits = merged;
+      _errorMessage = (merged.isEmpty && !usedServer && !usedOffline && errMsg == null)
           ? Loc.pick(
-              'Koneksi belum aktif & belum ada kitab terunduh di brankas offline.',
-              'Offline and no downloaded books in local vault yet.',
-              'لا يوجد اتصال بالإنترنت ولا كتب محمّلة بعد.',
+              'Tidak ditemukan kecocokan di 44 kitab Fikih Tahawwulat.',
+              'No matches found across 44 Fiqh al-Tahawwulat volumes.',
+              'لا توجد نتائج مطابقة لهذا البحث.',
             )
           : errMsg;
     });
@@ -322,6 +380,16 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                         textInputAction: TextInputAction.search,
                         textDirection: TextDirection.rtl,
                         onSubmitted: (_) => _runSearch(),
+                        onChanged: (v) {
+                          setState(() {});
+                          _debounceTimer?.cancel();
+                          if (v.trim().length >= 3) {
+                            _debounceTimer = Timer(
+                              const Duration(milliseconds: 280),
+                              () => _runSearch(),
+                            );
+                          }
+                        },
                         style: OTTypography.body(color: primary),
                         decoration: InputDecoration(
                           hintText: Loc.pick(

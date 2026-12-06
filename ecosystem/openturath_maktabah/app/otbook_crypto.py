@@ -105,6 +105,23 @@ def hmac_sse_token(sse_key: bytes, normalized_token: str) -> str:
     return b64u_encode(digest[:8])
 
 
+def encrypt_stream_payload(
+    *,
+    cek: bytes,
+    book_id: str,
+    book_version: int,
+    stream_name: str,
+    payload: Any,
+) -> bytes:
+    """Mengompres & mengenkripsi payload JSON stream menggunakan kunci turunan HKDF + AES-GCM."""
+    stream_key = derive_stream_key(cek, book_id, book_version, stream_name)
+    gz = gzip.compress(
+        json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8"),
+        compresslevel=6,
+    )
+    return encrypt_blob(stream_key, gz, f"{book_id}:{book_version}:{stream_name}".encode("utf-8"))
+
+
 def build_sse_payload(
     *,
     cek: bytes,
@@ -113,7 +130,9 @@ def build_sse_payload(
     search_pages: list[dict[str, Any]],
     toc_entries: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    """Menyusun indeks pencarian terbutakan (Blinded SSE) bebas naskah mentah Word."""
+    """Menyusun indeks pencarian terbutakan v3 (Exact HMAC + Light-Stem HMAC) bebas naskah Word."""
+    from app.arabic_text import arabic_light_stem
+
     sse_key = derive_stream_key(cek, book_id, book_version, "sse_token")
     sorted_toc = sorted(toc_entries, key=lambda e: int(e.get("pdf_page", 1)))
 
@@ -128,6 +147,7 @@ def build_sse_payload(
 
     pages_meta: list[list[int]] = []
     tokens_map: dict[str, list[int]] = {}
+    stems_map: dict[str, list[int]] = {}
     for row in search_pages:
         pdf_pg = int(row.get("pdf_page", 1))
         printed_pg = int(row.get("printed_page", pdf_pg))
@@ -137,6 +157,7 @@ def build_sse_payload(
 
         norm_text = str(row.get("norm_text") or "")
         seen_tags: set[str] = set()
+        seen_stems: set[str] = set()
         for tok in norm_text.split():
             if len(tok) < 2:
                 continue
@@ -144,11 +165,18 @@ def build_sse_payload(
             if tag not in seen_tags:
                 seen_tags.add(tag)
                 tokens_map.setdefault(tag, []).append(row_idx)
+            stem = arabic_light_stem(tok)
+            if stem and len(stem) >= 2:
+                stag = hmac_sse_token(sse_key, f"s|{stem}")
+                if stag not in seen_stems:
+                    seen_stems.add(stag)
+                    stems_map.setdefault(stag, []).append(row_idx)
 
     return {
-        "v": 2,
+        "v": 3,
         "pages": pages_meta,
         "tokens": tokens_map,
+        "stems": stems_map,
     }
 
 
@@ -356,16 +384,24 @@ def build_otbook_container(
 
     if sse_payload is not None:
         flags |= FLAG_HAS_SSE
-        sse_key = derive_stream_key(cek, book_id, book_version, "sse")
-        sse_gz = gzip.compress(json.dumps(sse_payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8"), compresslevel=6)
-        sse_blob = encrypt_blob(sse_key, sse_gz, f"{book_id}:{book_version}:sse".encode("utf-8"))
+        sse_blob = encrypt_stream_payload(
+            cek=cek,
+            book_id=book_id,
+            book_version=book_version,
+            stream_name="sse",
+            payload=sse_payload,
+        )
         extra_streams.append(("sse", sse_blob))
 
     if kwic_payload is not None:
         flags |= FLAG_HAS_KWIC
-        kwic_key = derive_stream_key(cek, book_id, book_version, "kwic")
-        kwic_gz = gzip.compress(json.dumps(kwic_payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8"), compresslevel=6)
-        kwic_blob = encrypt_blob(kwic_key, kwic_gz, f"{book_id}:{book_version}:kwic".encode("utf-8"))
+        kwic_blob = encrypt_stream_payload(
+            cek=cek,
+            book_id=book_id,
+            book_version=book_version,
+            stream_name="kwic",
+            payload=kwic_payload,
+        )
         extra_streams.append(("kwic", kwic_blob))
 
     # Iterasi 2 langkah agar offset absolut di header_json persis akurat

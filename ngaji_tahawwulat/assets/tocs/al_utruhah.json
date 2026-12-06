@@ -1,156 +1,142 @@
 [
   {
     "level": 2,
-    "title": "الأطروحة",
-    "pdf_page": 2,
-    "printed_page": 2,
-    "id": 1
-  },
-  {
-    "level": 1,
     "title": "المطلع القرآني",
-    "pdf_page": 6,
-    "printed_page": 6,
-    "id": 2
+    "pdf_page": 7,
+    "printed_page": 7,
+    "id": 1
   },
   {
     "level": 2,
     "title": "لسان الحال",
-    "pdf_page": 8,
-    "printed_page": 8,
+    "pdf_page": 9,
+    "printed_page": 9,
+    "id": 2
+  },
+  {
+    "level": 2,
+    "title": "الإهداء",
+    "pdf_page": 11,
+    "printed_page": 11,
     "id": 3
   },
   {
     "level": 1,
-    "title": "الإهداء",
-    "pdf_page": 10,
-    "printed_page": 10,
+    "title": "المقدمة",
+    "pdf_page": 18,
+    "printed_page": 18,
     "id": 4
   },
   {
     "level": 2,
-    "title": "الإسلامية",
-    "pdf_page": 10,
-    "printed_page": 10,
+    "title": "رؤوس الكفر والنفاق",
+    "pdf_page": 19,
+    "printed_page": 19,
     "id": 5
   },
   {
-    "level": 1,
-    "title": "مقدمة",
-    "pdf_page": 12,
-    "printed_page": 12,
+    "level": 2,
+    "title": "القواسم المشتركة",
+    "pdf_page": 20,
+    "printed_page": 20,
     "id": 6
   },
   {
     "level": 2,
-    "title": "ومبتدعاتها",
-    "pdf_page": 18,
-    "printed_page": 18,
+    "title": "ضعف المذهبية والتصوف",
+    "pdf_page": 21,
+    "printed_page": 21,
     "id": 7
+  },
+  {
+    "level": 2,
+    "title": "ضعف مركز القرار الإسلامي",
+    "pdf_page": 22,
+    "printed_page": 22,
+    "id": 8
+  },
+  {
+    "level": 2,
+    "title": "أسباب العجز المسلمين",
+    "pdf_page": 22,
+    "printed_page": 22,
+    "id": 9
+  },
+  {
+    "level": 2,
+    "title": "عدونا المشترك",
+    "pdf_page": 23,
+    "printed_page": 23,
+    "id": 10
+  },
+  {
+    "level": 2,
+    "title": "الدجال المنتظر",
+    "pdf_page": 24,
+    "printed_page": 24,
+    "id": 11
+  },
+  {
+    "level": 2,
+    "title": "إنقاذ ما يمكن إنقاذه",
+    "pdf_page": 25,
+    "printed_page": 25,
+    "id": 12
   },
   {
     "level": 2,
     "title": "إيضاحات الأطروحة",
     "pdf_page": 26,
     "printed_page": 26,
-    "id": 8
+    "id": 13
   },
   {
     "level": 2,
     "title": "المذهبيون",
     "pdf_page": 27,
     "printed_page": 27,
-    "id": 9
-  },
-  {
-    "level": 2,
-    "title": "الصوفيون",
-    "pdf_page": 31,
-    "printed_page": 31,
-    "id": 10
-  },
-  {
-    "level": 2,
-    "title": "الحزبيون",
-    "pdf_page": 36,
-    "printed_page": 36,
-    "id": 11
-  },
-  {
-    "level": 2,
-    "title": "السلفيون",
-    "pdf_page": 41,
-    "printed_page": 41,
-    "id": 12
-  },
-  {
-    "level": 2,
-    "title": "والإلزام على المدرسة التقليدية ورجالها",
-    "pdf_page": 42,
-    "printed_page": 42,
-    "id": 13
-  },
-  {
-    "level": 2,
-    "title": "الحاكمون",
-    "pdf_page": 46,
-    "printed_page": 46,
     "id": 14
   },
   {
     "level": 2,
-    "title": "الرعايا",
-    "pdf_page": 50,
-    "printed_page": 50,
+    "title": "متى بدأت أزمة المذهبية ؟",
+    "pdf_page": 30,
+    "printed_page": 30,
     "id": 15
   },
   {
     "level": 2,
-    "title": "الصور الباهتة في مسيرة العالم المعاصر",
-    "pdf_page": 59,
-    "printed_page": 59,
+    "title": "الصوفيون",
+    "pdf_page": 30,
+    "printed_page": 30,
     "id": 16
   },
   {
     "level": 2,
-    "title": "{ الخلافة الإسلامية }",
-    "pdf_page": 62,
-    "printed_page": 62,
+    "title": "علة الصراع حول التصوف",
+    "pdf_page": 33,
+    "printed_page": 33,
     "id": 17
   },
   {
     "level": 2,
-    "title": "أنظمة المصالح ودين الشعارات",
-    "pdf_page": 64,
-    "printed_page": 64,
+    "title": "الشذوذ في بعض أهل التصوف",
+    "pdf_page": 35,
+    "printed_page": 35,
     "id": 18
   },
   {
     "level": 2,
-    "title": "ورقة التحدي",
-    "pdf_page": 73,
-    "printed_page": 73,
+    "title": "الحزبيون",
+    "pdf_page": 35,
+    "printed_page": 35,
     "id": 19
   },
   {
     "level": 2,
-    "title": "الموقف الأخير",
-    "pdf_page": 77,
-    "printed_page": 77,
+    "title": "الإطار الحزبي إطار مستحدث",
+    "pdf_page": 79,
+    "printed_page": 79,
     "id": 20
-  },
-  {
-    "level": 2,
-    "title": "الفهرس",
-    "pdf_page": 80,
-    "printed_page": 80,
-    "id": 21
-  },
-  {
-    "level": 1,
-    "title": "المقدمة",
-    "pdf_page": 80,
-    "printed_page": 80,
-    "id": 22
   }
 ]

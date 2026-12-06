@@ -438,6 +438,7 @@ class BookSearchHit {
   final int printedPage;
   final String chapter;
   final String snippet;
+  final int relevanceScore;
 
   const BookSearchHit({
     required this.bookId,
@@ -446,6 +447,7 @@ class BookSearchHit {
     required this.printedPage,
     required this.chapter,
     required this.snippet,
+    this.relevanceScore = 0,
   });
 }
 

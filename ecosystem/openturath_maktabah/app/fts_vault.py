@@ -12,7 +12,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from app.arabic_text import normalize_arabic_search
+from app.arabic_text import arabic_light_stem, expand_tahawwulat_concepts, normalize_arabic_search
 
 MAX_SNIPPET_WORDS = 18
 MAX_SEARCH_HITS = 40
@@ -86,12 +86,36 @@ class ServerFtsVault:
     @staticmethod
     def build_fts_query(raw_query: str) -> str:
         norm = normalize_arabic_search(raw_query)
-        tokens = [t for t in norm.split() if len(t) >= 2]
-        if not tokens:
+        exp = expand_tahawwulat_concepts(norm)
+        words = exp["words"]
+        if not words:
             return ""
-        # Prefix match aman bebas karakter khusus FTS5
-        safe_tokens = [re.sub(r'["*()]', "", t) for t in tokens[:6]]
-        return " ".join(f'"{t}"*' for t in safe_tokens if t)
+        # Bangun grup AND untuk tiap kata kueri agar kata ganda akurat + tangkap akar & sinonim konsep
+        groups: list[str] = []
+        concepts = exp["concepts"]
+        has_latin = any("a" <= ch <= "z" for ch in norm)
+        for tok in words[:5]:
+            safe_tok = re.sub(r'["*()]', "", tok)
+            if not safe_tok:
+                continue
+            stem = re.sub(r'["*()]', "", arabic_light_stem(safe_tok))
+            alts = [f'"{safe_tok}"*']
+            if stem and stem != safe_tok and len(stem) >= 3:
+                alts.append(f'"{stem}"*')
+            if has_latin and concepts:
+                for c in concepts[:4]:
+                    cs = re.sub(r'["*()]', "", c)
+                    if cs and f'"{cs}"*' not in alts:
+                        alts.append(f'"{cs}"*')
+            if len(alts) == 1:
+                groups.append(alts[0])
+            else:
+                groups.append("(" + " OR ".join(alts) + ")")
+
+        # Jika kueri murni Arab tanpa Latin dan ada konsep terkait, tambahkan grup opsional ringan
+        if not groups and concepts:
+            return "(" + " OR ".join(f'"{re.sub(r"""["*()]""", "", c)}"*' for c in concepts[:5]) + ")"
+        return " AND ".join(groups)
 
     def search(
         self,

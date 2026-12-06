@@ -1,310 +1,114 @@
 [
   {
     "level": 1,
-    "title": "المطلع القرآني",
-    "pdf_page": 5,
-    "printed_page": 5,
+    "title": "قبول الخلافة على مضض لما قد استشرى من الفتن.",
+    "pdf_page": 1,
+    "printed_page": 1,
     "id": 1
   },
   {
     "level": 1,
-    "title": "المطلع النبوي",
-    "pdf_page": 6,
-    "printed_page": 6,
+    "title": "موقفه الواضح من غلاة الشيعة المفرطين في ذاته، وما أُثر عنه من حرق أحدهم والتبرِّي من آخرين.",
+    "pdf_page": 3,
+    "printed_page": 3,
     "id": 2
   },
   {
     "level": 1,
-    "title": "المطلع الأبوي",
-    "pdf_page": 7,
-    "printed_page": 7,
+    "title": "تحديد موقفه من سلطة بني أمية وعدم المهادنة في",
+    "pdf_page": 4,
+    "printed_page": 4,
     "id": 3
   },
   {
     "level": 1,
-    "title": "الإهداء",
-    "pdf_page": 8,
-    "printed_page": 8,
+    "title": "انقسام أتباعه في حرب الجمل إلى ثلاثة أقسام:",
+    "pdf_page": 6,
+    "printed_page": 6,
     "id": 4
   },
   {
     "level": 1,
-    "title": "أل للتعريف",
-    "pdf_page": 10,
-    "printed_page": 10,
+    "title": "التربية",
+    "pdf_page": 35,
+    "printed_page": 35,
     "id": 5
   },
   {
     "level": 1,
-    "title": "هل الكراهية للذوات أم الكراهية للمنهج؟",
-    "pdf_page": 19,
-    "printed_page": 19,
+    "title": "التعليم",
+    "pdf_page": 35,
+    "printed_page": 35,
     "id": 6
   },
   {
     "level": 1,
-    "title": "ضرورة الارتقاء إلى مستوى الثوابـت",
-    "pdf_page": 24,
-    "printed_page": 24,
+    "title": "الدعوة",
+    "pdf_page": 54,
+    "printed_page": 54,
     "id": 7
   },
   {
     "level": 1,
-    "title": "ماهية التديـن تعيش وحشة",
-    "pdf_page": 27,
-    "printed_page": 27,
+    "title": "الاكتفاء الذاتي",
+    "pdf_page": 84,
+    "printed_page": 84,
     "id": 8
   },
   {
     "level": 1,
-    "title": "العود إلى مواطن السلف",
-    "pdf_page": 31,
-    "printed_page": 31,
+    "title": "التربية",
+    "pdf_page": 119,
+    "printed_page": 119,
     "id": 9
   },
   {
     "level": 1,
-    "title": "الحب والسالم والرحمة رسالة مدرستنا",
-    "pdf_page": 36,
-    "printed_page": 36,
+    "title": "التعليم",
+    "pdf_page": 119,
+    "printed_page": 119,
     "id": 10
   },
   {
     "level": 1,
-    "title": "لا ندعو إلى حزب ولا فئة",
-    "pdf_page": 38,
-    "printed_page": 38,
+    "title": "الدعوة",
+    "pdf_page": 138,
+    "printed_page": 138,
     "id": 11
   },
   {
     "level": 1,
-    "title": "كلمة التوحيد والموت عليها",
-    "pdf_page": 40,
-    "printed_page": 40,
+    "title": "الاكتفاء الذاتي",
+    "pdf_page": 138,
+    "printed_page": 138,
     "id": 12
   },
   {
     "level": 1,
-    "title": "لا ندافع عن الخزعبـلات",
-    "pdf_page": 48,
-    "printed_page": 48,
+    "title": "إدانة الانحرافات العقائدية الموهومة .",
+    "pdf_page": 138,
+    "printed_page": 138,
     "id": 13
   },
   {
     "level": 1,
-    "title": "مشروع الغواية الإبليسية ودورنا في إيقافه",
-    "pdf_page": 50,
-    "printed_page": 50,
+    "title": "وتحقيق المصالح الكافرة المحتومة",
+    "pdf_page": 138,
+    "printed_page": 138,
     "id": 14
   },
   {
     "level": 1,
-    "title": "أدبياتنا الإسالمية ودورنا في إعادتها",
-    "pdf_page": 56,
-    "printed_page": 56,
+    "title": "القرآن الكريم .",
+    "pdf_page": 138,
+    "printed_page": 138,
     "id": 15
   },
   {
     "level": 1,
-    "title": "ظاهرة التنصل عن المسؤوليات",
-    "pdf_page": 59,
-    "printed_page": 59,
-    "id": 16
-  },
-  {
-    "level": 1,
-    "title": "إعادة تـرتيب حياتنا الاجتماعية",
-    "pdf_page": 62,
-    "printed_page": 62,
-    "id": 17
-  },
-  {
-    "level": 1,
-    "title": "علاقتنا بالعدو غير علاقتنا بوسائله",
-    "pdf_page": 66,
-    "printed_page": 66,
-    "id": 18
-  },
-  {
-    "level": 1,
-    "title": "الاعتناء بالدروس والمجالس الخاصة",
-    "pdf_page": 75,
-    "printed_page": 75,
-    "id": 19
-  },
-  {
-    "level": 1,
-    "title": "إعادة ترتيب الحالة الاجتماعية",
-    "pdf_page": 81,
-    "printed_page": 81,
-    "id": 20
-  },
-  {
-    "level": 1,
-    "title": "الصلاة وعلاقتنا بها",
-    "pdf_page": 89,
-    "printed_page": 89,
-    "id": 21
-  },
-  {
-    "level": 1,
-    "title": "علاقتنا بالأولياء المقبورين",
-    "pdf_page": 94,
-    "printed_page": 94,
-    "id": 22
-  },
-  {
-    "level": 1,
-    "title": "الصراع المفتعل بين المدرسة الأبوية",
-    "pdf_page": 103,
-    "printed_page": 103,
-    "id": 23
-  },
-  {
-    "level": 1,
-    "title": "أنقذوا أبناءكم من الطوفان المفتعل",
-    "pdf_page": 126,
-    "printed_page": 126,
-    "id": 24
-  },
-  {
-    "level": 1,
-    "title": "الأمانة بين عالمية الإسلام وغثائية المسلمين",
-    "pdf_page": 130,
-    "printed_page": 130,
-    "id": 25
-  },
-  {
-    "level": 1,
-    "title": "المرأة والحياة",
-    "pdf_page": 139,
-    "printed_page": 139,
-    "id": 26
-  },
-  {
-    "level": 1,
-    "title": "موقفنا من المرحلة وما يدور فيها",
-    "pdf_page": 145,
-    "printed_page": 145,
-    "id": 27
-  },
-  {
-    "level": 1,
-    "title": "ما تحت الرماد",
-    "pdf_page": 148,
-    "printed_page": 148,
-    "id": 28
-  },
-  {
-    "level": 1,
-    "title": "أسباب الجنوح الإنساني",
-    "pdf_page": 158,
-    "printed_page": 158,
-    "id": 29
-  },
-  {
-    "level": 1,
-    "title": "تجريد التحقيق و تحقيق التجريد",
-    "pdf_page": 175,
-    "printed_page": 175,
-    "id": 30
-  },
-  {
-    "level": 1,
-    "title": "حب آل البيت.. سياسة أم دين؟",
-    "pdf_page": 184,
-    "printed_page": 184,
-    "id": 31
-  },
-  {
-    "level": 1,
-    "title": "كتاب الله وسنة نبيه ومواقف الآل الأطهار",
-    "pdf_page": 193,
-    "printed_page": 193,
-    "id": 32
-  },
-  {
-    "level": 1,
-    "title": "مقدمة عن الضوابط المقررة عند السلف",
-    "pdf_page": 201,
-    "printed_page": 201,
-    "id": 33
-  },
-  {
-    "level": 1,
-    "title": "ضوابط العلاقة مع حملة القرار",
-    "pdf_page": 205,
-    "printed_page": 205,
-    "id": 34
-  },
-  {
-    "level": 1,
-    "title": "ضوابط العلاقة مع أهل المال",
-    "pdf_page": 214,
-    "printed_page": 214,
-    "id": 35
-  },
-  {
-    "level": 1,
-    "title": "ضوابط العلاقة مع أهل الجاهات",
-    "pdf_page": 224,
-    "printed_page": 224,
-    "id": 36
-  },
-  {
-    "level": 1,
-    "title": "ضوابط العلاقة مع حملة السالح",
-    "pdf_page": 229,
-    "printed_page": 229,
-    "id": 37
-  },
-  {
-    "level": 1,
-    "title": "ضوابط العالقة مع المندفعين من داخل المدرسة",
-    "pdf_page": 234,
-    "printed_page": 234,
-    "id": 38
-  },
-  {
-    "level": 1,
-    "title": "ضوابط العالقة مع من نخالفهم الرؤية",
-    "pdf_page": 240,
-    "printed_page": 240,
-    "id": 39
-  },
-  {
-    "level": 1,
-    "title": "ضوابط العالقة مع منكري علوم الحقائق والكرامات",
-    "pdf_page": 252,
-    "printed_page": 252,
-    "id": 40
-  },
-  {
-    "level": 1,
-    "title": "ضوابط العالقة مع الشرائح الاجتماعية المتنوعة",
-    "pdf_page": 260,
-    "printed_page": 260,
-    "id": 41
-  },
-  {
-    "level": 1,
-    "title": "موقف مدرسة حضرموت من (سلبية",
-    "pdf_page": 267,
-    "printed_page": 267,
-    "id": 42
-  },
-  {
-    "level": 1,
-    "title": "الخاتمة: لماذا مدرسة حضرموت؟",
-    "pdf_page": 326,
-    "printed_page": 326,
-    "id": 43
-  },
-  {
-    "level": 1,
-    "title": "فهرس المصادر",
+    "title": "سنن الترمذي ، محمد بن عيسى الترمذي (ت: 279هـ) ، تحقيق وتعليق :أحمد شاكر ، ومحمد فؤاد",
     "pdf_page": 329,
     "printed_page": 329,
-    "id": 44
+    "id": 16
   }
 ]

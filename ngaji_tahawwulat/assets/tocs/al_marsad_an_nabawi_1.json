@@ -1,317 +1,142 @@
 [
   {
-    "level": 2,
-    "title": "المرصد النبوي",
-    "pdf_page": 3,
-    "printed_page": 3,
-    "id": 1
-  },
-  {
-    "level": 1,
-    "title": "بسم الله الرحمن الرحيم",
-    "pdf_page": 4,
-    "printed_page": 4,
-    "id": 2
-  },
-  {
     "level": 1,
     "title": "المطلع القرآني",
     "pdf_page": 5,
     "printed_page": 5,
-    "id": 3
+    "id": 1
   },
   {
     "level": 1,
     "title": "المطلع النبوي",
     "pdf_page": 6,
     "printed_page": 6,
-    "id": 4
+    "id": 2
   },
   {
     "level": 1,
     "title": "المطلع الأبوي",
     "pdf_page": 7,
     "printed_page": 7,
-    "id": 5
+    "id": 3
   },
   {
     "level": 1,
     "title": "الإهداء",
     "pdf_page": 8,
     "printed_page": 8,
-    "id": 6
+    "id": 4
   },
   {
     "level": 2,
     "title": "وإلى المرشحين للاستخلاف السياسي",
     "pdf_page": 8,
     "printed_page": 8,
-    "id": 7
+    "id": 5
   },
   {
     "level": 1,
     "title": "الباعث",
     "pdf_page": 9,
     "printed_page": 9,
-    "id": 8
+    "id": 6
   },
   {
     "level": 1,
     "title": "المقدمة",
     "pdf_page": 10,
     "printed_page": 10,
-    "id": 9
-  },
-  {
-    "level": 2,
-    "title": "تقارير واستقراءات ودراسات",
-    "pdf_page": 11,
-    "printed_page": 11,
-    "id": 10
+    "id": 7
   },
   {
     "level": 2,
     "title": "من واقع القراءة النصية لفقه التحولات",
     "pdf_page": 11,
     "printed_page": 11,
-    "id": 11
-  },
-  {
-    "level": 2,
-    "title": "المرصد النبوي (1)",
-    "pdf_page": 12,
-    "printed_page": 12,
-    "id": 12
-  },
-  {
-    "level": 1,
-    "title": "بدون عنوان",
-    "pdf_page": 12,
-    "printed_page": 12,
-    "id": 13
-  },
-  {
-    "level": 2,
-    "title": "المرصد النبوي (2)",
-    "pdf_page": 22,
-    "printed_page": 22,
-    "id": 14
+    "id": 8
   },
   {
     "level": 1,
     "title": "القاعدة الأولى: فرّق تسد",
     "pdf_page": 25,
     "printed_page": 25,
-    "id": 15
+    "id": 9
   },
   {
     "level": 1,
     "title": "القاعدة الثانية: التحريش والمنافسة",
     "pdf_page": 25,
     "printed_page": 25,
-    "id": 16
+    "id": 10
   },
   {
     "level": 1,
     "title": "القاعدة الثالثة: التوسيد \"إذا وسد الأمر إلى غير أهله\"",
     "pdf_page": 25,
     "printed_page": 25,
-    "id": 17
-  },
-  {
-    "level": 1,
-    "title": "القاعدة الرابعة: إضاعة الأمانة \"إذا ضيعت الأمانة فانتظر الساعة\"",
-    "pdf_page": 25,
-    "printed_page": 25,
-    "id": 18
-  },
-  {
-    "level": 2,
-    "title": "المرصد النبوي (3)",
-    "pdf_page": 28,
-    "printed_page": 28,
-    "id": 19
+    "id": 11
   },
   {
     "level": 2,
     "title": "رأس الحربة",
     "pdf_page": 31,
     "printed_page": 31,
-    "id": 20
+    "id": 12
   },
   {
     "level": 2,
     "title": "السير ضد التيار موت محقق",
     "pdf_page": 41,
     "printed_page": 41,
-    "id": 21
-  },
-  {
-    "level": 2,
-    "title": "والمعركة بين هاتين المدرستين قائمة على قدم وساق:",
-    "pdf_page": 45,
-    "printed_page": 45,
-    "id": 22
+    "id": 13
   },
   {
     "level": 2,
     "title": "المرحلة الغثائية تحت المجهر",
     "pdf_page": 47,
     "printed_page": 47,
-    "id": 23
+    "id": 14
   },
   {
     "level": 2,
-    "title": "المرصد النبوي (4)",
-    "pdf_page": 54,
-    "printed_page": 54,
-    "id": 24
-  },
-  {
-    "level": 2,
-    "title": "وفقنا للخير وأعنَّا عليه",
-    "pdf_page": 59,
-    "printed_page": 59,
-    "id": 25
-  },
-  {
-    "level": 2,
-    "title": "المرصد النبوي (5)",
-    "pdf_page": 60,
-    "printed_page": 60,
-    "id": 26
-  },
-  {
-    "level": 2,
-    "title": "فالمراحل الثلاث:",
-    "pdf_page": 64,
-    "printed_page": 64,
-    "id": 27
-  },
-  {
-    "level": 2,
-    "title": "والإجابة على هذا السؤال:",
-    "pdf_page": 65,
-    "printed_page": 65,
-    "id": 28
+    "title": "عوامل المتناقضات والنواقض المدروسة",
+    "pdf_page": 51,
+    "printed_page": 51,
+    "id": 15
   },
   {
     "level": 2,
     "title": "قضايا الحكم والاقتصاد ومتفرعاتهما",
     "pdf_page": 66,
     "printed_page": 66,
-    "id": 29
-  },
-  {
-    "level": 2,
-    "title": "ونسأل الله الحفظ والسلامة والموت على حسن الختام آمين",
-    "pdf_page": 67,
-    "printed_page": 67,
-    "id": 30
+    "id": 16
   },
   {
     "level": 2,
     "title": "* الأنوي العقلاني الوضعي",
     "pdf_page": 72,
     "printed_page": 72,
-    "id": 31
-  },
-  {
-    "level": 2,
-    "title": "المرصد النبوي (14)",
-    "pdf_page": 88,
-    "printed_page": 88,
-    "id": 32
-  },
-  {
-    "level": 2,
-    "title": "و\"الأمر\" هنا ينقسم إلى قسمين:",
-    "pdf_page": 92,
-    "printed_page": 92,
-    "id": 33
+    "id": 17
   },
   {
     "level": 2,
     "title": "المفصل الأخير",
     "pdf_page": 95,
     "printed_page": 95,
-    "id": 34
+    "id": 18
   },
   {
     "level": 2,
-    "title": "المرصد النبوي (9)",
-    "pdf_page": 98,
-    "printed_page": 98,
-    "id": 35
+    "title": "ذات الارتباط المباشر بالكتاب والسنة",
+    "pdf_page": 140,
+    "printed_page": 140,
+    "id": 19
   },
   {
     "level": 2,
-    "title": "المرصد النبوي (10)",
-    "pdf_page": 102,
-    "printed_page": 102,
-    "id": 36
-  },
-  {
-    "level": 2,
-    "title": "المرصد النبوي (13)",
-    "pdf_page": 128,
-    "printed_page": 128,
-    "id": 37
-  },
-  {
-    "level": 2,
-    "title": "المرصد النبوي (15)",
-    "pdf_page": 156,
-    "printed_page": 156,
-    "id": 38
-  },
-  {
-    "level": 2,
-    "title": "المرصد النبوي (16)",
-    "pdf_page": 164,
-    "printed_page": 164,
-    "id": 39
-  },
-  {
-    "level": 2,
-    "title": "أم المصائب",
-    "pdf_page": 181,
-    "printed_page": 181,
-    "id": 40
-  },
-  {
-    "level": 2,
-    "title": "المرصد النبوي (20)",
-    "pdf_page": 198,
-    "printed_page": 198,
-    "id": 41
-  },
-  {
-    "level": 2,
-    "title": "المرصد النبوي (21)",
-    "pdf_page": 210,
-    "printed_page": 210,
-    "id": 42
-  },
-  {
-    "level": 2,
-    "title": "المرصد النبوي (22)",
-    "pdf_page": 214,
-    "printed_page": 214,
-    "id": 43
-  },
-  {
-    "level": 2,
-    "title": "خاتمة المقالات",
-    "pdf_page": 223,
-    "printed_page": 223,
-    "id": 44
-  },
-  {
-    "level": 1,
-    "title": "الفهرس",
-    "pdf_page": 224,
-    "printed_page": 224,
-    "id": 45
+    "title": "وهنا وظيفة مسلم",
+    "pdf_page": 186,
+    "printed_page": 186,
+    "id": 20
   }
 ]

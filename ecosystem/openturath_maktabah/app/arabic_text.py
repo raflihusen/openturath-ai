@@ -31,9 +31,133 @@ def normalize_arabic_search(text: str) -> str:
         .replace("\u0671", "\u0627")  # ٱ -> ا
         .replace("\u0649", "\u064A")  # ى -> ي
         .replace("\u0629", "\u0647")  # ة -> ه
+        .replace("\u0624", "\u0648")  # ؤ -> و
+        .replace("\u0626", "\u064A")  # ئ -> ي
     )
     s = _NON_WORD_AR_RE.sub(" ", s)
     return re.sub(r"\s+", " ", s).strip().lower()
+
+
+_PROTECTED_ROOT_WORDS = frozenset({
+    "الله", "الرحمن", "الرحيم", "رسول", "سنه", "قران", "اسلام",
+    "ايمان", "احسان", "فتن", "دجال", "مهدي", "غثاء",
+    "تحول", "نمط", "اوسط", "سلام", "حضرموت", "احتناك", "تليد", "طارف",
+})
+_MULTI_PREFIXES = ("وال", "بال", "كال", "فال", "ولل", "ال")
+_SINGLE_PREFIXES = ("و", "ف", "ب", "ك", "ل")
+_ENCLITIC_SUFFIXES = ("كم", "هم", "هن", "نا", "ها")
+_GRAMMATICAL_SUFFIXES = ("ات", "ون", "ين", "ان", "يه")
+
+
+def arabic_light_stem(norm_token: str) -> str:
+    """Light stemmer morfologis Arab konservatif (deterministik 1:1 dengan klien Dart)."""
+    t = norm_token.strip()
+    if len(t) < 4 or t in _PROTECTED_ROOT_WORDS:
+        return t
+    if not any("\u0600" <= ch <= "\u06FF" for ch in t):
+        return t
+
+    if t.startswith("لل") and len(t) >= 5 and t != "الله":
+        t = t[2:]
+    else:
+        stripped_multi = False
+        for pref in _MULTI_PREFIXES:
+            if t.startswith(pref) and len(t) - len(pref) >= 3:
+                t = t[len(pref):]
+                stripped_multi = True
+                break
+        if not stripped_multi and len(t) >= 5:
+            for sp in _SINGLE_PREFIXES:
+                if t.startswith(sp) and len(t) - 1 >= 4:
+                    t = t[1:]
+                    break
+
+    if t in _PROTECTED_ROOT_WORDS:
+        return t
+
+    # Langkah 1: hapus dhamir muttashil (mis. تحولاته -> تحولات -> تحول)
+    stripped_enclitic = False
+    for enc in _ENCLITIC_SUFFIXES:
+        if t.endswith(enc) and len(t) - len(enc) >= 3:
+            t = t[: -len(enc)]
+            stripped_enclitic = True
+            break
+    if not stripped_enclitic and len(t) >= 4 and t.endswith(("ه", "ي")):
+        cand = t[:-1]
+        if len(cand) >= 3:
+            t = cand
+
+    # Langkah 2: hapus akhiran jamak / nisbah
+    for suf in _GRAMMATICAL_SUFFIXES:
+        if t.endswith(suf) and len(t) - len(suf) >= 3:
+            t = t[: -len(suf)]
+            break
+    if len(t) >= 4 and t.endswith("ت") and t not in _PROTECTED_ROOT_WORDS:
+        pass
+    return t
+
+
+# Gugus konsep dwibahasa (ID/EN/Arab) khusus terminologi Fikih Tahawwulat
+_TAHAWWULAT_CONCEPT_CLUSTERS: tuple[tuple[str, ...], ...] = (
+    ("تغير", "تغيير", "تحول", "التحول", "التحولات", "تبدل", "tahawwulat", "tahawulat", "perubahan", "transformasi"),
+    ("الركن الرابع", "الركنيه الرابعه", "فقه التحولات", "arkan", "rukn", "rabi"),
+    ("ساعه", "الساعه", "اشراط", "امارات", "علامات", "قيامه", "kiamat", "akhir zaman", "kubro", "kubra", "sughra", "wustha"),
+    ("فتنه", "فتن", "مضلات", "مضله", "fitnah", "fitan", "tribulasi"),
+    ("غثاء", "غثائيه", "غثائي", "وهن", "استتباع", "ghutsa", "ghutsaiyah", "buih"),
+    ("دجال", "الدجال", "المسيح", "dajjal"),
+    ("مهدي", "المهدي", "خليفه", "خلافه", "mahdi", "khalifah", "khilafah"),
+    ("نمط", "النمط", "الاوسط", "وسطيه", "اعتدال", "namath", "awsath", "moderat"),
+    ("سلامه", "السلامه", "توقي", "حصانه", "حصانات", "salamah", "keselamatan"),
+    ("احتناك", "الاحتناك", "هيمنه", "شيطانه", "استيلاء", "ihtikar", "ihtanak", "hegemoni", "dominasi"),
+    ("مواقف", "سنه المواقف", "دلاله", "سند", "mawaqif", "dalalah", "sanad"),
+    ("تليد", "التليد", "طارف", "الطارف", "ثوابت", "متغيرات", "دمج", "talid", "tharif", "tsawabit"),
+    ("حضرموت", "تريم", "اربطه", "رباط", "علوي", "اشعري", "شافعي", "hadramaut", "tarim", "ribat", "ribath"),
+    ("دعوه", "تربيه", "سلوك", "تزكيه", "تصوف", "احسان", "dakwah", "tarbiyah", "suluk", "tasawuf", "ihsan"),
+    ("مرصد", "استشراق", "تنوير", "غزو فكري", "عولمه", "استعمار", "marsad", "orientalisme", "globalisasi"),
+    ("بشاره", "بشارات", "نذاره", "نذارات", "اشاره", "اشارات", "bisyarah", "nudzur", "isyarah"),
+    ("اسلام", "ايمان", "احسان", "جبريل", "islam", "iman", "ihsan", "jibril"),
+    ("حذيفه", "اليمان", "hudzaifah"),
+    ("صديق", "ابو بكر", "عثمانيه", "shiddiq"),
+)
+
+_CONCEPT_LOOKUP: dict[str, tuple[str, ...]] = {}
+for _cluster in _TAHAWWULAT_CONCEPT_CLUSTERS:
+    _norm_members: list[str] = []
+    for _item in _cluster:
+        _n = normalize_arabic_search(_item)
+        if _n:
+            _norm_members.append(_n)
+    _uniq = tuple(dict.fromkeys(_norm_members))
+    for _m in _uniq:
+        _CONCEPT_LOOKUP[_m] = tuple(x for x in _uniq if any("\u0600" <= ch <= "\u06FF" for ch in x))
+
+
+def expand_tahawwulat_concepts(norm_query: str) -> dict[str, list[str]]:
+    """Memecah kueri menjadi token eksak, stem morfologis, dan ekspansi konsep Fikih Tahawwulat."""
+    words = [w for w in norm_query.split() if len(w) >= 2]
+    stems = [arabic_light_stem(w) for w in words]
+    concepts: list[str] = []
+
+    # Cek frasa 2 kata terlebih dulu
+    for i in range(len(words) - 1):
+        bigram = f"{words[i]} {words[i + 1]}"
+        for cand in _CONCEPT_LOOKUP.get(bigram, ()):
+            for part in cand.split():
+                if part not in words and part not in concepts:
+                    concepts.append(part)
+
+    for w in words:
+        for lookup_key in (w, arabic_light_stem(w)):
+            for cand in _CONCEPT_LOOKUP.get(lookup_key, ())[:4]:
+                for part in cand.split():
+                    if part not in words and part not in concepts:
+                        concepts.append(part)
+
+    return {
+        "words": words,
+        "stems": list(dict.fromkeys(stems)),
+        "concepts": concepts[:8],
+    }
 
 
 def extract_logical_pdf_page_text(page: pymupdf.Page) -> str:

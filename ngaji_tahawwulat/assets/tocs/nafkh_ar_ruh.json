@@ -1,191 +1,128 @@
 [
   {
-    "level": 2,
-    "title": "نفخ الروح",
-    "pdf_page": 2,
-    "printed_page": 2,
-    "id": 1
-  },
-  {
-    "level": 2,
-    "title": "في جسد التصوف المذبوح",
-    "pdf_page": 2,
-    "printed_page": 2,
-    "id": 2
-  },
-  {
     "level": 1,
     "title": "بسم الله الرحمن الرحيم",
-    "pdf_page": 3,
+    "pdf_page": 5,
     "printed_page": 3,
-    "id": 3
+    "id": 1
   },
   {
     "level": 1,
     "title": "المطلع القرآني",
-    "pdf_page": 4,
+    "pdf_page": 6,
     "printed_page": 4,
-    "id": 4
-  },
-  {
-    "level": 2,
-    "title": "الذين ءامنوا وكانوا يتقون",
-    "pdf_page": 4,
-    "printed_page": 4,
-    "id": 5
+    "id": 2
   },
   {
     "level": 1,
     "title": "المطلع النبوي",
-    "pdf_page": 5,
+    "pdf_page": 7,
     "printed_page": 5,
-    "id": 6
+    "id": 3
   },
   {
     "level": 1,
     "title": "المقدمة",
-    "pdf_page": 6,
+    "pdf_page": 8,
     "printed_page": 6,
-    "id": 7
+    "id": 4
   },
   {
     "level": 2,
     "title": "علم التصوف علم قرين العلوم الشرعية والعقيدة",
-    "pdf_page": 9,
+    "pdf_page": 11,
     "printed_page": 9,
-    "id": 8
+    "id": 5
   },
   {
     "level": 2,
     "title": "إيضاحات حول التصوف مصطلحاته",
-    "pdf_page": 11,
+    "pdf_page": 13,
     "printed_page": 11,
-    "id": 9
-  },
-  {
-    "level": 2,
-    "title": "فصار التدين على ثلاثة اتجاهات:",
-    "pdf_page": 22,
-    "printed_page": 22,
-    "id": 10
+    "id": 6
   },
   {
     "level": 2,
     "title": "الأنفاس الصوفية في مراحلها الزمانية المتحولة",
-    "pdf_page": 23,
+    "pdf_page": 25,
     "printed_page": 23,
-    "id": 11
+    "id": 7
   },
   {
     "level": 2,
     "title": "تصوف المواقف",
-    "pdf_page": 23,
+    "pdf_page": 25,
     "printed_page": 23,
-    "id": 12
+    "id": 8
   },
   {
     "level": 2,
     "title": "تصوف التجريد",
-    "pdf_page": 26,
+    "pdf_page": 28,
     "printed_page": 26,
-    "id": 13
-  },
-  {
-    "level": 2,
-    "title": "نفخ الروح ٢٥ النسخة تحت التعديل",
-    "pdf_page": 26,
-    "printed_page": 26,
-    "id": 14
+    "id": 9
   },
   {
     "level": 2,
     "title": "تصوف الأفراد أهل العرفان",
-    "pdf_page": 27,
+    "pdf_page": 29,
     "printed_page": 27,
-    "id": 15
+    "id": 10
   },
   {
     "level": 2,
     "title": "مذهبية التصوف",
-    "pdf_page": 27,
+    "pdf_page": 29,
     "printed_page": 27,
-    "id": 16
+    "id": 11
   },
   {
     "level": 2,
     "title": "(الإمام أبو حامد الغزالي) جل القرن الخامس",
-    "pdf_page": 30,
+    "pdf_page": 32,
     "printed_page": 30,
-    "id": 17
+    "id": 12
   },
   {
     "level": 2,
     "title": "(الشيخ عبد القادر الجيلاني)",
-    "pdf_page": 32,
+    "pdf_page": 34,
     "printed_page": 32,
-    "id": 18
+    "id": 13
   },
   {
     "level": 2,
     "title": "الطريقة القادرية الجيلانية (أم الطرق الصوفية)",
-    "pdf_page": 33,
+    "pdf_page": 35,
     "printed_page": 33,
-    "id": 19
+    "id": 14
   },
   {
     "level": 2,
     "title": "الطرق الصوفية المتفرعة عن الطريقة القادرية",
-    "pdf_page": 35,
-    "printed_page": 35,
-    "id": 20
-  },
-  {
-    "level": 2,
-    "title": "ويعد شيخ مدارس التصوف في المغرب العربي والأندلسي",
     "pdf_page": 37,
-    "printed_page": 37,
-    "id": 21
-  },
-  {
-    "level": 2,
-    "title": "تبرية شيوخ الطرق الصوفية من إفراط وتفريط الأتباع",
-    "pdf_page": 40,
-    "printed_page": 40,
-    "id": 22
-  },
-  {
-    "level": 2,
-    "title": "والمغامز التي تقال في التصوف والصوفية أنواع:",
-    "pdf_page": 40,
-    "printed_page": 40,
-    "id": 23
+    "printed_page": 35,
+    "id": 15
   },
   {
     "level": 2,
     "title": "ومن تبعهم بإحسان",
-    "pdf_page": 42,
+    "pdf_page": 44,
     "printed_page": 42,
-    "id": 24
+    "id": 16
   },
   {
     "level": 2,
     "title": "أهل النمط الأوسط في مسيرة التاريخ",
-    "pdf_page": 46,
+    "pdf_page": 48,
     "printed_page": 46,
-    "id": 25
+    "id": 17
   },
   {
     "level": 1,
     "title": "خاتمة",
-    "pdf_page": 48,
+    "pdf_page": 50,
     "printed_page": 48,
-    "id": 26
-  },
-  {
-    "level": 2,
-    "title": "هذا الكتاب",
-    "pdf_page": 49,
-    "printed_page": 49,
-    "id": 27
+    "id": 18
   }
 ]

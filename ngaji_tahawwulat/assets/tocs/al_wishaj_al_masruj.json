@@ -1,107 +1,44 @@
 [
   {
-    "level": 2,
-    "title": "المثلث المدموج",
-    "pdf_page": 2,
-    "printed_page": 2,
-    "id": 1
-  },
-  {
     "level": 1,
     "title": "بسم الله الرحمن الرحيم",
     "pdf_page": 3,
     "printed_page": 3,
-    "id": 2
+    "id": 1
   },
   {
-    "level": 2,
+    "level": 1,
     "title": "شاهد الحال",
     "pdf_page": 4,
     "printed_page": 4,
-    "id": 3
+    "id": 2
   },
   {
     "level": 1,
     "title": "المقدمة",
     "pdf_page": 5,
     "printed_page": 5,
-    "id": 4
-  },
-  {
-    "level": 2,
-    "title": "تحديد وظائف المثلث المدموج:",
-    "pdf_page": 8,
-    "printed_page": 8,
-    "id": 5
-  },
-  {
-    "level": 2,
-    "title": "أ - التربية:",
-    "pdf_page": 9,
-    "printed_page": 9,
-    "id": 6
-  },
-  {
-    "level": 2,
-    "title": "( الدجاجلة، والمنافقين، والذين في قلوبهم مرض )",
-    "pdf_page": 22,
-    "printed_page": 22,
-    "id": 7
-  },
-  {
-    "level": 2,
-    "title": "التدرج المرحلي في تدريس « المثلث المدموج » :",
-    "pdf_page": 23,
-    "printed_page": 23,
-    "id": 8
+    "id": 3
   },
   {
     "level": 1,
     "title": "المرحلة الأولى",
     "pdf_page": 23,
     "printed_page": 23,
-    "id": 9
+    "id": 4
   },
   {
     "level": 1,
     "title": "المرحلة الثانية: ( 7 – 10 )",
     "pdf_page": 24,
     "printed_page": 24,
-    "id": 10
-  },
-  {
-    "level": 1,
-    "title": "المرحلة الثالثة:",
-    "pdf_page": 24,
-    "printed_page": 24,
-    "id": 11
+    "id": 5
   },
   {
     "level": 2,
-    "title": "ثالوث المرحلة الجاهلية",
-    "pdf_page": 33,
-    "printed_page": 33,
-    "id": 12
-  },
-  {
-    "level": 2,
-    "title": "الثلاثي الشيطاني",
-    "pdf_page": 35,
-    "printed_page": 35,
-    "id": 13
-  },
-  {
-    "level": 2,
-    "title": "التربية",
-    "pdf_page": 36,
-    "printed_page": 36,
-    "id": 14
-  },
-  {
-    "level": 2,
-    "title": "بعثت معلما",
-    "pdf_page": 36,
-    "printed_page": 36,
-    "id": 15
+    "title": "الأب الأم المعلم",
+    "pdf_page": 25,
+    "printed_page": 25,
+    "id": 6
   }
 ]

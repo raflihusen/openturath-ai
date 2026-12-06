@@ -708,6 +708,7 @@ def main() -> None:
     parser.add_argument("--book-id", default="", help="Proses satu book_id tertentu saja.")
     parser.add_argument("--register-db", action="store_true", help="Daftarkan ke-44 kitab + bundel ke data/maktabah.db & fts_vault.db.")
     parser.add_argument("--force", action="store_true", help="Kemas ulang meskipun kontainer v2 sudah ada di cache.")
+    parser.add_argument("--sync-flutter", action="store_true", help="Salin 43 .otbook gratis, 44 TOC, BundledFreeBookKeys, dan free_search_v3.otidx ke proyek Flutter.")
     args = parser.parse_args()
 
     cfg = load_settings()
@@ -1193,6 +1194,164 @@ def main() -> None:
             encoding="utf-8",
         )
         print(f"Katalog metadata klien ditulis ke {catalog_meta_out} ({len(exported_catalog)} kitab).")
+
+        if args.sync_flutter:
+            _sync_artifacts_to_flutter(
+                specs=specs,
+                storage_root=cfg.books_storage_dir,
+                flutter_root=REPO_ROOT / "ngaji_tahawwulat",
+            )
+
+
+def _sync_artifacts_to_flutter(
+    *,
+    specs: list[BookSpec],
+    storage_root: Path,
+    flutter_root: Path,
+) -> None:
+    """Menyinkronkan 43 kitab gratis, 44 TOC bersih, kunci ter-masking, & indeks gabungan OTS3 ke Flutter."""
+    import base64
+    import hashlib
+    import struct
+
+    books_dst = flutter_root / "assets/books"
+    tocs_dst = flutter_root / "assets/tocs"
+    samples_dst = flutter_root / "assets/samples"
+    idx_out = flutter_root / "assets/data/free_search_v3.otidx"
+    keys_out = flutter_root / "lib/services/bundled_free_book_keys.dart"
+
+    books_dst.mkdir(parents=True, exist_ok=True)
+    tocs_dst.mkdir(parents=True, exist_ok=True)
+    samples_dst.mkdir(parents=True, exist_ok=True)
+    idx_out.parent.mkdir(parents=True, exist_ok=True)
+
+    # Bersihkan berkas usang di assets/books (terutama jaminan syarh_al_usus tidak pernah masuk!)
+    for old_f in books_dst.glob("*.otbook"):
+        old_f.unlink()
+
+    from app.otbook_crypto import b64u_decode
+
+    key_lines: list[str] = []
+    otidx_entries: list[dict[str, Any]] = []
+    otidx_blobs: list[bytes] = []
+    blob_cursor = 0
+
+    for spec in specs:
+        book_dir = storage_root / spec.book_id
+        book_ver = 2
+        toc_src = book_dir / f"{spec.book_id}_v{book_ver}_toc.json"
+        if toc_src.exists():
+            shutil.copy2(toc_src, tocs_dst / f"{spec.book_id}.json")
+
+        if not spec.is_free:
+            # Salin sampel 30 halaman resmi untuk syarh_al_usus saja
+            sample_src = book_dir / f"{spec.book_id}_v{book_ver}_sample.pdf"
+            if sample_src.exists():
+                shutil.copy2(sample_src, samples_dst / sample_src.name)
+            continue
+
+        manifest_src = book_dir / f"{spec.book_id}_v{book_ver}_manifest.secret.json"
+        otb_src = book_dir / f"{spec.book_id}_v{book_ver}.otbook"
+        if not manifest_src.exists() or not otb_src.exists():
+            raise FileNotFoundError(f"Artefak gratis tidak lengkap untuk {spec.book_id}")
+
+        # 1. Salin .otbook terenkripsi gratis
+        shutil.copy2(otb_src, books_dst / otb_src.name)
+
+        # 2. Mask CEK sesuai schema BundledFreeBookKeys
+        manifest = json.loads(manifest_src.read_text(encoding="utf-8"))
+        cek = b64u_decode(manifest["cek_b64"])
+        mask = hashlib.sha256(
+            f"OT-NTW-FREE-V2:{spec.book_id}:v{book_ver}:dawair-tahawwulat".encode("utf-8")
+        ).digest()
+        sealed = bytes(cek[i] ^ mask[i % len(mask)] for i in range(len(cek)))
+        sealed_b64 = base64.b64encode(sealed).decode("ascii")
+        key_lines.append(
+            f"    '{spec.book_id}': (version: {book_ver}, sealedB64: '{sealed_b64}'),"
+        )
+
+        # 3. Ekstrak irisan biner stream terenkripsi `sse` & `kwic` langsung ke free_search_v3.otidx
+        with otb_src.open("rb") as fh:
+            prefix = fh.read(28)
+            hlen = struct.unpack("<I", prefix[24:28])[0]
+            hdr = json.loads(fh.read(hlen).decode("utf-8"))
+            streams = hdr["streams"]
+            sse_meta = streams["sse"]
+            kwic_meta = streams["kwic"]
+            fh.seek(int(sse_meta["offset"]))
+            sse_blob = fh.read(int(sse_meta["length"]))
+            fh.seek(int(kwic_meta["offset"]))
+            kwic_blob = fh.read(int(kwic_meta["length"]))
+
+        sse_off = blob_cursor
+        sse_len = len(sse_blob)
+        blob_cursor += sse_len
+        kwic_off = blob_cursor
+        kwic_len = len(kwic_blob)
+        blob_cursor += kwic_len
+        otidx_blobs.append(sse_blob)
+        otidx_blobs.append(kwic_blob)
+        otidx_entries.append({
+            "book_id": spec.book_id,
+            "book_version": book_ver,
+            "sse_offset": sse_off,
+            "sse_length": sse_len,
+            "kwic_offset": kwic_off,
+            "kwic_length": kwic_len,
+        })
+
+    # Tulis bundled_free_book_keys.dart
+    dart_lines = [
+        "// GENERATED CODE - DO NOT INCLUDE PAID KEYS (syarh_al_usus EXCLUDED BY DESIGN).",
+        "import 'dart:convert';",
+        "import 'dart:typed_data';",
+        "",
+        "import 'package:crypto/crypto.dart';",
+        "",
+        "/// Penyimpan kunci ter-masking KHUSUS 43 kitab gratis (`isFree == true`).",
+        "/// Kitab induk berbayar `syarh_al_usus` TIDAK PERNAH ada di sini — wajib lisensi VPS.",
+        "abstract final class BundledFreeBookKeys {",
+        "  static const Map<String, ({int version, String sealedB64})> _entries = {",
+        *key_lines,
+        "  };",
+        "",
+        "  static bool hasKey(String bookId, {int? bookVersion}) {",
+        "    final entry = _entries[bookId];",
+        "    if (entry == null) return false;",
+        "    if (bookVersion != null && entry.version != bookVersion) return false;",
+        "    return true;",
+        "  }",
+        "",
+        "  static Uint8List? unwrapFreeBookCek(String bookId, {required int bookVersion}) {",
+        "    final entry = _entries[bookId];",
+        "    if (entry == null || entry.version != bookVersion) return null;",
+        "    final sealed = base64Decode(entry.sealedB64);",
+        "    final mask = sha256",
+        "        .convert(utf8.encode('OT-NTW-FREE-V2:$bookId:v$bookVersion:dawair-tahawwulat'))",
+        "        .bytes;",
+        "    final out = Uint8List(sealed.length);",
+        "    for (var i = 0; i < sealed.length; i++) {",
+        "      out[i] = sealed[i] ^ mask[i % mask.length];",
+        "    }",
+        "    return out;",
+        "  }",
+        "}",
+    ]
+    keys_out.write_text("\n".join(dart_lines), encoding="utf-8")
+
+    # Tulis indeks gabungan terenkripsi free_search_v3.otidx
+    idx_header_bytes = json.dumps(otidx_entries, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    with idx_out.open("wb") as fh:
+        fh.write(b"OTS3")
+        fh.write(struct.pack("<I", len(idx_header_bytes)))
+        fh.write(idx_header_bytes)
+        for blob in otidx_blobs:
+            fh.write(blob)
+
+    print(
+        f"Sinkronisasi Flutter selesai: {len(key_lines)} .otbook gratis, {len(specs)} TOC, "
+        f"indeks OTS3={idx_out.stat().st_size / (1024 * 1024):.2f} MB."
+    )
 
 
 def b64u_decode_safe_b64(raw: bytes) -> str:
