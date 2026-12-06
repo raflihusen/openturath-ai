@@ -32,7 +32,7 @@ abstract final class OnboardingCopy {
         'أربعة وأربعون كتابًا في بناءٍ علميٍّ متكامل',
       );
   static String get p1Body => Loc.pick(
-        'Merangkai khazanah Ushul, Syarah, Dakwah, dan Marsad karya al-Habib Abu Bakr al-\'Adni—dengan 43 kitab matan & risalah siap mutalaah offline.',
+        'Merangkai khazanah Ushul, Syarah, Dakwah, dan Marsad karya al-Habib Abu Bakr al-\'Adni, dengan 43 kitab matan dan risalah siap mutalaah offline.',
         'Bringing together Foundations, Commentaries, and Historical Chronicles with 43 core volumes ready offline.',
         'تجمع متون الأصول والشروح والدعوة والمراصد، مع ٤٣ كتابًا جاهزًا للمطالعة دون اتصال.',
       );
@@ -43,8 +43,8 @@ abstract final class OnboardingCopy {
         'تلمّس الورق وجرّب خط النسخ العلمي',
       );
   static String get p2Body => Loc.pick(
-        'Pilih langsung nuansa kertas Murni, Shamwa hangat, atau Malam teduh di sebelah—didukung huruf Arab LotusHusenApp v1.3 dan kontrol pembaca serba ikon yang bersih.',
-        'Tap Pure, Warm Shamwa, or Night ink presets right here—paired with LotusHusenApp v1.3 script and a serene icon-only reader bar.',
+        'Pilih langsung nuansa kertas Murni, Shamwa hangat, atau Malam teduh di sebelah, didukung huruf Arab LotusHusenApp v1.3 dan kontrol pembaca serba ikon yang bersih.',
+        'Tap Pure, Warm Shamwa, or Night ink presets right here, paired with LotusHusenApp v1.3 script and a serene icon-only reader bar.',
         'جرّب ألوان الورق النقي والشموا والليلي مباشرةً مع خط لوتس حسين ١.٣ وشريط قراءة أيقوني هادئ.',
       );
 
@@ -54,8 +54,8 @@ abstract final class OnboardingCopy {
         'بحثٌ شاملٌ كالمكتبة الشاملة في أجزاء من الثانية',
       );
   static String get p3Body => Loc.pick(
-        'Cari satu atau dua kata Arab, akar kata, maupun istilah Indonesia seperti "dajjal" atau "ghutsa"—cuplikan konteks Arab tampil seketika dan lompat tepat ke halaman kitab.',
-        'Search single or multi-word Arabic phrases, morphological roots, or Indonesian terms—results highlight exact contexts and jump to the page.',
+        'Cari satu atau dua kata Arab, akar kata, maupun istilah Indonesia seperti "dajjal" atau "ghutsa", cuplikan konteks Arab tampil seketika dan lompat tepat ke halaman kitab.',
+        'Search single or multi-word Arabic phrases, morphological roots, or Indonesian terms so results highlight exact contexts and jump directly to the page.',
         'ابحث بكلمة أو كلمتين أو بالمعنى والجذر لتظهر السياقات المحيطة وتنتقل فورًا إلى موضعها.',
       );
 
@@ -85,9 +85,9 @@ abstract final class OnboardingCopy {
           'فهارس عربية مرتّبة بدقة لجميع الكتب',
         ),
         Loc.pick(
-          'Simpan otomatis posisi terakhir & dukungan hingga 5 tab baca',
-          'Auto-saved exact scroll positions and multi-volume tabs',
-          'حفظ تلقائي لآخر موضع قراءة مع تصفح متعدد الألسنة',
+          'Simpan otomatis posisi terakhir halaman, rasio gulir, dan tata letak tiap kitab',
+          'Auto-saved exact page, scroll position, and per-book reading layout',
+          'حفظ تلقائي لآخر صفحة وموضع تمرير وتنسيق قراءة لكل كتاب',
         ),
         Loc.pick(
           'Brankas AES-256 + penanda kata terbutakan menjaga amanah ilmiah',

@@ -7,6 +7,7 @@ import '../core/design/ot_colors.dart';
 import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
+import '../core/localization.dart';
 import '../core/onboarding_copy.dart';
 import '../core/reader_paper_theme.dart';
 
@@ -620,7 +621,7 @@ class OnboardingSyamilahSearchArt extends StatelessWidget {
                               borderRadius: OTRadius.chipBorder,
                             ),
                             child: Text(
-                              '14 ms',
+                              Loc.pick('44 Kitab', '44 Books', '٤٤ كتابًا'),
                               style: OTTypography.numeric(
                                 OTTypography.metadataTag(
                                   color: OTColors.onAccent(dark),
@@ -800,7 +801,11 @@ class OnboardingVaultResumeArt extends StatelessWidget {
                                 style: OTTypography.arabicCardTitle(color: ink),
                               ),
                               Text(
-                                'Lanjutkan otomatis · Hal. 42 · Gulir 64%',
+                                Loc.pick(
+                                  'Lanjutkan otomatis dari titik baca terakhir',
+                                  'Resume automatically from exact checkpoint',
+                                  'متابعة تلقائية من آخر موضع للقراءة',
+                                ),
                                 style: OTTypography.caption(color: muted),
                               ),
                             ],

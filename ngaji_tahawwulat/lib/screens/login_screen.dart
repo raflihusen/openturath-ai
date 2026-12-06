@@ -85,7 +85,14 @@ class _LoginScreenState extends State<LoginScreen> {
       });
       _startCooldown(45);
       _otpFocus.requestFocus();
-      AppSnackBar.show(context, message: 'Kode masuk telah dikirim ke $email.');
+      AppSnackBar.show(
+        context,
+        message: Loc.pick(
+          'Kode masuk telah dikirim ke $email.',
+          'Verification code sent to $email.',
+          'تم إرسال رمز التحقق إلى $email.',
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() => _errorText = e.toString().replaceFirst('Exception: ', ''));
@@ -280,7 +287,9 @@ class _LoginScreenState extends State<LoginScreen> {
         OTReveal(
           delayMs: OTMotion.loginHeadlineMs,
           child: Text(
-            _otpSent ? 'Verifikasi' : 'Masuk',
+            _otpSent
+                ? Loc.pick('Verifikasi', 'Verify Code', 'التحقق')
+                : Loc.pick('Masuk', 'Sign In', 'تسجيل الدخول'),
             style: OTTypography.displayLarge(color: primary),
           ),
         ),
@@ -289,8 +298,16 @@ class _LoginScreenState extends State<LoginScreen> {
           delayMs: OTMotion.loginHeadlineMs + 40,
           child: Text(
             _otpSent
-                ? 'Kode 6 digit dikirim ke ${_emailCtrl.text.trim()}.'
-                : 'Sinkronkan pustaka kitab dan catatan kajian Anda.',
+                ? Loc.pick(
+                    'Kode 6 digit dikirim ke ${_emailCtrl.text.trim()}.',
+                    'A 6-digit code was sent to ${_emailCtrl.text.trim()}.',
+                    'تم إرسال رمز من ٦ أرقام إلى ${_emailCtrl.text.trim()}.',
+                  )
+                : Loc.pick(
+                    'Sinkronkan pustaka kitab dan catatan kajian Anda.',
+                    'Sync your library and study notes across devices.',
+                    'زامن مكتبتك وملاحظاتك العلمية عبر أجهزتك.',
+                  ),
             style: OTTypography.body(color: secondary),
           ),
         ),
@@ -306,7 +323,7 @@ class _LoginScreenState extends State<LoginScreen> {
               autofillHints: const [AutofillHints.email],
               onSubmitted: (_) => _sendOtp(),
               decoration: InputDecoration(
-                labelText: 'Alamat Email',
+                labelText: Loc.pick('Alamat Email', 'Email Address', 'البريد الإلكتروني'),
                 hintText: 'nama@email.com',
                 prefixIcon: const Icon(Icons.mail_outline_rounded, size: 18),
                 border: OutlineInputBorder(
@@ -329,7 +346,13 @@ class _LoginScreenState extends State<LoginScreen> {
                         color: OTColors.onAccent(dark),
                       ),
                     )
-                  : const Text('Kirim Kode Masuk'),
+                  : Text(
+                      Loc.pick(
+                        'Kirim Kode Masuk',
+                        'Send Sign-In Code',
+                        'إرسال رمز الدخول',
+                      ),
+                    ),
             ),
           ),
         ] else ...[
@@ -381,7 +404,13 @@ class _LoginScreenState extends State<LoginScreen> {
                       color: OTColors.onAccent(dark),
                     ),
                   )
-                : const Text('Verifikasi & Masuk'),
+                : Text(
+                    Loc.pick(
+                      'Verifikasi & Masuk',
+                      'Verify & Sign In',
+                      'تحقق ودخول',
+                    ),
+                  ),
           ),
           const SizedBox(height: OTSpacing.sm),
           Row(
@@ -395,14 +424,20 @@ class _LoginScreenState extends State<LoginScreen> {
                           _otpCtrl.clear();
                           _errorText = null;
                         }),
-                child: const Text('Ganti Email'),
+                child: Text(
+                  Loc.pick('Ganti Email', 'Change Email', 'تغيير البريد'),
+                ),
               ),
               TextButton(
                 onPressed: (_sending || _resendCooldown > 0) ? null : _sendOtp,
                 child: Text(
                   _resendCooldown > 0
-                      ? 'Kirim ulang (${_resendCooldown}d)'
-                      : 'Kirim Ulang',
+                      ? Loc.pick(
+                          'Kirim ulang (${_resendCooldown}d)',
+                          'Resend (${_resendCooldown}s)',
+                          'إعادة الإرسال ($_resendCooldownث)',
+                        )
+                      : Loc.pick('Kirim Ulang', 'Resend Code', 'إعادة الإرسال'),
                 ),
               ),
             ],
@@ -429,7 +464,13 @@ class _LoginScreenState extends State<LoginScreen> {
           delayMs: OTMotion.loginButtonMs + 40,
           child: OutlinedButton(
             onPressed: _continueAsGuest,
-            child: const Text('Jelajahi Katalog & Sampel Gratis'),
+            child: Text(
+              Loc.pick(
+                'Jelajahi Katalog & Sampel Gratis',
+                'Browse Catalog & Free Samples',
+                'تصفح المكتبة والعينات المجانية',
+              ),
+            ),
           ),
         ),
         const SizedBox(height: OTSpacing.xs),
@@ -439,7 +480,13 @@ class _LoginScreenState extends State<LoginScreen> {
             alignment: AlignmentDirectional.center,
             child: TextButton(
               onPressed: _openRedeemHint,
-              child: const Text('Punya Kode Akses?'),
+              child: Text(
+                Loc.pick(
+                  'Punya Kode Akses?',
+                  'Have an Access Code?',
+                  'هل لديك رمز تفعيل؟',
+                ),
+              ),
             ),
           ),
         ),
@@ -656,68 +703,73 @@ class _OtpSixBoxField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final code = _LoginScreenState._normalizeOtpInput(controller.text);
-    final hasFocus = focusNode.hasFocus;
+    return ListenableBuilder(
+      listenable: Listenable.merge([focusNode, controller]),
+      builder: (context, _) {
+        final code = _LoginScreenState._normalizeOtpInput(controller.text);
+        final hasFocus = focusNode.hasFocus;
 
-    return GestureDetector(
-      onTap: enabled ? () => focusNode.requestFocus() : null,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: List.generate(6, (idx) {
-              final ch = idx < code.length ? code[idx] : '';
-              final active = hasFocus && idx == code.length.clamp(0, 5);
-              return Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: OTSpacing.xs),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
-                    height: 54,
-                    alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: ch.isNotEmpty
-                        ? OTColors.surfaceSubtle(dark)
-                        : OTColors.surface(dark),
-                    borderRadius: OTRadius.inputBorder,
-                    border: Border.all(
-                      color: active
-                          ? OTColors.accent(dark)
-                          : (ch.isNotEmpty
-                              ? OTColors.borderStrong(dark)
-                              : OTColors.border(dark)),
-                      width: active ? 1.8 : 1.0,
+        return GestureDetector(
+          onTap: enabled ? () => focusNode.requestFocus() : null,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: List.generate(6, (idx) {
+                  final ch = idx < code.length ? code[idx] : '';
+                  final active = hasFocus && idx == code.length.clamp(0, 5);
+                  return Expanded(
+                    child: Padding(
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: OTSpacing.xs),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        height: 54,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: ch.isNotEmpty
+                              ? OTColors.surfaceSubtle(dark)
+                              : OTColors.surface(dark),
+                          borderRadius: OTRadius.inputBorder,
+                          border: Border.all(
+                            color: active
+                                ? OTColors.accent(dark)
+                                : (ch.isNotEmpty
+                                    ? OTColors.borderStrong(dark)
+                                    : OTColors.border(dark)),
+                            width: active ? 1.8 : 1.0,
+                          ),
+                        ),
+                        child: Text(
+                          ch,
+                          style: OTTypography.numeric(
+                            OTTypography.screenTitle(color: primary),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    ch,
-                    style: OTTypography.numeric(
-                      OTTypography.screenTitle(color: primary),
-                    ),
-                  ),
+                  );
+                }),
+              ),
+              // TextField transparan penuh tanpa batas maxLength sempit agar paste berspasi/strip tetap utuh sebelum dinormalisasi
+              Opacity(
+                opacity: 0.01,
+                child: TextField(
+                  controller: controller,
+                  focusNode: focusNode,
+                  enabled: enabled,
+                  keyboardType: TextInputType.number,
+                  autofillHints: const [AutofillHints.oneTimeCode],
+                  onChanged: onChanged,
+                  onSubmitted: (_) => onSubmitted(),
+                  decoration: const InputDecoration(counterText: ''),
                 ),
-                ),
-              );
-            }),
+              ),
+            ],
           ),
-          // TextField transparan penuh untuk tempel otomatis (ID/EN/Arab) & SMS autofill
-          Opacity(
-            opacity: 0.01,
-            child: TextField(
-              controller: controller,
-              focusNode: focusNode,
-              enabled: enabled,
-              keyboardType: TextInputType.number,
-              autofillHints: const [AutofillHints.oneTimeCode],
-              maxLength: 6,
-              onChanged: onChanged,
-              onSubmitted: (_) => onSubmitted(),
-              decoration: const InputDecoration(counterText: ''),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

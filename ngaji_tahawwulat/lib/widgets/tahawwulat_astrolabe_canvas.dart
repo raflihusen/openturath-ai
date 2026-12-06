@@ -41,13 +41,22 @@ class _TahawwulatPuzzleCodexCanvasState
     damping: 15.5,
   );
 
+  double _lastCycleVal = 0.0;
+
   @override
   void initState() {
     super.initState();
     _cycleCtrl = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 12),
-    );
+    )..addListener(() {
+        // AnimationController.repeat() tidak memicu status completed,
+        // sehingga wrap-around nilai dideteksi manual untuk memicu spring snap berkala.
+        if (_cycleCtrl.value < _lastCycleVal && _cycleCtrl.isAnimating) {
+          _fireSpringSnap();
+        }
+        _lastCycleVal = _cycleCtrl.value;
+      });
     _snapSpringCtrl = AnimationController.unbounded(vsync: this);
     _tiltCtrl = AnimationController(
       vsync: this,
@@ -56,12 +65,6 @@ class _TahawwulatPuzzleCodexCanvasState
         final t = Curves.easeOutCubic.transform(_tiltCtrl.value);
         _currentTilt = Offset.lerp(_fromTilt, _targetTilt, t) ?? _targetTilt;
       });
-
-    _cycleCtrl.addStatusListener((status) {
-      if (status == AnimationStatus.completed) {
-        _fireSpringSnap();
-      }
-    });
   }
 
   void _fireSpringSnap() {
