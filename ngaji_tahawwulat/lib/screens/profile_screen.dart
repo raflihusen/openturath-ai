@@ -111,7 +111,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } catch (_) {}
   }
 
-  Future<void> _openSetPasswordDialog(BuildContext context) async {
+  Future<void> _openSetPasswordDialog(BuildContext parentContext) async {
     final passCtrl = TextEditingController();
     final confirmCtrl = TextEditingController();
     var saving = false;
@@ -120,7 +120,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final hasExisting = _user?.hasPassword ?? false;
 
     await showDialog<void>(
-      context: context,
+      context: parentContext,
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setDialogState) {

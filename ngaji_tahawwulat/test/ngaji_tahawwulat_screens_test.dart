@@ -10,9 +10,11 @@ import 'package:ngaji_tahawwulat/screens/book_detail_screen.dart';
 import 'package:ngaji_tahawwulat/screens/home_screen.dart';
 import 'package:ngaji_tahawwulat/screens/login_screen.dart';
 import 'package:ngaji_tahawwulat/screens/main_shell_screen.dart';
+import 'package:ngaji_tahawwulat/screens/profile_screen.dart';
 import 'package:ngaji_tahawwulat/services/maktabah_api_service.dart';
 import 'package:ngaji_tahawwulat/services/otbook_search_service.dart';
 import 'package:ngaji_tahawwulat/services/reading_progress_service.dart';
+import 'package:ngaji_tahawwulat/services/screen_security_service.dart';
 import 'package:ngaji_tahawwulat/widgets/arabic_snippet_text.dart';
 import 'package:ngaji_tahawwulat/widgets/bookstore_surfaces.dart';
 import 'package:ngaji_tahawwulat/widgets/quote_card_dialog.dart';
@@ -29,14 +31,18 @@ void main() {
         home: Scaffold(body: child),
       );
 
-  testWidgets('LoginScreen renders Maktabah Fikih Tahawwulat OTP login & guest button',
+  testWidgets('LoginScreen renders Maktabah Fikih Tahawwulat password+OTP login & guest button',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
     await tester.pumpAndSettle();
 
     expect(find.text('Maktabah Fikih Tahawwulat'), findsOneWidget);
-    expect(find.text('Kirim Kode Masuk'), findsOneWidget);
+    expect(find.text('Masuk Akun'), findsOneWidget);
     expect(find.text('Jelajahi Katalog & Sampel Gratis'), findsOneWidget);
+
+    await tester.tap(find.text('Kode Email OTP'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kirim Kode Masuk'), findsOneWidget);
   });
 
   testWidgets('BookCatalogScreen renders centered short titles & 4 filters',
@@ -51,11 +57,11 @@ void main() {
     expect(find.text('Offline'), findsOneWidget);
     expect(find.text('Eksklusif'), findsOneWidget);
     expect(find.text('Terjemahan'), findsOneWidget);
-    expect(find.text('◆ EDISI EKSKLUSIF'), findsAtLeastNWidgets(1));
+    expect(find.text('◆ EKSKLUSIF'), findsAtLeastNWidgets(1));
     expect(find.text('EKSKLUSIF · ٣٩ درسًا'), findsNothing);
   });
 
-  testWidgets('BookDetailScreen shows specs, sample 30p, and strictly RTL Arabic alignment',
+  testWidgets('BookDetailScreen shows specs, publisher, sample 30p, and strictly RTL Arabic alignment',
       (tester) async {
     tester.view.physicalSize = const Size(1280, 860);
     tester.view.devicePixelRatio = 1.0;
@@ -68,13 +74,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('◆  EDISI EKSKLUSIF · MAKTABAH'), findsOneWidget);
+    expect(find.text('◆ Eksklusif'), findsOneWidget);
     final arTitleFinder = find.text('شرح الأسس والمنطلقات');
     expect(arTitleFinder, findsOneWidget);
     final arTitleWidget = tester.widget<Text>(arTitleFinder);
     expect(arTitleWidget.textAlign, equals(TextAlign.right));
 
     expect(find.text('1207 halaman'), findsOneWidget);
+    expect(find.text('Edisi & Penerbit'), findsOneWidget);
     final verticalScroll = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(
       find.text('Sampel (30 Hal.)'),
@@ -568,5 +575,46 @@ void main() {
 
     await tester.pump(const Duration(seconds: 16));
     await tester.pump(const Duration(seconds: 22));
+  });
+
+  testWidgets(
+      'ProfileScreen displays cached user synchronously on frame 1 without Mode Tamu flash',
+      (tester) async {
+    MaktabahApiService.instance.currentUserNotifier.value =
+        const MaktabahSessionUser(
+      email: 'pembaca@openturath.id',
+      name: 'Pembaca Setia',
+      hasPassword: true,
+    );
+    addTearDown(() {
+      MaktabahApiService.instance.currentUserNotifier.value = null;
+    });
+
+    await tester.pumpWidget(wrap(const ProfileScreen()));
+    await tester.pump();
+
+    expect(find.text('Pembaca Setia'), findsOneWidget);
+    expect(find.text('Mode Tamu'), findsNothing);
+  });
+
+  test('BookSecurityPolicy strictly separates free standard books from paid exclusive books and disables watermark for buyers', () {
+    const freeBook = MaktabahBook(
+      bookId: 'al_iqlid',
+      titleAr: 'الإقليد',
+      titleId: 'Al-Iqlid',
+      authorAr: 'الحبيب أبو بكر',
+      pageCount: 70,
+      isFree: true,
+    );
+    const paidBook = MaktabahBook.syarhAlUsusFallback;
+
+    expect(BookSecurityPolicy.tierFor(freeBook), BookSecurityTier.freeStandard);
+    expect(BookSecurityPolicy.shouldBlockCapture(freeBook), isFalse);
+    expect(BookSecurityPolicy.shouldShowWatermark(freeBook), isFalse);
+
+    expect(BookSecurityPolicy.tierFor(paidBook), BookSecurityTier.exclusiveProtected);
+    expect(BookSecurityPolicy.shouldBlockCapture(paidBook), isTrue);
+    expect(BookSecurityPolicy.shouldShowWatermark(paidBook, isSampleOnly: false), isFalse);
+    expect(BookSecurityPolicy.shouldShowWatermark(paidBook, isSampleOnly: true), isTrue);
   });
 }
