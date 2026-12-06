@@ -1379,16 +1379,17 @@ class ReaderSettingsSheet extends StatelessWidget {
               ),
               const SizedBox(height: OTSpacing.sm),
               SegmentedButton<ReaderEngineMode>(
+                showSelectedIcon: false,
                 segments: const [
                   ButtonSegment(
                     value: ReaderEngineMode.printedPdf,
-                    icon: Icon(Icons.menu_book_outlined, size: 16),
-                    label: Text('Cetak'),
+                    tooltip: 'Cetak (PDF)',
+                    icon: Icon(Icons.menu_book_outlined, size: 18),
                   ),
                   ButtonSegment(
                     value: ReaderEngineMode.reflowText,
-                    icon: Icon(Icons.text_fields_rounded, size: 16),
-                    label: Text('Teks Reflow'),
+                    tooltip: 'Teks Reflow',
+                    icon: Icon(Icons.text_fields_rounded, size: 18),
                   ),
                 ],
                 selected: {engineMode},
@@ -1436,21 +1437,22 @@ class ReaderSettingsSheet extends StatelessWidget {
               ),
               const SizedBox(height: OTSpacing.sm),
               SegmentedButton<ReaderLayoutMode>(
+                showSelectedIcon: false,
                 segments: const [
                   ButtonSegment(
                     value: ReaderLayoutMode.rtlSinglePage,
-                    icon: Icon(Icons.chrome_reader_mode_outlined, size: 16),
-                    label: Text('Tunggal'),
+                    tooltip: 'Tunggal',
+                    icon: Icon(Icons.chrome_reader_mode_outlined, size: 18),
                   ),
                   ButtonSegment(
                     value: ReaderLayoutMode.verticalScroll,
-                    icon: Icon(Icons.view_day_outlined, size: 16),
-                    label: Text('Gulir'),
+                    tooltip: 'Gulir',
+                    icon: Icon(Icons.view_day_outlined, size: 18),
                   ),
                   ButtonSegment(
                     value: ReaderLayoutMode.rtlTwoPageSpread,
-                    icon: Icon(Icons.auto_stories_outlined, size: 16),
-                    label: Text('2 Hal'),
+                    tooltip: '2 Halaman',
+                    icon: Icon(Icons.auto_stories_outlined, size: 18),
                   ),
                 ],
                 selected: {prefs.layoutMode},
@@ -1466,18 +1468,22 @@ class ReaderSettingsSheet extends StatelessWidget {
               ),
               const SizedBox(height: OTSpacing.sm),
               SegmentedButton<ReaderInkBoldness>(
+                showSelectedIcon: false,
                 segments: const [
                   ButtonSegment(
                     value: ReaderInkBoldness.normal,
-                    label: Text('Normal'),
+                    tooltip: 'Normal',
+                    icon: Icon(Icons.text_format_rounded, size: 18),
                   ),
                   ButtonSegment(
                     value: ReaderInkBoldness.bold,
-                    label: Text('Tebal'),
+                    tooltip: 'Tebal',
+                    icon: Icon(Icons.format_bold_rounded, size: 18),
                   ),
                   ButtonSegment(
                     value: ReaderInkBoldness.extraBold,
-                    label: Text('Ekstra Tebal'),
+                    tooltip: 'Ekstra Tebal',
+                    icon: Icon(Icons.hdr_strong_rounded, size: 18),
                   ),
                 ],
                 selected: {prefs.inkBoldness},
@@ -1511,14 +1517,17 @@ class ReaderSettingsSheet extends StatelessWidget {
               ),
               const SizedBox(height: OTSpacing.sm),
               SegmentedButton<ReaderArabicFont>(
+                showSelectedIcon: false,
                 segments: const [
                   ButtonSegment(
                     value: ReaderArabicFont.lotusLotfi,
-                    label: Text('Lotus Husen'),
+                    tooltip: 'Lotus Husen Reguler',
+                    label: Text('Reguler'),
                   ),
                   ButtonSegment(
                     value: ReaderArabicFont.scheherazade,
-                    label: Text('Lotus Husen Bold'),
+                    tooltip: 'Lotus Husen Tebal',
+                    label: Text('Tebal'),
                   ),
                 ],
                 selected: {prefs.reflowFont},

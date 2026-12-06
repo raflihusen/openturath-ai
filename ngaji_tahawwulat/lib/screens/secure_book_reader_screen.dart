@@ -82,9 +82,13 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
   bool _inspectorOpen = false;
   _InspectorTab _inspectorTab = _InspectorTab.toc;
 
-  // Zoom & fit state
+  // Zoom, fit & exact scroll resume state
   double _zoomScale = 1.0;
   bool _fitWidth = false;
+  double _lastScrollRatio = 0.0;
+  double _pendingInitialScrollRatio = 0.0;
+  Timer? _scrollSaveDebounce;
+  bool _flushedExit = false;
 
   // Inline Audio Dars player state
   BookAudioTrack? _activeAudioTrack;
@@ -106,8 +110,16 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
     final s = _zoomController.value.getMaxScaleOnAxis();
     if ((s - _zoomScale).abs() > 0.02 && mounted) {
       setState(() => _zoomScale = s);
+      _scheduleScrollSave();
     }
   }
+
+  ReaderLayoutMode? _parseLayoutMode(String name) => switch (name) {
+        'rtlSinglePage' => ReaderLayoutMode.rtlSinglePage,
+        'verticalScroll' => ReaderLayoutMode.verticalScroll,
+        'rtlTwoPageSpread' => ReaderLayoutMode.rtlTwoPageSpread,
+        _ => null,
+      };
 
   Future<void> _openExternalAudioUrl(String url) async {
     final uri = Uri.tryParse(url);
@@ -160,17 +172,32 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
       return;
     }
     await ScreenSecurityService.instance.enableProtection();
-    final loadedPrefs = await _progressService.loadPreferences();
+    var loadedPrefs = await _progressService.loadPreferences();
     if (loadedPrefs.keepScreenOn) {
       unawaited(WakelockPlus.enable().catchError((_) {}));
     }
 
     int startPage = widget.initialPdfPage ?? 1;
-    if (widget.initialPdfPage == null && !widget.isSampleOnly) {
+    if (!widget.isSampleOnly) {
       final allProg = await _progressService.loadAllProgress();
-      final saved = allProg[widget.book.bookId];
-      if (saved != null && saved.pdfPage >= 1) {
-        startPage = saved.pdfPage;
+      final saved = allProg[widget.book.bookId] ??
+          ReadingProgressService.progressForSync(widget.book.bookId);
+      if (saved != null) {
+        final savedLayout = _parseLayoutMode(saved.layoutModeName);
+        if (savedLayout != null) {
+          loadedPrefs = loadedPrefs.copyWith(layoutMode: savedLayout);
+        }
+        if (widget.initialPdfPage == null && saved.pdfPage >= 1) {
+          startPage = saved.pdfPage;
+          _lastScrollRatio = saved.lastScrollRatio;
+          _pendingInitialScrollRatio = saved.lastScrollRatio;
+        }
+        _fitWidth = saved.fitWidth;
+        if (saved.zoomScale > 1.01) {
+          _zoomScale = saved.zoomScale;
+          _zoomController.value =
+              Matrix4.diagonal3Values(_zoomScale, _zoomScale, 1.0);
+        }
       }
     }
 
@@ -271,9 +298,9 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
           _loading = false;
         });
         if (loadedPrefs.layoutMode == ReaderLayoutMode.verticalScroll &&
-            clampedStart > 1) {
+            (_pendingInitialScrollRatio > 0.0 || clampedStart > 1)) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            _syncActiveControllerToPage(clampedStart);
+            _restoreVerticalScrollPosition(clampedStart, retriesLeft: 2);
           });
         }
       }
@@ -288,8 +315,80 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
     }
   }
 
+  void _restoreVerticalScrollPosition(int clampedStart, {int retriesLeft = 0}) {
+    if (!mounted || _pdfDoc == null) return;
+    if (_verticalController.hasClients &&
+        _verticalController.position.maxScrollExtent > 0) {
+      final maxExtent = _verticalController.position.maxScrollExtent;
+      final total = _pdfDoc!.pages.length;
+      final ratio = _pendingInitialScrollRatio > 0.0
+          ? _pendingInitialScrollRatio.clamp(0.0, 1.0)
+          : (total <= 1 ? 0.0 : (clampedStart - 1) / (total - 1));
+      _verticalController.jumpTo(maxExtent * ratio);
+      _pendingInitialScrollRatio = 0.0;
+    } else if (retriesLeft > 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _restoreVerticalScrollPosition(clampedStart,
+            retriesLeft: retriesLeft - 1);
+      });
+    } else {
+      _syncActiveControllerToPage(clampedStart);
+    }
+  }
+
+  BookReadingProgress _buildCurrentProgressSnapshot() {
+    final total = _pdfDoc?.pages.length ?? widget.book.pageCount;
+    double ratio = _lastScrollRatio;
+    if (_prefs.layoutMode == ReaderLayoutMode.verticalScroll &&
+        _verticalController.hasClients &&
+        _verticalController.position.maxScrollExtent > 0) {
+      ratio = (_verticalController.offset /
+              _verticalController.position.maxScrollExtent)
+          .clamp(0.0, 1.0);
+    } else if (total > 1) {
+      ratio = ((_currentPdfPage - 1) / (total - 1)).clamp(0.0, 1.0);
+    }
+    return BookReadingProgress(
+      bookId: widget.book.bookId,
+      bookTitle: widget.book.titleAr,
+      pdfPage: _currentPdfPage,
+      printedPage: widget.book.toPrintedPage(_currentPdfPage),
+      totalPages: total,
+      chapterTitle: _chapterForPage(_currentPdfPage),
+      lastScrollRatio: ratio,
+      layoutModeName: _prefs.layoutMode.name,
+      zoomScale: _zoomScale,
+      fitWidth: _fitWidth,
+      updatedAt: DateTime.now(),
+    );
+  }
+
+  void _scheduleScrollSave() {
+    if (widget.isSampleOnly || _pdfDoc == null) return;
+    _scrollSaveDebounce?.cancel();
+    _scrollSaveDebounce = Timer(const Duration(milliseconds: 300), () {
+      if (!mounted) return;
+      unawaited(_progressService.saveProgress(_buildCurrentProgressSnapshot()));
+    });
+  }
+
+  void _flushOnExit() {
+    _scrollSaveDebounce?.cancel();
+    if (_flushedExit || widget.isSampleOnly || _pdfDoc == null) return;
+    _flushedExit = true;
+    final snap = _buildCurrentProgressSnapshot();
+    unawaited(
+      _progressService
+          .saveProgress(snap)
+          .then((_) => _progressService.flushBookStateToServer(snap.bookId))
+          .catchError((_) {}),
+    );
+  }
+
   @override
   void dispose() {
+    _flushOnExit();
+    _scrollSaveDebounce?.cancel();
     _zoomController.removeListener(_onZoomChanged);
     _singlePageController?.dispose();
     _spreadPageController?.dispose();
@@ -353,15 +452,14 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
       _isBookmarked = _bookBookmarks.any((b) => b.pdfPage == clamped);
     });
     if (!widget.isSampleOnly) {
-      unawaited(_progressService.saveProgress(BookReadingProgress(
-        bookId: widget.book.bookId,
-        bookTitle: widget.book.titleAr,
-        pdfPage: clamped,
-        printedPage: widget.book.toPrintedPage(clamped),
-        totalPages: total,
-        chapterTitle: _chapterForPage(clamped),
-        updatedAt: DateTime.now(),
-      )));
+      _lastScrollRatio = (_prefs.layoutMode == ReaderLayoutMode.verticalScroll &&
+              _verticalController.hasClients &&
+              _verticalController.position.maxScrollExtent > 0)
+          ? (_verticalController.offset /
+                  _verticalController.position.maxScrollExtent)
+              .clamp(0.0, 1.0)
+          : (total > 1 ? ((clamped - 1) / (total - 1)).clamp(0.0, 1.0) : 0.0);
+      unawaited(_progressService.saveProgress(_buildCurrentProgressSnapshot()));
     }
   }
 
@@ -413,6 +511,9 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
       });
     }
     await _progressService.savePreferences(next);
+    if (!widget.isSampleOnly && _pdfDoc != null) {
+      unawaited(_progressService.saveProgress(_buildCurrentProgressSnapshot()));
+    }
     if (next.keepScreenOn) {
       unawaited(WakelockPlus.enable().catchError((_) {}));
     } else {
@@ -977,20 +1078,25 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
       ],
     );
 
-    return Focus(
-      focusNode: _keyboardFocus,
-      autofocus: true,
-      onKeyEvent: _handleKeyEvent,
-      child: Scaffold(
-        backgroundColor: paperStyle.background,
-        body: isWide
-            ? Row(
-                children: [
-                  Expanded(child: readerCanvas),
-                  if (_inspectorOpen) _buildDesktopInspector(),
-                ],
-              )
-            : readerCanvas,
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _flushOnExit();
+      },
+      child: Focus(
+        focusNode: _keyboardFocus,
+        autofocus: true,
+        onKeyEvent: _handleKeyEvent,
+        child: Scaffold(
+          backgroundColor: paperStyle.background,
+          body: isWide
+              ? Row(
+                  children: [
+                    Expanded(child: readerCanvas),
+                    if (_inspectorOpen) _buildDesktopInspector(),
+                  ],
+                )
+              : readerCanvas,
+        ),
       ),
     );
   }
@@ -1084,7 +1190,10 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
                     IconButton(
                       tooltip: _fitWidth ? 'Pas Halaman' : 'Pas Lebar',
                       visualDensity: VisualDensity.compact,
-                      onPressed: () => setState(() => _fitWidth = !_fitWidth),
+                      onPressed: () {
+                        setState(() => _fitWidth = !_fitWidth);
+                        _scheduleScrollSave();
+                      },
                       icon: Icon(
                         _fitWidth
                             ? Icons.fit_screen_outlined
@@ -1326,17 +1435,38 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
             child: Row(
               children: [
                 Expanded(
-                  child: BookstoreSegmentedTabs<_InspectorTab>(
-                    selected: _inspectorTab,
-                    onSelected: (tab) => _openInspectorOrSheet(tab),
-                    items: const [
-                      (value: _InspectorTab.toc, label: 'Isi'),
-                      (value: _InspectorTab.search, label: 'Cari'),
-                      (value: _InspectorTab.annotations, label: 'Catatan'),
-                      (value: _InspectorTab.settings, label: 'Tampilan'),
+                  child: SegmentedButton<_InspectorTab>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(
+                        value: _InspectorTab.toc,
+                        tooltip: 'Daftar Isi',
+                        icon: Icon(
+                          Icons.format_list_bulleted_rounded,
+                          size: 18,
+                        ),
+                      ),
+                      ButtonSegment(
+                        value: _InspectorTab.search,
+                        tooltip: 'Cari Isi',
+                        icon: Icon(Icons.search_rounded, size: 18),
+                      ),
+                      ButtonSegment(
+                        value: _InspectorTab.annotations,
+                        tooltip: 'Catatan & Markah',
+                        icon: Icon(Icons.edit_note_rounded, size: 18),
+                      ),
+                      ButtonSegment(
+                        value: _InspectorTab.settings,
+                        tooltip: 'Tampilan',
+                        icon: Icon(Icons.tune_rounded, size: 18),
+                      ),
                     ],
+                    selected: {_inspectorTab},
+                    onSelectionChanged: (s) => _openInspectorOrSheet(s.first),
                   ),
                 ),
+                const SizedBox(width: OTSpacing.xs),
                 IconButton(
                   tooltip: 'Tutup panel',
                   visualDensity: VisualDensity.compact,
@@ -1449,6 +1579,8 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
               if (n.metrics.maxScrollExtent > 0) {
                 final ratio = (n.metrics.pixels / n.metrics.maxScrollExtent)
                     .clamp(0.0, 1.0);
+                _lastScrollRatio = ratio;
+                _scheduleScrollSave();
                 final estPage = (1 + ratio * (total - 1)).round();
                 if (estPage != _currentPdfPage) {
                   unawaited(_onPageChanged(estPage));

@@ -174,9 +174,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(prefs.paperPreset, ReaderPaperPreset.smartDark);
 
-    await tester.tap(find.text('Ekstra Tebal'));
+    // Pastikan tombol Tata Letak & Ketebalan murni ikon (tanpa label Tunggal/Gulir/2 Hal yang terpotong)
+    expect(find.text('Tunggal'), findsNothing);
+    expect(find.text('Gulir'), findsNothing);
+    expect(find.text('2 Hal'), findsNothing);
+
+    await tester.tap(find.byTooltip('Gulir'));
+    await tester.pumpAndSettle();
+    expect(prefs.layoutMode, ReaderLayoutMode.verticalScroll);
+
+    await tester.tap(find.byTooltip('Ekstra Tebal'));
     await tester.pumpAndSettle();
     expect(prefs.inkBoldness, ReaderInkBoldness.extraBold);
+  });
+
+  test('ReadingProgressService saves and warms per-book scroll ratio & layout',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    final service = ReadingProgressService();
+    final prog = BookReadingProgress(
+      bookId: 'al_iqlid',
+      bookTitle: 'الإقليد',
+      pdfPage: 27,
+      printedPage: 25,
+      totalPages: 70,
+      chapterTitle: 'الباب الأول',
+      lastScrollRatio: 0.425,
+      layoutModeName: 'verticalScroll',
+      zoomScale: 1.35,
+      fitWidth: true,
+      updatedAt: DateTime(2026, 12, 6, 10, 30),
+    );
+    await service.saveProgress(prog);
+    await ReadingProgressService.warmMemoryCache();
+
+    final restored = ReadingProgressService.progressForSync('al_iqlid');
+    expect(restored, isNotNull);
+    expect(restored!.pdfPage, 27);
+    expect(restored.lastScrollRatio, closeTo(0.425, 0.0001));
+    expect(restored.layoutModeName, 'verticalScroll');
+    expect(restored.zoomScale, closeTo(1.35, 0.001));
+    expect(restored.fitWidth, isTrue);
+    expect(ReadingProgressService.lastReadSync?.bookId, 'al_iqlid');
   });
 
   testWidgets('ReaderAnnotationsPanel renders bookmarks and notes with jump action',
