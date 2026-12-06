@@ -12,13 +12,17 @@ from app.config import Settings
 logger = logging.getLogger("openturath_maktabah.mailer")
 
 
+class MailNotConfiguredError(RuntimeError):
+    """Dilempar saat mode produksi belum mengatur MAIL_PROVIDER (SMTP / Resend)."""
+
+
 def _otp_bodies(code: str) -> tuple[str, str, str]:
     subject = f"Kode Masuk Ngaji Tahawwulat: {code}"
     text_body = (
         "Assalamu'alaikum warahmatullah,\n\n"
         f"Kode verifikasi 6 digit Anda untuk masuk ke Ngaji Tahawwulat adalah:\n\n"
         f"    {code}\n\n"
-        "Kode ini berlaku selama 10 menit. Jangan bagikan kode ini kepada siapa pun.\n"
+        "Berlaku selama 15 menit. Jangan bagikan kode ini kepada siapa pun.\n"
     )
     html_body = (
         '<div style="font-family:system-ui,-apple-system,sans-serif;max-width:480px;'
@@ -31,7 +35,7 @@ def _otp_bodies(code: str) -> tuple[str, str, str]:
         f'<div style="font-size:32px;font-weight:700;letter-spacing:6px;padding:14px 18px;'
         f'background:#f5f4f0;border-radius:8px;text-align:center;color:#111;">{code}</div>'
         '<p style="margin:16px 0 0;font-size:13px;color:#666;">'
-        "Berlaku selama 10 menit. Jangan pernah membagikan kode ini kepada siapa pun.</p>"
+        "Berlaku selama 15 menit. Jangan pernah membagikan kode ini kepada siapa pun.</p>"
         "</div>"
     )
     return subject, text_body, html_body
@@ -43,12 +47,14 @@ def send_otp_email(settings: Settings, to_email: str, code: str) -> None:
     if provider == "console":
         if settings.env != "production":
             logger.info("OTP console (%s): %s", to_email, code)
-        else:
-            logger.warning(
-                "MAIL_PROVIDER=console pada mode production: OTP untuk %s tidak dikirim via email.",
-                to_email,
-            )
-        return
+            return
+        logger.error(
+            "MAIL_PROVIDER=console pada mode production: OTP untuk %s ditolak (503).",
+            to_email,
+        )
+        raise MailNotConfiguredError(
+            "Server belum mengaktifkan penyedia email (Resend / SMTP) pada mode produksi."
+        )
 
     subject, text_body, html_body = _otp_bodies(code)
 

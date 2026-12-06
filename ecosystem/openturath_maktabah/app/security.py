@@ -110,54 +110,73 @@ def _hash_otp(email: str, code: str, secret: str) -> str:
     return hmac.new(secret.encode("utf-8"), msg, hashlib.sha256).hexdigest()
 
 
+def normalize_otp_code(raw: str) -> str:
+    """Menormalisasi input OTP (spasi, tanda hubung, serta digit Arab-Timur ٠-٩ / Persia ۰-۹)."""
+    out: list[str] = []
+    for ch in str(raw):
+        if "0" <= ch <= "9":
+            out.append(ch)
+        elif "\u0660" <= ch <= "\u0669":
+            out.append(str(ord(ch) - 0x0660))
+        elif "\u06F0" <= ch <= "\u06F9":
+            out.append(str(ord(ch) - 0x06F0))
+    return "".join(out)
+
+
 def create_otp_challenge(db: Database, settings: Settings, email: str) -> str:
     clean = normalize_email(email)
     code = f"{secrets.randbelow(900000) + 100000}"
     now = datetime.now(timezone.utc)
-    expires_at = (now + timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    now_iso = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    expires_at = (now + timedelta(minutes=15)).strftime("%Y-%m-%dT%H:%M:%SZ")
     code_hash = _hash_otp(clean, code, settings.signing_secret)
     with db.connect() as conn:
+        conn.execute(
+            "DELETE FROM otp_challenges WHERE email = ? AND expires_at < ?",
+            (clean, now_iso),
+        )
         conn.execute(
             """
             INSERT INTO otp_challenges (email, code_hash, attempts, expires_at, created_at)
             VALUES (?, ?, 0, ?, ?)
             """,
-            (clean, code_hash, expires_at, now.strftime("%Y-%m-%dT%H:%M:%SZ")),
+            (clean, code_hash, expires_at, now_iso),
         )
     return code
 
 
 def verify_otp_challenge(db: Database, settings: Settings, email: str, code: str) -> bool:
     clean = normalize_email(email)
-    clean_code = code.strip()
+    clean_code = normalize_otp_code(code)
     if len(clean_code) != 6 or not clean_code.isdigit():
         return False
     now_iso = utc_now_iso()
     expected_hash = _hash_otp(clean, clean_code, settings.signing_secret)
     with db.connect() as conn:
-        row = conn.execute(
+        # Terima hingga 3 kode OTP aktif terbaru (anti gagal akibat jeda/balapan kirim ulang email)
+        rows = conn.execute(
             """
             SELECT * FROM otp_challenges
-            WHERE email = ? AND consumed_at IS NULL
-            ORDER BY id DESC LIMIT 1
+            WHERE email = ? AND consumed_at IS NULL AND expires_at >= ? AND attempts < 5
+            ORDER BY id DESC LIMIT 3
             """,
-            (clean,),
-        ).fetchone()
-        if not row:
+            (clean, now_iso),
+        ).fetchall()
+        if not rows:
             return False
-        if row["expires_at"] < now_iso:
-            return False
-        if int(row["attempts"]) >= 5:
-            return False
-        if not hmac.compare_digest(row["code_hash"], expected_hash):
+        matched_row = next(
+            (r for r in rows if hmac.compare_digest(r["code_hash"], expected_hash)),
+            None,
+        )
+        if matched_row is None:
             conn.execute(
                 "UPDATE otp_challenges SET attempts = attempts + 1 WHERE id = ?",
-                (row["id"],),
+                (rows[0]["id"],),
             )
             return False
         conn.execute(
-            "UPDATE otp_challenges SET consumed_at = ? WHERE id = ?",
-            (now_iso, row["id"]),
+            "UPDATE otp_challenges SET consumed_at = ? WHERE email = ? AND consumed_at IS NULL",
+            (now_iso, clean),
         )
     return True
 

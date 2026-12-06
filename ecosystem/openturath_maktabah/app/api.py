@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from app.community_courses import build_community_courses_router
 from app.config import Settings, load_settings
 from app.db import Database, utc_now_iso
-from app.mailer import send_otp_email
+from app.mailer import MailNotConfiguredError, send_otp_email
 from app.midtrans import create_checkout_session, fulfill_paid_order, verify_midtrans_signature
 from app.otbook_crypto import (
     decrypt_kek_secret,
@@ -85,8 +85,28 @@ class SyncStateIn(BaseModel):
     book_id: str
     last_pdf_page: int = Field(default=1, ge=1)
     last_printed_page: int = Field(default=1, ge=1)
+    last_scroll_ratio: float = Field(default=0.0, ge=0.0, le=1.0)
+    reader_layout: str = Field(default="rtlSinglePage", max_length=40)
+    zoom_scale: float = Field(default=1.0, ge=0.5, le=5.0)
+    fit_width: bool = True
     bookmarks: list[dict[str, Any]] = Field(default_factory=list)
     notes: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class AdminBannerIn(BaseModel):
+    banner_key: str = Field(..., min_length=2, max_length=64)
+    badge_ar: str = ""
+    badge_id: str = ""
+    title_ar: str = ""
+    title_id: str = Field(..., min_length=2, max_length=160)
+    subtitle_id: str = ""
+    cta_label_id: str = ""
+    action_type: str = Field(default="open_catalog", pattern="^(open_book|open_catalog|open_search|open_bundle|open_url)$")
+    action_target: str = ""
+    priority: int = 10
+    is_active: bool = True
+    starts_at: str | None = None
+    ends_at: str | None = None
 
 
 class SearchVaultIn(BaseModel):
@@ -200,10 +220,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/api/v1/maktabah/health")
     def health() -> dict[str, Any]:
+        mail_ready = cfg.mail_provider.strip().lower() != "console" or cfg.env != "production"
         return {
             "ok": True,
             "service": "openturath-maktabah",
             "env": cfg.env,
+            "mail_provider": cfg.mail_provider,
+            "mail_ready": mail_ready,
             "ed25519_pub_b64": cfg.ed25519_pub_b64,
         }
 
@@ -216,7 +239,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         code = create_otp_challenge(db, cfg, clean)
         try:
             send_otp_email(cfg, clean, code)
+        except MailNotConfiguredError as exc:
+            with db.connect() as conn:
+                conn.execute(
+                    "DELETE FROM otp_challenges WHERE email = ? AND consumed_at IS NULL",
+                    (clean,),
+                )
+            raise HTTPException(
+                status_code=503,
+                detail={
+                    "reason": "mail_not_configured",
+                    "message": str(exc),
+                },
+            ) from exc
         except Exception as exc:
+            with db.connect() as conn:
+                conn.execute(
+                    "DELETE FROM otp_challenges WHERE id = (SELECT MAX(id) FROM otp_challenges WHERE email = ? AND consumed_at IS NULL)",
+                    (clean,),
+                )
             raise HTTPException(
                 status_code=502,
                 detail={
@@ -224,7 +265,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "message": f"Gagal mengirim email OTP: {exc}",
                 },
             ) from exc
-        resp: dict[str, Any] = {"success": True, "email": clean, "expires_in_seconds": 600}
+        resp: dict[str, Any] = {"success": True, "email": clean, "expires_in_seconds": 900}
         # Hanya kembalikan dev_otp di environment non-produksi agar uji lokal & pytest langsung berjalan
         if cfg.env != "production":
             resp["dev_otp"] = code
@@ -665,11 +706,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         with db.connect() as conn:
             conn.execute(
                 """
-                INSERT INTO reading_sync (user_email, book_id, last_pdf_page, last_printed_page, bookmarks_json, notes_json, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO reading_sync (
+                    user_email, book_id, last_pdf_page, last_printed_page,
+                    last_scroll_ratio, reader_layout, zoom_scale, fit_width,
+                    bookmarks_json, notes_json, updated_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(user_email, book_id) DO UPDATE SET
                     last_pdf_page = excluded.last_pdf_page,
                     last_printed_page = excluded.last_printed_page,
+                    last_scroll_ratio = excluded.last_scroll_ratio,
+                    reader_layout = excluded.reader_layout,
+                    zoom_scale = excluded.zoom_scale,
+                    fit_width = excluded.fit_width,
                     bookmarks_json = excluded.bookmarks_json,
                     notes_json = excluded.notes_json,
                     updated_at = excluded.updated_at
@@ -679,6 +728,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     body.book_id,
                     body.last_pdf_page,
                     body.last_printed_page,
+                    body.last_scroll_ratio,
+                    body.reader_layout,
+                    body.zoom_scale,
+                    1 if body.fit_width else 0,
                     json.dumps(body.bookmarks, ensure_ascii=False),
                     json.dumps(body.notes, ensure_ascii=False),
                     now,
@@ -697,6 +750,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "book_id": r["book_id"],
                     "last_pdf_page": int(r["last_pdf_page"]),
                     "last_printed_page": int(r["last_printed_page"]),
+                    "last_scroll_ratio": float(r["last_scroll_ratio"]) if "last_scroll_ratio" in r.keys() else 0.0,
+                    "reader_layout": str(r["reader_layout"]) if "reader_layout" in r.keys() else "rtlSinglePage",
+                    "zoom_scale": float(r["zoom_scale"]) if "zoom_scale" in r.keys() else 1.0,
+                    "fit_width": bool(r["fit_width"]) if "fit_width" in r.keys() else True,
                     "bookmarks": json.loads(r["bookmarks_json"]),
                     "notes": json.loads(r["notes_json"]),
                     "updated_at": r["updated_at"],
@@ -704,6 +761,76 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 for r in rows
             ],
         }
+
+    @app.get("/api/v1/maktabah/banners")
+    def list_public_banners() -> dict[str, Any]:
+        now_iso = utc_now_iso()
+        with db.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT banner_key, badge_ar, badge_id, title_ar, title_id, subtitle_id,
+                       cta_label_id, action_type, action_target, priority, starts_at, ends_at
+                FROM banners
+                WHERE is_active = 1
+                  AND (starts_at IS NULL OR starts_at = '' OR starts_at <= ?)
+                  AND (ends_at IS NULL OR ends_at = '' OR ends_at >= ?)
+                ORDER BY priority ASC, id DESC
+                """,
+                (now_iso, now_iso),
+            ).fetchall()
+        return {"success": True, "banners": [dict(r) for r in rows]}
+
+    @app.post("/api/v1/maktabah/admin/banners", dependencies=[Depends(require_admin)])
+    def admin_upsert_banner(body: AdminBannerIn) -> dict[str, Any]:
+        now_iso = utc_now_iso()
+        with db.connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO banners (
+                    banner_key, badge_ar, badge_id, title_ar, title_id, subtitle_id,
+                    cta_label_id, action_type, action_target, priority, is_active,
+                    starts_at, ends_at, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(banner_key) DO UPDATE SET
+                    badge_ar = excluded.badge_ar,
+                    badge_id = excluded.badge_id,
+                    title_ar = excluded.title_ar,
+                    title_id = excluded.title_id,
+                    subtitle_id = excluded.subtitle_id,
+                    cta_label_id = excluded.cta_label_id,
+                    action_type = excluded.action_type,
+                    action_target = excluded.action_target,
+                    priority = excluded.priority,
+                    is_active = excluded.is_active,
+                    starts_at = excluded.starts_at,
+                    ends_at = excluded.ends_at
+                """,
+                (
+                    body.banner_key.strip(),
+                    body.badge_ar.strip(),
+                    body.badge_id.strip(),
+                    body.title_ar.strip(),
+                    body.title_id.strip(),
+                    body.subtitle_id.strip(),
+                    body.cta_label_id.strip(),
+                    body.action_type,
+                    body.action_target.strip(),
+                    body.priority,
+                    1 if body.is_active else 0,
+                    body.starts_at,
+                    body.ends_at,
+                    now_iso,
+                ),
+            )
+        return {"success": True, "banner_key": body.banner_key.strip()}
+
+    @app.delete("/api/v1/maktabah/admin/banners/{banner_key}", dependencies=[Depends(require_admin)])
+    def admin_delete_banner(banner_key: str) -> dict[str, Any]:
+        with db.connect() as conn:
+            cur = conn.execute("DELETE FROM banners WHERE banner_key = ?", (banner_key.strip(),))
+            if cur.rowcount == 0:
+                raise HTTPException(status_code=404, detail="Spanduk tidak ditemukan.")
+        return {"success": True, "banner_key": banner_key.strip()}
 
     @app.post("/api/v1/maktabah/preorder")
     def register_preorder(body: PreorderIn, user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:

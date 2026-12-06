@@ -160,10 +160,32 @@ CREATE TABLE IF NOT EXISTS reading_sync (
     book_id TEXT NOT NULL,
     last_pdf_page INTEGER NOT NULL DEFAULT 1,
     last_printed_page INTEGER NOT NULL DEFAULT 1,
+    last_scroll_ratio REAL NOT NULL DEFAULT 0.0,
+    reader_layout TEXT NOT NULL DEFAULT 'rtlSinglePage',
+    zoom_scale REAL NOT NULL DEFAULT 1.0,
+    fit_width INTEGER NOT NULL DEFAULT 1,
     bookmarks_json TEXT NOT NULL DEFAULT '[]',
     notes_json TEXT NOT NULL DEFAULT '[]',
     updated_at TEXT NOT NULL,
     PRIMARY KEY (user_email, book_id)
+);
+
+CREATE TABLE IF NOT EXISTS banners (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    banner_key TEXT UNIQUE NOT NULL,
+    badge_ar TEXT NOT NULL DEFAULT '',
+    badge_id TEXT NOT NULL DEFAULT '',
+    title_ar TEXT NOT NULL DEFAULT '',
+    title_id TEXT NOT NULL,
+    subtitle_id TEXT NOT NULL DEFAULT '',
+    cta_label_id TEXT NOT NULL DEFAULT '',
+    action_type TEXT NOT NULL DEFAULT 'open_catalog',
+    action_target TEXT NOT NULL DEFAULT '',
+    priority INTEGER NOT NULL DEFAULT 10,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    starts_at TEXT,
+    ends_at TEXT,
+    created_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS preorder_leads (
@@ -337,6 +359,26 @@ class Database:
             if "audio_tracks_json" not in cols:
                 conn.execute(
                     "ALTER TABLE books ADD COLUMN audio_tracks_json TEXT NOT NULL DEFAULT '[]'"
+                )
+            sync_cols = {
+                str(r["name"])
+                for r in conn.execute("PRAGMA table_info(reading_sync)").fetchall()
+            }
+            if "last_scroll_ratio" not in sync_cols:
+                conn.execute(
+                    "ALTER TABLE reading_sync ADD COLUMN last_scroll_ratio REAL NOT NULL DEFAULT 0.0"
+                )
+            if "reader_layout" not in sync_cols:
+                conn.execute(
+                    "ALTER TABLE reading_sync ADD COLUMN reader_layout TEXT NOT NULL DEFAULT 'rtlSinglePage'"
+                )
+            if "zoom_scale" not in sync_cols:
+                conn.execute(
+                    "ALTER TABLE reading_sync ADD COLUMN zoom_scale REAL NOT NULL DEFAULT 1.0"
+                )
+            if "fit_width" not in sync_cols:
+                conn.execute(
+                    "ALTER TABLE reading_sync ADD COLUMN fit_width INTEGER NOT NULL DEFAULT 1"
                 )
 
     def ensure_user(

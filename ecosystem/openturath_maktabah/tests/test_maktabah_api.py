@@ -691,3 +691,95 @@ def test_kwic_shards_container_v2_roundtrip_and_no_plain_leak(tmp_path: Path) ->
     assert dec_kwic["v"] == 1
     assert len(dec_kwic["pages"]) == 1
     assert len(dec_kwic["pages"][0]) >= 1
+
+
+def test_otp_hardening_production_guard_resend_race_and_arabic_digits(tmp_path: Path) -> None:
+    # 1. Mode production + mail_provider=console WAJIB menolak request-otp dengan 503 (bukan 200 palsu)
+    prod_base = _make_settings(tmp_path / "prod")
+    prod_settings = Settings(**{**prod_base.__dict__, "env": "production", "mail_provider": "console"})
+    prod_client = TestClient(create_app(prod_settings))
+    h_res = prod_client.get("/api/v1/maktabah/health")
+    assert h_res.status_code == 200
+    assert h_res.json()["mail_ready"] is False
+    fail_otp = prod_client.post("/api/v1/maktabah/auth/request-otp", json={"email": "santri@example.com"})
+    assert fail_otp.status_code == 503
+    assert fail_otp.json()["detail"]["reason"] == "mail_not_configured"
+
+    # 2. Balapan resend (OTP #1 + OTP #2) & input digit Arab-Timur + spasi harus tetap diterima
+    dev_client = TestClient(create_app(_make_settings(tmp_path / "dev")))
+    otp1 = dev_client.post("/api/v1/maktabah/auth/request-otp", json={"email": "race@example.com"}).json()["dev_otp"]
+    otp2 = dev_client.post("/api/v1/maktabah/auth/request-otp", json={"email": "race@example.com"}).json()["dev_otp"]
+    assert otp1 != otp2 or len(otp1) == 6
+
+    hindi_map = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
+    formatted_otp1 = " ".join(otp1.translate(hindi_map))
+    ver = dev_client.post(
+        "/api/v1/maktabah/auth/verify-otp",
+        json={"email": "race@example.com", "code": formatted_otp1},
+    )
+    assert ver.status_code == 200
+    assert ver.json()["token"]
+
+    # Setelah salah satu OTP dipakai, semua challenge aktif untuk email tersebut hangus (anti-replay)
+    replay = dev_client.post(
+        "/api/v1/maktabah/auth/verify-otp",
+        json={"email": "race@example.com", "code": otp2},
+    )
+    assert replay.status_code == 401
+
+
+def test_banners_crud_and_extended_reading_sync(tmp_path: Path) -> None:
+    settings = _make_settings(tmp_path)
+    client = TestClient(create_app(settings))
+    admin_hdr = {"X-Admin-Token": settings.admin_token}
+
+    # Banner CRUD
+    up = client.post(
+        "/api/v1/maktabah/admin/banners",
+        headers=admin_hdr,
+        json={
+            "banner_key": "promo_syarh_usus",
+            "badge_ar": "جديد",
+            "badge_id": "Edisi Khusus",
+            "title_ar": "شرح الأسس والمنطلقات",
+            "title_id": "Syarh al-Usus wa al-Munthalaqat",
+            "subtitle_id": "39 pelajaran tahkik + 778 hasyiyah lengkap.",
+            "cta_label_id": "Lihat Kitab",
+            "action_type": "open_book",
+            "action_target": "syarh_al_usus",
+            "priority": 1,
+        },
+    )
+    assert up.status_code == 200
+    pub = client.get("/api/v1/maktabah/banners")
+    assert pub.status_code == 200
+    assert len(pub.json()["banners"]) == 1
+    assert pub.json()["banners"][0]["banner_key"] == "promo_syarh_usus"
+
+    # Reading Sync dengan scroll_ratio & layout
+    otp = client.post("/api/v1/maktabah/auth/request-otp", json={"email": "reader@example.com"}).json()["dev_otp"]
+    token = client.post("/api/v1/maktabah/auth/verify-otp", json={"email": "reader@example.com", "code": otp}).json()["token"]
+    hdr = {"Authorization": f"Bearer {token}"}
+    s_post = client.post(
+        "/api/v1/maktabah/sync",
+        headers=hdr,
+        json={
+            "book_id": "al_iqlid",
+            "last_pdf_page": 24,
+            "last_printed_page": 23,
+            "last_scroll_ratio": 0.625,
+            "reader_layout": "verticalScroll",
+            "zoom_scale": 1.35,
+            "fit_width": False,
+        },
+    )
+    assert s_post.status_code == 200
+    s_get = client.get("/api/v1/maktabah/sync", headers=hdr).json()["items"]
+    assert len(s_get) == 1
+    assert s_get[0]["last_scroll_ratio"] == pytest.approx(0.625, rel=1e-3)
+    assert s_get[0]["reader_layout"] == "verticalScroll"
+    assert s_get[0]["fit_width"] is False
+
+    # Hapus banner
+    assert client.delete("/api/v1/maktabah/admin/banners/promo_syarh_usus", headers=admin_hdr).status_code == 200
+    assert client.get("/api/v1/maktabah/banners").json()["banners"] == []
