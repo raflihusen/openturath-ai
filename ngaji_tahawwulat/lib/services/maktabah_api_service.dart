@@ -552,29 +552,6 @@ class MaktabahApiService {
     return _parseBodyOrThrow(res);
   }
 
-  Future<void> registerPreorder({
-    required String bookId,
-    required String fullName,
-    required String whatsapp,
-    required String city,
-    int quantity = 1,
-  }) async {
-    final res = await _client
-        .post(
-          _uri('/preorder'),
-          headers: await _headers(),
-          body: jsonEncode({
-            'book_id': bookId,
-            'full_name': fullName,
-            'whatsapp': whatsapp,
-            'city': city,
-            'quantity': quantity,
-          }),
-        )
-        .timeout(const Duration(seconds: 12));
-    _parseBodyOrThrow(res);
-  }
-
   /// Silent refresh lisensi Ed25519 di latar belakang bila sisa masa tenggang < 45 hari.
   Future<void> silentRefreshLicenseIfNeeded(String bookId) async {
     final token = await getToken();

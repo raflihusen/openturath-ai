@@ -14,6 +14,7 @@ import '../services/maktabah_api_service.dart';
 import '../services/offline_license_service.dart';
 import '../services/otbook_search_service.dart';
 import '../services/otbook_vault_service.dart';
+import 'arabic_snippet_text.dart';
 import 'book_cover_frame.dart';
 
 /// Palet Pencarian Cepat (`⌘K`) khusus Maktabah Kitab Fikih Tahawwulat:
@@ -360,15 +361,10 @@ class _QuickSearchDialogState extends State<QuickSearchDialog> {
                                 ],
                               ),
                               const SizedBox(height: OTSpacing.xs),
-                              Directionality(
-                                textDirection: TextDirection.rtl,
-                                child: Text(
-                                  hit.snippet,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style:
-                                      OTTypography.arabicQuote(color: primary),
-                                ),
+                              ArabicSnippetText(
+                                snippet: hit.snippet,
+                                query: _query,
+                                maxLines: 2,
                               ),
                             ],
                           ),

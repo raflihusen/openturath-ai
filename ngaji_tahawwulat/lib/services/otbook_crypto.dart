@@ -94,6 +94,7 @@ class OtbookCrypto {
   static const int flagHasSearch = 1 << 1;
   static const int flagHasReflow = 1 << 2;
   static const int flagHasSse = 1 << 3;
+  static const int flagHasKwic = 1 << 4;
 
   static final List<int> _otbookSalt = utf8.encode('otbook-v1');
   static final List<int> _wrapSalt = utf8.encode('otbook-wrap-v1');
@@ -105,13 +106,17 @@ class OtbookCrypto {
     return b64uEncode(digest.bytes.sublist(0, 8));
   }
 
-  static AesGcm _aesGcm() {
+  static final AesGcm _aesGcmCipher = _initAesGcm();
+
+  static AesGcm _initAesGcm() {
     try {
       return FlutterAesGcm.with256bits();
     } catch (_) {
       return AesGcm.with256bits();
     }
   }
+
+  static AesGcm _aesGcm() => _aesGcmCipher;
 
   static final Hkdf _hkdf = Hkdf(hmac: Hmac.sha256(), outputLength: 32);
   static final X25519 _x25519 = X25519();

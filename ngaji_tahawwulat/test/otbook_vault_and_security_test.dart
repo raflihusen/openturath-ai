@@ -516,6 +516,7 @@ void main() {
         expect(header.streams.containsKey('reflow'), isFalse);
         expect(header.streams.containsKey('search'), isFalse);
         expect(header.streams.containsKey('sse'), isTrue);
+        expect(header.streams.containsKey('kwic'), isTrue);
 
         final toc = await vault.readToc(
           otbookFile: otbFile,
@@ -530,8 +531,22 @@ void main() {
           cekBytes: freeCheck.cekBytes!,
           tocEntries: toc,
         );
-        expect(search.search('الايمان'), isNotEmpty);
+        final localHits = search.search('الايمان');
+        expect(localHits, isNotEmpty);
+        expect(localHits.first.snippet, isNot(contains('Cocok terindeks')));
+        expect(localHits.first.snippet, contains('«'));
+        expect(localHits.first.snippet, contains('»'));
         search.dispose();
+
+        final acrossHits = await OtbookSearchService.searchAcrossBooks(
+          query: 'الايمان',
+          vault: vault,
+          unlockedBooks: [(book: iqlid, cek: freeCheck.cekBytes!)],
+        );
+        expect(acrossHits, isNotEmpty);
+        expect(acrossHits.first.snippet, isNot(contains('Cocok terindeks')));
+        expect(acrossHits.first.snippet, contains('«'));
+        expect(acrossHits.first.snippet, contains('»'));
         OtbookCrypto.zeroFill(freeCheck.cekBytes);
       } finally {
         await tmpDir.delete(recursive: true);

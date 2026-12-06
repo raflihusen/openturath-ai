@@ -25,6 +25,8 @@ import hashlib
 import hmac
 import json
 import os
+import random
+import re
 import secrets
 import struct
 from dataclasses import dataclass
@@ -49,6 +51,52 @@ FLAG_HAS_TOC = 1 << 0
 FLAG_HAS_SEARCH = 1 << 1
 FLAG_HAS_REFLOW = 1 << 2
 FLAG_HAS_SSE = 1 << 3
+FLAG_HAS_KWIC = 1 << 4
+
+
+def _clean_kwic_fragment(text: str) -> str:
+    cleaned = re.sub(r"^#{1,6}\s*", "", text)
+    cleaned = cleaned.replace("**", "").replace("__", "").replace("`", "")
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
+def build_kwic_shards_payload(
+    *,
+    cek: bytes,
+    book_id: str,
+    book_version: int,
+    search_pages: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Menyusun fragmen konteks Syamilah terfragmentasi & teracak per halaman
+    tanpa naskah Word berurutan ataupun metadata paragraf."""
+    seed_bytes = hashlib.sha256(
+        derive_stream_key(cek, book_id, book_version, "kwic-shuffle")
+    ).digest()
+    rng = random.Random(int.from_bytes(seed_bytes[:8], "big"))
+
+    page_shards: list[list[str]] = []
+    for row in search_pages:
+        body = _clean_kwic_fragment(str(row.get("display_text") or ""))
+        words = body.split()
+        if not words:
+            page_shards.append([])
+            continue
+        shards: list[str] = []
+        # Iris menjadi potongan 14 kata berjeda 12 kata (2 kata jembatan anti potong frasa),
+        # lalu acak urutannya agar tidak dapat dirangkai ulang menjadi naskah Word utuh.
+        step = 12
+        window = 14
+        for start in range(0, len(words), step):
+            seg = " ".join(words[start : min(len(words), start + window)]).strip()
+            if seg:
+                shards.append(seg)
+            if start + window >= len(words):
+                break
+        if len(shards) > 1:
+            rng.shuffle(shards)
+        page_shards.append(shards)
+
+    return {"v": 1, "pages": page_shards}
 
 
 def hmac_sse_token(sse_key: bytes, normalized_token: str) -> str:
@@ -258,6 +306,7 @@ def build_otbook_container(
     search_pages: list[dict[str, Any]] | None = None,
     reflow_payload: dict[str, Any] | None = None,
     sse_payload: dict[str, Any] | None = None,
+    kwic_payload: dict[str, Any] | None = None,
     container_version: int = OTBOOK_VERSION,
     chunk_size: int = DEFAULT_CHUNK_SIZE,
 ) -> OtbookPackageResult:
@@ -311,6 +360,13 @@ def build_otbook_container(
         sse_gz = gzip.compress(json.dumps(sse_payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8"), compresslevel=6)
         sse_blob = encrypt_blob(sse_key, sse_gz, f"{book_id}:{book_version}:sse".encode("utf-8"))
         extra_streams.append(("sse", sse_blob))
+
+    if kwic_payload is not None:
+        flags |= FLAG_HAS_KWIC
+        kwic_key = derive_stream_key(cek, book_id, book_version, "kwic")
+        kwic_gz = gzip.compress(json.dumps(kwic_payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8"), compresslevel=6)
+        kwic_blob = encrypt_blob(kwic_key, kwic_gz, f"{book_id}:{book_version}:kwic".encode("utf-8"))
+        extra_streams.append(("kwic", kwic_blob))
 
     # Iterasi 2 langkah agar offset absolut di header_json persis akurat
     stream_meta["pdf"] = {"offset": 0, "length": len(pdf_stream_bytes)}

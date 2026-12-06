@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ngaji_tahawwulat/core/design/ot_typography.dart';
 import 'package:ngaji_tahawwulat/core/reader_paper_theme.dart';
@@ -11,6 +12,7 @@ import 'package:ngaji_tahawwulat/screens/main_shell_screen.dart';
 import 'package:ngaji_tahawwulat/services/maktabah_api_service.dart';
 import 'package:ngaji_tahawwulat/services/otbook_search_service.dart';
 import 'package:ngaji_tahawwulat/services/reading_progress_service.dart';
+import 'package:ngaji_tahawwulat/widgets/arabic_snippet_text.dart';
 import 'package:ngaji_tahawwulat/widgets/bookstore_surfaces.dart';
 import 'package:ngaji_tahawwulat/widgets/quote_card_dialog.dart';
 import 'package:ngaji_tahawwulat/widgets/reader_overlays.dart';
@@ -48,7 +50,7 @@ void main() {
     expect(find.text('Tersedia Offline'), findsOneWidget);
   });
 
-  testWidgets('BookDetailScreen shows specs, sample 30p, and preorder CTA',
+  testWidgets('BookDetailScreen shows specs and sample 30p without preorder CTA',
       (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
@@ -67,12 +69,7 @@ void main() {
       scrollable: verticalScroll,
     );
     expect(find.text('Sampel (30 Hal.)'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Minat Versi Cetak Fisik? Daftar Pre-Order'),
-      200,
-      scrollable: verticalScroll,
-    );
-    expect(find.text('Minat Versi Cetak Fisik? Daftar Pre-Order'), findsOneWidget);
+    expect(find.text('Minat Versi Cetak Fisik? Daftar Pre-Order'), findsNothing);
   });
 
   testWidgets('ReaderTocSheet searches Arabic chapters ignoring harakat',
@@ -433,6 +430,58 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Tampilan'), findsOneWidget);
     expect(find.text('Bahasa'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 16));
+    await tester.pump(const Duration(seconds: 22));
+  });
+
+  testWidgets(
+      'ArabicSnippetText highlights Syamilah KWIC match without raw guillemets',
+      (tester) async {
+    await tester.pumpWidget(
+      wrap(
+        const ArabicSnippetText(
+          snippet: '… وفي بيان أصول «فِقْهُ التَّحَوُّلَاتِ» وسنة المواقف …',
+          query: 'فقه التحولات',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final richText = tester.widget<RichText>(find.byType(RichText));
+    final plain = richText.text.toPlainText();
+    expect(plain, contains('فِقْهُ التَّحَوُّلَاتِ'));
+    expect(plain, isNot(contains('«')));
+    expect(plain, isNot(contains('»')));
+  });
+
+  testWidgets(
+      'Typing letters and Shift+/ inside TextField never triggers shell or modal shortcuts',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const MainShellScreen(),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 150));
+
+    // Switch to Search tab which has an active TextField
+    await tester.tap(find.text('Cari').last);
+    await tester.pump(const Duration(milliseconds: 150));
+
+    final field = find.byType(TextField).first;
+    await tester.tap(field);
+    await tester.pump();
+    await tester.enterText(field, 'ftbgzn');
+    await tester.pump();
+
+    // Bare Shift + '/' (?) while editing MUST NOT open Pintasan Keyboard dialog
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.slash);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(find.text('Pintasan Keyboard'), findsNothing);
 
     await tester.pump(const Duration(seconds: 16));
     await tester.pump(const Duration(seconds: 22));

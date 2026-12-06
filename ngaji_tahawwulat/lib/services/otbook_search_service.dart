@@ -51,13 +51,167 @@ class OtbookSearchService {
   }
 
   /// Memuat stream `sse` (Blinded HMAC) atau fallback `search` (v1) ke RAM.
+  String? _kwicBookId;
+  List<List<String>>? _kwicPages;
+
+  /// Melampirkan fragmen konteks teracak (`kwic` stream) hanya saat pencarian dipakai.
+  void attachKwicPayload({
+    required String bookId,
+    required Map<String, dynamic>? kwicPayload,
+  }) {
+    final rawPages = kwicPayload?['pages'];
+    if (rawPages is! List) {
+      _kwicBookId = null;
+      _kwicPages = null;
+      return;
+    }
+    _kwicBookId = bookId;
+    _kwicPages = rawPages
+        .map(
+          (pageEntry) => pageEntry is List
+              ? pageEntry.map((e) => e.toString()).toList(growable: false)
+              : const <String>[],
+        )
+        .toList(growable: false);
+  }
+
+  static bool _kwicWordMatchesToken(String normWord, String qt) {
+    if (normWord.isEmpty || qt.isEmpty) return false;
+    if (normWord == qt) return true;
+    return qt.length >= 2 && normWord.contains(qt);
+  }
+
+  static String _buildArabicKwicSnippet({
+    required List<String> shards,
+    required String query,
+    required String chapTitle,
+    required int printedPage,
+  }) {
+    final fallback = chapTitle.isNotEmpty
+        ? '$chapTitle · ص ${toArabicIndicDigits(printedPage)}'
+        : 'ص ${toArabicIndicDigits(printedPage)}';
+    if (shards.isEmpty) return fallback;
+
+    final qTokens = normalizeArabicSearch(query)
+        .split(RegExp(r'\s+'))
+        .where((t) => t.isNotEmpty)
+        .toList(growable: false);
+    if (qTokens.isEmpty) return fallback;
+
+    List<String>? bestWords;
+    List<String>? bestNormWords;
+    int bestWinStart = 0;
+    int bestWinEnd = 0;
+    int bestScore = -1;
+
+    for (final shard in shards) {
+      final words = shard
+          .trim()
+          .split(RegExp(r'\s+'))
+          .where((w) => w.isNotEmpty)
+          .toList(growable: false);
+      if (words.isEmpty) continue;
+      final normWords =
+          words.map(normalizeArabicSearch).toList(growable: false);
+
+      final matchPositions = <int>[];
+      for (int i = 0; i < normWords.length; i++) {
+        final nw = normWords[i];
+        if (qTokens.any((qt) => _kwicWordMatchesToken(nw, qt))) {
+          matchPositions.add(i);
+        }
+      }
+      if (matchPositions.isEmpty) continue;
+
+      final mid = words.length / 2.0;
+      for (final startPos in matchPositions) {
+        final maxEnd = startPos + qTokens.length + 3;
+        final endCandidates = qTokens.length == 1
+            ? [startPos]
+            : matchPositions
+                .where((p) => p >= startPos && p <= maxEnd)
+                .toList(growable: false);
+        for (final endPos in endCandidates) {
+          final matchedSet = <int>{};
+          int exactMatches = 0;
+          for (int k = startPos; k <= endPos; k++) {
+            final nw = normWords[k];
+            for (int t = 0; t < qTokens.length; t++) {
+              final qt = qTokens[t];
+              if (_kwicWordMatchesToken(nw, qt)) {
+                matchedSet.add(t);
+                if (nw == qt) exactMatches++;
+              }
+            }
+          }
+          final beforeCtx = startPos < 5 ? startPos : 5;
+          final afterCtx = (words.length - 1 - endPos) < 5
+              ? (words.length - 1 - endPos)
+              : 5;
+          final balanceCtx = beforeCtx < afterCtx ? beforeCtx : afterCtx;
+          final span = endPos - startPos;
+          final centerDist = ((startPos + endPos) / 2.0 - mid).abs().round();
+          final score = matchedSet.length * 1000 +
+              exactMatches * 100 +
+              balanceCtx * 25 -
+              span * 15 -
+              centerDist;
+          if (score > bestScore) {
+            bestScore = score;
+            bestWords = words;
+            bestNormWords = normWords;
+            bestWinStart = startPos;
+            bestWinEnd = endPos;
+          }
+        }
+      }
+    }
+
+    if (bestWords == null || bestNormWords == null) {
+      return fallback;
+    }
+
+    final sliceStart = bestWinStart > 5 ? bestWinStart - 5 : 0;
+    final sliceEnd = bestWinEnd + 6 < bestWords.length
+        ? bestWinEnd + 6
+        : bestWords.length;
+
+    final out = StringBuffer();
+    final needsPrefixDots = sliceStart > 0 || shards.length > 1;
+    final needsSuffixDots = sliceEnd < bestWords.length || shards.length > 1;
+    if (needsPrefixDots) out.write('… ');
+
+    var inHighlight = false;
+    for (int i = sliceStart; i < sliceEnd; i++) {
+      final isHit = i >= bestWinStart &&
+          i <= bestWinEnd &&
+          qTokens.any((qt) => _kwicWordMatchesToken(bestNormWords![i], qt));
+      if (isHit && !inHighlight) {
+        if (i > sliceStart) out.write(' ');
+        out.write('«');
+        inHighlight = true;
+      } else if (!isHit && inHighlight) {
+        out.write('» ');
+        inHighlight = false;
+      } else if (i > sliceStart) {
+        out.write(' ');
+      }
+      out.write(bestWords[i]);
+    }
+    if (inHighlight) out.write('»');
+    if (needsSuffixDots) out.write(' …');
+    return out.toString().trim();
+  }
+
   Future<void> loadBookIndex({
     required OtbookVaultService vault,
     required MaktabahBook book,
     required Uint8List cekBytes,
     List<TocEntry>? tocEntries,
   }) async {
-    if (_loadedBookId == book.bookId && isReady) return;
+    if (_loadedBookId == book.bookId && isReady && _kwicBookId == book.bookId) {
+      return;
+    }
     final otbFile = await vault.getOtbookFile(book.bookId, book.bookVersion);
     final bookTitle = book.titleAr.isNotEmpty ? book.titleAr : book.titleId;
 
@@ -76,6 +230,15 @@ class OtbookSearchService {
         bookVersion: book.bookVersion,
         ssePayload: Map<String, dynamic>.from(sseRaw),
         tocEntries: resolvedToc,
+      );
+      final kwicRaw = await vault.readStreamJson(
+        otbookFile: otbFile,
+        cekBytes: cekBytes,
+        streamName: 'kwic',
+      );
+      attachKwicPayload(
+        bookId: book.bookId,
+        kwicPayload: kwicRaw is Map ? Map<String, dynamic>.from(kwicRaw) : null,
       );
       return;
     }
@@ -209,6 +372,7 @@ class OtbookSearchService {
     required List<List<int>> pages,
     required Map<String, List<int>> tokensMap,
     required Map<int, String> chapterTitles,
+    List<List<String>>? kwicPages,
     int limit = 80,
   }) {
     final norm = normalizeArabicSearch(query);
@@ -238,6 +402,7 @@ class OtbookSearchService {
         return pa.compareTo(pb);
       });
 
+    final pageKwicShards = kwicPages;
     final hits = <BookSearchHit>[];
     for (final idx in sorted) {
       if (idx < 0 || idx >= pages.length) continue;
@@ -246,6 +411,15 @@ class OtbookSearchService {
       final printedPg = meta[1];
       final chapId = meta.length >= 3 ? meta[2] : 0;
       final chapTitle = chapterTitles[chapId] ?? '';
+      final shards = (pageKwicShards != null && idx < pageKwicShards.length)
+          ? pageKwicShards[idx]
+          : const <String>[];
+      final snippet = _buildArabicKwicSnippet(
+        shards: shards,
+        query: query,
+        chapTitle: chapTitle,
+        printedPage: printedPg,
+      );
       hits.add(
         BookSearchHit(
           bookId: bookId,
@@ -253,7 +427,7 @@ class OtbookSearchService {
           pdfPage: pdfPg,
           printedPage: printedPg,
           chapter: chapTitle,
-          snippet: 'Cocok terindeks terenkripsi di hlm. $printedPg ($query)',
+          snippet: snippet,
         ),
       );
       if (hits.length >= limit) break;
@@ -279,6 +453,7 @@ class OtbookSearchService {
         pages: _ssePages!,
         tokensMap: _sseTokens!,
         chapterTitles: _chapterTitles,
+        kwicPages: (_kwicBookId == _loadedBookId) ? _kwicPages : null,
         limit: limit,
       );
     }
@@ -355,7 +530,23 @@ class OtbookSearchService {
             ssePayload: Map<String, dynamic>.from(sseRaw),
             tocEntries: toc,
           );
-          allHits.addAll(svc.search(query, limit: limitPerBook));
+          final firstPass = svc.search(query, limit: limitPerBook);
+          if (firstPass.isNotEmpty) {
+            final kwicRaw = await vault.readStreamJson(
+              otbookFile: file,
+              cekBytes: item.cek,
+              streamName: 'kwic',
+            );
+            if (kwicRaw is Map) {
+              svc.attachKwicPayload(
+                bookId: item.book.bookId,
+                kwicPayload: Map<String, dynamic>.from(kwicRaw),
+              );
+              allHits.addAll(svc.search(query, limit: limitPerBook));
+            } else {
+              allHits.addAll(firstPass);
+            }
+          }
         } finally {
           svc.dispose();
         }

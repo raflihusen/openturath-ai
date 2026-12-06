@@ -78,7 +78,7 @@ class OtbookVaultService {
     final bytes = byteData.buffer
         .asUint8List(byteData.offsetInBytes, byteData.lengthInBytes);
     final part = File('${target.path}.part');
-    await part.writeAsBytes(bytes, flush: true);
+    await part.writeAsBytes(bytes);
     if (await target.exists()) {
       await target.delete();
     }
@@ -308,12 +308,13 @@ class OtbookVaultService {
   }
 
   /// Membuka PDF terenkripsi secara streaming random-access 64 KB lewat `PdfDocument.openCustom`.
-  /// PDF utuh TIDAK PERNAH ditulis ke disk maupun ditampung utuh di RAM.
-  /// Cache LRU RAM dibatasi maks 16 blok (~1 MB) dan langsung di-zero-fill saat tergusur/dispose.
+  /// PDF utuh TIDAK PERNAH ditulis ke disk. Cache LRU RAM diperbesar ke 512 blok (~32 MB)
+  /// untuk mencegah thrashing saat membalik halaman, dengan pre-warm header+xref dan
+  /// langsung di-zero-fill saat tergusur maupun dispose.
   Future<PdfDocument> openEncryptedPdfDocument({
     required File otbookFile,
     required Uint8List cekBytes,
-    int maxCachedChunks = 16,
+    int maxCachedChunks = 512,
   }) async {
     final raf = await otbookFile.open(mode: FileMode.read);
     final header = await OtbookHeader.parseFromRandomAccess(raf);
@@ -331,10 +332,11 @@ class OtbookVaultService {
     );
 
     final lru = <int, Uint8List>{};
+    final inFlight = <int, Future<Uint8List>>{};
     Future<void> ioLock = Future<void>.value();
     bool disposed = false;
 
-    Future<T> runSerialized<T>(Future<T> Function() op) {
+    Future<T> runIoSerialized<T>(Future<T> Function() op) {
       final completer = Completer<T>();
       ioLock = ioLock.then((_) async {
         try {
@@ -353,59 +355,88 @@ class OtbookVaultService {
         return existing;
       }
 
-      final fullEncLen = header.chunkSize + header.chunkOverhead;
-      final chunkStart = pdfMeta.offset + chunkIdx * fullEncLen;
-      final encLen = (chunkIdx < header.totalPdfChunks - 1)
-          ? fullEncLen
-          : (header.originalPdfSize - chunkIdx * header.chunkSize) +
-              header.chunkOverhead;
+      final active = inFlight[chunkIdx];
+      if (active != null) return active;
 
-      await raf.setPosition(chunkStart);
-      final encBlob = await raf.read(encLen);
-      final aad = utf8.encode(
-          '${header.bookId}:${header.bookVersion}:pdf:$chunkIdx');
-      final plainChunk = await OtbookCrypto.decryptBlob(
-        key: pdfKey,
-        blob: encBlob,
-        aad: aad,
-      );
+      final future = () async {
+        final fullEncLen = header.chunkSize + header.chunkOverhead;
+        final chunkStart = pdfMeta.offset + chunkIdx * fullEncLen;
+        final encLen = (chunkIdx < header.totalPdfChunks - 1)
+            ? fullEncLen
+            : (header.originalPdfSize - chunkIdx * header.chunkSize) +
+                header.chunkOverhead;
 
-      while (lru.length >= maxCachedChunks) {
-        final oldestKey = lru.keys.first;
-        final evicted = lru.remove(oldestKey);
-        OtbookCrypto.zeroFill(evicted);
+        final encBlob = await runIoSerialized(() async {
+          if (disposed) return Uint8List(0);
+          await raf.setPosition(chunkStart);
+          return raf.read(encLen);
+        });
+        if (disposed) return Uint8List(0);
+
+        final aad = utf8.encode(
+            '${header.bookId}:${header.bookVersion}:pdf:$chunkIdx');
+        final plainChunk = await OtbookCrypto.decryptBlob(
+          key: pdfKey,
+          blob: encBlob,
+          aad: aad,
+        );
+
+        while (lru.length >= maxCachedChunks) {
+          final oldestKey = lru.keys.first;
+          final evicted = lru.remove(oldestKey);
+          OtbookCrypto.zeroFill(evicted);
+        }
+        if (!disposed) {
+          lru[chunkIdx] = plainChunk;
+        } else {
+          OtbookCrypto.zeroFill(plainChunk);
+        }
+        return plainChunk;
+      }();
+
+      inFlight[chunkIdx] = future;
+      try {
+        return await future;
+      } finally {
+        inFlight.remove(chunkIdx);
       }
-      lru[chunkIdx] = plainChunk;
-      return plainChunk;
     }
+
+    // Pre-warm paralel bagian awal PDF (%PDF header/catalog) dan ekor PDF (xref table)
+    final warmTargets = <int>{
+      0,
+      if (header.totalPdfChunks > 1) 1,
+      if (header.totalPdfChunks > 2) header.totalPdfChunks - 2,
+      if (header.totalPdfChunks > 1) header.totalPdfChunks - 1,
+    }.toList();
+    await Future.wait(warmTargets.map(loadChunk));
 
     return PdfDocument.openCustom(
       sourceName: 'otbook://${header.bookId}/v${header.bookVersion}',
       fileSize: header.originalPdfSize,
-      maxSizeToCacheOnMemory: 1024 * 1024,
-      read: (Uint8List buffer, int position, int size) {
-        return runSerialized(() async {
-          if (disposed || size <= 0 || position >= header.originalPdfSize) {
-            return 0;
-          }
-          final maxReadable =
-              (position + size > header.originalPdfSize)
-                  ? (header.originalPdfSize - position)
-                  : size;
-          int written = 0;
-          while (written < maxReadable) {
-            final absPos = position + written;
-            final chunkIdx = absPos ~/ header.chunkSize;
-            final chunkOffset = absPos % header.chunkSize;
-            final chunkBytes = await loadChunk(chunkIdx);
-            final avail = chunkBytes.length - chunkOffset;
-            final needed = maxReadable - written;
-            final copyLen = avail < needed ? avail : needed;
-            buffer.setRange(written, written + copyLen, chunkBytes, chunkOffset);
-            written += copyLen;
-          }
-          return written;
-        });
+      maxSizeToCacheOnMemory: 32 * 1024 * 1024,
+      read: (Uint8List buffer, int position, int size) async {
+        if (disposed || size <= 0 || position >= header.originalPdfSize) {
+          return 0;
+        }
+        final maxReadable =
+            (position + size > header.originalPdfSize)
+                ? (header.originalPdfSize - position)
+                : size;
+        int written = 0;
+        while (written < maxReadable) {
+          final absPos = position + written;
+          final chunkIdx = absPos ~/ header.chunkSize;
+          final chunkOffset = absPos % header.chunkSize;
+          final chunkBytes = await loadChunk(chunkIdx);
+          if (disposed || chunkBytes.isEmpty) break;
+          final avail = chunkBytes.length - chunkOffset;
+          final needed = maxReadable - written;
+          final copyLen = avail < needed ? avail : needed;
+          buffer.setRange(written, written + copyLen, chunkBytes, chunkOffset);
+          written += copyLen;
+        }
+        return written;
       },
       onDispose: () {
         disposed = true;
@@ -413,7 +444,7 @@ class OtbookVaultService {
           OtbookCrypto.zeroFill(buf);
         }
         lru.clear();
-        unawaited(runSerialized(() => raf.close()));
+        unawaited(runIoSerialized(() => raf.close()));
       },
     );
   }

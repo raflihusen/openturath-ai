@@ -34,6 +34,7 @@ from app.fts_vault import ServerFtsVault
 from app.otbook_crypto import (
     OTBOOK_V2,
     b64u_decode,
+    build_kwic_shards_payload,
     build_otbook_container,
     build_sse_payload,
     encrypt_kek_secret,
@@ -941,6 +942,12 @@ def main() -> None:
             search_pages=search_pages,
             toc_entries=toc_entries,
         )
+        kwic_payload = build_kwic_shards_payload(
+            cek=cek,
+            book_id=spec.book_id,
+            book_version=book_version,
+            search_pages=search_pages,
+        )
         pdf_bytes = pdf_path.read_bytes()
         pkg = build_otbook_container(
             book_id=spec.book_id,
@@ -953,6 +960,7 @@ def main() -> None:
             search_pages=None,   # ZERO plaintext Word search stream in client!
             reflow_payload=None, # ZERO plaintext Word reflow stream in client!
             sse_payload=sse_payload,
+            kwic_payload=kwic_payload,
             container_version=OTBOOK_V2,
         )
 

@@ -14,6 +14,7 @@ import '../services/maktabah_api_service.dart';
 import '../services/offline_license_service.dart';
 import '../services/otbook_search_service.dart';
 import '../services/otbook_vault_service.dart';
+import '../widgets/arabic_snippet_text.dart';
 import '../widgets/book_cover_frame.dart';
 import '../widgets/bookstore_surfaces.dart';
 import 'secure_book_reader_screen.dart';
@@ -616,16 +617,11 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                                                     ),
                                                     if (items[j].snippet.isNotEmpty) ...[
                                                       const SizedBox(height: OTSpacing.xs),
-                                                      Directionality(
-                                                        textDirection: TextDirection.rtl,
-                                                        child: Align(
-                                                          alignment: AlignmentDirectional.centerStart,
-                                                          child: Text(
-                                                            items[j].snippet,
-                                                            style: OTTypography.body(
-                                                              color: primary,
-                                                            ),
-                                                          ),
+                                                      Align(
+                                                        alignment: AlignmentDirectional.centerStart,
+                                                        child: ArabicSnippetText(
+                                                          snippet: items[j].snippet,
+                                                          query: _queryController.text.trim(),
                                                         ),
                                                       ),
                                                     ],

@@ -17,10 +17,12 @@ from app.arabic_text import normalize_arabic_search
 from app.config import Settings
 from app.otbook_crypto import (
     OTBOOK_V2,
+    FLAG_HAS_KWIC,
     FLAG_HAS_SSE,
     OtbookReader,
     b64u_decode,
     b64u_encode,
+    build_kwic_shards_payload,
     build_otbook_container,
     build_sse_payload,
     ed25519_public_from_seed,
@@ -648,3 +650,44 @@ def test_server_fts_search_snippet_cap_access_and_rate_limit(tmp_path: Path) -> 
         )
         statuses.append(rr.status_code)
     assert 429 in statuses
+
+
+def test_kwic_shards_container_v2_roundtrip_and_no_plain_leak(tmp_path: Path) -> None:
+    cek = secrets.token_bytes(32)
+    search_pages = [
+        {
+            "pdf_page": 1,
+            "printed_page": 1,
+            "chapter": "مقدمة",
+            "display_text": "بسم الله الرحمن الرحيم في بيان أصول فقه التحولات وعلامات الساعة الكبرى في آخر الزمان",
+        }
+    ]
+    kwic_payload = build_kwic_shards_payload(
+        cek=cek,
+        book_id="kwic_test",
+        book_version=2,
+        search_pages=search_pages,
+    )
+    pkg = build_otbook_container(
+        book_id="kwic_test",
+        book_version=2,
+        cek=cek,
+        pdf_bytes=b"%PDF-1.4\n%test\n",
+        page_count=1,
+        printed_page_offset=0,
+        toc_entries=[],
+        search_pages=None,
+        reflow_payload=None,
+        sse_payload=None,
+        kwic_payload=kwic_payload,
+        container_version=OTBOOK_V2,
+    )
+    rdr = OtbookReader(pkg.otbook_bytes, cek)
+    assert (rdr.flags & FLAG_HAS_KWIC) != 0
+    assert "kwic" in rdr.header["streams"]
+    assert "reflow" not in rdr.header["streams"]
+    assert "search" not in rdr.header["streams"]
+    dec_kwic = rdr.read_stream_json("kwic")
+    assert dec_kwic["v"] == 1
+    assert len(dec_kwic["pages"]) == 1
+    assert len(dec_kwic["pages"][0]) >= 1

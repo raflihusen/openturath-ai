@@ -14,6 +14,7 @@ import '../models/maktabah_book.dart';
 import '../services/maktabah_api_service.dart';
 import '../services/otbook_search_service.dart';
 import '../services/reading_progress_service.dart';
+import 'arabic_snippet_text.dart';
 import 'bookstore_surfaces.dart';
 
 /// Watermark forensik 2 lapis (teks diagonal tipis + mikro-pola pelacakan per halaman).
@@ -416,88 +417,6 @@ class _ReaderSearchSheetState extends State<ReaderSearchSheet> {
     super.dispose();
   }
 
-  /// Membangun TextSpan dengan sorotan kata kunci yang toleran harakat/hamzah.
-  TextSpan _buildHighlightedSnippet(
-    String snippet,
-    String query,
-    bool dark,
-  ) {
-    final baseStyle = OTTypography.arabicQuote(
-      color: OTColors.textPrimary(dark),
-    );
-    final tokens = OtbookSearchService.normalizeArabicSearch(query)
-        .split(RegExp(r'\s+'))
-        .where((t) => t.isNotEmpty)
-        .toList();
-    if (tokens.isEmpty) {
-      return TextSpan(text: snippet, style: baseStyle);
-    }
-
-    // Petakan setiap indeks karakter normalisasi kembali ke indeks asli di snippet
-    final normChars = <String>[];
-    final origIndex = <int>[];
-    for (int i = 0; i < snippet.length; i++) {
-      final ch = snippet[i];
-      final norm = OtbookSearchService.normalizeArabicSearch(ch);
-      if (norm.isNotEmpty) {
-        for (int j = 0; j < norm.length; j++) {
-          normChars.add(norm[j]);
-          origIndex.add(i);
-        }
-      }
-    }
-    final normStr = normChars.join();
-    final highlighted = List<bool>.filled(snippet.length, false);
-
-    for (final tok in tokens) {
-      int start = 0;
-      while (true) {
-        final pos = normStr.indexOf(tok, start);
-        if (pos < 0) break;
-        final endPos = pos + tok.length - 1;
-        if (endPos < origIndex.length) {
-          final rawStart = origIndex[pos];
-          int rawEnd = origIndex[endPos] + 1;
-          // Ikutkan harakat menempel tepat setelah huruf terakhir match
-          while (rawEnd < snippet.length &&
-              OtbookSearchService.normalizeArabicSearch(snippet[rawEnd])
-                  .isEmpty &&
-              !RegExp(r'\s').hasMatch(snippet[rawEnd])) {
-            rawEnd++;
-          }
-          for (int k = rawStart; k < rawEnd && k < snippet.length; k++) {
-            highlighted[k] = true;
-          }
-        }
-        start = pos + tok.length;
-      }
-    }
-
-    final spans = <InlineSpan>[];
-    int i = 0;
-    while (i < snippet.length) {
-      final isHi = highlighted[i];
-      int j = i + 1;
-      while (j < snippet.length && highlighted[j] == isHi) {
-        j++;
-      }
-      spans.add(
-        TextSpan(
-          text: snippet.substring(i, j),
-          style: isHi
-              ? baseStyle.copyWith(
-                  fontWeight: FontWeight.w700,
-                  backgroundColor: OTColors.goldSurface(dark),
-                  color: OTColors.textPrimary(dark),
-                )
-              : baseStyle,
-        ),
-      );
-      i = j;
-    }
-    return TextSpan(children: spans);
-  }
-
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -648,17 +567,9 @@ class _ReaderSearchSheetState extends State<ReaderSearchSheet> {
                                       ],
                                     ),
                                     const SizedBox(height: OTSpacing.xs),
-                                    Directionality(
-                                      textDirection: TextDirection.rtl,
-                                      child: RichText(
-                                        maxLines: 3,
-                                        overflow: TextOverflow.ellipsis,
-                                        text: _buildHighlightedSnippet(
-                                          hit.snippet,
-                                          _query,
-                                          dark,
-                                        ),
-                                      ),
+                                    ArabicSnippetText(
+                                      snippet: hit.snippet,
+                                      query: _query,
                                     ),
                                   ],
                                 ),

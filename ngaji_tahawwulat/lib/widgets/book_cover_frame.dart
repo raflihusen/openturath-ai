@@ -112,19 +112,25 @@ class _BookCoverFrameState extends State<BookCoverFrame> {
           ),
         );
 
-    Widget bundledOrFallback() => Image.asset(
-          'assets/covers/${book.bookId}.webp',
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => fallbackCover(),
-        );
+    final decodeWidth = (widget.width * 2).round().clamp(120, 640);
 
-    final innerArt = book.coverUrl.trim().isEmpty
-        ? bundledOrFallback()
+    Widget networkOrFallback() => book.coverUrl.trim().isEmpty
+        ? fallbackCover()
         : Image.network(
             book.coverUrl,
             fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => bundledOrFallback(),
+            cacheWidth: decodeWidth,
+            errorBuilder: (_, __, ___) => fallbackCover(),
           );
+
+    // Prioritaskan 100% aset sampul lokal (.webp terbundel) agar etalase terbuka
+    // seketika tanpa puluhan request HTTP / timeout saat membuka aplikasi.
+    final innerArt = Image.asset(
+      'assets/covers/${book.bookId}.webp',
+      fit: BoxFit.cover,
+      cacheWidth: decodeWidth,
+      errorBuilder: (_, __, ___) => networkOrFallback(),
+    );
 
     final coverWidget = AnimatedContainer(
       duration: OTMotion.resolve(context, OTMotion.normal),

@@ -256,96 +256,6 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     }
   }
 
-  Future<void> _openPreorderDialog() async {
-    final user = await MaktabahApiService.instance.restoreCachedUser();
-    if (!mounted) return;
-    final nameCtrl = TextEditingController(text: user?.name ?? '');
-    final waCtrl = TextEditingController();
-    final cityCtrl = TextEditingController();
-    final qtyCtrl = TextEditingController(text: '1');
-
-    final submit = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Minat Versi Cetak'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Kami akan menghubungi Anda via WhatsApp saat kuota cetak offset dibuka.',
-                style: OTTypography.caption(
-                  color: OTColors.textSecondary(
-                    Theme.of(ctx).brightness == Brightness.dark,
-                  ),
-                ),
-              ),
-              const SizedBox(height: OTSpacing.md),
-              TextField(
-                controller: nameCtrl,
-                decoration: const InputDecoration(labelText: 'Nama Lengkap'),
-              ),
-              const SizedBox(height: OTSpacing.sm),
-              TextField(
-                controller: waCtrl,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'Nomor WhatsApp'),
-              ),
-              const SizedBox(height: OTSpacing.sm),
-              TextField(
-                controller: cityCtrl,
-                decoration: const InputDecoration(labelText: 'Kota / Pesantren'),
-              ),
-              const SizedBox(height: OTSpacing.sm),
-              TextField(
-                controller: qtyCtrl,
-                keyboardType: TextInputType.number,
-                decoration:
-                    const InputDecoration(labelText: 'Jumlah Eksemplar'),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Kirim'),
-          ),
-        ],
-      ),
-    );
-
-    if (submit == true) {
-      final messengerContext = context;
-      try {
-        await MaktabahApiService.instance.registerPreorder(
-          bookId: _book.bookId,
-          fullName: nameCtrl.text,
-          whatsapp: waCtrl.text,
-          city: cityCtrl.text,
-          quantity: int.tryParse(qtyCtrl.text) ?? 1,
-        );
-        if (mounted && messengerContext.mounted) {
-          AppSnackBar.show(messengerContext,
-              message: 'Minat cetak fisik Anda telah dicatat.');
-        }
-      } catch (_) {
-        if (mounted && messengerContext.mounted) {
-          AppSnackBar.show(messengerContext,
-              message: 'Silakan masuk terlebih dahulu untuk mendaftar PO.');
-        }
-      }
-    }
-    nameCtrl.dispose();
-    waCtrl.dispose();
-    cityCtrl.dispose();
-    qtyCtrl.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -558,30 +468,6 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: OTSpacing.md),
-            Divider(height: 1, color: OTColors.borderSubtle(dark)),
-            const SizedBox(height: OTSpacing.sm),
-            InkWell(
-              onTap: _openPreorderDialog,
-              borderRadius: OTRadius.xsBorder,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: OTSpacing.xs),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.local_shipping_outlined,
-                        size: 16, color: secondary),
-                    const SizedBox(width: OTSpacing.sm),
-                    Text(
-                      'Minat Versi Cetak Fisik? Daftar Pre-Order',
-                      style: OTTypography.captionMedium(
-                        color: OTColors.accent(dark),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
           ] else ...[
             if (_downloading) ...[
               Text(
@@ -610,10 +496,6 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 FilledButton(
                   onPressed: _downloading ? null : _downloadAndRead,
                   child: Text(_isDownloaded ? 'Baca Kitab' : 'Unduh & Baca'),
-                ),
-                TextButton(
-                  onPressed: _openPreorderDialog,
-                  child: const Text('Minat Versi Cetak Fisik? Daftar Pre-Order'),
                 ),
               ],
             ),

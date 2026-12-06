@@ -89,10 +89,11 @@ class _MainShellScreenState extends State<MainShellScreen> {
     final items = [
       ('⌘K / Ctrl+K', Loc.pick('Buka tab Pencarian 44 Kitab', 'Open 44-Book Search', 'فتح البحث الشامل')),
       ('⌘1 - ⌘4', Loc.pick('Pindah tab (Maktabah, Cari, Catatan, Pengaturan)', 'Switch tabs (Library, Search, Notes, Settings)', 'التبديل بين التبويبات')),
-      ('Z', Loc.pick('Mode baca fokus (Zen) di Reader', 'Zen reading mode in Reader', 'وضع القراءة المركّزة')),
+      ('⌘F / ⌘G / ⌘B', Loc.pick('Cari isi, lompat halaman, markah di Reader', 'Search, jump page, bookmark in Reader', 'البحث والانتقال والعلامة')),
+      ('⌘Z', Loc.pick('Mode baca fokus (Zen) di Reader', 'Zen reading mode in Reader', 'وضع القراءة المركّزة')),
       ('<- / ->', Loc.pick('Halaman sebelumnya / berikutnya', 'Previous / next page', 'الصفحة السابقة / التالية')),
-      ('+ / - / 0', Loc.pick('Perbesar / perkecil / reset zoom', 'Zoom in / out / reset', 'تكبير / تصغير / إعادة')),
-      ('?', Loc.pick('Tampilkan daftar pintasan ini', 'Show shortcuts guide', 'عرض دليل الاختصارات')),
+      ('⌘+ / ⌘- / ⌘0', Loc.pick('Perbesar / perkecil / reset zoom', 'Zoom in / out / reset', 'تكبير / تصغير / إعادة')),
+      ('⌘/ / Ctrl+/', Loc.pick('Tampilkan daftar pintasan ini', 'Show shortcuts guide', 'عرض دليل الاختصارات')),
     ];
     showDialog<void>(
       context: context,
@@ -218,7 +219,9 @@ class _MainShellScreenState extends State<MainShellScreen> {
               _onTabSelected(2),
           const SingleActivator(LogicalKeyboardKey.digit4, control: true): () =>
               _onTabSelected(3),
-          const SingleActivator(LogicalKeyboardKey.slash, shift: true):
+          const SingleActivator(LogicalKeyboardKey.slash, meta: true):
+              _openShortcutsHelp,
+          const SingleActivator(LogicalKeyboardKey.slash, control: true):
               _openShortcutsHelp,
         },
         child: Focus(autofocus: false, child: child),
@@ -286,9 +289,9 @@ class _MainShellScreenState extends State<MainShellScreen> {
                         const SizedBox(height: OTSpacing.sm),
                         Tooltip(
                           message: Loc.pick(
-                            'Pintasan Keyboard (?)',
-                            'Keyboard Shortcuts (?)',
-                            'الاختصارات (؟)',
+                            'Pintasan Keyboard (⌘/)',
+                            'Keyboard Shortcuts (⌘/)',
+                            'الاختصارات (⌘/)',
                           ),
                           child: InkWell(
                             onTap: _openShortcutsHelp,

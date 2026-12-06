@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -243,14 +242,6 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
           cekBytes: cek,
         );
         final toc = await _vault.readToc(otbookFile: otbFile, cekBytes: cek);
-        unawaited(_searchService
-            .loadBookIndex(
-              vault: _vault,
-              book: widget.book,
-              cekBytes: cek,
-              tocEntries: toc,
-            )
-            .catchError((_) {}));
         unawaited(MaktabahApiService.instance
             .silentRefreshLicenseIfNeeded(widget.book.bookId));
         _pdfDoc = doc;
@@ -554,16 +545,33 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
 
   bool get _isWideDesktop => MediaQuery.of(context).size.width >= 960;
 
-  void _openInspectorOrSheet(_InspectorTab tab) {
-    if (tab == _InspectorTab.search &&
-        (widget.isSampleOnly || !_searchService.isReady)) {
+  Future<void>? _searchLoadFuture;
+
+  Future<void> _ensureSearchIndexLoaded() {
+    if (_searchService.isReady || _cekBytes == null) {
+      return Future<void>.value();
+    }
+    return _searchLoadFuture ??= _searchService
+        .loadBookIndex(
+          vault: _vault,
+          book: widget.book,
+          cekBytes: _cekBytes!,
+          tocEntries: _toc,
+        )
+        .catchError((_) {});
+  }
+
+  Future<void> _openInspectorOrSheet(_InspectorTab tab) async {
+    if (tab == _InspectorTab.search && widget.isSampleOnly) {
       AppSnackBar.show(
         context,
-        message: widget.isSampleOnly
-            ? 'Pencarian penuh tersedia pada edisi kitab lengkap.'
-            : 'Indeks pencarian sedang disiapkan…',
+        message: 'Pencarian penuh tersedia pada edisi kitab lengkap.',
       );
       return;
+    }
+    if (tab == _InspectorTab.search && !_searchService.isReady) {
+      await _ensureSearchIndexLoaded();
+      if (!mounted) return;
     }
 
     if (_isWideDesktop) {
@@ -725,39 +733,42 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
     _zoomController.value = Matrix4.identity();
   }
 
+  bool _isEditingText() {
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return true;
+    final primaryFocus = FocusManager.instance.primaryFocus;
+    final ctx = primaryFocus?.context;
+    if (ctx == null) return false;
+    if (ctx.widget is EditableText) return true;
+    return ctx.findAncestorWidgetOfExactType<EditableText>() != null;
+  }
+
   KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
-    // Jangan bajak tombol ketikan saat fokus sedang di TextField inspector
-    final primaryFocus = FocusManager.instance.primaryFocus;
-    if (primaryFocus != null &&
-        primaryFocus != _keyboardFocus &&
-        primaryFocus.context?.widget is EditableText) {
-      return KeyEventResult.ignored;
-    }
+    if (_isEditingText()) return KeyEventResult.ignored;
 
     final key = event.logicalKey;
     final metaOrCtrl = HardwareKeyboard.instance.isMetaPressed ||
         HardwareKeyboard.instance.isControlPressed;
     final total = _pdfDoc?.pages.length ?? 1;
 
-    if ((metaOrCtrl && key == LogicalKeyboardKey.keyF) ||
-        key == LogicalKeyboardKey.keyF) {
-      _openInspectorOrSheet(_InspectorTab.search);
+    if (metaOrCtrl && key == LogicalKeyboardKey.keyF) {
+      unawaited(_openInspectorOrSheet(_InspectorTab.search));
       return KeyEventResult.handled;
     }
-    if (key == LogicalKeyboardKey.keyT) {
-      _openInspectorOrSheet(_InspectorTab.toc);
+    if (metaOrCtrl && key == LogicalKeyboardKey.keyT) {
+      unawaited(_openInspectorOrSheet(_InspectorTab.toc));
       return KeyEventResult.handled;
     }
-    if (key == LogicalKeyboardKey.keyB) {
+    if (metaOrCtrl && key == LogicalKeyboardKey.keyB) {
       unawaited(_toggleBookmark());
       return KeyEventResult.handled;
     }
-    if (key == LogicalKeyboardKey.keyG) {
+    if (metaOrCtrl && key == LogicalKeyboardKey.keyG) {
       unawaited(_openJumpPageDialog());
       return KeyEventResult.handled;
     }
-    if (key == LogicalKeyboardKey.keyZ) {
+    if (metaOrCtrl && key == LogicalKeyboardKey.keyZ) {
       setState(() {
         final enteringZen = _chromeVisible || _inspectorOpen;
         _chromeVisible = !enteringZen;
@@ -765,19 +776,20 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
       });
       return KeyEventResult.handled;
     }
-    if (key == LogicalKeyboardKey.keyN) {
+    if (metaOrCtrl && key == LogicalKeyboardKey.keyN) {
       unawaited(_openNoteDialog());
       return KeyEventResult.handled;
     }
-    if (key == LogicalKeyboardKey.equal || key == LogicalKeyboardKey.add) {
+    if (metaOrCtrl &&
+        (key == LogicalKeyboardKey.equal || key == LogicalKeyboardKey.add)) {
       _adjustZoom(0.25);
       return KeyEventResult.handled;
     }
-    if (key == LogicalKeyboardKey.minus) {
+    if (metaOrCtrl && key == LogicalKeyboardKey.minus) {
       _adjustZoom(-0.25);
       return KeyEventResult.handled;
     }
-    if (key == LogicalKeyboardKey.digit0) {
+    if (metaOrCtrl && key == LogicalKeyboardKey.digit0) {
       _resetZoom();
       return KeyEventResult.handled;
     }
@@ -789,7 +801,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
       _jumpToPdfPage(total, recordJumpBack: true);
       return KeyEventResult.handled;
     }
-    if (key == LogicalKeyboardKey.space || key == LogicalKeyboardKey.pageDown) {
+    if (key == LogicalKeyboardKey.pageDown) {
       _jumpToPdfPage(_currentPdfPage + 1);
       return KeyEventResult.handled;
     }
@@ -988,34 +1000,32 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
     String chapterTitle,
     bool isWide,
   ) {
-    final barBg = paperStyle.background.withValues(alpha: 0.86);
+    final barBg = paperStyle.background.withValues(alpha: 0.96);
     final ink = paperStyle.ink;
     final muted = paperStyle.secondaryInk;
 
     final inner = ClipRRect(
       borderRadius: isWide ? OTRadius.cardBorder : BorderRadius.zero,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-        child: Container(
-          decoration: BoxDecoration(
-            color: barBg,
-            borderRadius: isWide ? OTRadius.cardBorder : null,
-            border: isWide
-                ? Border.all(color: muted.withValues(alpha: 0.20))
-                : Border(
-                    bottom: BorderSide(color: muted.withValues(alpha: 0.18)),
-                  ),
-          ),
-          child: SafeArea(
-            top: !isWide,
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: OTSpacing.sm,
-                vertical: OTSpacing.xs,
-              ),
-              child: Row(
-                children: [
+      child: Container(
+        decoration: BoxDecoration(
+          color: barBg,
+          borderRadius: isWide ? OTRadius.cardBorder : null,
+          border: isWide
+              ? Border.all(color: muted.withValues(alpha: 0.20))
+              : Border(
+                  bottom: BorderSide(color: muted.withValues(alpha: 0.18)),
+                ),
+        ),
+        child: SafeArea(
+          top: !isWide,
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: OTSpacing.sm,
+              vertical: OTSpacing.xs,
+            ),
+            child: Row(
+              children: [
                   IconButton(
                     tooltip: 'Kembali',
                     onPressed: () => Navigator.of(context).pop(),
@@ -1143,7 +1153,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
                   ),
                   if (isWide)
                     IconButton(
-                      tooltip: 'Mode Fokus Zen (Z)',
+                      tooltip: 'Mode Fokus Zen (⌘Z)',
                       onPressed: () => setState(() {
                         _chromeVisible = false;
                         _inspectorOpen = false;
@@ -1159,8 +1169,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
             ),
           ),
         ),
-      ),
-    );
+      );
 
     if (!isWide) return inner;
     return SafeArea(
@@ -1186,7 +1195,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
     required ({int current, int total})? chapterProg,
   }) {
     final isWide = _isWideDesktop;
-    final barBg = paperStyle.background.withValues(alpha: 0.88);
+    final barBg = paperStyle.background.withValues(alpha: 0.96);
     final ink = paperStyle.ink;
     final muted = paperStyle.secondaryInk;
     final pct = totalPages > 0
@@ -1195,87 +1204,84 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
 
     final inner = ClipRRect(
       borderRadius: isWide ? OTRadius.cardBorder : BorderRadius.zero,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-        child: Container(
-          decoration: BoxDecoration(
-            color: barBg,
-            borderRadius: isWide ? OTRadius.cardBorder : null,
-            border: isWide
-                ? Border.all(color: muted.withValues(alpha: 0.20))
-                : Border(
-                    top: BorderSide(color: muted.withValues(alpha: 0.18)),
-                  ),
-          ),
-          child: SafeArea(
-            top: false,
-            bottom: !isWide,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                OTSpacing.base,
-                OTSpacing.sm,
-                OTSpacing.base,
-                OTSpacing.sm,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    children: [
-                      InkWell(
-                        onTap: _openJumpPageDialog,
-                        borderRadius: OTRadius.xsBorder,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: OTSpacing.sm,
-                            vertical: OTSpacing.xs,
-                          ),
-                          child: Text(
-                            'ص ${toArabicIndicDigits(printedPage)} · $shownPdfPage / $totalPages ($pct%)',
-                            style: OTTypography.captionMedium(color: ink),
-                          ),
+      child: Container(
+        decoration: BoxDecoration(
+          color: barBg,
+          borderRadius: isWide ? OTRadius.cardBorder : null,
+          border: isWide
+              ? Border.all(color: muted.withValues(alpha: 0.20))
+              : Border(
+                  top: BorderSide(color: muted.withValues(alpha: 0.18)),
+                ),
+        ),
+        child: SafeArea(
+          top: false,
+          bottom: !isWide,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              OTSpacing.base,
+              OTSpacing.sm,
+              OTSpacing.base,
+              OTSpacing.sm,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    InkWell(
+                      onTap: _openJumpPageDialog,
+                      borderRadius: OTRadius.xsBorder,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: OTSpacing.sm,
+                          vertical: OTSpacing.xs,
                         ),
-                      ),
-                      if (chapterProg != null) ...[
-                        const SizedBox(width: OTSpacing.sm),
-                        Text(
-                          'Bab ${chapterProg.current}/${chapterProg.total}',
-                          style: OTTypography.caption(color: muted),
+                        child: Text(
+                          'ص ${toArabicIndicDigits(printedPage)} · $shownPdfPage / $totalPages ($pct%)',
+                          style: OTTypography.captionMedium(color: ink),
                         ),
-                      ],
-                      const Spacer(),
-                      if (_jumpBackPdfPage != null)
-                        TextButton.icon(
-                          onPressed: () {
-                            final back = _jumpBackPdfPage!;
-                            setState(() => _jumpBackPdfPage = null);
-                            _jumpToPdfPage(back);
-                          },
-                          icon: const Icon(Icons.undo_rounded, size: 16),
-                          label: Text('Kembali Hal. $_jumpBackPdfPage'),
-                        ),
-                    ],
-                  ),
-                  if (totalPages > 1)
-                    Directionality(
-                      textDirection: TextDirection.rtl,
-                      child: Slider(
-                        value: shownPdfPage
-                            .toDouble()
-                            .clamp(1, totalPages.toDouble()),
-                        min: 1,
-                        max: totalPages.toDouble(),
-                        onChanged: (v) =>
-                            setState(() => _scrubPage = v.round()),
-                        onChangeEnd: (v) {
-                          final target = v.round();
-                          setState(() => _scrubPage = null);
-                          _jumpToPdfPage(target);
-                        },
                       ),
                     ),
-                ],
-              ),
+                    if (chapterProg != null) ...[
+                      const SizedBox(width: OTSpacing.sm),
+                      Text(
+                        'Bab ${chapterProg.current}/${chapterProg.total}',
+                        style: OTTypography.caption(color: muted),
+                      ),
+                    ],
+                    const Spacer(),
+                    if (_jumpBackPdfPage != null)
+                      TextButton.icon(
+                        onPressed: () {
+                          final back = _jumpBackPdfPage!;
+                          setState(() => _jumpBackPdfPage = null);
+                          _jumpToPdfPage(back);
+                        },
+                        icon: const Icon(Icons.undo_rounded, size: 16),
+                        label: Text('Kembali Hal. $_jumpBackPdfPage'),
+                      ),
+                  ],
+                ),
+                if (totalPages > 1)
+                  Directionality(
+                    textDirection: TextDirection.rtl,
+                    child: Slider(
+                      value: shownPdfPage
+                          .toDouble()
+                          .clamp(1, totalPages.toDouble()),
+                      min: 1,
+                      max: totalPages.toDouble(),
+                      onChanged: (v) =>
+                          setState(() => _scrubPage = v.round()),
+                      onChangeEnd: (v) {
+                        final target = v.round();
+                        setState(() => _scrubPage = null);
+                        _jumpToPdfPage(target);
+                      },
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
@@ -1452,6 +1458,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
             },
             child: ListView.builder(
               controller: _verticalController,
+              cacheExtent: 600,
               padding: const EdgeInsets.symmetric(vertical: OTSpacing.xl),
               itemCount: total,
               itemBuilder: (ctx, idx) => Center(
@@ -1471,7 +1478,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
                         PdfPageView(
                           document: doc,
                           pageNumber: idx + 1,
-                          maximumDpi: 260,
+                          maximumDpi: 150,
                           decoration: const BoxDecoration(),
                           backgroundColor: Colors.transparent,
                         ),
@@ -1515,7 +1522,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
                           PdfPageView(
                             document: doc,
                             pageNumber: firstPage,
-                            maximumDpi: 260,
+                            maximumDpi: 150,
                             decoration: const BoxDecoration(),
                             backgroundColor: Colors.transparent,
                           ),
@@ -1529,7 +1536,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
                                 PdfPageView(
                                   document: doc,
                                   pageNumber: secondPage,
-                                  maximumDpi: 260,
+                                  maximumDpi: 150,
                                   decoration: const BoxDecoration(),
                                   backgroundColor: Colors.transparent,
                                 ),
@@ -1574,7 +1581,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
                       PdfPageView(
                         document: doc,
                         pageNumber: idx + 1,
-                        maximumDpi: 300,
+                        maximumDpi: 180,
                         decoration: const BoxDecoration(),
                         backgroundColor: Colors.transparent,
                       ),
