@@ -65,7 +65,7 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
         for (final entry in allProg.entries) entry.key: entry.value.pdfPage,
       };
       for (final b in books) {
-        if (await _vault.hasLocalOtbook(b.bookId, b.bookVersion)) {
+        if (await _vault.hasBookReadyOffline(b)) {
           downloaded.add(b.bookId);
         }
       }

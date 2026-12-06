@@ -1,0 +1,72 @@
+[
+  {
+    "level": 2,
+    "title": "المطلع القرآني",
+    "pdf_page": 6,
+    "printed_page": 5,
+    "id": 1
+  },
+  {
+    "level": 2,
+    "title": "لسان الحال",
+    "pdf_page": 8,
+    "printed_page": 7,
+    "id": 2
+  },
+  {
+    "level": 2,
+    "title": "الإهداء",
+    "pdf_page": 10,
+    "printed_page": 9,
+    "id": 3
+  },
+  {
+    "level": 1,
+    "title": "المقدمة",
+    "pdf_page": 12,
+    "printed_page": 11,
+    "id": 4
+  },
+  {
+    "level": 2,
+    "title": "العرض الأول، المرحلة الأولى",
+    "pdf_page": 18,
+    "printed_page": 17,
+    "id": 5
+  },
+  {
+    "level": 2,
+    "title": "موقف أتباع منهج السلامة من تفعيل الصراع",
+    "pdf_page": 32,
+    "printed_page": 31,
+    "id": 6
+  },
+  {
+    "level": 2,
+    "title": "العرض الثاني، مرحلة حضرموت",
+    "pdf_page": 59,
+    "printed_page": 58,
+    "id": 7
+  },
+  {
+    "level": 2,
+    "title": "العرض الثالث، العهد القبلي والعد التنازلي",
+    "pdf_page": 79,
+    "printed_page": 78,
+    "id": 8
+  },
+  {
+    "level": 2,
+    "title": "العرض الأخير ، المرحلة الأخيرة",
+    "pdf_page": 93,
+    "printed_page": 92,
+    "id": 9
+  },
+  {
+    "level": 2,
+    "title": "متن المنظومة",
+    "pdf_page": 148,
+    "printed_page": 147,
+    "id": 10
+  }
+]

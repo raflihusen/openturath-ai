@@ -190,8 +190,8 @@ class BookstoreSegmentedTabs<T> extends StatelessWidget {
       padding: const EdgeInsets.all(OTSpacing.xs),
       decoration: BoxDecoration(
         color: OTColors.surfaceSubtle(dark),
-        borderRadius: OTRadius.inputBorder,
-        border: Border.all(color: OTColors.border(dark)),
+        borderRadius: OTRadius.pillBorder,
+        border: Border.all(color: OTColors.borderSubtle(dark)),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,

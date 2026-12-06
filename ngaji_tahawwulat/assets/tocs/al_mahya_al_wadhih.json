@@ -1,0 +1,1409 @@
+[
+  {
+    "level": 2,
+    "title": "المطلع القرآني",
+    "pdf_page": 6,
+    "printed_page": 5,
+    "id": 1
+  },
+  {
+    "level": 2,
+    "title": "المطلع النبوي",
+    "pdf_page": 7,
+    "printed_page": 6,
+    "id": 2
+  },
+  {
+    "level": 2,
+    "title": "المطلع الأبوي",
+    "pdf_page": 8,
+    "printed_page": 7,
+    "id": 3
+  },
+  {
+    "level": 2,
+    "title": "شاهد الحال",
+    "pdf_page": 9,
+    "printed_page": 8,
+    "id": 4
+  },
+  {
+    "level": 2,
+    "title": "الإهداء",
+    "pdf_page": 10,
+    "printed_page": 9,
+    "id": 5
+  },
+  {
+    "level": 2,
+    "title": "شرح الإهداء",
+    "pdf_page": 10,
+    "printed_page": 9,
+    "id": 6
+  },
+  {
+    "level": 2,
+    "title": "رسالة إلى بني قومي",
+    "pdf_page": 10,
+    "printed_page": 9,
+    "id": 7
+  },
+  {
+    "level": 2,
+    "title": "توجيه المنظومة وشرحها إلى شرائح المجتمع",
+    "pdf_page": 10,
+    "printed_page": 9,
+    "id": 8
+  },
+  {
+    "level": 2,
+    "title": "المنظومة وشرحها موجهة لمن يرغب الموالاة لله ورسوله صلى الله عليه وسلم",
+    "pdf_page": 11,
+    "printed_page": 10,
+    "id": 9
+  },
+  {
+    "level": 2,
+    "title": "دلائل المنهج النبوي",
+    "pdf_page": 11,
+    "printed_page": 10,
+    "id": 10
+  },
+  {
+    "level": 2,
+    "title": "الجهد المبذول لإيضاح الحقيقة",
+    "pdf_page": 12,
+    "printed_page": 11,
+    "id": 11
+  },
+  {
+    "level": 2,
+    "title": "رسم طريق السلامة بين نماذج الرؤى والأفكار",
+    "pdf_page": 13,
+    "printed_page": 12,
+    "id": 12
+  },
+  {
+    "level": 2,
+    "title": "وقوع البعض من آل البيت في طرف الإفراط",
+    "pdf_page": 13,
+    "printed_page": 12,
+    "id": 13
+  },
+  {
+    "level": 2,
+    "title": "وقوع البعض الآخر في طرف التفريط",
+    "pdf_page": 14,
+    "printed_page": 13,
+    "id": 14
+  },
+  {
+    "level": 2,
+    "title": "مظاهر التفريط",
+    "pdf_page": 15,
+    "printed_page": 14,
+    "id": 15
+  },
+  {
+    "level": 2,
+    "title": "الأقوال البدعية الفرضية",
+    "pdf_page": 15,
+    "printed_page": 14,
+    "id": 16
+  },
+  {
+    "level": 2,
+    "title": "موقف الناظم من المدارس المسيسة",
+    "pdf_page": 16,
+    "printed_page": 15,
+    "id": 17
+  },
+  {
+    "level": 2,
+    "title": "انعدام الحجج لدى المخالفين",
+    "pdf_page": 17,
+    "printed_page": 16,
+    "id": 18
+  },
+  {
+    "level": 2,
+    "title": "الناظم يشهد الله على ما يكتبه",
+    "pdf_page": 18,
+    "printed_page": 17,
+    "id": 19
+  },
+  {
+    "level": 2,
+    "title": "التحذير الواجب من خلط الأوراق",
+    "pdf_page": 18,
+    "printed_page": 17,
+    "id": 20
+  },
+  {
+    "level": 2,
+    "title": "دعوة إلى الثبات على ما كان عليه السلف",
+    "pdf_page": 19,
+    "printed_page": 18,
+    "id": 21
+  },
+  {
+    "level": 2,
+    "title": "التزام منهج التزكية",
+    "pdf_page": 20,
+    "printed_page": 19,
+    "id": 22
+  },
+  {
+    "level": 2,
+    "title": "تعليل ظاهرة كسر السيف",
+    "pdf_page": 20,
+    "printed_page": 19,
+    "id": 23
+  },
+  {
+    "level": 2,
+    "title": "الأسس الخمسة التي قامت عليها ضوابط الطريقة",
+    "pdf_page": 21,
+    "printed_page": 20,
+    "id": 24
+  },
+  {
+    "level": 2,
+    "title": "ميزان العدل بين النقيضين",
+    "pdf_page": 21,
+    "printed_page": 20,
+    "id": 25
+  },
+  {
+    "level": 2,
+    "title": "خاتمة الإهداء بالدعاء بتيسير الأمر وحسن الختام",
+    "pdf_page": 22,
+    "printed_page": 21,
+    "id": 26
+  },
+  {
+    "level": 2,
+    "title": "موقع التزكية من القرآن",
+    "pdf_page": 23,
+    "printed_page": 22,
+    "id": 27
+  },
+  {
+    "level": 1,
+    "title": "التبويب الأول: المقدمة",
+    "pdf_page": 23,
+    "printed_page": 22,
+    "id": 28
+  },
+  {
+    "level": 2,
+    "title": "الداعي الأول للتزكية",
+    "pdf_page": 24,
+    "printed_page": 23,
+    "id": 29
+  },
+  {
+    "level": 2,
+    "title": "عود على بدء",
+    "pdf_page": 24,
+    "printed_page": 23,
+    "id": 30
+  },
+  {
+    "level": 2,
+    "title": "توجيه المريد الصادق إلى منهج السلامة",
+    "pdf_page": 24,
+    "printed_page": 23,
+    "id": 31
+  },
+  {
+    "level": 2,
+    "title": "منهج الحكمة والموعظة الحسنة",
+    "pdf_page": 25,
+    "printed_page": 24,
+    "id": 32
+  },
+  {
+    "level": 2,
+    "title": "طريق أهل الله وضوابطها العملية",
+    "pdf_page": 25,
+    "printed_page": 24,
+    "id": 33
+  },
+  {
+    "level": 2,
+    "title": "نماذج الولاءات المفتونة بالقبض والنقض",
+    "pdf_page": 25,
+    "printed_page": 24,
+    "id": 34
+  },
+  {
+    "level": 2,
+    "title": "توسيد الأمر إلى غير أهله وأثره ذلك",
+    "pdf_page": 26,
+    "printed_page": 25,
+    "id": 35
+  },
+  {
+    "level": 2,
+    "title": "ضرورة دراسة حديث جبريل صلى الله عليه وسلم بأركانه الأربعة",
+    "pdf_page": 26,
+    "printed_page": 25,
+    "id": 36
+  },
+  {
+    "level": 2,
+    "title": "أثر الركن الرابع في كشف الدجل المركب",
+    "pdf_page": 27,
+    "printed_page": 26,
+    "id": 37
+  },
+  {
+    "level": 2,
+    "title": "خطورة التسييس والتشريك والتبديع وانقطاعها عن المنهج",
+    "pdf_page": 28,
+    "printed_page": 27,
+    "id": 38
+  },
+  {
+    "level": 2,
+    "title": "إشاعات مدارس الإفراط والتفريط ضد مدرسة حضرموت",
+    "pdf_page": 29,
+    "printed_page": 28,
+    "id": 39
+  },
+  {
+    "level": 2,
+    "title": "التصوف هو منهج الإحسان الذي سلكه السلف",
+    "pdf_page": 30,
+    "printed_page": 29,
+    "id": 40
+  },
+  {
+    "level": 2,
+    "title": "تحريف الكلام عن مواضعه وقولهم في السلف ما ليس فيهم",
+    "pdf_page": 30,
+    "printed_page": 29,
+    "id": 41
+  },
+  {
+    "level": 2,
+    "title": "حملة الشكوك المغرضة وموقعها من الإفك",
+    "pdf_page": 31,
+    "printed_page": 30,
+    "id": 42
+  },
+  {
+    "level": 2,
+    "title": "دعوة الناظم لكل مدرك لمفهوم الإنتماء الصحيح",
+    "pdf_page": 32,
+    "printed_page": 31,
+    "id": 43
+  },
+  {
+    "level": 2,
+    "title": "الحرب الدائمة مع الشيطان وأثرها",
+    "pdf_page": 32,
+    "printed_page": 31,
+    "id": 44
+  },
+  {
+    "level": 2,
+    "title": "نماذج المعركة الدائمة مع الشيطان وحزبه",
+    "pdf_page": 33,
+    "printed_page": 32,
+    "id": 45
+  },
+  {
+    "level": 2,
+    "title": "إيماننا بالقضاء والقدر واجب وكشفنا للحقائق مسؤولية",
+    "pdf_page": 34,
+    "printed_page": 33,
+    "id": 46
+  },
+  {
+    "level": 2,
+    "title": "شتم الصالحين وكثرة التناول السلبي لهم ، صار فلسفة",
+    "pdf_page": 35,
+    "printed_page": 34,
+    "id": 47
+  },
+  {
+    "level": 2,
+    "title": "المسيسون في المرحلة ودورهم في النقض والقبض",
+    "pdf_page": 35,
+    "printed_page": 34,
+    "id": 48
+  },
+  {
+    "level": 2,
+    "title": "وصفهم أهل الله بالسحرة والشعوذين",
+    "pdf_page": 36,
+    "printed_page": 35,
+    "id": 49
+  },
+  {
+    "level": 2,
+    "title": "ما فعله اليهود مع سليمان واتهامهم له بالكفر والسحر",
+    "pdf_page": 36,
+    "printed_page": 35,
+    "id": 50
+  },
+  {
+    "level": 2,
+    "title": "المخرج المفيد من هذه الظاهرة السيئة",
+    "pdf_page": 37,
+    "printed_page": 36,
+    "id": 51
+  },
+  {
+    "level": 2,
+    "title": "علة الجميع في المرحلة",
+    "pdf_page": 37,
+    "printed_page": 36,
+    "id": 52
+  },
+  {
+    "level": 2,
+    "title": "مصدر الثقة في سلامة المنهج",
+    "pdf_page": 39,
+    "printed_page": 38,
+    "id": 53
+  },
+  {
+    "level": 2,
+    "title": "التسلسل المنهجي للثقة الأبوية المتصلة بتاريخ الحصانة",
+    "pdf_page": 39,
+    "printed_page": 38,
+    "id": 54
+  },
+  {
+    "level": 2,
+    "title": "التبويب الثاني: مصدر الثقة",
+    "pdf_page": 39,
+    "printed_page": 38,
+    "id": 55
+  },
+  {
+    "level": 2,
+    "title": "موقع الصحابة من أهل بيعة الرضوان وأهل بدر",
+    "pdf_page": 40,
+    "printed_page": 39,
+    "id": 56
+  },
+  {
+    "level": 2,
+    "title": "سلامة منهج السلف الصالح في حصانة الصحابة",
+    "pdf_page": 41,
+    "printed_page": 40,
+    "id": 57
+  },
+  {
+    "level": 2,
+    "title": "الطعن منهجية مدارس الإفراط والتفريط",
+    "pdf_page": 41,
+    "printed_page": 40,
+    "id": 58
+  },
+  {
+    "level": 2,
+    "title": "التركيز على سلبيات المراحل قضية سياسية لمصلحة إبليس",
+    "pdf_page": 42,
+    "printed_page": 41,
+    "id": 59
+  },
+  {
+    "level": 2,
+    "title": "قليل من يعرف هذه المعلومة الخاصة عن التحريش",
+    "pdf_page": 42,
+    "printed_page": 41,
+    "id": 60
+  },
+  {
+    "level": 2,
+    "title": "موقف القلة من الصالحين أمام أهل الشر والجفاء",
+    "pdf_page": 42,
+    "printed_page": 41,
+    "id": 61
+  },
+  {
+    "level": 2,
+    "title": "دعوة من الناظم لدراسة واقع مدرسة السلامة",
+    "pdf_page": 43,
+    "printed_page": 42,
+    "id": 62
+  },
+  {
+    "level": 2,
+    "title": "كيف نشروا الإسلام بإثارة الحروب والخصوم ؟",
+    "pdf_page": 43,
+    "printed_page": 42,
+    "id": 63
+  },
+  {
+    "level": 2,
+    "title": "مهمة دراسة تاريخ السلف وكيف نشروا الدعوة إلى العالم",
+    "pdf_page": 44,
+    "printed_page": 43,
+    "id": 64
+  },
+  {
+    "level": 2,
+    "title": "كان السلف رجال فتح وسنن وسلام",
+    "pdf_page": 44,
+    "printed_page": 43,
+    "id": 65
+  },
+  {
+    "level": 2,
+    "title": "موقف السلف أمام الظروف التي تلزمهم الجهاد الشرعي",
+    "pdf_page": 45,
+    "printed_page": 44,
+    "id": 66
+  },
+  {
+    "level": 2,
+    "title": "تحذير للأجيال من سياسة الغثاء والوهن",
+    "pdf_page": 45,
+    "printed_page": 44,
+    "id": 67
+  },
+  {
+    "level": 2,
+    "title": "تحليل واع للأقاويـل المرجفة في المرحلة",
+    "pdf_page": 46,
+    "printed_page": 45,
+    "id": 68
+  },
+  {
+    "level": 2,
+    "title": "نقاط الشناعة في أفكار أهل الإفراط والتفريط",
+    "pdf_page": 46,
+    "printed_page": 45,
+    "id": 69
+  },
+  {
+    "level": 2,
+    "title": "أقاويل مدرسة التفريط في السلف الصالح",
+    "pdf_page": 47,
+    "printed_page": 46,
+    "id": 70
+  },
+  {
+    "level": 2,
+    "title": "التشويه المعلن من ألسنة مدارس القبض والنقض",
+    "pdf_page": 49,
+    "printed_page": 48,
+    "id": 71
+  },
+  {
+    "level": 2,
+    "title": "حقيقة حال الجميع أمام البرامج المصنعة",
+    "pdf_page": 49,
+    "printed_page": 48,
+    "id": 72
+  },
+  {
+    "level": 2,
+    "title": "حال غالب أجيالنا المعاصرة",
+    "pdf_page": 50,
+    "printed_page": 49,
+    "id": 73
+  },
+  {
+    "level": 2,
+    "title": "قراءة الحياة من واقع شرعي جديد للركن الرابع",
+    "pdf_page": 50,
+    "printed_page": 49,
+    "id": 74
+  },
+  {
+    "level": 2,
+    "title": "الأصل في الإستدلال على الواقع",
+    "pdf_page": 52,
+    "printed_page": 51,
+    "id": 75
+  },
+  {
+    "level": 2,
+    "title": "ما قاله الكتاب والسنة",
+    "pdf_page": 52,
+    "printed_page": 51,
+    "id": 76
+  },
+  {
+    "level": 2,
+    "title": "مشروع التجديد",
+    "pdf_page": 53,
+    "printed_page": 52,
+    "id": 77
+  },
+  {
+    "level": 2,
+    "title": "أركان الدين الأربعة",
+    "pdf_page": 53,
+    "printed_page": 52,
+    "id": 78
+  },
+  {
+    "level": 2,
+    "title": "التبويب الثالث: مشروع التجديد",
+    "pdf_page": 53,
+    "printed_page": 52,
+    "id": 79
+  },
+  {
+    "level": 2,
+    "title": "غياب فقه العلم بعلامات الساعة",
+    "pdf_page": 54,
+    "printed_page": 53,
+    "id": 80
+  },
+  {
+    "level": 2,
+    "title": "موعود الغثاء الذي أصيبت به الأمة بعمومها",
+    "pdf_page": 54,
+    "printed_page": 53,
+    "id": 81
+  },
+  {
+    "level": 2,
+    "title": "بدراسة الركن الرابع تنجلي العماية",
+    "pdf_page": 55,
+    "printed_page": 54,
+    "id": 82
+  },
+  {
+    "level": 2,
+    "title": "الثلاثة الثوابت والمتغير",
+    "pdf_page": 55,
+    "printed_page": 54,
+    "id": 83
+  },
+  {
+    "level": 2,
+    "title": "التحليل الواعي لحديث جبريل",
+    "pdf_page": 55,
+    "printed_page": 54,
+    "id": 84
+  },
+  {
+    "level": 2,
+    "title": "تفصيل العلم بالركن الرابع )فقه التحولات(",
+    "pdf_page": 57,
+    "printed_page": 56,
+    "id": 85
+  },
+  {
+    "level": 2,
+    "title": "علوم الركن الرابع",
+    "pdf_page": 57,
+    "printed_page": 56,
+    "id": 86
+  },
+  {
+    "level": 2,
+    "title": "ثوابت الدعوة إلى الله: الكتاب والسنة والأخلاق",
+    "pdf_page": 59,
+    "printed_page": 58,
+    "id": 87
+  },
+  {
+    "level": 2,
+    "title": "قوام المنهجية: الحكم ، العلم ، الفتوى ، القدوة الحسنة",
+    "pdf_page": 59,
+    "printed_page": 58,
+    "id": 88
+  },
+  {
+    "level": 2,
+    "title": "التبويب الرابع: ثوابت الدعوة وعلاقتها بالركن الرابع",
+    "pdf_page": 59,
+    "printed_page": 58,
+    "id": 89
+  },
+  {
+    "level": 2,
+    "title": "التلازم بين الحصانة والعدالة في مفهوم الخلف العدول",
+    "pdf_page": 61,
+    "printed_page": 60,
+    "id": 90
+  },
+  {
+    "level": 2,
+    "title": "الثوابت الثلاثة للدعوة إلى الله وفائدة غرسها في الأجيال",
+    "pdf_page": 62,
+    "printed_page": 61,
+    "id": 91
+  },
+  {
+    "level": 2,
+    "title": "سبب الحالة الراهنة",
+    "pdf_page": 62,
+    "printed_page": 61,
+    "id": 92
+  },
+  {
+    "level": 2,
+    "title": "دور الإستعمار في الحالة الراهنة",
+    "pdf_page": 64,
+    "printed_page": 63,
+    "id": 93
+  },
+  {
+    "level": 2,
+    "title": "شاهد على المرحلة من ألسنة صانعيها",
+    "pdf_page": 66,
+    "printed_page": 65,
+    "id": 94
+  },
+  {
+    "level": 2,
+    "title": "المسخ الحضاري المبين ضد الديانة",
+    "pdf_page": 66,
+    "printed_page": 65,
+    "id": 95
+  },
+  {
+    "level": 2,
+    "title": "مؤامرة التحول",
+    "pdf_page": 67,
+    "printed_page": 66,
+    "id": 96
+  },
+  {
+    "level": 2,
+    "title": "عودة إلى ظاهرة التكفير والإعتداد بالعداوات على الغير",
+    "pdf_page": 68,
+    "printed_page": 67,
+    "id": 97
+  },
+  {
+    "level": 2,
+    "title": "المدرسة الظنية الإبليسية",
+    "pdf_page": 68,
+    "printed_page": 67,
+    "id": 98
+  },
+  {
+    "level": 2,
+    "title": "ظهور الغلو والجفا في الأمة",
+    "pdf_page": 69,
+    "printed_page": 68,
+    "id": 99
+  },
+  {
+    "level": 2,
+    "title": "ظاهرة الشك المسيس",
+    "pdf_page": 69,
+    "printed_page": 68,
+    "id": 100
+  },
+  {
+    "level": 2,
+    "title": "سياسات رد الفعل والتحريش أضرت بالأمة",
+    "pdf_page": 70,
+    "printed_page": 69,
+    "id": 101
+  },
+  {
+    "level": 2,
+    "title": "الإتباع في كل جماعة ودورهم العشوائي",
+    "pdf_page": 70,
+    "printed_page": 69,
+    "id": 102
+  },
+  {
+    "level": 2,
+    "title": "المخرج في الديانة",
+    "pdf_page": 71,
+    "printed_page": 70,
+    "id": 103
+  },
+  {
+    "level": 2,
+    "title": "داء الأمم وسريانه في الأمة",
+    "pdf_page": 71,
+    "printed_page": 70,
+    "id": 104
+  },
+  {
+    "level": 2,
+    "title": "دور منهج السلامة عبر التاريخ",
+    "pdf_page": 72,
+    "printed_page": 71,
+    "id": 105
+  },
+  {
+    "level": 2,
+    "title": "ظاهرة التطاول على المسلمين",
+    "pdf_page": 72,
+    "printed_page": 71,
+    "id": 106
+  },
+  {
+    "level": 2,
+    "title": "التحريش طبع متجذر في أتباعه",
+    "pdf_page": 73,
+    "printed_page": 72,
+    "id": 107
+  },
+  {
+    "level": 2,
+    "title": "الخير في معالجة الأمور لا في إشاعة الإختلاف حولها",
+    "pdf_page": 74,
+    "printed_page": 73,
+    "id": 108
+  },
+  {
+    "level": 2,
+    "title": "من هم أهل النمط الأوسط؟",
+    "pdf_page": 75,
+    "printed_page": 74,
+    "id": 109
+  },
+  {
+    "level": 2,
+    "title": "تسلسل منهج النمط الأوسط",
+    "pdf_page": 76,
+    "printed_page": 75,
+    "id": 110
+  },
+  {
+    "level": 2,
+    "title": "الرعيل الأول وموقعهم من النمط الأوسط",
+    "pdf_page": 76,
+    "printed_page": 75,
+    "id": 111
+  },
+  {
+    "level": 2,
+    "title": "الرعيل الثاني من النمط الوسطض",
+    "pdf_page": 78,
+    "printed_page": 77,
+    "id": 112
+  },
+  {
+    "level": 2,
+    "title": "مواقف هامة لرجال النمط الأوسط",
+    "pdf_page": 79,
+    "printed_page": 78,
+    "id": 113
+  },
+  {
+    "level": 2,
+    "title": "الإمام الحسين رضي الله عنه والأحداث المؤسفة",
+    "pdf_page": 80,
+    "printed_page": 79,
+    "id": 114
+  },
+  {
+    "level": 2,
+    "title": "الإمام علي زين العابدين رضي الله عنه نموذج من النمط الأوسط",
+    "pdf_page": 83,
+    "printed_page": 82,
+    "id": 115
+  },
+  {
+    "level": 2,
+    "title": "تأسيس مبدأ الزهد والتصوف العملي من القرار",
+    "pdf_page": 83,
+    "printed_page": 82,
+    "id": 116
+  },
+  {
+    "level": 2,
+    "title": "مواقف أخرى لرجال النمط الأوسط",
+    "pdf_page": 84,
+    "printed_page": 83,
+    "id": 117
+  },
+  {
+    "level": 2,
+    "title": "النتيجة المقررة من الخروج",
+    "pdf_page": 84,
+    "printed_page": 83,
+    "id": 118
+  },
+  {
+    "level": 2,
+    "title": "النمط الأوسط وما ترتب على الإنقسام بين مدارسه",
+    "pdf_page": 86,
+    "printed_page": 85,
+    "id": 119
+  },
+  {
+    "level": 2,
+    "title": "الصلح الدائم ورواده",
+    "pdf_page": 87,
+    "printed_page": 86,
+    "id": 120
+  },
+  {
+    "level": 2,
+    "title": "الأخذ بالثأر ورواده",
+    "pdf_page": 87,
+    "printed_page": 86,
+    "id": 121
+  },
+  {
+    "level": 2,
+    "title": "مدرسة أهل السنة والجماعة",
+    "pdf_page": 87,
+    "printed_page": 86,
+    "id": 122
+  },
+  {
+    "level": 2,
+    "title": "مدرسة الثورة",
+    "pdf_page": 87,
+    "printed_page": 86,
+    "id": 123
+  },
+  {
+    "level": 2,
+    "title": "الغلو والجفا وخطورتهما على الديانة",
+    "pdf_page": 88,
+    "printed_page": 87,
+    "id": 124
+  },
+  {
+    "level": 2,
+    "title": "التبويب السادس: علاقة آل البيت بالآخرين",
+    "pdf_page": 90,
+    "printed_page": 89,
+    "id": 125
+  },
+  {
+    "level": 2,
+    "title": "علاقة آل البيت بالأمة",
+    "pdf_page": 90,
+    "printed_page": 89,
+    "id": 126
+  },
+  {
+    "level": 2,
+    "title": "أهل الكساء الخمسة وذراريهم",
+    "pdf_page": 90,
+    "printed_page": 89,
+    "id": 127
+  },
+  {
+    "level": 2,
+    "title": "آل البيت من حرموا الصدقة",
+    "pdf_page": 91,
+    "printed_page": 90,
+    "id": 128
+  },
+  {
+    "level": 2,
+    "title": "آل البيت سفن النجاة",
+    "pdf_page": 91,
+    "printed_page": 90,
+    "id": 129
+  },
+  {
+    "level": 2,
+    "title": "مصدر التحقيق من مفهوم سفن النجاة",
+    "pdf_page": 92,
+    "printed_page": 91,
+    "id": 130
+  },
+  {
+    "level": 2,
+    "title": "سر الإتصال والإسناد والمشيخة",
+    "pdf_page": 92,
+    "printed_page": 91,
+    "id": 131
+  },
+  {
+    "level": 2,
+    "title": "أثر الشيوخ في حل الأمانة وتبليغها",
+    "pdf_page": 93,
+    "printed_page": 92,
+    "id": 132
+  },
+  {
+    "level": 2,
+    "title": "سر آل النبوة ما بين الظهور والخفوت",
+    "pdf_page": 94,
+    "printed_page": 93,
+    "id": 133
+  },
+  {
+    "level": 2,
+    "title": "القول بعصمة آل البيت من الإفراط والغلو في الدين",
+    "pdf_page": 95,
+    "printed_page": 94,
+    "id": 134
+  },
+  {
+    "level": 2,
+    "title": "الوحي والعصمة من خصوصيات الأنبياء",
+    "pdf_page": 96,
+    "printed_page": 95,
+    "id": 135
+  },
+  {
+    "level": 2,
+    "title": "الحفظ والتسديد لآل البيت والأولياء",
+    "pdf_page": 96,
+    "printed_page": 95,
+    "id": 136
+  },
+  {
+    "level": 2,
+    "title": "التقية بين التورية والنفاق",
+    "pdf_page": 96,
+    "printed_page": 95,
+    "id": 137
+  },
+  {
+    "level": 2,
+    "title": "موقع التقية في القرآن",
+    "pdf_page": 97,
+    "printed_page": 96,
+    "id": 138
+  },
+  {
+    "level": 2,
+    "title": "اللعن والتبري وموقف الإسلام منه",
+    "pdf_page": 97,
+    "printed_page": 96,
+    "id": 139
+  },
+  {
+    "level": 2,
+    "title": "موقع النصوص بين اللعن والتبري",
+    "pdf_page": 97,
+    "printed_page": 96,
+    "id": 140
+  },
+  {
+    "level": 2,
+    "title": "أخلاق النبوة خير ما يقتدى بها",
+    "pdf_page": 98,
+    "printed_page": 97,
+    "id": 141
+  },
+  {
+    "level": 2,
+    "title": "آثار الجهل الضارب على عقول وفهوم الأمة",
+    "pdf_page": 98,
+    "printed_page": 97,
+    "id": 142
+  },
+  {
+    "level": 2,
+    "title": "أثر تسييس المناهج وفق الأحداث والخدمات",
+    "pdf_page": 99,
+    "printed_page": 98,
+    "id": 143
+  },
+  {
+    "level": 2,
+    "title": "علوم الخدمات وموقعها من الحياة",
+    "pdf_page": 99,
+    "printed_page": 98,
+    "id": 144
+  },
+  {
+    "level": 2,
+    "title": "الفوائد المادية للخدمات",
+    "pdf_page": 100,
+    "printed_page": 99,
+    "id": 145
+  },
+  {
+    "level": 2,
+    "title": "عصر الإنفتاح وسلبياته",
+    "pdf_page": 101,
+    "printed_page": 100,
+    "id": 146
+  },
+  {
+    "level": 2,
+    "title": "التبويب السابع: مسألة الحكم وأهميته وأهله والزهد فيه",
+    "pdf_page": 102,
+    "printed_page": 101,
+    "id": 147
+  },
+  {
+    "level": 2,
+    "title": "موقع الحكم من صيانة الأمانة",
+    "pdf_page": 102,
+    "printed_page": 101,
+    "id": 148
+  },
+  {
+    "level": 2,
+    "title": "ولع الشيطان بموقع القرار",
+    "pdf_page": 103,
+    "printed_page": 102,
+    "id": 149
+  },
+  {
+    "level": 2,
+    "title": "نماذج تاريخية",
+    "pdf_page": 103,
+    "printed_page": 102,
+    "id": 150
+  },
+  {
+    "level": 2,
+    "title": "الحماس والطموح من أسباب الصراع",
+    "pdf_page": 104,
+    "printed_page": 103,
+    "id": 151
+  },
+  {
+    "level": 2,
+    "title": "موقف الإسلام من امتلاك القرار",
+    "pdf_page": 105,
+    "printed_page": 104,
+    "id": 152
+  },
+  {
+    "level": 2,
+    "title": "حديث العرباض بن سارية",
+    "pdf_page": 105,
+    "printed_page": 104,
+    "id": 153
+  },
+  {
+    "level": 2,
+    "title": "الإختلاف حول الحكم واسع ويتسع عبر التاريخ",
+    "pdf_page": 106,
+    "printed_page": 105,
+    "id": 154
+  },
+  {
+    "level": 2,
+    "title": "مفهوم عليكم بسنتي وسنة الخلفاء الراشدين",
+    "pdf_page": 106,
+    "printed_page": 105,
+    "id": 155
+  },
+  {
+    "level": 2,
+    "title": "سلمة مرحلة الخلافة بالنص",
+    "pdf_page": 106,
+    "printed_page": 105,
+    "id": 156
+  },
+  {
+    "level": 2,
+    "title": "آل البيت هم دعامة السلامة للخلافة بعدم معارضتهم",
+    "pdf_page": 107,
+    "printed_page": 106,
+    "id": 157
+  },
+  {
+    "level": 2,
+    "title": "الخلافة بعدي ثلاثون عاما",
+    "pdf_page": 107,
+    "printed_page": 106,
+    "id": 158
+  },
+  {
+    "level": 2,
+    "title": "الولع بالمخالفة طبع وليس شرعا",
+    "pdf_page": 108,
+    "printed_page": 107,
+    "id": 159
+  },
+  {
+    "level": 2,
+    "title": "دراسة المناقب يلزم معها دراسة أحاديث التحولات",
+    "pdf_page": 108,
+    "printed_page": 107,
+    "id": 160
+  },
+  {
+    "level": 2,
+    "title": "الخلفاء الخمسة الراشدون",
+    "pdf_page": 109,
+    "printed_page": 108,
+    "id": 161
+  },
+  {
+    "level": 2,
+    "title": "الملك العضوض كما وصفه النص",
+    "pdf_page": 110,
+    "printed_page": 109,
+    "id": 162
+  },
+  {
+    "level": 2,
+    "title": "حديث «الأئمة من قريش«",
+    "pdf_page": 110,
+    "printed_page": 109,
+    "id": 163
+  },
+  {
+    "level": 2,
+    "title": "نصوص الحصانة للمراحل",
+    "pdf_page": 111,
+    "printed_page": 110,
+    "id": 164
+  },
+  {
+    "level": 2,
+    "title": "ضابط السلامة للمرحلة",
+    "pdf_page": 112,
+    "printed_page": 111,
+    "id": 165
+  },
+  {
+    "level": 2,
+    "title": "مرحلة الخلافة العثمانية",
+    "pdf_page": 112,
+    "printed_page": 111,
+    "id": 166
+  },
+  {
+    "level": 2,
+    "title": "أول ارتباط العثمانيين بالخلافة رسميا",
+    "pdf_page": 113,
+    "printed_page": 112,
+    "id": 167
+  },
+  {
+    "level": 2,
+    "title": "اكتمال الدولة العثمانية في عهد السلطان محمد الفاتح",
+    "pdf_page": 114,
+    "printed_page": 113,
+    "id": 168
+  },
+  {
+    "level": 2,
+    "title": "تأثير دولة الخلافة على العالم الغربي",
+    "pdf_page": 114,
+    "printed_page": 113,
+    "id": 169
+  },
+  {
+    "level": 2,
+    "title": "حفل تنصيب الخليفة العثماني",
+    "pdf_page": 115,
+    "printed_page": 114,
+    "id": 170
+  },
+  {
+    "level": 2,
+    "title": "فرض الجهاد أهم شروط نجاح دولة الخلافة",
+    "pdf_page": 116,
+    "printed_page": 115,
+    "id": 171
+  },
+  {
+    "level": 2,
+    "title": "مرحلة الغثاء مجهولة التعيين",
+    "pdf_page": 117,
+    "printed_page": 116,
+    "id": 172
+  },
+  {
+    "level": 2,
+    "title": "مرحلة الغثاء لا حصانة فيها لقرار حكم ولا قرار علم",
+    "pdf_page": 117,
+    "printed_page": 116,
+    "id": 173
+  },
+  {
+    "level": 2,
+    "title": "دراسة فقه التحولات واجب من واجبات المرحلة",
+    "pdf_page": 118,
+    "printed_page": 117,
+    "id": 174
+  },
+  {
+    "level": 2,
+    "title": "الوعي يأتي بحسن الدراسة للأركان الأربعة",
+    "pdf_page": 118,
+    "printed_page": 117,
+    "id": 175
+  },
+  {
+    "level": 2,
+    "title": "أهمية سنة المواقف والدلالة في فقه التحولات",
+    "pdf_page": 118,
+    "printed_page": 117,
+    "id": 176
+  },
+  {
+    "level": 2,
+    "title": "هذا الفقه له أهميته في استجلاء ما يجري في الأمة",
+    "pdf_page": 119,
+    "printed_page": 118,
+    "id": 177
+  },
+  {
+    "level": 2,
+    "title": "التبويب الثامن: ما قيمة هذا الطرح في الواقع المعاصر ؟",
+    "pdf_page": 120,
+    "printed_page": 119,
+    "id": 178
+  },
+  {
+    "level": 2,
+    "title": "الجواب الفصل",
+    "pdf_page": 121,
+    "printed_page": 120,
+    "id": 179
+  },
+  {
+    "level": 2,
+    "title": "ما عاشه المؤلف في حياته ثم أنواع الصراعات ومعاناته",
+    "pdf_page": 121,
+    "printed_page": 120,
+    "id": 180
+  },
+  {
+    "level": 2,
+    "title": "المخرج من الحالة العودة للديانة",
+    "pdf_page": 122,
+    "printed_page": 121,
+    "id": 181
+  },
+  {
+    "level": 2,
+    "title": "رابع الأركان أحد المخارج الهامة",
+    "pdf_page": 122,
+    "printed_page": 121,
+    "id": 182
+  },
+  {
+    "level": 2,
+    "title": "أركان الدين الثلاثة تعاني اليوم من ثائرة النقض",
+    "pdf_page": 122,
+    "printed_page": 121,
+    "id": 183
+  },
+  {
+    "level": 2,
+    "title": "التحريش والمنافسة وأثرهما",
+    "pdf_page": 123,
+    "printed_page": 122,
+    "id": 184
+  },
+  {
+    "level": 2,
+    "title": "عندما ضاعت الأمانة",
+    "pdf_page": 124,
+    "printed_page": 123,
+    "id": 185
+  },
+  {
+    "level": 2,
+    "title": "نماذج التفكيك أخبر عنها المصطفى صلى الله عليه وسلم",
+    "pdf_page": 124,
+    "printed_page": 123,
+    "id": 186
+  },
+  {
+    "level": 2,
+    "title": "دورنا في إيضاح خطورة التسييس",
+    "pdf_page": 124,
+    "printed_page": 123,
+    "id": 187
+  },
+  {
+    "level": 2,
+    "title": "العمل الأول: الأعمال الشرعية للعودة الصحيحة",
+    "pdf_page": 126,
+    "printed_page": 125,
+    "id": 188
+  },
+  {
+    "level": 2,
+    "title": "وجوب تحرير التعليم عن السياسة",
+    "pdf_page": 126,
+    "printed_page": 125,
+    "id": 189
+  },
+  {
+    "level": 2,
+    "title": "أهمية إعادة التربية والإعتراف بمذهب الآخر",
+    "pdf_page": 126,
+    "printed_page": 125,
+    "id": 190
+  },
+  {
+    "level": 2,
+    "title": "العمل على أساس القواسم المشتركة",
+    "pdf_page": 127,
+    "printed_page": 126,
+    "id": 191
+  },
+  {
+    "level": 2,
+    "title": "العمل الثاني: الإستفادة من كل جديد",
+    "pdf_page": 128,
+    "printed_page": 127,
+    "id": 192
+  },
+  {
+    "level": 2,
+    "title": "الدمج بين التعليم الشرعي والأكاديمي",
+    "pdf_page": 128,
+    "printed_page": 127,
+    "id": 193
+  },
+  {
+    "level": 2,
+    "title": "تصحيح مفهوم الجهاد",
+    "pdf_page": 128,
+    "printed_page": 127,
+    "id": 194
+  },
+  {
+    "level": 2,
+    "title": "وحدة الأرض مع وحدة الفكر",
+    "pdf_page": 128,
+    "printed_page": 127,
+    "id": 195
+  },
+  {
+    "level": 2,
+    "title": "الورقة الأخيرة عندما يأبى الناس الحلول",
+    "pdf_page": 131,
+    "printed_page": 130,
+    "id": 196
+  },
+  {
+    "level": 2,
+    "title": "العمل الثالث : مشروع الخويصة",
+    "pdf_page": 131,
+    "printed_page": 130,
+    "id": 197
+  },
+  {
+    "level": 2,
+    "title": "التبويب الأخير",
+    "pdf_page": 133,
+    "printed_page": 132,
+    "id": 198
+  },
+  {
+    "level": 2,
+    "title": "وجهة نـظـر خاصة",
+    "pdf_page": 133,
+    "printed_page": 132,
+    "id": 199
+  },
+  {
+    "level": 2,
+    "title": "ملخص وجهة النظر الختامية",
+    "pdf_page": 135,
+    "printed_page": 134,
+    "id": 200
+  },
+  {
+    "level": 2,
+    "title": "متن المنظومة",
+    "pdf_page": 137,
+    "printed_page": 136,
+    "id": 201
+  }
+]

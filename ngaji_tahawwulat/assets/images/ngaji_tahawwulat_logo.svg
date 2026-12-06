@@ -1,22 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
-  <!-- Dawa'ir al-Tahawwul: Lingkar orbit perubahan zaman dengan celah zenith terukur -->
-  <path d="M 358 176 A 376 376 0 1 0 666 176"
-        stroke="#000000" stroke-width="56" stroke-linecap="round"/>
-
-  <!-- Kompas Bintang Al-Rukn ar-Rabi' (Penjaga Thawabit di atas Lengkung) -->
-  <path d="M 512 72 L 542 138 L 608 168 L 542 198 L 512 264 L 482 198 L 416 168 L 482 138 Z"
-        fill="#000000"/>
-
-  <!-- Lengkung Fikih Tahawwulat menaungi Tiga Tiang Tetap (Islam, Iman, Ihsan) -->
-  <path d="M 304 646 L 304 512 C 304 396 392 336 512 310 C 632 336 720 396 720 512 L 720 646"
-        stroke="#000000" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
-
-  <!-- Tiga Tiang Thawabit dengan ruang napas sejajar -->
-  <line x1="410" y1="628" x2="410" y2="458" stroke="#000000" stroke-width="48" stroke-linecap="round"/>
-  <line x1="512" y1="628" x2="512" y2="416" stroke="#000000" stroke-width="48" stroke-linecap="round"/>
-  <line x1="614" y1="628" x2="614" y2="458" stroke="#000000" stroke-width="48" stroke-linecap="round"/>
-
-  <!-- Lembaran Kitab Terbuka di dasar lengkung -->
-  <path d="M 244 720 C 344 694 440 708 512 752 C 584 708 680 694 780 720"
-        stroke="#000000" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="512" height="512">
+  <!-- Tiga Rukun Tetap (Iman, Islam, Ihsan) -->
+  <path d="M 35.09,39.89 A 27.00,27.00 0 0 1 55.89,19.09 L 59.32,35.23 A 10.50,10.50 0 0 0 51.23,43.32 Z" fill="none" stroke="#111214" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M 87.91,51.11 A 27.00,27.00 0 0 1 67.11,71.91 L 63.68,55.77 A 10.50,10.50 0 0 0 71.77,47.68 Z" fill="none" stroke="#111214" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M 55.89,71.91 A 27.00,27.00 0 0 1 35.09,51.11 L 51.23,47.68 A 10.50,10.50 0 0 0 59.32,55.77 Z" fill="none" stroke="#111214" stroke-width="5" stroke-linejoin="round"/>
+  <!-- Rukun Keempat Terpisah: Fikih Tahawwulat ('Alamat as-Sa'ah) -->
+  <path d="M 73.72,13.10 A 27.50,27.50 0 0 1 94.90,34.28 L 77.78,37.92 A 10.00,10.00 0 0 0 70.08,30.22 Z" fill="#111214" stroke="#111214" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Lembaran Kitab Maktabah Terbuka -->
+  <path d="M 22,82 C 37,80 51,85 61.5,95 L 61.5,109 C 49.5,100 36,96.5 22,98.5 Z" fill="#111214" stroke="#111214" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M 106,82 C 91,80 77,85 66.5,95 L 66.5,109 C 78.5,100 92,96.5 106,98.5 Z" fill="#111214" stroke="#111214" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M 16,88.5 L 16,104.5 C 35,103.5 51,108 64,116.5 C 77,108 93,103.5 112,104.5 L 112,88.5" fill="none" stroke="#111214" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

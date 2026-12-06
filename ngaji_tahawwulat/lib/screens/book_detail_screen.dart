@@ -60,17 +60,18 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
   Future<void> _loadToc() async {
     try {
       List<TocEntry> entries = const [];
-      // 1. Baca TOC offline jika kontainer .otbook sudah ada dan terlisensi
+      // 1. Baca TOC offline jika kitab sudah tersedia (termasuk 43 kitab gratis bawaan)
       try {
-        final hasLocal =
-            await _vault.hasLocalOtbook(_book.bookId, _book.bookVersion);
-        if (hasLocal) {
-          final lic = await OfflineLicenseService().verifyAndUnwrapLicense(
-            bookId: _book.bookId,
+        final hasReady = await _vault.hasBookReadyOffline(_book);
+        if (hasReady) {
+          final lic = await OfflineLicenseService().resolveBookLicense(
+            book: _book,
           );
           if (lic.isValid && lic.cekBytes != null) {
-            final otb = await _vault.getOtbookFile(_book.bookId, _book.bookVersion);
-            entries = await _vault.readToc(otbookFile: otb, cekBytes: lic.cekBytes!);
+            final otb = await _vault.ensureBookAvailable(_book);
+            if (await otb.exists()) {
+              entries = await _vault.readToc(otbookFile: otb, cekBytes: lic.cekBytes!);
+            }
             lic.cekBytes!.fillRange(0, lic.cekBytes!.length, 0);
           }
         }
@@ -110,8 +111,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
       );
       var hasFile = false;
       try {
-        hasFile =
-            await _vault.hasLocalOtbook(updated.bookId, updated.bookVersion);
+        hasFile = await _vault.hasBookReadyOffline(updated);
       } catch (_) {}
       if (!mounted) return;
       setState(() {
@@ -140,11 +140,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     }
     setState(() => _downloadingSample = true);
     try {
-      final sampleFile = await _vault.downloadSamplePdf(
-        url: _book.sampleUrl,
-        bookId: _book.bookId,
-        bookVersion: _book.bookVersion,
-      );
+      final sampleFile = await _vault.ensureSamplePdfAvailable(_book);
       if (!mounted) return;
       await Navigator.of(context).push(
         MaterialPageRoute(

@@ -249,7 +249,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
           body: Row(
             children: [
               Container(
-                width: 84,
+                width: 100,
                 decoration: BoxDecoration(
                   color: OTColors.railBg(dark),
                   border: BorderDirectional(
@@ -265,7 +265,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
                     child: Column(
                       children: [
                         OpenTurathMark(
-                          size: 30,
+                          size: 34,
                           color: OTColors.railText(dark),
                         ),
                         const SizedBox(height: OTSpacing.xl),

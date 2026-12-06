@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../core/constants.dart';
+import '../models/maktabah_book.dart';
+import 'bundled_free_book_keys.dart';
 import 'device_key_service.dart';
 import 'device_service.dart';
 import 'otbook_crypto.dart';
@@ -214,5 +216,36 @@ class OfflineLicenseService {
       license: stored,
       cekBytes: cek,
     );
+  }
+
+  /// Resolusi kunci baca kitab:
+  /// 1) Prioritaskan lisensi terikat perangkat dari server (Ed25519 + X25519).
+  /// 2) Untuk 43 kitab gratis resmi (`isFree == true`), izinkan dekripsi `.otbook` bawaan secara offline.
+  /// 3) Kitab berbayar (`syarh_al_usus`) WAJIB lolos verifikasi server tanpa pengecualian.
+  Future<LicenseCheckResult> resolveBookLicense({
+    required MaktabahBook book,
+    String? overrideDeviceHash,
+    DateTime? nowOverride,
+  }) async {
+    final serverRes = await verifyAndUnwrapLicense(
+      bookId: book.bookId,
+      overrideDeviceHash: overrideDeviceHash,
+      nowOverride: nowOverride,
+    );
+    if (serverRes.isValid) return serverRes;
+
+    if (book.isFree) {
+      final freeCek = BundledFreeBookKeys.unwrapFreeBookCek(
+        book.bookId,
+        bookVersion: book.bookVersion,
+      );
+      if (freeCek != null) {
+        return LicenseCheckResult(
+          status: LicenseValidationStatus.valid,
+          cekBytes: freeCek,
+        );
+      }
+    }
+    return serverRes;
   }
 }

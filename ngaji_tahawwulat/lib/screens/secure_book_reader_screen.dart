@@ -211,8 +211,8 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
         _toc = toc;
         _watermarkLabel = 'Sampel Gratis · Ngaji Tahawwulat';
       } else {
-        final check = await _licenseService.verifyAndUnwrapLicense(
-          bookId: widget.book.bookId,
+        final check = await _licenseService.resolveBookLicense(
+          book: widget.book,
         );
         if (!check.isValid) {
           throw StateError(switch (check.status) {
@@ -231,10 +231,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
         _cekBytes = cek;
         _watermarkLabel = check.license?.watermarkLabel ?? 'Ngaji Tahawwulat';
 
-        final otbFile = await _vault.getOtbookFile(
-          widget.book.bookId,
-          widget.book.bookVersion,
-        );
+        final otbFile = await _vault.ensureBookAvailable(widget.book);
         if (!await otbFile.exists()) {
           throw StateError(
             'Berkas kitab terenkripsi belum diunduh ke ruang simpan lokal.',

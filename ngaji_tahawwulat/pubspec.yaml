@@ -96,3 +96,6 @@ flutter:
     - assets/images/
     - assets/covers/
     - assets/data/
+    - assets/books/
+    - assets/tocs/
+    - assets/samples/

@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
 
-/// Ngaji Tahawwulat Design System — Option B: Quiet Architectural Radius Scale.
-/// Sudut tajam presisi ala Swiss Editorial / Are.na / Cosmos.so (bebas gelembung pill).
+/// Ngaji Tahawwulat Design System — Minimalist Modern Rounded Scale.
+/// Selaras dengan kelembutan kartu OpenTurath AI: sudut lembut tanpa kotak kaku.
 class OTRadius {
-  static const double hero = 12.0;
-  static const double xs = 4.0; // Sampul kitab, tag indeks monospasi, highlight
-  static const double input = 6.0; // Kolom input & pencarian arsitektural
-  static const double card = 8.0; // Sel grid & panel 1px
-  static const double sheet = 14.0; // Bottom sheet
-  static const double dialog = 10.0; // Dialog & command palette
-  static const double chip = 4.0; // Tag topik & segmen tajam
-  static const double button = 6.0; // Tombol persegi tegas
-  static const double pill = 999.0; // Khusus avatar bulat
+  static const double hero = 28.0; // Panel panggung login & hero unggulan
+  static const double xs = 8.0; // Sampul kitab, lencana halus, handle lembar
+  static const double input = 18.0; // Kolom input form & snackbar lembut
+  static const double card = 20.0; // Kartu konten, grup Pengaturan & menu
+  static const double sheet = 28.0; // Bottom sheet & kontainer utama
+  static const double dialog = 24.0; // Dialog & command palette
+  static const double chip = 999.0; // Filter segmen, tag topik & lencana pil
+  static const double button = 999.0; // Tombol pil penuh
+  static const double pill = 999.0; // Avatar bulat & indikator nav aktif
 
+  static BorderRadius heroBorder = BorderRadius.circular(hero);
   static BorderRadius xsBorder = BorderRadius.circular(xs);
   static BorderRadius inputBorder = BorderRadius.circular(input);
   static BorderRadius cardBorder = BorderRadius.circular(card);

@@ -10,6 +10,7 @@ import 'package:http/testing.dart';
 import 'package:ngaji_tahawwulat/core/reader_paper_theme.dart';
 import 'package:ngaji_tahawwulat/models/maktabah_book.dart';
 import 'package:ngaji_tahawwulat/models/user_model.dart';
+import 'package:ngaji_tahawwulat/services/bundled_free_book_keys.dart';
 import 'package:ngaji_tahawwulat/services/device_key_service.dart';
 import 'package:ngaji_tahawwulat/services/maktabah_api_service.dart';
 import 'package:ngaji_tahawwulat/services/offline_license_service.dart';
@@ -430,6 +431,111 @@ void main() {
         snap.bundles.any((b) => b.bundleId == 'maktabah_tahawwulat_lengkap'),
         isTrue,
       );
+    });
+
+    test(
+        'fetchCatalog preserves all 44 bundled books even when server returns only 1 book',
+        () async {
+      final mockClient = MockClient((req) async {
+        if (req.url.path.endsWith('/catalog')) {
+          return http.Response.bytes(
+            utf8.encode(
+              jsonEncode({
+                'success': true,
+                'books': [
+                  {
+                    ...MaktabahBook.syarhAlUsusFallback.toJson(),
+                    'is_owned': true,
+                  }
+                ],
+                'bundles': [],
+              }),
+            ),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        return http.Response('{}', 404);
+      });
+
+      final api = MaktabahApiService(
+        baseUrl: 'https://maktabah.openturath.id',
+        httpClient: mockClient,
+        secureStore: InMemoryKeyValueStore(),
+      );
+      final snap = await api.fetchCatalog();
+      expect(snap.books.length, 44);
+      final syarh = snap.books.firstWhere((b) => b.bookId == 'syarh_al_usus');
+      expect(syarh.isOwned, isTrue);
+      expect(snap.books.where((b) => b.isFree).length, 43);
+    });
+
+    test(
+        'BundledFreeBookKeys covers 43 free books, strictly excludes syarh_al_usus, and unlocks offline free book cleanly',
+        () async {
+      expect(BundledFreeBookKeys.hasKey('syarh_al_usus'), isFalse);
+      expect(
+        BundledFreeBookKeys.unwrapFreeBookCek('syarh_al_usus', bookVersion: 2),
+        isNull,
+      );
+
+      final api = MaktabahApiService(
+        baseUrl: 'https://maktabah.openturath.id',
+        secureStore: InMemoryKeyValueStore(),
+      );
+      final snap = (await api.loadBundledCatalog())!;
+      final freeBooks = snap.books.where((b) => b.isFree).toList();
+      expect(freeBooks.length, 43);
+      for (final b in freeBooks) {
+        expect(
+          BundledFreeBookKeys.hasKey(b.bookId, bookVersion: b.bookVersion),
+          isTrue,
+          reason: '${b.bookId} missing free offline key',
+        );
+      }
+
+      // Paid book cannot bypass license check
+      final licService = OfflineLicenseService(store: InMemoryKeyValueStore());
+      final paidCheck = await licService.resolveBookLicense(
+        book: MaktabahBook.syarhAlUsusFallback,
+      );
+      expect(paidCheck.isValid, isFalse);
+
+      // Free bundled book materializes & unlocks offline with valid TOC and zero Word reflow
+      final iqlid = freeBooks.firstWhere((b) => b.bookId == 'al_iqlid');
+      final freeCheck = await licService.resolveBookLicense(book: iqlid);
+      expect(freeCheck.isValid, isTrue);
+
+      final tmpDir = await Directory.systemTemp.createTemp('otb_bundle_test_');
+      try {
+        final vault = OtbookVaultService(vaultDirOverride: tmpDir);
+        final otbFile = await vault.ensureBookAvailable(iqlid);
+        expect(await otbFile.exists(), isTrue);
+
+        final header = await vault.readHeader(otbFile);
+        expect(header.streams.containsKey('reflow'), isFalse);
+        expect(header.streams.containsKey('search'), isFalse);
+        expect(header.streams.containsKey('sse'), isTrue);
+
+        final toc = await vault.readToc(
+          otbookFile: otbFile,
+          cekBytes: freeCheck.cekBytes!,
+        );
+        expect(toc, isNotEmpty);
+
+        final search = OtbookSearchService();
+        await search.loadBookIndex(
+          vault: vault,
+          book: iqlid,
+          cekBytes: freeCheck.cekBytes!,
+          tocEntries: toc,
+        );
+        expect(search.search('الايمان'), isNotEmpty);
+        search.dispose();
+        OtbookCrypto.zeroFill(freeCheck.cekBytes);
+      } finally {
+        await tmpDir.delete(recursive: true);
+      }
     });
   });
 }

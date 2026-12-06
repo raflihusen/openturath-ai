@@ -95,22 +95,41 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _load() async {
-    if (_books.isEmpty) {
-      setState(() {
-        _loading = true;
-        _loadError = null;
-      });
-    }
     try {
-      MaktabahSessionUser? user;
-      try {
-        user = await MaktabahApiService.instance.restoreCachedUser();
-      } catch (_) {}
+      // 1. Hidrasi instan 44 kitab bawaan / cache lokal tanpa menunggu jaringan
+      final initialSnap =
+          await MaktabahApiService.instance.loadCachedCatalog() ??
+              await MaktabahApiService.instance.loadBundledCatalog();
+      final cachedUser = await _tryRestoreUser();
+      if (initialSnap != null && initialSnap.books.isNotEmpty) {
+        final instantOffline = <String>{
+          for (final b in initialSnap.books)
+            if (await _vault.hasBookReadyOffline(b)) b.bookId,
+        };
+        if (!mounted) return;
+        setState(() {
+          _user = cachedUser ?? _user;
+          _books = initialSnap.books;
+          _bundles = initialSnap.bundles;
+          _downloadedBookIds
+            ..clear()
+            ..addAll(instantOffline);
+          _loading = false;
+          _loadError = null;
+        });
+      } else if (_books.isEmpty) {
+        setState(() {
+          _loading = true;
+          _loadError = null;
+        });
+      }
 
+      // 2. Segarkan metadata kepemilikan, progres & pustaka dari server di latar
       final catalog = await MaktabahApiService.instance.fetchCatalog();
       final books = catalog.books.isNotEmpty
           ? catalog.books
           : [MaktabahBook.syarhAlUsusFallback];
+      final user = await _tryRestoreUser();
 
       BookReadingProgress? lastProgress;
       List<BookPageBookmark> allBookmarks = const [];
@@ -127,7 +146,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       final downloaded = <String>{};
       for (final b in books) {
         try {
-          if (await _vault.hasLocalOtbook(b.bookId, b.bookVersion)) {
+          if (await _vault.hasBookReadyOffline(b)) {
             downloaded.add(b.bookId);
           }
         } catch (_) {}
@@ -159,6 +178,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
               'Gagal memuat katalog kitab. Periksa koneksi lalu coba lagi.';
         }
       });
+    }
+  }
+
+  Future<MaktabahSessionUser?> _tryRestoreUser() async {
+    try {
+      return await MaktabahApiService.instance.restoreCachedUser();
+    } catch (_) {
+      return null;
     }
   }
 
@@ -220,11 +247,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
     setState(() => _openingSample = true);
     try {
-      final sampleFile = await _vault.downloadSamplePdf(
-        url: book.sampleUrl,
-        bookId: book.bookId,
-        bookVersion: book.bookVersion,
-      );
+      final sampleFile = await _vault.ensureSamplePdfAvailable(book);
       if (!mounted) return;
       await Navigator.of(context).push(
         MaterialPageRoute(
@@ -389,6 +412,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               'Saring 44 judul kitab, atau tekan Enter untuk cari isi...',
                               'Filter 44 book titles, or press Enter to search contents...',
                               'تصفية ٤٤ عنوانًا أو البحث داخل النصوص...',
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: OTRadius.pillBorder,
+                              borderSide: BorderSide(color: OTColors.border(dark)),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: OTRadius.pillBorder,
+                              borderSide: BorderSide(color: OTColors.border(dark)),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: OTRadius.pillBorder,
+                              borderSide: BorderSide(
+                                color: OTColors.accent(dark),
+                                width: 1.5,
+                              ),
                             ),
                             prefixIcon: const Icon(Icons.search_rounded, size: 18),
                             suffixIcon: _titleQuery.isNotEmpty

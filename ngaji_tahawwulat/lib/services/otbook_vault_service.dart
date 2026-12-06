@@ -5,11 +5,13 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../models/maktabah_book.dart';
+import 'bundled_free_book_keys.dart';
 import 'otbook_crypto.dart';
 import 'tls_pinning.dart';
 
@@ -50,6 +52,37 @@ class OtbookVaultService {
   Future<bool> hasLocalOtbook(String bookId, int bookVersion) async {
     final file = await getOtbookFile(bookId, bookVersion);
     return file.exists();
+  }
+
+  bool isBundledFreeBookAvailable(MaktabahBook book) =>
+      book.isFree &&
+      BundledFreeBookKeys.hasKey(book.bookId, bookVersion: book.bookVersion);
+
+  Future<bool> hasBookReadyOffline(MaktabahBook book) async {
+    if (await hasLocalOtbook(book.bookId, book.bookVersion)) return true;
+    return isBundledFreeBookAvailable(book);
+  }
+
+  /// Pastikan file `.otbook` siap di vault lokal; bila kitab gratis terikat dalam aset,
+  /// salin secara atomik tanpa menulis PDF atau teks Word mentah ke disk.
+  Future<File> ensureBookAvailable(MaktabahBook book) async {
+    final target = await getOtbookFile(book.bookId, book.bookVersion);
+    if (await target.exists() && await target.length() > 64) {
+      return target;
+    }
+    if (!isBundledFreeBookAvailable(book)) {
+      return target;
+    }
+    final byteData = await rootBundle
+        .load('assets/books/${book.bookId}_v${book.bookVersion}.otbook');
+    final bytes = byteData.buffer
+        .asUint8List(byteData.offsetInBytes, byteData.lengthInBytes);
+    final part = File('${target.path}.part');
+    await part.writeAsBytes(bytes, flush: true);
+    if (await target.exists()) {
+      await target.delete();
+    }
+    return part.rename(target.path);
   }
 
   Future<int> getLocalVaultTotalBytes() async {
@@ -173,6 +206,32 @@ class OtbookVaultService {
       await target.delete();
     }
     return partFile.rename(target.path);
+  }
+
+  /// Ambil sampel PDF gratis: cek lokal -> aset bawaan offline -> unduh dari server.
+  Future<File> ensureSamplePdfAvailable(MaktabahBook book) async {
+    final target = await getSamplePdfFile(book.bookId, book.bookVersion);
+    if (await target.exists() && await target.length() > 1024) {
+      return target;
+    }
+    try {
+      final assetPath = 'assets/samples/${book.bookId}_v${book.bookVersion}_sample.pdf';
+      final byteData = await rootBundle.load(assetPath);
+      final bytes = byteData.buffer
+          .asUint8List(byteData.offsetInBytes, byteData.lengthInBytes);
+      final part = File('${target.path}.part');
+      await part.writeAsBytes(bytes, flush: true);
+      if (await target.exists()) {
+        await target.delete();
+      }
+      return part.rename(target.path);
+    } catch (_) {
+      return downloadSamplePdf(
+        url: book.sampleUrl,
+        bookId: book.bookId,
+        bookVersion: book.bookVersion,
+      );
+    }
   }
 
   Future<OtbookHeader> readHeader(File otbookFile) async {

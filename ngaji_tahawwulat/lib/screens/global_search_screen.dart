@@ -87,7 +87,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       final snap = await MaktabahApiService.instance.fetchCatalog();
       final offline = <String>{};
       for (final b in snap.books) {
-        if (await _vault.hasLocalOtbook(b.bookId, b.bookVersion)) {
+        if (await _vault.hasBookReadyOffline(b)) {
           offline.add(b.bookId);
         }
       }
@@ -176,17 +176,16 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       }
     }
 
-    // 2. Cari secara lokal lewat Blinded HMAC SSE pada kitab .otbook terunduh
+    // 2. Cari secara lokal lewat Blinded HMAC SSE pada kitab .otbook terenkripsi
     try {
       final unlocked = <({MaktabahBook book, Uint8List cek})>[];
       for (final b in _catalogBooks) {
         if (!_matchesScope(b.bookId)) continue;
-        final hasLocal = await _vault.hasLocalOtbook(b.bookId, b.bookVersion);
-        if (!hasLocal) continue;
-        final lic = await _licenseService.verifyAndUnwrapLicense(
-          bookId: b.bookId,
-        );
+        final ready = await _vault.hasBookReadyOffline(b);
+        if (!ready) continue;
+        final lic = await _licenseService.resolveBookLicense(book: b);
         if (lic.isValid && lic.cekBytes != null) {
+          await _vault.ensureBookAvailable(b);
           unlocked.add((book: b, cek: lic.cekBytes!));
         }
       }
@@ -328,6 +327,21 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                             'Ketik kata Arab atau frasa, misal: فقه التحولات...',
                             'Type Arabic term, e.g. فقه التحولات...',
                             'اكتب كلمة البحث...',
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: OTRadius.pillBorder,
+                            borderSide: BorderSide(color: OTColors.border(dark)),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: OTRadius.pillBorder,
+                            borderSide: BorderSide(color: OTColors.border(dark)),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: OTRadius.pillBorder,
+                            borderSide: BorderSide(
+                              color: OTColors.accent(dark),
+                              width: 1.5,
+                            ),
                           ),
                           prefixIcon: const Icon(Icons.search_rounded, size: 20),
                           suffixIcon: _queryController.text.isNotEmpty

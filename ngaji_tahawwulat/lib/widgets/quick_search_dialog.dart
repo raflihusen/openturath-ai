@@ -103,9 +103,11 @@ class _QuickSearchDialogState extends State<QuickSearchDialog> {
       final unlocked = <({MaktabahBook book, Uint8List cek})>[];
       for (final b in _books) {
         if (!b.isOwned && !b.isFree && _user?.isVip != true) continue;
-        final res =
-            await _licenseService.verifyAndUnwrapLicense(bookId: b.bookId);
-        if (res.isValid) {
+        final ready = await _vault.hasBookReadyOffline(b);
+        if (!ready) continue;
+        final res = await _licenseService.resolveBookLicense(book: b);
+        if (res.isValid && res.cekBytes != null) {
+          await _vault.ensureBookAvailable(b);
           unlocked.add((book: b, cek: res.cekBytes!));
         }
       }

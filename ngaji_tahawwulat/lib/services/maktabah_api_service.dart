@@ -262,7 +262,54 @@ class MaktabahApiService {
     }
   }
 
+  /// Gabungkan katalog dasar bawaan 44 kitab dengan pembaruan dari server/cache
+  /// agar seluruh koleksi tidak pernah menyusut bila server hanya memuat sebagian kitab.
+  MaktabahCatalogSnapshot _mergeSnapshots(
+    MaktabahCatalogSnapshot? base,
+    MaktabahCatalogSnapshot incoming,
+  ) {
+    if (base == null || base.books.isEmpty) return incoming;
+    final byId = <String, MaktabahBook>{
+      for (final b in base.books) b.bookId: b,
+    };
+    final orderedIds = <String>[
+      for (final b in base.books) b.bookId,
+    ];
+    for (final b in incoming.books) {
+      if (!byId.containsKey(b.bookId)) {
+        orderedIds.add(b.bookId);
+      }
+      byId[b.bookId] = b;
+    }
+
+    final bundleMap = <String, MaktabahBundle>{
+      for (final b in base.bundles) b.bundleId: b,
+    };
+    final bundleOrder = <String>[
+      for (final b in base.bundles) b.bundleId,
+    ];
+    for (final b in incoming.bundles) {
+      if (!bundleMap.containsKey(b.bundleId)) {
+        bundleOrder.add(b.bundleId);
+      }
+      bundleMap[b.bundleId] = b;
+    }
+
+    return MaktabahCatalogSnapshot(
+      books: [for (final id in orderedIds) byId[id]!],
+      bundles: [for (final id in bundleOrder) bundleMap[id]!],
+      ed25519PubB64: incoming.ed25519PubB64.isNotEmpty
+          ? incoming.ed25519PubB64
+          : base.ed25519PubB64,
+    );
+  }
+
   Future<MaktabahCatalogSnapshot> fetchCatalog({bool allowCacheFallback = true}) async {
+    MaktabahCatalogSnapshot? bundled;
+    try {
+      bundled = await loadBundledCatalog();
+    } catch (_) {}
+
     try {
       final res = await _client
           .get(_uri('/catalog'), headers: await _headers())
@@ -281,19 +328,21 @@ class MaktabahApiService {
           .map((e) => MaktabahBundle.fromJson(Map<String, dynamic>.from(e)))
           .toList();
 
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_catalogCacheKey, jsonEncode(data));
-
-      return MaktabahCatalogSnapshot(
+      final remoteSnap = MaktabahCatalogSnapshot(
         books: books,
         bundles: bundles,
         ed25519PubB64: pub,
       );
+      final merged = _mergeSnapshots(bundled, remoteSnap);
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_catalogCacheKey, jsonEncode(data));
+
+      return merged;
     } catch (e) {
       if (!allowCacheFallback) rethrow;
       final cached = await loadCachedCatalog();
-      if (cached != null) return cached;
-      final bundled = await loadBundledCatalog();
+      if (cached != null) return _mergeSnapshots(bundled, cached);
       if (bundled != null) return bundled;
       return const MaktabahCatalogSnapshot(
         books: [MaktabahBook.syarhAlUsusFallback],
@@ -343,9 +392,14 @@ class MaktabahApiService {
   }
 
   Future<MaktabahCatalogSnapshot?> loadCachedCatalog() async {
+    MaktabahCatalogSnapshot? bundled;
+    try {
+      bundled = await loadBundledCatalog();
+    } catch (_) {}
+
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_catalogCacheKey);
-    if (raw == null || raw.isEmpty) return null;
+    if (raw == null || raw.isEmpty) return bundled;
     try {
       final data = jsonDecode(raw) as Map<String, dynamic>;
       final books = (data['books'] as List? ?? [])
@@ -356,13 +410,14 @@ class MaktabahApiService {
           .whereType<Map>()
           .map((e) => MaktabahBundle.fromJson(Map<String, dynamic>.from(e)))
           .toList();
-      return MaktabahCatalogSnapshot(
+      final cachedSnap = MaktabahCatalogSnapshot(
         books: books,
         bundles: bundles,
         ed25519PubB64: (data['ed25519_pub_b64'] ?? '').toString(),
       );
+      return _mergeSnapshots(bundled, cachedSnap);
     } catch (_) {
-      return null;
+      return bundled;
     }
   }
 
@@ -563,14 +618,32 @@ class MaktabahApiService {
   }
 
   Future<List<TocEntry>> fetchBookToc(String bookId) async {
-    final res = await _client
-        .get(_uri('/books/${Uri.encodeComponent(bookId)}/toc'), headers: await _headers(withAuth: false))
-        .timeout(const Duration(seconds: 12));
-    final data = _parseBodyOrThrow(res);
-    return (data['entries'] as List? ?? [])
-        .whereType<Map>()
-        .map((e) => TocEntry.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
+    try {
+      final res = await _client
+          .get(
+            _uri('/books/${Uri.encodeComponent(bookId)}/toc'),
+            headers: await _headers(withAuth: false),
+          )
+          .timeout(const Duration(seconds: 8));
+      final data = _parseBodyOrThrow(res);
+      final remote = (data['entries'] as List? ?? [])
+          .whereType<Map>()
+          .map((e) => TocEntry.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+      if (remote.isNotEmpty) return remote;
+    } catch (_) {}
+
+    try {
+      final raw = await rootBundle.loadString('assets/tocs/$bookId.json');
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        return decoded
+            .whereType<Map>()
+            .map((e) => TocEntry.fromJson(Map<String, dynamic>.from(e)))
+            .toList();
+      }
+    } catch (_) {}
+    return const [];
   }
 
   Future<List<BookSearchHit>> searchVault({

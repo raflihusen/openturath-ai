@@ -109,20 +109,20 @@ void main() {
       expect(arQuote.height, 1.85);
     });
 
-    test('OTRadius enforces disciplined curvature without bubble-boxing', () {
-      expect(OTRadius.xs, 4.0);
-      expect(OTRadius.input, 6.0);
-      expect(OTRadius.card, 8.0);
-      expect(OTRadius.sheet, 14.0);
-      expect(OTRadius.dialog, 10.0);
-      expect(OTRadius.chip, 4.0);
-      expect(OTRadius.button, 6.0);
+    test('OTRadius enforces generous minimalist rounded geometry & pills', () {
+      expect(OTRadius.xs, 8.0);
+      expect(OTRadius.input, 18.0);
+      expect(OTRadius.card, 20.0);
+      expect(OTRadius.sheet, 28.0);
+      expect(OTRadius.dialog, 24.0);
+      expect(OTRadius.chip, 999.0);
+      expect(OTRadius.button, 999.0);
 
-      expect(OTRadius.inputBorder, BorderRadius.circular(6.0));
-      expect(OTRadius.cardBorder, BorderRadius.circular(8.0));
-      expect(OTRadius.dialogBorder, BorderRadius.circular(10.0));
-      expect(OTRadius.chipBorder, BorderRadius.circular(4.0));
-      expect(OTRadius.buttonBorder, BorderRadius.circular(6.0));
+      expect(OTRadius.inputBorder, BorderRadius.circular(18.0));
+      expect(OTRadius.cardBorder, BorderRadius.circular(20.0));
+      expect(OTRadius.dialogBorder, BorderRadius.circular(24.0));
+      expect(OTRadius.chipBorder, BorderRadius.circular(999.0));
+      expect(OTRadius.buttonBorder, BorderRadius.circular(999.0));
     });
 
     test('OTMotion provides quiet, restrained animations and easing', () {

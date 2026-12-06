@@ -1157,30 +1157,30 @@ const copyCatalog = <String, List<String>>{
     "فلسفة الشعار"
   ],
   "logoPhilosophyRowSub": [
-    "Kompas Tahawwulat dan tiga pilar di bawah satu lengkung",
-    "Compass of Tahawwulat and three pillars under one arch",
-    "بوصلة التحولات والأركان الثلاثة تحت قوس واحد"
+    "Empat kuadran Tahawwulat di atas lembaran kitab terbuka",
+    "Four Tahawwulat quadrants above an open book",
+    "أرباع التحولات الأربعة فوق الكتاب المفتوح"
   ],
   "logoPhilosophyLead": [
-    "Dalam hadis Jibril, Nabi menjawab empat pertanyaan: tiga rukun yang tetap (Islam, Iman, Ihsan) dan satu ilmu penjaga zaman (Fikih Tahawwulat). Lambang Ngaji Tahawwulat memadukan orbit penunjuk zaman, bintang fajar, dan lengkung tiga pilar di atas kitab terbuka.",
-    "In the Hadith of Jibril, the Prophet answered four questions: three constant pillars (Islam, Iman, Ihsan) and the science that reads turning eras (Fiqh al-Tahawwulat). The Ngaji Tahawwulat emblem joins the compass orbit, dawn star, and triple-pillar arch above an open book.",
-    "في حديث جبريل أجاب النبي عن أربعة أسئلة: ثلاثة ثوابت (الإسلام والإيمان والإحسان) والرابع فقه التحولات الحافظ لها. يجمع شعار التطبيق بين دائرة التحولات ونجمة الفجر والقوس الحاضن للأركان الثلاثة فوق الكتاب المفتوح."
+    "Dalam hadis Jibril, Nabi menjawab empat pertanyaan: tiga rukun yang tetap (Islam, Iman, Ihsan) dan satu ilmu penjaga zaman (Fikih Tahawwulat). Lambang Ngaji Tahawwulat memadukan diagram empat kuadran, yakni tiga rukun yang menyatu serta satu kuadran Fikih Tahawwulat yang melangkah keluar, bertumpu di atas kitab terbuka Maktabah.",
+    "In the Hadith of Jibril, the Prophet answered four questions: three constant pillars (Islam, Iman, Ihsan) and the science that reads turning eras (Fiqh al-Tahawwulat). The Ngaji Tahawwulat emblem pairs the four-quadrant diagram with three unified sectors and the fourth stepping outward above an open Maktabah volume.",
+    "في حديث جبريل أجاب النبي عن أربعة أسئلة: ثلاثة ثوابت (الإسلام والإيمان والإحسان) والرابع فقه التحولات الحافظ لها. يجمع شعار Ngaji Tahawwulat بين الأرباع الأربعة—ثلاثة متّحدة وربع التحولات المنفرد—فوق صفحات الكتاب المفتوح."
   ],
   "logoPart1": ["Islam · Fikih", "Islam · Fiqh", "الإسلام · الفقه"],
-  "logoPart1Sub": ["Rukun yang tetap", "A constant pillar", "من الثوابت"],
+  "logoPart1Sub": ["Kuadran rukun yang tetap", "Unified constant quadrant", "ربع الثابت الأول"],
   "logoPart2": ["Iman · Akidah", "Iman · Creed", "الإيمان · العقيدة"],
-  "logoPart2Sub": ["Rukun yang tetap", "A constant pillar", "من الثوابت"],
+  "logoPart2Sub": ["Kuadran rukun yang tetap", "Unified constant quadrant", "ربع الثابت الثاني"],
   "logoPart3": ["Ihsan · Tasawuf", "Ihsan · Tasawwuf", "الإحسان · التصوف"],
-  "logoPart3Sub": ["Rukun yang tetap", "A constant pillar", "من الثوابت"],
+  "logoPart3Sub": ["Kuadran rukun yang tetap", "Unified constant quadrant", "ربع الثابت الثالث"],
   "logoPart4": [
-    "Kompas & Lengkung · Fikih Tahawwulat",
-    "Orbit & Arch · Fiqh al-Tahawwulat",
-    "المدار والقوس · فقه التحولات"
+    "Kuadran Keempat & Kitab Terbuka · Fikih Tahawwulat",
+    "Detached Quadrant & Open Book · Fiqh al-Tahawwulat",
+    "الربع الرابع والكتاب المفتوح · فقه التحولات"
   ],
   "logoPart4Sub": [
-    "Membaca perubahan zaman dengan bimbingan wahyu sambil menjaga tiga rukun di bawahnya",
-    "Reads historical shifts by revelation while guarding the three pillars beneath it",
-    "يقرأ متغيرات الزمان بهدي النبوة ويحفظ الأركان الثلاثة تحته"
+    "Kuadran padat yang terpisah melambangkan Fikih Tahawwulat ('Alamat as-Sa'ah) yang membaca perubahan zaman bersandar pada kitab-kitab Maktabah",
+    "The detached solid quadrant represents Fiqh al-Tahawwulat ('Alamat al-Sa'ah) reading turning eras anchored in authentic Maktabah volumes",
+    "الربع البارز يرمز إلى فقه التحولات وعلامات الساعة قراءةً لمتغيرات الزمان مستندًا إلى أمهات الكتب"
   ],
   "brandPhilosophyTitle": [
     "Lambang Ngaji Tahawwulat",
@@ -1188,9 +1188,9 @@ const copyCatalog = <String, List<String>>{
     "شعار Ngaji Tahawwulat"
   ],
   "brandPhilosophy": [
-    "Lingkar putus di puncak melambangkan putaran zaman (Dawair Tahawwulat) dengan bintang fajar sebagai arah hidayah. Lengkung di dalamnya menaungi tiga pilar Islam, Iman, dan Ihsan yang berdiri teguh di atas lembaran kitab terbuka.",
-    "The broken orbit rings symbolize historical turning cycles (Dawair Tahawwulat) anchored by the guiding dawn star. Within sits an arch sheltering the three constant pillars: Islam, Iman, and Ihsan, resting upon an open scholarly volume.",
-    "يرمز المدار المتقطع إلى دوائر التحولات الزمانية وتهدي نجمة الفجر إلى السنة النبوية، ويحتضن القوس أركان الإسلام والإيمان والإحسان فوق صفحات الكتاب المفتوح."
+    "Tiga kuadran lengkung melambangkan tiga rukun yang tetap (Islam, Iman, Ihsan), sementara kuadran padat keempat yang terpisah ke atas melambangkan ilmu Fikih Tahawwulat ('Alamat as-Sa'ah). Keseluruhannya bertumpu di atas lembaran kitab terbuka sebagai simbol Maktabah Fikih Tahawwulat.",
+    "Three balanced ring sectors represent the constant pillars (Islam, Iman, Ihsan), while the detached fourth quadrant signifies Fiqh al-Tahawwulat ('Alamat al-Sa'ah), all rising cleanly from an open scholarly book.",
+    "تمثّل الأرباع الثلاثة المتّسقة ثوابت الدين (الإسلام والإيمان والإحسان)، بينما يبرز الربع الرابع رمزًا لفقه التحولات وعلامات الساعة فوق صفحات الكتاب المفتوح."
   ],
   "launchOffer": ["Harga perdana", "Launch offer", "عرض الافتتاح"],
   "saving": ["Hemat {0}%", "Save {0}%", "توفير {0}٪"],

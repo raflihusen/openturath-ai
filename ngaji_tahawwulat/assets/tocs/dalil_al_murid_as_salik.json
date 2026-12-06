@@ -1,0 +1,373 @@
+[
+  {
+    "level": 1,
+    "title": "المقدمة",
+    "pdf_page": 5,
+    "printed_page": 5,
+    "id": 1
+  },
+  {
+    "level": 2,
+    "title": "أركان الدين الأربعة",
+    "pdf_page": 6,
+    "printed_page": 6,
+    "id": 2
+  },
+  {
+    "level": 2,
+    "title": "حديث جبريل",
+    "pdf_page": 6,
+    "printed_page": 6,
+    "id": 3
+  },
+  {
+    "level": 2,
+    "title": "الإحسان ماهيته ومعناه وغايته",
+    "pdf_page": 7,
+    "printed_page": 7,
+    "id": 4
+  },
+  {
+    "level": 2,
+    "title": "تعريف الإحسان",
+    "pdf_page": 7,
+    "printed_page": 7,
+    "id": 5
+  },
+  {
+    "level": 2,
+    "title": "أركان علم الإحسان",
+    "pdf_page": 8,
+    "printed_page": 8,
+    "id": 6
+  },
+  {
+    "level": 2,
+    "title": "تلازم الأركان الثلاثة (الثوابت) بين علم الإيصال وعلم الأصول",
+    "pdf_page": 8,
+    "printed_page": 8,
+    "id": 7
+  },
+  {
+    "level": 2,
+    "title": "علاقة الإحسان الشرعية بالأركان الأخرى",
+    "pdf_page": 8,
+    "printed_page": 8,
+    "id": 8
+  },
+  {
+    "level": 2,
+    "title": "اندراج مصطلح التصوف في مفهوم الزهد والإحسان علم التصوف",
+    "pdf_page": 9,
+    "printed_page": 9,
+    "id": 9
+  },
+  {
+    "level": 2,
+    "title": "موقع التصوف في التطبيق العملي بين الزهد والإحسان",
+    "pdf_page": 9,
+    "printed_page": 9,
+    "id": 10
+  },
+  {
+    "level": 2,
+    "title": "التصوف موقف شرعي متفرع عن علم الإحسان",
+    "pdf_page": 9,
+    "printed_page": 9,
+    "id": 11
+  },
+  {
+    "level": 2,
+    "title": "الإمام علي زين العابدين مؤسس منهج أهل النمط الأوسط",
+    "pdf_page": 10,
+    "printed_page": 10,
+    "id": 12
+  },
+  {
+    "level": 2,
+    "title": "التصوف بين مرحلتين مرحلة الإمام علي زين العابدين والشيخ الجنيد",
+    "pdf_page": 11,
+    "printed_page": 11,
+    "id": 13
+  },
+  {
+    "level": 2,
+    "title": "الإمام الجنيد سيد الطائفة أول من وضع أنفاس التصوف المعتدل ومصطلحاته",
+    "pdf_page": 12,
+    "printed_page": 12,
+    "id": 14
+  },
+  {
+    "level": 2,
+    "title": "الإمام الغزالي حجة الإسلام (رجل القرن الخامس)",
+    "pdf_page": 13,
+    "printed_page": 13,
+    "id": 15
+  },
+  {
+    "level": 2,
+    "title": "الإمام عبد القادر الجيلاني مؤسس الطرق الصوفية",
+    "pdf_page": 14,
+    "printed_page": 14,
+    "id": 16
+  },
+  {
+    "level": 2,
+    "title": "تفرع غالب الطرق الصوفية عن الطريقة القادرية",
+    "pdf_page": 15,
+    "printed_page": 15,
+    "id": 17
+  },
+  {
+    "level": 2,
+    "title": "أمهات الطرق الصوفية",
+    "pdf_page": 15,
+    "printed_page": 15,
+    "id": 18
+  },
+  {
+    "level": 2,
+    "title": "تقسيم مراحل التصوف",
+    "pdf_page": 16,
+    "printed_page": 16,
+    "id": 19
+  },
+  {
+    "level": 2,
+    "title": "المرحلة الأولى تصوف المواقف",
+    "pdf_page": 16,
+    "printed_page": 16,
+    "id": 20
+  },
+  {
+    "level": 2,
+    "title": "المرحلة الثانية مرحلة أهل النمط الأوسط",
+    "pdf_page": 16,
+    "printed_page": 16,
+    "id": 21
+  },
+  {
+    "level": 2,
+    "title": "المرحلة الثالثة تصوف الأفراد",
+    "pdf_page": 17,
+    "printed_page": 17,
+    "id": 22
+  },
+  {
+    "level": 2,
+    "title": "المرحلة الرابعة مذهبية التصوف",
+    "pdf_page": 17,
+    "printed_page": 17,
+    "id": 23
+  },
+  {
+    "level": 2,
+    "title": "المرحلة الخامسة تحرير التصوف عن الفلسفة",
+    "pdf_page": 18,
+    "printed_page": 18,
+    "id": 24
+  },
+  {
+    "level": 2,
+    "title": "المرحلة السادسة نشوء الطرق الصوفية",
+    "pdf_page": 18,
+    "printed_page": 18,
+    "id": 25
+  },
+  {
+    "level": 2,
+    "title": "المرحلة السابعة تعدد الطرق وفروعها",
+    "pdf_page": 19,
+    "printed_page": 19,
+    "id": 26
+  },
+  {
+    "level": 2,
+    "title": "أول من كتب في التصوف",
+    "pdf_page": 20,
+    "printed_page": 20,
+    "id": 27
+  },
+  {
+    "level": 2,
+    "title": "وضع قواعد تربية المريدين عند أهل التصوف",
+    "pdf_page": 21,
+    "printed_page": 21,
+    "id": 28
+  },
+  {
+    "level": 2,
+    "title": "تربية النفوس أساس علم التصوف",
+    "pdf_page": 22,
+    "printed_page": 22,
+    "id": 29
+  },
+  {
+    "level": 2,
+    "title": "أنواع النفوس في مراتب الترقي",
+    "pdf_page": 22,
+    "printed_page": 22,
+    "id": 30
+  },
+  {
+    "level": 2,
+    "title": "مراتب علم اليقين",
+    "pdf_page": 23,
+    "printed_page": 23,
+    "id": 31
+  },
+  {
+    "level": 2,
+    "title": "تعريف علم اليقين",
+    "pdf_page": 23,
+    "printed_page": 23,
+    "id": 32
+  },
+  {
+    "level": 2,
+    "title": "تعريف عين اليقين",
+    "pdf_page": 23,
+    "printed_page": 23,
+    "id": 33
+  },
+  {
+    "level": 2,
+    "title": "تعريف حق اليقين",
+    "pdf_page": 24,
+    "printed_page": 24,
+    "id": 34
+  },
+  {
+    "level": 2,
+    "title": "شروط الدخول إلى العلوم الثلاثة",
+    "pdf_page": 24,
+    "printed_page": 24,
+    "id": 35
+  },
+  {
+    "level": 2,
+    "title": "حسن التلقي",
+    "pdf_page": 24,
+    "printed_page": 24,
+    "id": 36
+  },
+  {
+    "level": 2,
+    "title": "حسن الترقي",
+    "pdf_page": 24,
+    "printed_page": 24,
+    "id": 37
+  },
+  {
+    "level": 2,
+    "title": "ملازمة التوقي",
+    "pdf_page": 25,
+    "printed_page": 25,
+    "id": 38
+  },
+  {
+    "level": 2,
+    "title": "شروط التحقق بمراتب اليقين الثلاثة",
+    "pdf_page": 25,
+    "printed_page": 25,
+    "id": 39
+  },
+  {
+    "level": 2,
+    "title": "ثمرات العلوم الثلاثة علم اليقين وعين اليقين وحق اليقين",
+    "pdf_page": 25,
+    "printed_page": 25,
+    "id": 40
+  },
+  {
+    "level": 2,
+    "title": "مقامات السالكين",
+    "pdf_page": 26,
+    "printed_page": 26,
+    "id": 41
+  },
+  {
+    "level": 2,
+    "title": "التعريفات ومصطلحاتها عند الصوفية",
+    "pdf_page": 28,
+    "printed_page": 28,
+    "id": 42
+  },
+  {
+    "level": 2,
+    "title": "١. تعريف الشريعة والطريقة والحقيقة",
+    "pdf_page": 28,
+    "printed_page": 28,
+    "id": 43
+  },
+  {
+    "level": 2,
+    "title": "٢. تعريف الوقت عند الصوفية",
+    "pdf_page": 28,
+    "printed_page": 28,
+    "id": 44
+  },
+  {
+    "level": 2,
+    "title": "٣. تعريف الحال عند الصوفية",
+    "pdf_page": 29,
+    "printed_page": 29,
+    "id": 45
+  },
+  {
+    "level": 2,
+    "title": "٤. الأحوال عند الصوفية",
+    "pdf_page": 29,
+    "printed_page": 29,
+    "id": 46
+  },
+  {
+    "level": 2,
+    "title": "أقسام الذكر",
+    "pdf_page": 34,
+    "printed_page": 34,
+    "id": 47
+  },
+  {
+    "level": 2,
+    "title": "نماذج الصوفية",
+    "pdf_page": 34,
+    "printed_page": 34,
+    "id": 48
+  },
+  {
+    "level": 2,
+    "title": "الصوفية والمتصوفة",
+    "pdf_page": 35,
+    "printed_page": 35,
+    "id": 49
+  },
+  {
+    "level": 2,
+    "title": "العوامل والأسباب التي ساعدت على الأخذ بالتصوف واتساع طرقه وأتباعه",
+    "pdf_page": 36,
+    "printed_page": 36,
+    "id": 50
+  },
+  {
+    "level": 2,
+    "title": "المحاذير المحسوبة على غلاة التصوف",
+    "pdf_page": 38,
+    "printed_page": 38,
+    "id": 51
+  },
+  {
+    "level": 2,
+    "title": "نداء إلى صوفية النمط الأوسط",
+    "pdf_page": 39,
+    "printed_page": 39,
+    "id": 52
+  },
+  {
+    "level": 1,
+    "title": "الخاتمة",
+    "pdf_page": 40,
+    "printed_page": 40,
+    "id": 53
+  }
+]
