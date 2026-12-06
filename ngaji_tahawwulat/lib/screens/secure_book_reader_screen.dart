@@ -1478,7 +1478,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
                         PdfPageView(
                           document: doc,
                           pageNumber: idx + 1,
-                          maximumDpi: 150,
+                          maximumDpi: 360,
                           decoration: const BoxDecoration(),
                           backgroundColor: Colors.transparent,
                         ),
@@ -1522,7 +1522,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
                           PdfPageView(
                             document: doc,
                             pageNumber: firstPage,
-                            maximumDpi: 150,
+                            maximumDpi: 360,
                             decoration: const BoxDecoration(),
                             backgroundColor: Colors.transparent,
                           ),
@@ -1536,7 +1536,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
                                 PdfPageView(
                                   document: doc,
                                   pageNumber: secondPage,
-                                  maximumDpi: 150,
+                                  maximumDpi: 360,
                                   decoration: const BoxDecoration(),
                                   backgroundColor: Colors.transparent,
                                 ),
@@ -1581,7 +1581,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
                       PdfPageView(
                         document: doc,
                         pageNumber: idx + 1,
-                        maximumDpi: 180,
+                        maximumDpi: 360,
                         decoration: const BoxDecoration(),
                         backgroundColor: Colors.transparent,
                       ),
