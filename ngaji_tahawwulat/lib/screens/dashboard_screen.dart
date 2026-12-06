@@ -367,11 +367,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   'سيتم إضافة الترجمات المعتمدة قريبًا.',
                                 )
                               : null,
-                      actionLabel: _filter != TahawwulatCatalogFilter.all ||
+                      actionLabel: (_filter != TahawwulatCatalogFilter.all &&
+                                  _filter != TahawwulatCatalogFilter.translation) ||
                               _titleQuery.isNotEmpty
                           ? Loc.pick('Tampilkan Semua', 'Show All', 'عرض الكل')
                           : null,
-                      onAction: _filter != TahawwulatCatalogFilter.all ||
+                      onAction: (_filter != TahawwulatCatalogFilter.all &&
+                                  _filter != TahawwulatCatalogFilter.translation) ||
                               _titleQuery.isNotEmpty
                           ? () {
                               _filterCtrl.clear();

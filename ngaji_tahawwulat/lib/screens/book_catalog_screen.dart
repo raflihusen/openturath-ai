@@ -230,15 +230,40 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
                   else if (items.isEmpty)
                     QuietStateView.empty(
                       icon: Icons.auto_stories_outlined,
-                      title: 'Tidak ada kitab yang sesuai',
-                      actionLabel: 'Reset Filter',
-                      onAction: () {
-                        _searchCtrl.clear();
-                        setState(() {
-                          _query = '';
-                          _filter = TahawwulatCatalogFilter.all;
-                        });
-                      },
+                      title: _filter == TahawwulatCatalogFilter.translation
+                          ? Loc.pick(
+                              'Edisi terjemahan Indonesia sedang disiapkan',
+                              'Translated editions are being prepared',
+                              'الكتب المترجمة قيد الإعداد',
+                            )
+                          : Loc.pick(
+                              'Tidak ada kitab yang sesuai',
+                              'No matching books found',
+                              'لا توجد كتب مطابقة',
+                            ),
+                      message: _filter == TahawwulatCatalogFilter.translation
+                          ? Loc.pick(
+                              'Terjemahan resmi kitab-kitab Fikih Tahawwulat akan segera ditambahkan.',
+                              'Official translations will arrive soon.',
+                              'سيتم إضافة الترجمات المعتمدة قريبًا.',
+                            )
+                          : null,
+                      actionLabel: (_filter != TahawwulatCatalogFilter.all &&
+                                  _filter != TahawwulatCatalogFilter.translation) ||
+                              _query.isNotEmpty
+                          ? Loc.pick('Reset Filter', 'Reset Filter', 'إعادة ضبط')
+                          : null,
+                      onAction: (_filter != TahawwulatCatalogFilter.all &&
+                                  _filter != TahawwulatCatalogFilter.translation) ||
+                              _query.isNotEmpty
+                          ? () {
+                              _searchCtrl.clear();
+                              setState(() {
+                                _query = '';
+                                _filter = TahawwulatCatalogFilter.all;
+                              });
+                            }
+                          : null,
                     )
                   else
                     CenteredCatalogGrid(

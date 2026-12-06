@@ -529,40 +529,34 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
       crossAxisAlignment:
           centered ? CrossAxisAlignment.center : CrossAxisAlignment.stretch,
       children: [
-        if (isExclusive || _book.seriesTitleId.isNotEmpty) ...[
+        if (isExclusive) ...[
           Wrap(
             alignment: centered ? WrapAlignment.center : WrapAlignment.start,
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: OTSpacing.sm,
             runSpacing: OTSpacing.xs,
             children: [
-              if (isExclusive)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: OTSpacing.md,
-                    vertical: OTSpacing.xs,
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: OTSpacing.md,
+                  vertical: OTSpacing.xs,
+                ),
+                decoration: BoxDecoration(
+                  color: OTColors.accent(dark),
+                  borderRadius: OTRadius.chipBorder,
+                  border: Border.all(color: OTColors.borderStrong(dark)),
+                ),
+                child: Text(
+                  Loc.pick(
+                    '◆ Eksklusif',
+                    '◆ Exclusive',
+                    '◆ خاص',
                   ),
-                  decoration: BoxDecoration(
-                    color: OTColors.accent(dark),
-                    borderRadius: OTRadius.chipBorder,
-                    border: Border.all(color: OTColors.borderStrong(dark)),
-                  ),
-                  child: Text(
-                    Loc.pick(
-                      '◆  EDISI EKSKLUSIF · MAKTABAH',
-                      '◆  EXCLUSIVE EDITION · MAKTABAH',
-                      '◆  إصدار خاص · المكتبة',
-                    ),
-                    style: OTTypography.metadataTag(
-                      color: OTColors.onAccent(dark),
-                    ),
+                  style: OTTypography.metadataTag(
+                    color: OTColors.onAccent(dark),
                   ),
                 ),
-              if (_book.seriesTitleId.isNotEmpty)
-                Text(
-                  _book.seriesTitleId,
-                  style: OTTypography.captionMedium(color: OTColors.accent(dark)),
-                ),
+              ),
             ],
           ),
           const SizedBox(height: OTSpacing.sm),

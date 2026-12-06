@@ -210,9 +210,9 @@ class _CenteredBookGridCardState extends State<_CenteredBookGridCard> {
                               ),
                               child: Text(
                                 Loc.pick(
-                                  '◆ EDISI EKSKLUSIF',
+                                  '◆ EKSKLUSIF',
                                   '◆ EXCLUSIVE',
-                                  '◆ إصدار خاص',
+                                  '◆ خاص',
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,

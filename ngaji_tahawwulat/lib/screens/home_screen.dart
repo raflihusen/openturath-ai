@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../core/app_copy.dart';
 import '../core/design/ot_colors.dart';
 import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
@@ -16,14 +17,15 @@ import '../services/otbook_vault_service.dart';
 import '../services/reading_progress_service.dart';
 import '../widgets/book_cover_frame.dart';
 import '../widgets/dual_calendar.dart';
+import '../widgets/openturath_brand.dart';
 import 'main_shell_screen.dart';
 import 'secure_book_reader_screen.dart';
 
-/// Beranda Resmi Ngaji Tahawwulat:
+/// Beranda Resmi Maktabah Fikih Tahawwulat:
 /// - Sambutan personal & pintasan pencarian Syamilah
-/// - Kartu "Lanjut Baca" instan tanpa pop-in terlambat (dibaca sinkron dari cache)
-/// - Kalender ganda Hijriah & Miladiah berdesain editorial monokrom
-/// - Spanduk korsel geser-otomatis 5 detik ("Sorotan Maktabah") bergaya etalase kurasi
+/// - Kartu "Lanjut Baca" instan & Kalender ganda Hijriah/Masehi bersudut mulus
+/// - Spanduk korsel 3D pop-out parallax "Sorotan Maktabah"
+/// - Kolofon editorial & adab mutalaah berdesain matang
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -39,11 +41,21 @@ class _HomeScreenState extends State<HomeScreen> {
   List<MaktabahBook> _books = [MaktabahBook.syarhAlUsusFallback];
   List<MaktabahBanner> _banners = MaktabahBanner.curatedFallbacks;
   BookReadingProgress? _lastRead = ReadingProgressService.lastReadSync;
-  String _displayName = '';
+  String _displayName = _extractUserName(
+    MaktabahApiService.instance.currentUserNotifier.value,
+  );
   int _offlineCount = 0;
   int _bannerIndex = 0;
+  double _bannerScrollPos = 0.0;
   bool _bannerHovered = false;
   bool _carouselPaused = false;
+
+  static String _extractUserName(MaktabahSessionUser? u) {
+    if (u == null) return '';
+    final n = u.name.trim();
+    if (n.isNotEmpty) return n;
+    return u.email.split('@').first;
+  }
 
   bool get _underTest =>
       !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
@@ -52,7 +64,27 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     ReadingProgressService.progressRevision.addListener(_onProgressChanged);
+    MaktabahApiService.instance.currentUserNotifier
+        .addListener(_onUserChanged);
+    _bannerCtrl.addListener(_onBannerScroll);
     _hydrate();
+  }
+
+  void _onBannerScroll() {
+    if (!_bannerCtrl.hasClients || !mounted) return;
+    final p = _bannerCtrl.page ?? _bannerIndex.toDouble();
+    if ((p - _bannerScrollPos).abs() > 0.004) {
+      setState(() => _bannerScrollPos = p);
+    }
+  }
+
+  void _onUserChanged() {
+    if (!mounted) return;
+    final name =
+        _extractUserName(MaktabahApiService.instance.currentUserNotifier.value);
+    if (name != _displayName) {
+      setState(() => _displayName = name);
+    }
   }
 
   @override
@@ -146,7 +178,10 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _bannerTimer?.cancel();
+    _bannerCtrl.removeListener(_onBannerScroll);
     _bannerCtrl.dispose();
+    MaktabahApiService.instance.currentUserNotifier
+        .removeListener(_onUserChanged);
     ReadingProgressService.progressRevision.removeListener(_onProgressChanged);
     super.dispose();
   }
@@ -308,16 +343,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             flex: 5,
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(minHeight: 188),
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: OTColors.surface(dark),
-                                  borderRadius: OTRadius.cardBorder,
-                                  border: Border.all(
-                                    color: OTColors.border(dark),
-                                  ),
-                                ),
-                                child: const DualCalendar(),
-                              ),
+                              child: const DualCalendar(),
                             ),
                           ),
                         ],
@@ -342,13 +368,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         },
                       ),
                       const SizedBox(height: OTSpacing.base),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          borderRadius: OTRadius.cardBorder,
-                          border: Border.all(color: OTColors.border(dark)),
-                        ),
-                        child: const DualCalendar(),
-                      ),
+                      const DualCalendar(),
                     ],
                     const SizedBox(height: OTSpacing.xl),
 
@@ -417,20 +437,23 @@ class _HomeScreenState extends State<HomeScreen> {
                         alignment: Alignment.center,
                         children: [
                           SizedBox(
-                            height: wide ? 240 : 244,
+                            height: wide ? 268 : 260,
                             child: PageView.builder(
+                              clipBehavior: Clip.none,
                               controller: _bannerCtrl,
                               itemCount: _banners.length,
                               onPageChanged: (idx) =>
                                   setState(() => _bannerIndex = idx),
                               itemBuilder: (context, idx) {
                                 final b = _banners[idx];
+                                final delta = (idx - _bannerScrollPos).clamp(-1.0, 1.0);
                                 return _BannerEditorialSlide(
                                   banner: b,
                                   dark: dark,
                                   wide: wide,
                                   slideIndex: idx,
                                   slideCount: _banners.length,
+                                  parallaxDelta: delta,
                                   onTapCta: () => _handleBannerAction(b),
                                 );
                               },
@@ -472,74 +495,20 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: OTSpacing.xl),
 
-                    // ── Statistik Pustaka & Kepingan Adab Mutalaah ──
-                    Container(
-                      padding: const EdgeInsets.all(OTSpacing.xl),
-                      decoration: BoxDecoration(
-                        color: OTColors.surfaceSubtle(dark),
-                        borderRadius: OTRadius.cardBorder,
-                        border: Border.all(color: OTColors.border(dark)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Wrap(
-                            spacing: OTSpacing.sm,
-                            runSpacing: OTSpacing.sm,
-                            children: [
-                              _StatChip(
-                                icon: Icons.menu_book_outlined,
-                                label: '${_books.length} ${Loc.pick('Kitab Kurasi', 'Curated Books', 'كتابًا')}',
-                                dark: dark,
-                                onTap: () =>
-                                    MainShellController.switchTo(ShellTab.library),
-                              ),
-                              _StatChip(
-                                icon: Icons.offline_pin_outlined,
-                                label: Loc.pick(
-                                  '$_offlineCount Kitab Offline',
-                                  '$_offlineCount Offline Ready',
-                                  '$_offlineCount كتابًا أوفلاين',
-                                ),
-                                dark: dark,
-                                onTap: () =>
-                                    MainShellController.switchTo(ShellTab.library),
-                              ),
-                              _StatChip(
-                                icon: Icons.manage_search_rounded,
-                                label: Loc.pick(
-                                  'Cari Ala Syamilah',
-                                  'Syamilah Search',
-                                  'البحث الشامل',
-                                ),
-                                dark: dark,
-                                onTap: () =>
-                                    MainShellController.switchTo(ShellTab.search),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: OTSpacing.base),
-                          Divider(height: 1, color: OTColors.borderSubtle(dark)),
-                          const SizedBox(height: OTSpacing.base),
-                          Text(
-                            Loc.pick(
-                              'Adab Mutalaah · Fikih Tahawwulat',
-                              'Etiquette of Study · Fiqh al-Tahawwulat',
-                              'آداب المطالعة في فقه التحولات',
-                            ),
-                            style: OTTypography.sectionHeading(color: primary),
-                          ),
-                          const SizedBox(height: OTSpacing.xs),
-                          Text(
-                            Loc.pick(
-                              '“Ilmu tanda-tanda zaman adalah pengaman hati di masa fitnah, dibaca dengan sanad ilmu, ketenangan adab, dan tidak tergesa-gesa menetapkan hukum.”',
-                              '“Studying the signs of the era preserves serenity amid trials, read with scholarly chain, humility, and patience.”',
-                              '«العلم بعلامات الساعة أمانٌ للقلب في أزمنة الفتن؛ يُقرأ بسند العلم وهدوء الأدب بعيدًا عن التسرع».',
-                            ),
-                            style: OTTypography.body(color: secondary),
-                          ),
-                        ],
-                      ),
+                    // ── Footer Kolofon Editorial & Adab Mutalaah ──
+                    _HomeEditorialFooter(
+                      dark: dark,
+                      wide: wide,
+                      totalBooks: _books.length,
+                      offlineCount: _offlineCount,
+                      onOpenLibrary: () =>
+                          MainShellController.switchTo(ShellTab.library),
+                      onOpenSearch: () =>
+                          MainShellController.switchTo(ShellTab.search),
+                      onOpenExclusive: () =>
+                          Navigator.of(context).pushNamed(AppRoutes.subscription),
+                      onOpenNotes: () =>
+                          MainShellController.switchTo(ShellTab.notes),
                     ),
                   ]),
                 ),
@@ -655,13 +624,14 @@ class _ContinueReadingCard extends StatelessWidget {
   }
 }
 
-class _BannerEditorialSlide extends StatelessWidget {
+class _BannerEditorialSlide extends StatefulWidget {
   const _BannerEditorialSlide({
     required this.banner,
     required this.dark,
     required this.wide,
     required this.slideIndex,
     required this.slideCount,
+    required this.parallaxDelta,
     required this.onTapCta,
   });
 
@@ -670,12 +640,32 @@ class _BannerEditorialSlide extends StatelessWidget {
   final bool wide;
   final int slideIndex;
   final int slideCount;
+  final double parallaxDelta;
   final VoidCallback onTapCta;
 
   @override
+  State<_BannerEditorialSlide> createState() => _BannerEditorialSlideState();
+}
+
+class _BannerEditorialSlideState extends State<_BannerEditorialSlide> {
+  Offset _hoverTilt = Offset.zero;
+
+  void _onHover(PointerEvent e, Size boxSize) {
+    if (!widget.wide || boxSize.width <= 0 || boxSize.height <= 0) return;
+    final nx = ((e.localPosition.dx / boxSize.width) - 0.5).clamp(-0.5, 0.5) * 2.0;
+    final ny = ((e.localPosition.dy / boxSize.height) - 0.5).clamp(-0.5, 0.5) * 2.0;
+    if ((nx - _hoverTilt.dx).abs() > 0.02 || (ny - _hoverTilt.dy).abs() > 0.02) {
+      setState(() => _hoverTilt = Offset(nx, ny));
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // Panggung editorial kontras tinggi: gelap elegan di mode terang, berlapis
-    // lembut di mode gelap, seluruhnya menggunakan token OTColors.
+    final dark = widget.dark;
+    final wide = widget.wide;
+    final banner = widget.banner;
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
     final stageBgStart =
         dark ? OTColors.surface(true) : OTColors.accent(false);
     final stageBgEnd =
@@ -688,192 +678,263 @@ class _BannerEditorialSlide extends StatelessWidget {
     final ctaFg =
         dark ? OTColors.onAccent(true) : OTColors.accent(false);
 
-    return GestureDetector(
-      onTap: onTapCta,
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: OTSpacing.xxs),
-        decoration: BoxDecoration(
-          borderRadius: OTRadius.heroBorder,
-          border: Border.all(
-            color: dark ? OTColors.borderStrong(true) : OTColors.border(false),
-          ),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [stageBgStart, stageBgEnd],
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: OTColors.shadow.withValues(alpha: dark ? 0.34 : 0.14),
-              blurRadius: 24,
-              offset: const Offset(0, 10),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: OTRadius.heroBorder,
-          child: Stack(
-            children: [
-              // Latar geometris mihrab & lengkung tipis (dekorasi editorial murni)
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: _BannerBackdropPainter(lineColor: hairline),
-                ),
-              ),
-              // Foto remote opsional (bila admin memasang gambar spanduk khusus)
-              if (banner.imageUrl.trim().isNotEmpty)
+    final effectiveTilt = reduceMotion ? Offset.zero : _hoverTilt;
+    final scrollShift = reduceMotion ? 0.0 : widget.parallaxDelta;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cardBoxSize = Size(constraints.maxWidth, wide ? 268.0 : 260.0);
+        return MouseRegion(
+          onHover: (e) => _onHover(e, cardBoxSize),
+          onExit: (_) {
+            if (_hoverTilt != Offset.zero) {
+              setState(() => _hoverTilt = Offset.zero);
+            }
+          },
+          child: GestureDetector(
+            onTap: widget.onTapCta,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                // 1. Kartu Latar Belakang Spanduk (turun 24px agar objek 3D keluar di atas tepi kartu!)
                 Positioned.fill(
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Image.network(
-                        banner.imageUrl.trim(),
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                  top: wide ? OTSpacing.xl : OTSpacing.base,
+                  child: Container(
+                    margin:
+                        const EdgeInsets.symmetric(horizontal: OTSpacing.xxs),
+                    decoration: BoxDecoration(
+                      borderRadius: OTRadius.heroBorder,
+                      border: Border.all(
+                        color: dark
+                            ? OTColors.borderStrong(true)
+                            : OTColors.border(false),
                       ),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                            colors: [
-                              stageBgStart.withValues(alpha: 0.94),
-                              stageBgStart.withValues(alpha: 0.72),
-                              stageBgStart.withValues(alpha: 0.28),
-                            ],
-                          ),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [stageBgStart, stageBgEnd],
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: OTColors.shadow
+                              .withValues(alpha: dark ? 0.34 : 0.16),
+                          blurRadius: 24,
+                          offset: const Offset(0, 10),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-              // Konten utama 2 kolom: Narasi Editorial + Panggung Visual Kitab
-              Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: wide ? OTSpacing.xxl : OTSpacing.base,
-                  vertical: wide ? OTSpacing.xl : OTSpacing.base,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      flex: wide ? 11 : 12,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: OTRadius.heroBorder,
+                      child: Stack(
                         children: [
-                          Row(
-                            children: [
-                              if (banner.badgeId.isNotEmpty ||
-                                  banner.badgeAr.isNotEmpty)
-                                Flexible(
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: OTSpacing.sm,
-                                      vertical: OTSpacing.xxs,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: badgeBg,
-                                      borderRadius: OTRadius.chipBorder,
-                                      border: Border.all(color: hairline),
-                                    ),
-                                    child: Text(
-                                      '◆ ${Loc.isArabic && banner.badgeAr.isNotEmpty ? banner.badgeAr : banner.badgeId}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: OTTypography.metadataTag(
-                                        color: ink,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              if (wide && slideCount > 1) ...[
-                                const SizedBox(width: OTSpacing.sm),
-                                Text(
-                                  '0${slideIndex + 1} / 0$slideCount',
-                                  style: OTTypography.caption(color: mutedInk),
-                                ),
-                              ],
-                            ],
-                          ),
-                          const SizedBox(height: OTSpacing.sm),
-                          if (banner.titleAr.isNotEmpty)
-                            Directionality(
-                              textDirection: TextDirection.rtl,
-                              child: Text(
-                                banner.titleAr,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: OTTypography.arabicCardTitle(
-                                  color: mutedInk,
-                                ),
+                          Positioned.fill(
+                            child: Transform.translate(
+                              offset: Offset(scrollShift * -18.0, 0),
+                              child: CustomPaint(
+                                painter:
+                                    _BannerBackdropPainter(lineColor: hairline),
                               ),
                             ),
-                          Text(
-                            banner.titleId,
-                            maxLines: wide ? 1 : 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: (wide
-                                    ? OTTypography.bookTitle(color: ink)
-                                    : OTTypography.sectionTitle(color: ink)),
                           ),
-                          if (banner.subtitleId.isNotEmpty) ...[
-                            const SizedBox(height: OTSpacing.xs),
-                            Text(
-                              banner.subtitleId,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: OTTypography.caption(color: mutedInk),
-                            ),
-                          ],
-                          const SizedBox(height: OTSpacing.md),
-                          InkWell(
-                            onTap: onTapCta,
-                            borderRadius: OTRadius.buttonBorder,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: OTSpacing.base,
-                                vertical: OTSpacing.sm,
-                              ),
-                              decoration: BoxDecoration(
-                                color: ctaBg,
-                                borderRadius: OTRadius.buttonBorder,
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
+                          if (banner.imageUrl.trim().isNotEmpty)
+                            Positioned.fill(
+                              child: Stack(
+                                fit: StackFit.expand,
                                 children: [
-                                  Flexible(
-                                    child: Text(
-                                      banner.ctaLabelId.isNotEmpty
-                                          ? banner.ctaLabelId
-                                          : Loc.pick('Buka', 'Open', 'فتح'),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: OTTypography.captionMedium(
-                                        color: ctaFg,
+                                  Image.network(
+                                    banner.imageUrl.trim(),
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) =>
+                                        const SizedBox.shrink(),
+                                  ),
+                                  DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.centerLeft,
+                                        end: Alignment.centerRight,
+                                        colors: [
+                                          stageBgStart.withValues(alpha: 0.94),
+                                          stageBgStart.withValues(alpha: 0.72),
+                                          stageBgStart.withValues(alpha: 0.28),
+                                        ],
                                       ),
                                     ),
-                                  ),
-                                  const SizedBox(width: OTSpacing.xs),
-                                  Icon(
-                                    Icons.arrow_forward_rounded,
-                                    size: 14,
-                                    color: ctaFg,
                                   ),
                                 ],
                               ),
+                            ),
+                          // Teks kiri + ruang kosong terukur di kanan bagi panggung 3D pop-out
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              wide ? OTSpacing.xxl : OTSpacing.base,
+                              wide ? OTSpacing.xl : OTSpacing.base,
+                              wide ? OTSpacing.base : OTSpacing.sm,
+                              wide ? OTSpacing.xl : OTSpacing.base,
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Expanded(
+                                  flex: wide ? 11 : 12,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          if (banner.badgeId.isNotEmpty ||
+                                              banner.badgeAr.isNotEmpty)
+                                            Flexible(
+                                              child: Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: OTSpacing.sm,
+                                                  vertical: OTSpacing.xxs,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: badgeBg,
+                                                  borderRadius:
+                                                      OTRadius.chipBorder,
+                                                  border: Border.all(
+                                                      color: hairline),
+                                                ),
+                                                child: Text(
+                                                  '◆ ${Loc.isArabic && banner.badgeAr.isNotEmpty ? banner.badgeAr : banner.badgeId}',
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style:
+                                                      OTTypography.metadataTag(
+                                                    color: ink,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          if (wide &&
+                                              widget.slideCount > 1) ...[
+                                            const SizedBox(width: OTSpacing.sm),
+                                            Text(
+                                              '0${widget.slideIndex + 1} / 0${widget.slideCount}',
+                                              style: OTTypography.caption(
+                                                  color: mutedInk),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                      const SizedBox(height: OTSpacing.sm),
+                                      if (banner.titleAr.isNotEmpty)
+                                        Directionality(
+                                          textDirection: TextDirection.rtl,
+                                          child: Text(
+                                            banner.titleAr,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: OTTypography.arabicCardTitle(
+                                              color: mutedInk,
+                                            ),
+                                          ),
+                                        ),
+                                      Text(
+                                        banner.titleId,
+                                        maxLines: wide ? 1 : 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: (wide
+                                            ? OTTypography.bookTitle(color: ink)
+                                            : OTTypography.sectionTitle(
+                                                color: ink)),
+                                      ),
+                                      if (banner.subtitleId.isNotEmpty) ...[
+                                        const SizedBox(height: OTSpacing.xs),
+                                        Text(
+                                          banner.subtitleId,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: OTTypography.caption(
+                                              color: mutedInk),
+                                        ),
+                                      ],
+                                      const SizedBox(height: OTSpacing.md),
+                                      InkWell(
+                                        onTap: widget.onTapCta,
+                                        borderRadius: OTRadius.buttonBorder,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: OTSpacing.base,
+                                            vertical: OTSpacing.sm,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: ctaBg,
+                                            borderRadius:
+                                                OTRadius.buttonBorder,
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Flexible(
+                                                child: Text(
+                                                  banner.ctaLabelId.isNotEmpty
+                                                      ? banner.ctaLabelId
+                                                      : Loc.pick(
+                                                          'Buka', 'Open', 'فتح'),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: OTTypography
+                                                      .captionMedium(
+                                                    color: ctaFg,
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(
+                                                  width: OTSpacing.xs),
+                                              Icon(
+                                                Icons.arrow_forward_rounded,
+                                                size: 14,
+                                                color: ctaFg,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (banner.imageUrl.trim().isEmpty)
+                                  SizedBox(width: wide ? 248 : 112),
+                              ],
                             ),
                           ),
                         ],
                       ),
                     ),
-                    SizedBox(width: wide ? OTSpacing.xl : OTSpacing.sm),
-                    // Panggung karya visual asli (sampul kitab / pratinjau kutipan / kipas 3 jilid)
-                    if (banner.imageUrl.trim().isEmpty)
-                      SizedBox(
-                        width: wide ? 228 : 96,
-                        height: wide ? 188 : 156,
+                  ),
+                ),
+
+                // 2. Panggung 3D Pop-Out Parallax (menonjol keluar melampaui tepi atas & kanan kartu!)
+                if (banner.imageUrl.trim().isEmpty)
+                  Positioned(
+                    right: wide ? OTSpacing.lg : OTSpacing.sm,
+                    top: 0,
+                    bottom: OTSpacing.xs,
+                    width: wide ? 244 : 112,
+                    child: IgnorePointer(
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        curve: Curves.easeOutCubic,
+                        transformAlignment: Alignment.center,
+                        transform: Matrix4.identity()
+                          ..setEntry(3, 2, 0.0014)
+                          ..translateByDouble(
+                            scrollShift * 38.0 + effectiveTilt.dx * -8.0,
+                            effectiveTilt.dy * -6.0,
+                            0.0,
+                            1.0,
+                          )
+                          ..rotateY(
+                              effectiveTilt.dx * 0.14 - scrollShift * 0.22)
+                          ..rotateX(-effectiveTilt.dy * 0.10),
                         child: _BannerArtworkStage(
                           banner: banner,
                           ink: ink,
@@ -881,13 +942,13 @@ class _BannerEditorialSlide extends StatelessWidget {
                           wide: wide,
                         ),
                       ),
-                  ],
-                ),
-              ),
-            ],
+                    ),
+                  ),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -953,26 +1014,39 @@ class _BannerArtworkStage extends StatelessWidget {
         : (banner.actionTarget.isNotEmpty
             ? banner.actionTarget
             : 'syarh_al_usus');
-    final coverW = wide ? 116.0 : 84.0;
-    final coverH = wide ? 164.0 : 122.0;
+    final coverW = wide ? 148.0 : 94.0;
+    final coverH = wide ? 210.0 : 136.0;
 
     return Center(
       child: Stack(
         alignment: Alignment.center,
+        clipBehavior: Clip.none,
         children: [
-          // Bingkai panggung arsitektural belakang sampul
-          Container(
-            width: wide ? 168 : 96,
-            height: wide ? 168 : 132,
-            decoration: BoxDecoration(
-              borderRadius: OTRadius.cardBorder,
-              border: Border.all(color: hairline),
-              color: ink.withValues(alpha: 0.05),
+          // Bayangan lantai lembut di dasar buku agar kesan 3D melayang nyata
+          Transform.translate(
+            offset: Offset(6, coverH * 0.48),
+            child: Container(
+              width: coverW * 0.92,
+              height: 18,
+              decoration: BoxDecoration(
+                borderRadius: OTRadius.chipBorder,
+                boxShadow: [
+                  BoxShadow(
+                    color: OTColors.shadow.withValues(alpha: 0.55),
+                    blurRadius: 22,
+                    spreadRadius: 4,
+                  ),
+                ],
+              ),
             ),
           ),
-          Transform.rotate(
-            angle: -0.06,
-            child: _coverCard(targetId, coverW, coverH),
+          // Efek tulang sampul miring tipis
+          Transform.translate(
+            offset: const Offset(-6, -4),
+            child: Transform.rotate(
+              angle: -0.075,
+              child: _coverCard(targetId, coverW, coverH),
+            ),
           ),
         ],
       ),
@@ -987,9 +1061,9 @@ class _BannerArtworkStage extends StatelessWidget {
             'al_marsad_an_nabawi_2',
             'al_marsad_an_nabawi_3',
           ];
-    final w = wide ? 86.0 : 62.0;
-    final h = wide ? 124.0 : 92.0;
-    final dx = wide ? 46.0 : 18.0;
+    final w = wide ? 104.0 : 72.0;
+    final h = wide ? 150.0 : 104.0;
+    final dx = wide ? 56.0 : 22.0;
 
     return Center(
       child: Stack(
@@ -1132,6 +1206,239 @@ class _BannerBackdropPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _BannerBackdropPainter old) =>
       old.lineColor != lineColor;
+}
+
+class _HomeEditorialFooter extends StatelessWidget {
+  const _HomeEditorialFooter({
+    required this.dark,
+    required this.wide,
+    required this.totalBooks,
+    required this.offlineCount,
+    required this.onOpenLibrary,
+    required this.onOpenSearch,
+    required this.onOpenExclusive,
+    required this.onOpenNotes,
+  });
+
+  final bool dark;
+  final bool wide;
+  final int totalBooks;
+  final int offlineCount;
+  final VoidCallback onOpenLibrary;
+  final VoidCallback onOpenSearch;
+  final VoidCallback onOpenExclusive;
+  final VoidCallback onOpenNotes;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = OTColors.textPrimary(dark);
+    final secondary = OTColors.textSecondary(dark);
+
+    final brandAndStats = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            OpenTurathMark(size: 38, color: primary),
+            const SizedBox(width: OTSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    AppCopy.appName,
+                    style: OTTypography.sectionTitle(color: primary),
+                  ),
+                  Directionality(
+                    textDirection: TextDirection.rtl,
+                    child: Text(
+                      'مكتبة فقه التحوّلات · الحبيب أبو بكر العدني',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: OTTypography.arabicQuote(color: secondary),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: OTSpacing.md),
+        Text(
+          Loc.pick(
+            'Khazanah naskah induk, syarah, risalah, dan Al-Marsad an-Nabawi tersimpan aman dalam brankas terenkripsi serta indeks pencarian teks presisi.',
+            'Authentic repository of Usul, Shuruh, Treatises, and Al-Marsad an-Nabawi secured offline with exact text search.',
+            'خزانةٌ رقمية موثقة لمتون وشروح ورسائل فقه التحوّلات، محفوظةٌ بتشفيرٍ آمن وبحثٍ نصيّ دقيق.',
+          ),
+          style: OTTypography.body(color: secondary),
+        ),
+        const SizedBox(height: OTSpacing.base),
+        Wrap(
+          spacing: OTSpacing.sm,
+          runSpacing: OTSpacing.sm,
+          children: [
+            _StatChip(
+              icon: Icons.menu_book_outlined,
+              label:
+                  '$totalBooks ${Loc.pick('Kitab Kurasi', 'Volumes', 'كتابًا')}',
+              dark: dark,
+              onTap: onOpenLibrary,
+            ),
+            _StatChip(
+              icon: Icons.offline_pin_outlined,
+              label: Loc.pick(
+                '$offlineCount Siap Offline',
+                '$offlineCount Offline Ready',
+                '$offlineCount أوفلاين',
+              ),
+              dark: dark,
+              onTap: onOpenLibrary,
+            ),
+            _StatChip(
+              icon: Icons.manage_search_rounded,
+              label: Loc.pick(
+                'Pencarian Frasa Syamilah',
+                'Exact Syamilah Search',
+                'بحث الشاملة الدقيق',
+              ),
+              dark: dark,
+              onTap: onOpenSearch,
+            ),
+          ],
+        ),
+      ],
+    );
+
+    final adabQuote = Container(
+      padding: const EdgeInsets.all(OTSpacing.lg),
+      decoration: BoxDecoration(
+        color: OTColors.surface(dark),
+        borderRadius: OTRadius.inputBorder,
+        border: Border.all(color: OTColors.borderSubtle(dark)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 3,
+            height: 76,
+            decoration: BoxDecoration(
+              color: OTColors.accent(dark),
+              borderRadius: OTRadius.chipBorder,
+            ),
+          ),
+          const SizedBox(width: OTSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  Loc.pick(
+                    'ADAB MUTALAAH',
+                    'ETHICS OF STUDY',
+                    'آداب المطالعة',
+                  ),
+                  style: OTTypography.metadataTag(color: secondary),
+                ),
+                const SizedBox(height: OTSpacing.xs),
+                Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: Text(
+                    '«العلم بعلامات الساعة أمانٌ للقلب في أزمنة الفتن؛ يُقرأ بسند العلم وهدوء الأدب بعيدًا عن التسرع»',
+                    style: OTTypography.arabicQuote(color: primary),
+                  ),
+                ),
+                const SizedBox(height: OTSpacing.xs),
+                Text(
+                  Loc.pick(
+                    'Ilmu tanda-tanda zaman adalah pengaman hati di masa fitnah, dibaca dengan sanad ilmu dan ketenangan adab.',
+                    'Knowledge of the signs of the era anchors the heart amid turmoil through scholarly chain and composure.',
+                    'يُقرأ بتأنٍّ وتثبّتٍ وفق منهج الوسطية والنمط الأوسط.',
+                  ),
+                  style: OTTypography.caption(color: secondary),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final footerLinks = [
+      (Loc.pick('Maktabah', 'Library', 'المكتبة'), onOpenLibrary),
+      (Loc.pick('Eksklusif', 'Exclusive', 'الخاص'), onOpenExclusive),
+      (Loc.pick('Pencarian', 'Search', 'البحث'), onOpenSearch),
+      (Loc.pick('Catatan', 'Notes', 'الملاحظات'), onOpenNotes),
+    ];
+
+    return Container(
+      padding: EdgeInsets.all(wide ? OTSpacing.xxl : OTSpacing.lg),
+      decoration: BoxDecoration(
+        color: OTColors.surfaceSubtle(dark),
+        borderRadius: OTRadius.cardBorder,
+        border: Border.all(color: OTColors.border(dark)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (wide)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 6, child: brandAndStats),
+                const SizedBox(width: OTSpacing.xl),
+                Expanded(flex: 5, child: adabQuote),
+              ],
+            )
+          else ...[
+            brandAndStats,
+            const SizedBox(height: OTSpacing.lg),
+            adabQuote,
+          ],
+          const SizedBox(height: OTSpacing.lg),
+          Divider(height: 1, color: OTColors.borderSubtle(dark)),
+          const SizedBox(height: OTSpacing.md),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: OTSpacing.base,
+            runSpacing: OTSpacing.sm,
+            children: [
+              Text(
+                Loc.pick(
+                  'OpenTurath · Sanad Digital Resmi Maktabah Fikih Tahawwulat',
+                  'OpenTurath · Official Maktabah Fikih Tahawwulat Edition',
+                  'أوبن تراث · الإصدار الرسمي لمكتبة فقه التحوّلات',
+                ),
+                style: OTTypography.caption(color: secondary),
+              ),
+              Wrap(
+                spacing: OTSpacing.md,
+                runSpacing: OTSpacing.xs,
+                children: [
+                  for (final link in footerLinks)
+                    InkWell(
+                      onTap: link.$2,
+                      borderRadius: OTRadius.xsBorder,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: OTSpacing.xs,
+                          vertical: OTSpacing.xxs,
+                        ),
+                        child: Text(
+                          link.$1,
+                          style: OTTypography.captionMedium(color: primary),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _StatChip extends StatelessWidget {
