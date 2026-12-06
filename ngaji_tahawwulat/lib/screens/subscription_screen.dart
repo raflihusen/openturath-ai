@@ -281,13 +281,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                         ),
                         OutlinedButton.icon(
                           onPressed: () async {
-                            final ok = await RedeemCodeSheet.show(
+                            await RedeemCodeSheet.show(
                               context,
                               onSuccess: _load,
                             );
-                            if (ok == true && mounted) {
-                              await _load();
-                            }
                           },
                           icon: const Icon(Icons.key_outlined, size: 17),
                           label: Text(

@@ -101,8 +101,11 @@ class AdminBannerIn(BaseModel):
     title_id: str = Field(..., min_length=2, max_length=160)
     subtitle_id: str = ""
     cta_label_id: str = ""
-    action_type: str = Field(default="open_catalog", pattern="^(open_book|open_catalog|open_search|open_bundle|open_url)$")
+    action_type: str = Field(default="open_catalog", pattern="^(open_book|open_catalog|open_search|open_bundle|open_exclusive|open_url)$")
     action_target: str = ""
+    image_url: str = ""
+    visual_preset: str = "book_spotlight"
+    accent_book_ids: list[str] = Field(default_factory=list)
     priority: int = 10
     is_active: bool = True
     starts_at: str | None = None
@@ -769,7 +772,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             rows = conn.execute(
                 """
                 SELECT banner_key, badge_ar, badge_id, title_ar, title_id, subtitle_id,
-                       cta_label_id, action_type, action_target, priority, starts_at, ends_at
+                       cta_label_id, action_type, action_target, image_url, visual_preset,
+                       accent_book_ids_json, priority, starts_at, ends_at
                 FROM banners
                 WHERE is_active = 1
                   AND (starts_at IS NULL OR starts_at = '' OR starts_at <= ?)
@@ -778,19 +782,29 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 """,
                 (now_iso, now_iso),
             ).fetchall()
-        return {"success": True, "banners": [dict(r) for r in rows]}
+        out = []
+        for r in rows:
+            d = dict(r)
+            raw_ids = d.pop("accent_book_ids_json", "[]") or "[]"
+            try:
+                d["accent_book_ids"] = json.loads(raw_ids)
+            except Exception:
+                d["accent_book_ids"] = []
+            out.append(d)
+        return {"success": True, "banners": out}
 
     @app.post("/api/v1/maktabah/admin/banners", dependencies=[Depends(require_admin)])
     def admin_upsert_banner(body: AdminBannerIn) -> dict[str, Any]:
         now_iso = utc_now_iso()
+        accent_json = json.dumps(body.accent_book_ids, ensure_ascii=False)
         with db.connect() as conn:
             conn.execute(
                 """
                 INSERT INTO banners (
                     banner_key, badge_ar, badge_id, title_ar, title_id, subtitle_id,
-                    cta_label_id, action_type, action_target, priority, is_active,
-                    starts_at, ends_at, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    cta_label_id, action_type, action_target, image_url, visual_preset,
+                    accent_book_ids_json, priority, is_active, starts_at, ends_at, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(banner_key) DO UPDATE SET
                     badge_ar = excluded.badge_ar,
                     badge_id = excluded.badge_id,
@@ -800,6 +814,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     cta_label_id = excluded.cta_label_id,
                     action_type = excluded.action_type,
                     action_target = excluded.action_target,
+                    image_url = excluded.image_url,
+                    visual_preset = excluded.visual_preset,
+                    accent_book_ids_json = excluded.accent_book_ids_json,
                     priority = excluded.priority,
                     is_active = excluded.is_active,
                     starts_at = excluded.starts_at,
@@ -815,6 +832,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     body.cta_label_id.strip(),
                     body.action_type,
                     body.action_target.strip(),
+                    body.image_url.strip(),
+                    body.visual_preset.strip() or "book_spotlight",
+                    accent_json,
                     body.priority,
                     1 if body.is_active else 0,
                     body.starts_at,

@@ -380,6 +380,22 @@ class Database:
                 conn.execute(
                     "ALTER TABLE reading_sync ADD COLUMN fit_width INTEGER NOT NULL DEFAULT 1"
                 )
+            banner_cols = {
+                str(r["name"])
+                for r in conn.execute("PRAGMA table_info(banners)").fetchall()
+            }
+            if "image_url" not in banner_cols:
+                conn.execute(
+                    "ALTER TABLE banners ADD COLUMN image_url TEXT NOT NULL DEFAULT ''"
+                )
+            if "visual_preset" not in banner_cols:
+                conn.execute(
+                    "ALTER TABLE banners ADD COLUMN visual_preset TEXT NOT NULL DEFAULT 'book_spotlight'"
+                )
+            if "accent_book_ids_json" not in banner_cols:
+                conn.execute(
+                    "ALTER TABLE banners ADD COLUMN accent_book_ids_json TEXT NOT NULL DEFAULT '[]'"
+                )
 
     def ensure_user(
         self,

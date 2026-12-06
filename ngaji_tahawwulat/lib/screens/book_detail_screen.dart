@@ -539,18 +539,19 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
               if (isExclusive)
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: OTSpacing.sm,
-                    vertical: OTSpacing.xxs,
+                    horizontal: OTSpacing.md,
+                    vertical: OTSpacing.xs,
                   ),
                   decoration: BoxDecoration(
                     color: OTColors.accent(dark),
                     borderRadius: OTRadius.chipBorder,
+                    border: Border.all(color: OTColors.borderStrong(dark)),
                   ),
                   child: Text(
                     Loc.pick(
-                      'EDISI EKSKLUSIF',
-                      'EXCLUSIVE EDITION',
-                      'إصدار خاص',
+                      '◆  EDISI EKSKLUSIF · MAKTABAH',
+                      '◆  EXCLUSIVE EDITION · MAKTABAH',
+                      '◆  إصدار خاص · المكتبة',
                     ),
                     style: OTTypography.metadataTag(
                       color: OTColors.onAccent(dark),

@@ -738,6 +738,9 @@ class MaktabahBanner {
   final String ctaLabelId;
   final String actionType;
   final String actionTarget;
+  final String imageUrl;
+  final String visualPreset; // 'book_spotlight' | 'syamilah_quote' | 'marsad_fan' | 'photo_hero'
+  final List<String> accentBookIds;
   final int priority;
 
   const MaktabahBanner({
@@ -750,6 +753,9 @@ class MaktabahBanner {
     this.ctaLabelId = '',
     this.actionType = 'open_catalog',
     this.actionTarget = '',
+    this.imageUrl = '',
+    this.visualPreset = 'book_spotlight',
+    this.accentBookIds = const [],
     this.priority = 10,
   });
 
@@ -763,6 +769,12 @@ class MaktabahBanner {
         ctaLabelId: (j['cta_label_id'] ?? '').toString(),
         actionType: (j['action_type'] ?? 'open_catalog').toString(),
         actionTarget: (j['action_target'] ?? '').toString(),
+        imageUrl: (j['image_url'] ?? '').toString(),
+        visualPreset: (j['visual_preset'] ?? 'book_spotlight').toString(),
+        accentBookIds: (j['accent_book_ids'] as List? ?? const [])
+            .map((e) => e.toString())
+            .where((e) => e.isNotEmpty)
+            .toList(),
         priority: (j['priority'] as num?)?.toInt() ?? 10,
       );
 
@@ -773,10 +785,12 @@ class MaktabahBanner {
       badgeId: 'Edisi Eksklusif',
       titleAr: 'شرح الأسس والمنطلقات',
       titleId: 'Syarh al-Usus wa al-Munthalaqat',
-      subtitleId: '39 pelajaran tahkik + 778 hasyiyah ilmiah dalam satu edisi penuh.',
+      subtitleId: '1.207 halaman cetak, 778 hasyiyah tahkik, 11 skema, dan 5 indeks ilmiah.',
       ctaLabelId: 'Lihat Edisi',
       actionType: 'open_book',
       actionTarget: 'syarh_al_usus',
+      visualPreset: 'book_spotlight',
+      accentBookIds: ['syarh_al_usus'],
       priority: 1,
     ),
     MaktabahBanner(
@@ -785,22 +799,30 @@ class MaktabahBanner {
       badgeId: 'Pencarian Semantik',
       titleAr: 'ابحث في ٤٤ كتابًا فورًا',
       titleId: 'Pencarian Kilat Lintas 44 Kitab',
-      subtitleId: 'Cocokkan frasa Arab, akar kata, & topik Fikih Tahawwulat dalam hitungan milidetik.',
+      subtitleId: 'Temukan frasa Arab, akar kata, & topik Fikih Tahawwulat lengkap dengan kutipan.',
       ctaLabelId: 'Cari Sekarang',
       actionType: 'open_search',
       actionTarget: '',
+      visualPreset: 'syamilah_quote',
       priority: 2,
     ),
     MaktabahBanner(
-      bannerKey: 'bundle_44_offline',
-      badgeAr: 'مكتبة أوفلاين',
-      badgeId: '43 Kitab Gratis',
-      titleAr: '٤٣ متنًا ورسالةً جاهزة دون إنترنت',
+      bannerKey: 'marsad_collection_offline',
+      badgeAr: 'سلسلة المرصد النبوي',
+      badgeId: 'Seri Pilihan Offline',
+      titleAr: 'سلسلة المرصد النبوي ١–٤',
       titleId: 'Khazanah Matan & Marsad Offline',
-      subtitleId: 'Daftar isi bersih, font Arab LotusHusenApp, & posisi terakhir otomatis tersimpan.',
-      ctaLabelId: 'Buka Pustaka',
+      subtitleId: '43 kitab matan, risalah, dan 4 jilid Al-Marsad an-Nabawi siap dibaca tanpa internet.',
+      ctaLabelId: 'Buka Maktabah',
       actionType: 'open_catalog',
       actionTarget: '',
+      visualPreset: 'marsad_fan',
+      accentBookIds: [
+        'al_marsad_an_nabawi_1',
+        'al_marsad_an_nabawi_2',
+        'al_marsad_an_nabawi_3',
+        'al_marsad_an_nabawi_4',
+      ],
       priority: 3,
     ),
   ];

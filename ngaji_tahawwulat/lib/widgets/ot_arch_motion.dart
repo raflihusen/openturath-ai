@@ -170,7 +170,7 @@ class _OTSplashIntroState extends State<OTSplashIntro>
                               Text(
                                 line1,
                                 style: OTTypography.arabicCardTitle(color: ink)
-                                    .copyWith(fontSize: OTFontSize.s28),
+                                    .copyWith(fontSize: OTFontSize.s26),
                               ),
                               Text(
                                 line2,

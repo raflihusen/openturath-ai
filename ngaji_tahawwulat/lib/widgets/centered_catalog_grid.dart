@@ -141,12 +141,7 @@ class _CenteredBookGridCardState extends State<_CenteredBookGridCard> {
           borderRadius: OTRadius.cardBorder,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
-            padding: const EdgeInsets.fromLTRB(
-              OTSpacing.base,
-              OTSpacing.base,
-              OTSpacing.base,
-              OTSpacing.md,
-            ),
+            padding: EdgeInsets.all(isExclusive ? OTSpacing.xs : 0),
             decoration: BoxDecoration(
               color: bgColor,
               borderRadius: OTRadius.cardBorder,
@@ -154,24 +149,92 @@ class _CenteredBookGridCardState extends State<_CenteredBookGridCard> {
                 color: outerBorderColor,
                 width: isExclusive ? 1.8 : 1.0,
               ),
+              boxShadow: isExclusive
+                  ? [
+                      BoxShadow(
+                        color: OTColors.shadow
+                            .withValues(alpha: dark ? 0.36 : 0.10),
+                        blurRadius: 18,
+                        offset: const Offset(0, 8),
+                      ),
+                    ]
+                  : null,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                if (isExclusive) ...[
-                  Text(
-                    Loc.pick(
-                      'EDISI EKSKLUSIF',
-                      'EXCLUSIVE EDITION',
-                      'إصدار خاص',
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(
+                OTSpacing.base,
+                OTSpacing.base,
+                OTSpacing.base,
+                OTSpacing.md,
+              ),
+              decoration: isExclusive
+                  ? BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          OTColors.surface(dark),
+                          OTColors.primaryContainer(dark),
+                        ],
+                      ),
+                      borderRadius: OTRadius.inputBorder,
+                      border: Border.all(color: OTColors.border(dark)),
+                    )
+                  : null,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  if (isExclusive) ...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Container(
+                            height: 1,
+                            color: OTColors.borderStrong(dark),
+                          ),
+                        ),
+                        const SizedBox(width: OTSpacing.xs),
+                        Flexible(
+                          flex: 8,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: OTSpacing.sm,
+                                vertical: OTSpacing.xxs,
+                              ),
+                              decoration: BoxDecoration(
+                                color: OTColors.accent(dark),
+                                borderRadius: OTRadius.chipBorder,
+                              ),
+                              child: Text(
+                                Loc.pick(
+                                  '◆ EDISI EKSKLUSIF',
+                                  '◆ EXCLUSIVE',
+                                  '◆ إصدار خاص',
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: OTTypography.metadataTag(
+                                  color: OTColors.onAccent(dark),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: OTSpacing.xs),
+                        Expanded(
+                          child: Container(
+                            height: 1,
+                            color: OTColors.borderStrong(dark),
+                          ),
+                        ),
+                      ],
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: OTTypography.metadataTag(color: ink),
-                  ),
-                  const SizedBox(height: OTSpacing.sm),
-                ],
+                    const SizedBox(height: OTSpacing.sm),
+                  ],
 
                 // Sampul kitab besar & tajam (BookCoverFrame memprioritaskan .webp lokal)
                 Expanded(
@@ -267,6 +330,7 @@ class _CenteredBookGridCardState extends State<_CenteredBookGridCard> {
                     ],
                   ),
               ],
+            ),
             ),
           ),
         ),

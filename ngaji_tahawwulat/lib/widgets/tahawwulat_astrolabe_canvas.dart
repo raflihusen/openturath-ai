@@ -135,7 +135,7 @@ class _MaktabahMotionPainter extends CustomPainter {
 
     final cx = w * 0.5 + tilt.dx * 10.0;
     final cy = (compact ? h * 0.50 : h * 0.39) + tilt.dy * 8.0;
-    final tau = math.pi * 2.0;
+    const tau = math.pi * 2.0;
     final theta = phase * tau;
 
     // 1. Medan titik gelombang konsentris (selaras DNA gerak OpenTurath AI)

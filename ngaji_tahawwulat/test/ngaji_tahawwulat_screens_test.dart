@@ -29,12 +29,12 @@ void main() {
         home: Scaffold(body: child),
       );
 
-  testWidgets('LoginScreen renders Ngaji Tahawwulat OTP login & guest button',
+  testWidgets('LoginScreen renders Maktabah Fikih Tahawwulat OTP login & guest button',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Ngaji Tahawwulat'), findsOneWidget);
+    expect(find.text('Maktabah Fikih Tahawwulat'), findsOneWidget);
     expect(find.text('Kirim Kode Masuk'), findsOneWidget);
     expect(find.text('Jelajahi Katalog & Sampel Gratis'), findsOneWidget);
   });
@@ -51,7 +51,7 @@ void main() {
     expect(find.text('Offline'), findsOneWidget);
     expect(find.text('Eksklusif'), findsOneWidget);
     expect(find.text('Terjemahan'), findsOneWidget);
-    expect(find.text('EDISI EKSKLUSIF'), findsAtLeastNWidgets(1));
+    expect(find.text('◆ EDISI EKSKLUSIF'), findsAtLeastNWidgets(1));
     expect(find.text('EKSKLUSIF · ٣٩ درسًا'), findsNothing);
   });
 
@@ -68,7 +68,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('EDISI EKSKLUSIF'), findsOneWidget);
+    expect(find.text('◆  EDISI EKSKLUSIF · MAKTABAH'), findsOneWidget);
     final arTitleFinder = find.text('شرح الأسس والمنطلقات');
     expect(arTitleFinder, findsOneWidget);
     final arTitleWidget = tester.widget<Text>(arTitleFinder);
@@ -360,7 +360,7 @@ void main() {
   });
 
   testWidgets(
-      'MainShellScreen shows 5 minimalist tabs (Beranda, Tahawwulat, Cari, Catatan, Pengaturan)',
+      'MainShellScreen shows 5 minimalist tabs (Beranda, Maktabah, Cari, Catatan, Pengaturan)',
       (tester) async {
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1.0;
@@ -375,15 +375,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 120));
 
     expect(find.text('Beranda'), findsWidgets);
-    expect(find.text('Tahawwulat'), findsWidgets);
+    expect(find.text('Maktabah'), findsWidgets);
     expect(find.text('Cari'), findsWidgets);
     expect(find.text('Catatan'), findsWidgets);
     expect(find.text('Pengaturan'), findsWidgets);
     expect(find.text('Komunitas'), findsNothing);
     expect(find.text('Modul'), findsNothing);
 
-    // Pindah ke tab Fikih Tahawwulat & verifikasi penghapusan Bundel / Kode Akses / Cari Isi
-    await tester.tap(find.text('Tahawwulat').first);
+    // Pindah ke tab Maktabah & verifikasi penghapusan Bundel / Kode Akses / Cari Isi
+    await tester.tap(find.text('Maktabah').first);
     await tester.pump(const Duration(milliseconds: 150));
     expect(find.text('Fikih Tahawwulat'), findsOneWidget);
     expect(find.text('Bundel'), findsNothing);
@@ -491,7 +491,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byTooltip('Jeda sorotan'), findsOneWidget);
 
-    await tester.tap(find.text('Tahawwulat').last);
+    await tester.tap(find.text('Maktabah').last);
     await tester.pump(const Duration(milliseconds: 150));
     expect(tester.takeException(), isNull);
     expect(find.text('Fikih Tahawwulat'), findsOneWidget);
