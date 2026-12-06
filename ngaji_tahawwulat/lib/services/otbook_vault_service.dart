@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
@@ -353,19 +354,34 @@ class OtbookVaultService {
   }
 
   /// Membuka PDF terenkripsi secara streaming random-access 64 KB lewat `PdfDocument.openCustom`.
-  /// PDF utuh TIDAK PERNAH ditulis ke disk. Cache LRU RAM diperbesar ke 512 blok (~32 MB)
-  /// untuk mencegah thrashing saat membalik halaman, dengan pre-warm header+xref dan
-  /// langsung di-zero-fill saat tergusur maupun dispose.
+  /// PDF utuh TIDAK PERNAH ditulis ke disk.
+  /// - Kitab eksklusif (`isExclusive == true`): cache RAM dibatasi ke `16` blok (~1 MB) dengan
+  ///   XOR obfuscation ephemera per sesi & `maxSizeToCacheOnMemory: 0` sehingga PDFium tidak
+  ///   pernah menimbun PDF utuh di heap memori.
+  /// - Kitab gratis standar: cache LRU nyaman `256` blok dengan pre-warm awal & akhir.
   Future<PdfDocument> openEncryptedPdfDocument({
     required File otbookFile,
     required Uint8List cekBytes,
-    int maxCachedChunks = 512,
+    bool isExclusive = false,
+    int? maxCachedChunks,
   }) async {
+    final effectiveMaxChunks = maxCachedChunks ?? (isExclusive ? 16 : 256);
+    final rng = math.Random.secure();
+    final ramMask = Uint8List.fromList(
+      List<int>.generate(32, (_) => rng.nextInt(256)),
+    );
+    void xorBuffer(Uint8List data) {
+      for (var i = 0; i < data.length; i++) {
+        data[i] ^= ramMask[i & 31];
+      }
+    }
+
     final raf = await otbookFile.open(mode: FileMode.read);
     final header = await OtbookHeader.parseFromRandomAccess(raf);
     final pdfMeta = header.streams['pdf'];
     if (pdfMeta == null) {
       await raf.close();
+      OtbookCrypto.zeroFill(ramMask);
       throw const FormatException('Stream PDF tidak ditemukan dalam .otbook.');
     }
 
@@ -425,8 +441,11 @@ class OtbookVaultService {
           blob: encBlob,
           aad: aad,
         );
+        if (isExclusive) {
+          xorBuffer(plainChunk);
+        }
 
-        while (lru.length >= maxCachedChunks) {
+        while (lru.length >= effectiveMaxChunks) {
           final oldestKey = lru.keys.first;
           final evicted = lru.remove(oldestKey);
           OtbookCrypto.zeroFill(evicted);
@@ -450,7 +469,7 @@ class OtbookVaultService {
     // Pre-warm paralel bagian awal PDF (%PDF header/catalog) dan ekor PDF (xref table)
     final warmTargets = <int>{
       0,
-      if (header.totalPdfChunks > 1) 1,
+      if (!isExclusive && header.totalPdfChunks > 1) 1,
       if (header.totalPdfChunks > 2) header.totalPdfChunks - 2,
       if (header.totalPdfChunks > 1) header.totalPdfChunks - 1,
     }.toList();
@@ -459,7 +478,7 @@ class OtbookVaultService {
     return PdfDocument.openCustom(
       sourceName: 'otbook://${header.bookId}/v${header.bookVersion}',
       fileSize: header.originalPdfSize,
-      maxSizeToCacheOnMemory: 32 * 1024 * 1024,
+      maxSizeToCacheOnMemory: isExclusive ? 0 : 16 * 1024 * 1024,
       read: (Uint8List buffer, int position, int size) async {
         if (disposed || size <= 0 || position >= header.originalPdfSize) {
           return 0;
@@ -478,7 +497,14 @@ class OtbookVaultService {
           final avail = chunkBytes.length - chunkOffset;
           final needed = maxReadable - written;
           final copyLen = avail < needed ? avail : needed;
-          buffer.setRange(written, written + copyLen, chunkBytes, chunkOffset);
+          if (isExclusive) {
+            for (var i = 0; i < copyLen; i++) {
+              final srcIdx = chunkOffset + i;
+              buffer[written + i] = chunkBytes[srcIdx] ^ ramMask[srcIdx & 31];
+            }
+          } else {
+            buffer.setRange(written, written + copyLen, chunkBytes, chunkOffset);
+          }
           written += copyLen;
         }
         return written;
@@ -489,6 +515,7 @@ class OtbookVaultService {
           OtbookCrypto.zeroFill(buf);
         }
         lru.clear();
+        OtbookCrypto.zeroFill(ramMask);
         unawaited(runIoSerialized(() => raf.close()));
       },
     );

@@ -4,12 +4,43 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:screen_protector/screen_protector.dart';
 
-/// Mengamankan layar saat membuka kitab ber-DRM:
+import '../models/maktabah_book.dart';
+
+enum BookSecurityTier {
+  /// Kitab gratis & sampel publik: bebas screenshot/rekam layar, tanpa tirai, tanpa watermark.
+  freeStandard,
+
+  /// Kitab eksklusif berbayar: blokir screenshot/screen-recording, tirai saat SS/SR,
+  /// zero-buffering PDF di RAM, dan cek integritas anti-debugger lintas OS.
+  exclusiveProtected,
+}
+
+abstract final class BookSecurityPolicy {
+  static BookSecurityTier tierFor(MaktabahBook book, {bool isSampleOnly = false}) {
+    if (book.isExclusiveEdition && !isSampleOnly) {
+      return BookSecurityTier.exclusiveProtected;
+    }
+    return BookSecurityTier.freeStandard;
+  }
+
+  static bool shouldBlockCapture(MaktabahBook book, {bool isSampleOnly = false}) =>
+      tierFor(book, isSampleOnly: isSampleOnly) ==
+      BookSecurityTier.exclusiveProtected;
+
+  /// Watermark visual dimatikan bagi pembeli sah maupun kitab gratis;
+  /// hanya muncul pada sampel gratis berbayar yang belum dibeli.
+  static bool shouldShowWatermark(MaktabahBook book, {bool isSampleOnly = false}) =>
+      isSampleOnly && book.isExclusiveEdition;
+}
+
+/// Mengamankan layar saat membuka kitab eksklusif ber-DRM:
 /// - Android: `FLAG_SECURE` (melalui plugin + MethodChannel native `MainActivity.kt`)
 /// - iOS: `preventScreenshotOn` + listener `isRecording` -> tirai blur monokrom
-/// - macOS: `window.sharingType = .none` melalui MethodChannel `MainFlutterWindow.swift`
+/// - macOS: `window.sharingType = .none` + anti-tamper & deteksi SS/SR -> `MainFlutterWindow.swift`
 class ScreenSecurityService {
-  ScreenSecurityService._();
+  ScreenSecurityService._() {
+    _channel.setMethodCallHandler(_handleNativeCall);
+  }
   static final ScreenSecurityService instance = ScreenSecurityService._();
 
   static const MethodChannel _channel =
@@ -17,6 +48,18 @@ class ScreenSecurityService {
 
   final ValueNotifier<bool> isScreenCaptured = ValueNotifier<bool>(false);
   bool _active = false;
+
+  Future<dynamic> _handleNativeCall(MethodCall call) async {
+    if (call.method == 'onScreenCaptureChanged') {
+      final captured = call.arguments == true;
+      if (_active) {
+        isScreenCaptured.value = captured;
+      } else {
+        isScreenCaptured.value = false;
+      }
+    }
+    return null;
+  }
 
   Future<void> enableProtection() async {
     if (_active || kIsWeb) return;
@@ -31,9 +74,11 @@ class ScreenSecurityService {
         await ScreenProtector.preventScreenshotOn();
         if (Platform.isIOS) {
           ScreenProtector.addListener(
-            null,
+            () {
+              if (_active) isScreenCaptured.value = true;
+            },
             (bool isCapturing) {
-              isScreenCaptured.value = isCapturing;
+              if (_active) isScreenCaptured.value = isCapturing;
             },
           );
           final recording = await ScreenProtector.isRecording();
@@ -62,10 +107,10 @@ class ScreenSecurityService {
     }
   }
 
-  /// Memeriksa integritas runtime (debugger / ptrace tracer) di rilis produksi.
+  /// Memeriksa integritas runtime (anti-debugger `P_TRACED` / Frida / injection) di rilis produksi.
   Future<bool> checkRuntimeIntegrity() async {
     if (kIsWeb || kDebugMode) return true;
-    if (Platform.isAndroid) {
+    if (Platform.isAndroid || Platform.isMacOS || Platform.isIOS) {
       try {
         final ok = await _channel.invokeMethod<bool>('checkRuntimeIntegrity');
         return ok ?? true;

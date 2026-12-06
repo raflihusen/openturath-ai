@@ -1,11 +1,20 @@
 import Cocoa
+import Darwin
 import FlutterMacOS
+import MachO
 
 class MainFlutterWindow: NSWindow {
   private var updaterChannel: FlutterMethodChannel?
   private var screenSecurityChannel: FlutterMethodChannel?
+  private var secureActive = false
+  private var captureGuardTimer: Timer?
+  private var lastCaptureFlag = false
 
   override func awakeFromNib() {
+    #if !DEBUG
+    Self.denyDebuggerAttachOnce()
+    #endif
+
     let flutterViewController = FlutterViewController()
     self.contentViewController = flutterViewController
 
@@ -39,16 +48,106 @@ class MainFlutterWindow: NSWindow {
       binaryMessenger: flutterViewController.engine.binaryMessenger
     )
     screenSecurityChannel?.setMethodCallHandler { [weak self] call, result in
-      guard call.method == "setSecure" else { result(FlutterMethodNotImplemented); return }
-      let args = call.arguments as? [String: Any]
-      let enabled = (args?["enabled"] as? Bool) ?? false
-      DispatchQueue.main.async {
-        self?.sharingType = enabled ? .none : .readOnly
+      switch call.method {
+      case "setSecure":
+        let args = call.arguments as? [String: Any]
+        let enabled = (args?["enabled"] as? Bool) ?? false
+        DispatchQueue.main.async {
+          self?.applySecureWindow(enabled: enabled)
+        }
+        result(true)
+      case "checkRuntimeIntegrity":
+        result(Self.isRuntimeClean())
+      default:
+        result(FlutterMethodNotImplemented)
       }
-      result(true)
     }
 
     RegisterGeneratedPlugins(registry: flutterViewController)
     super.awakeFromNib()
+  }
+
+  private func applySecureWindow(enabled: Bool) {
+    secureActive = enabled
+    self.sharingType = enabled ? .none : .readOnly
+    captureGuardTimer?.invalidate()
+    captureGuardTimer = nil
+    if !enabled {
+      if lastCaptureFlag {
+        lastCaptureFlag = false
+        screenSecurityChannel?.invokeMethod("onScreenCaptureChanged", arguments: false)
+      }
+      return
+    }
+    captureGuardTimer = Timer.scheduledTimer(withTimeInterval: 0.75, repeats: true) { [weak self] _ in
+      self?.pollCaptureAndTamper()
+    }
+  }
+
+  private func pollCaptureAndTamper() {
+    guard secureActive else { return }
+    var captured = false
+    if self.sharingType != .none {
+      self.sharingType = .none
+      captured = true
+    }
+    if CGDisplayIsCaptured(CGMainDisplayID()) != 0 {
+      captured = true
+    }
+    if Self.hasActiveScreenRecordingProcess() {
+      captured = true
+    }
+    if captured != lastCaptureFlag {
+      lastCaptureFlag = captured
+      screenSecurityChannel?.invokeMethod("onScreenCaptureChanged", arguments: captured)
+    }
+  }
+
+  private static func hasActiveScreenRecordingProcess() -> Bool {
+    // Deteksi proses tangkap layar resmi macOS (screencapture / QuickTime recording aktif)
+    for app in NSWorkspace.shared.runningApplications {
+      if app.bundleIdentifier == "com.apple.screencaptureui" {
+        return true
+      }
+    }
+    return false
+  }
+
+  #if !DEBUG
+  private static func denyDebuggerAttachOnce() {
+    typealias PtraceFn = @convention(c) (CInt, pid_t, caddr_t?, CInt) -> CInt
+    guard let handle = dlopen(nil, RTLD_NOW),
+          let sym = dlsym(handle, "ptrace") else { return }
+    let fn = unsafeBitCast(sym, to: PtraceFn.self)
+    _ = fn(31, 0, nil, 0) // PT_DENY_ATTACH = 31
+  }
+  #endif
+
+  private static func isRuntimeClean() -> Bool {
+    // 1. Cek P_TRACED via sysctl
+    var info = kinfo_proc()
+    var size = MemoryLayout<kinfo_proc>.stride
+    var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
+    let rc = sysctl(&mib, UInt32(mib.count), &info, &size, nil, 0)
+    if rc == 0 && (info.kp_proc.p_flag & P_TRACED) != 0 {
+      return false
+    }
+    // 2. Cek injeksi library DYLD
+    if let injected = ProcessInfo.processInfo.environment["DYLD_INSERT_LIBRARIES"],
+       !injected.isEmpty {
+      return false
+    }
+    // 3. Cek image Frida / Substrate / Cycript di ruang memori proses
+    let count = _dyld_image_count()
+    let blocked = ["frida", "substrate", "cycript", "libhooker", "sslkillswitch"]
+    for i in 0..<count {
+      if let cname = _dyld_get_image_name(i) {
+        let lower = String(cString: cname).lowercased()
+        if blocked.contains(where: { lower.contains($0) }) {
+          return false
+        }
+      }
+    }
+    return true
   }
 }

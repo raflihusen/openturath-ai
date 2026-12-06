@@ -660,7 +660,10 @@ class _ReaderAnnotationsPanelState extends State<ReaderAnnotationsPanel> {
               children: [
                 Expanded(
                   child: BookstoreSegmentedTabs<_AnnotationTab>(
-                    selected: _tab,
+                    selected: (widget.highlights.isEmpty &&
+                            _tab == _AnnotationTab.highlights)
+                        ? _AnnotationTab.notes
+                        : _tab,
                     onSelected: (v) => setState(() => _tab = v),
                     items: [
                       (
@@ -671,10 +674,11 @@ class _ReaderAnnotationsPanelState extends State<ReaderAnnotationsPanel> {
                         value: _AnnotationTab.bookmarks,
                         label: 'Markah (${widget.bookmarks.length})'
                       ),
-                      (
-                        value: _AnnotationTab.highlights,
-                        label: 'Sorotan (${widget.highlights.length})'
-                      ),
+                      if (widget.highlights.isNotEmpty)
+                        (
+                          value: _AnnotationTab.highlights,
+                          label: 'Sorotan (${widget.highlights.length})'
+                        ),
                     ],
                   ),
                 ),
@@ -941,12 +945,14 @@ class ReaderThumbnailGridSheet extends StatelessWidget {
     required this.book,
     required this.currentPdfPage,
     required this.onSelectPage,
+    this.embedded = false,
   });
 
   final PdfDocument document;
   final MaktabahBook book;
   final int currentPdfPage;
   final ValueChanged<int> onSelectPage;
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
@@ -955,31 +961,35 @@ class ReaderThumbnailGridSheet extends StatelessWidget {
     final secondary = OTColors.textSecondary(dark);
 
     return SafeArea(
+      top: !embedded,
+      bottom: !embedded,
       child: Padding(
         padding: const EdgeInsets.all(OTSpacing.base),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Ikhtisar Halaman (${document.pages.length})',
-                    style: OTTypography.screenTitle(color: primary),
+            if (!embedded) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Ikhtisar Halaman (${document.pages.length})',
+                      style: OTTypography.screenTitle(color: primary),
+                    ),
                   ),
-                ),
-                IconButton(
-                  tooltip: 'Tutup',
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ],
-            ),
-            const SizedBox(height: OTSpacing.md),
+                  IconButton(
+                    tooltip: 'Tutup',
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+              const SizedBox(height: OTSpacing.md),
+            ],
             Expanded(
               child: LayoutBuilder(
                 builder: (ctx, box) {
-                  final cols = (box.maxWidth / 132).floor().clamp(3, 7);
+                  final cols = (box.maxWidth / 128).floor().clamp(2, 7);
                   return GridView.builder(
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: cols,
@@ -994,7 +1004,7 @@ class ReaderThumbnailGridSheet extends StatelessWidget {
                       final isActive = pageNum == currentPdfPage;
                       return InkWell(
                         onTap: () {
-                          Navigator.of(context).pop();
+                          if (!embedded) Navigator.of(context).pop();
                           onSelectPage(pageNum);
                         },
                         borderRadius: OTRadius.xsBorder,
