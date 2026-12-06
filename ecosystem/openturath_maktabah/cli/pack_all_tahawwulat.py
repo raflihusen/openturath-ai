@@ -683,7 +683,7 @@ def build_cover_assets(
     flutter_cover_dir: Path | None,
 ) -> tuple[Path, str]:
     out_dir.mkdir(parents=True, exist_ok=True)
-    pix = doc[0].get_pixmap(dpi=150)
+    pix = doc[0].get_pixmap(dpi=220)
     img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
 
     # Server/high-res thumbnail (720x1080)
@@ -692,12 +692,12 @@ def build_cover_assets(
     hi.thumbnail((720, 1080), Image.Resampling.LANCZOS)
     hi.save(str(full_cover), format="WEBP", quality=85, method=6)
 
-    # Compact offline asset cover untuk UI Flutter (280x400)
+    # Compact-sharp offline asset cover untuk UI Flutter (560x800 Retina)
     if flutter_cover_dir is not None:
         flutter_cover_dir.mkdir(parents=True, exist_ok=True)
         lo = img.copy()
-        lo.thumbnail((280, 400), Image.Resampling.LANCZOS)
-        lo.save(str(flutter_cover_dir / f"{book_id}.webp"), format="WEBP", quality=74, method=6)
+        lo.thumbnail((560, 800), Image.Resampling.LANCZOS)
+        lo.save(str(flutter_cover_dir / f"{book_id}.webp"), format="WEBP", quality=88, method=6)
 
     return full_cover, full_cover.name
 
@@ -947,8 +947,8 @@ def main() -> None:
                 shutil.copy2(syarh_v1_cover, cover_file)
                 im = Image.open(cover_file).convert("RGB")
                 flutter_cover_dir.mkdir(parents=True, exist_ok=True)
-                im.thumbnail((280, 400), Image.Resampling.LANCZOS)
-                im.save(str(flutter_cover_dir / f"{spec.book_id}.webp"), format="WEBP", quality=74, method=6)
+                im.thumbnail((560, 800), Image.Resampling.LANCZOS)
+                im.save(str(flutter_cover_dir / f"{spec.book_id}.webp"), format="WEBP", quality=88, method=6)
             else:
                 cover_file, _ = build_cover_assets(
                     doc=doc,

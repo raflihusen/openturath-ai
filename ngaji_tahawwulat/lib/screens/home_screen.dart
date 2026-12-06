@@ -12,8 +12,9 @@ import '../core/localization.dart';
 import '../core/routes.dart';
 import '../models/maktabah_book.dart';
 import '../services/maktabah_api_service.dart';
+import '../services/otbook_vault_service.dart';
 import '../services/reading_progress_service.dart';
-import '../widgets/book_cover_thumb.dart';
+import '../widgets/book_cover_frame.dart';
 import '../widgets/dual_calendar.dart';
 import 'main_shell_screen.dart';
 import 'secure_book_reader_screen.dart';
@@ -32,14 +33,17 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final PageController _bannerCtrl = PageController();
+  final OtbookVaultService _vault = OtbookVaultService();
   Timer? _bannerTimer;
 
   List<MaktabahBook> _books = [MaktabahBook.syarhAlUsusFallback];
   List<MaktabahBanner> _banners = MaktabahBanner.curatedFallbacks;
   BookReadingProgress? _lastRead = ReadingProgressService.lastReadSync;
   String _displayName = '';
+  int _offlineCount = 0;
   int _bannerIndex = 0;
   bool _bannerHovered = false;
+  bool _carouselPaused = false;
 
   bool get _underTest =>
       !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
@@ -60,10 +64,17 @@ class _HomeScreenState extends State<HomeScreen> {
   void _syncAutoCarouselTimer() {
     _bannerTimer?.cancel();
     final disableAnim =
-        (MediaQuery.maybeDisableAnimationsOf(context) ?? false) || _underTest;
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ||
+            _underTest ||
+            _carouselPaused;
     if (disableAnim || _banners.length <= 1) return;
     _bannerTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!mounted || _bannerHovered || _banners.length <= 1) return;
+      if (!mounted ||
+          _bannerHovered ||
+          _carouselPaused ||
+          _banners.length <= 1) {
+        return;
+      }
       final next = (_bannerIndex + 1) % _banners.length;
       if (_bannerCtrl.hasClients) {
         _bannerCtrl.animateToPage(
@@ -82,12 +93,38 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  Future<int> _countOfflineReady(List<MaktabahBook> books) async {
+    var count = 0;
+    for (final b in books) {
+      if (await _vault.hasBookReadyOffline(b)) count++;
+    }
+    return count;
+  }
+
   Future<void> _hydrate() async {
     try {
       await ReadingProgressService.warmMemoryCache();
+      final instantSnap =
+          await MaktabahApiService.instance.loadCachedCatalog() ??
+              await MaktabahApiService.instance.loadBundledCatalog();
       final cachedUser = await MaktabahApiService.instance.restoreCachedUser();
+      if (instantSnap != null && instantSnap.books.isNotEmpty && mounted) {
+        final instantOffline = await _countOfflineReady(instantSnap.books);
+        if (mounted) {
+          setState(() {
+            _lastRead = ReadingProgressService.lastReadSync;
+            _displayName = cachedUser?.name.trim().isNotEmpty == true
+                ? cachedUser!.name.trim()
+                : (cachedUser?.email.split('@').first ?? '');
+            _books = instantSnap.books;
+            _offlineCount = instantOffline;
+          });
+        }
+      }
+
       final catalog = await MaktabahApiService.instance.fetchCatalog();
       final banners = await MaktabahApiService.instance.fetchBanners();
+      final offlineCount = await _countOfflineReady(catalog.books);
       if (!mounted) return;
       setState(() {
         _lastRead = ReadingProgressService.lastReadSync;
@@ -96,6 +133,7 @@ class _HomeScreenState extends State<HomeScreen> {
             : (cachedUser?.email.split('@').first ?? '');
         if (catalog.books.isNotEmpty) {
           _books = catalog.books;
+          _offlineCount = offlineCount;
         }
         if (banners.isNotEmpty) {
           _banners = banners;
@@ -131,6 +169,7 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (_) => SecureBookReaderScreen(
           book: book,
           initialPdfPage: page,
+          restoreSavedPosition: true,
         ),
       ),
     );
@@ -316,17 +355,40 @@ class _HomeScreenState extends State<HomeScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          Loc.pick(
-                            'Sorotan Maktabah',
-                            'Library Highlights',
-                            'إشراقات المكتبة',
+                        Expanded(
+                          child: Text(
+                            Loc.pick(
+                              'Sorotan Maktabah',
+                              'Library Highlights',
+                              'إشراقات المكتبة',
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: OTTypography.sectionTitle(color: primary),
                           ),
-                          style: OTTypography.sectionTitle(color: primary),
                         ),
+                        const SizedBox(width: OTSpacing.sm),
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
+                            if (_banners.length > 1)
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                tooltip: _carouselPaused
+                                    ? Loc.pick('Putar sorotan', 'Play highlights', 'تشغيل')
+                                    : Loc.pick('Jeda sorotan', 'Pause highlights', 'إيقاف مؤقت'),
+                                onPressed: () {
+                                  setState(() => _carouselPaused = !_carouselPaused);
+                                  _syncAutoCarouselTimer();
+                                },
+                                icon: Icon(
+                                  _carouselPaused
+                                      ? Icons.play_arrow_rounded
+                                      : Icons.pause_rounded,
+                                  size: 18,
+                                  color: secondary,
+                                ),
+                              ),
                             for (var i = 0; i < _banners.length; i++)
                               AnimatedContainer(
                                 duration: const Duration(milliseconds: 220),
@@ -431,9 +493,9 @@ class _HomeScreenState extends State<HomeScreen> {
                               _StatChip(
                                 icon: Icons.offline_pin_outlined,
                                 label: Loc.pick(
-                                  '43 Kitab Offline',
-                                  '43 Offline Ready',
-                                  '٤٣ كتابًا أوفلاين',
+                                  '$_offlineCount Kitab Offline',
+                                  '$_offlineCount Offline Ready',
+                                  '$_offlineCount كتابًا أوفلاين',
                                 ),
                                 dark: dark,
                                 onTap: () =>
@@ -466,8 +528,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           const SizedBox(height: OTSpacing.xs),
                           Text(
                             Loc.pick(
-                              '“Ilmu tanda-tanda zaman adalah pengaman hati di masa fitnah—dibaca dengan sanad ilmu, ketenangan adab, dan tidak tergesa-gesa menetapkan hukum.”',
-                              '“Studying the signs of the era preserves serenity amid trials—read with scholarly chain, humility, and patience.”',
+                              '“Ilmu tanda-tanda zaman adalah pengaman hati di masa fitnah, dibaca dengan sanad ilmu, ketenangan adab, dan tidak tergesa-gesa menetapkan hukum.”',
+                              '“Studying the signs of the era preserves serenity amid trials, read with scholarly chain, humility, and patience.”',
                               '«العلم بعلامات الساعة أمانٌ للقلب في أزمنة الفتن؛ يُقرأ بسند العلم وهدوء الأدب بعيدًا عن التسرع».',
                             ),
                             style: OTTypography.body(color: secondary),
@@ -515,10 +577,12 @@ class _ContinueReadingCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          BookCoverThumb(
+          BookCoverFrame(
             book: book,
-            width: 82,
-            height: 118,
+            width: 104,
+            height: 148,
+            interactive: false,
+            showPageBlock: false,
           ),
           const SizedBox(width: OTSpacing.base),
           Expanded(

@@ -7,6 +7,7 @@ import 'package:ngaji_tahawwulat/core/theme.dart';
 import 'package:ngaji_tahawwulat/models/maktabah_book.dart';
 import 'package:ngaji_tahawwulat/screens/book_catalog_screen.dart';
 import 'package:ngaji_tahawwulat/screens/book_detail_screen.dart';
+import 'package:ngaji_tahawwulat/screens/home_screen.dart';
 import 'package:ngaji_tahawwulat/screens/login_screen.dart';
 import 'package:ngaji_tahawwulat/screens/main_shell_screen.dart';
 import 'package:ngaji_tahawwulat/services/maktabah_api_service.dart';
@@ -50,6 +51,8 @@ void main() {
     expect(find.text('Offline'), findsOneWidget);
     expect(find.text('Eksklusif'), findsOneWidget);
     expect(find.text('Terjemahan'), findsOneWidget);
+    expect(find.text('EDISI EKSKLUSIF'), findsAtLeastNWidgets(1));
+    expect(find.text('EKSKLUSIF · ٣٩ درسًا'), findsNothing);
   });
 
   testWidgets('BookDetailScreen shows specs, sample 30p, and strictly RTL Arabic alignment',
@@ -475,6 +478,18 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 150));
     expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(
+      find.byTooltip('Jeda sorotan'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(HomeScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.byTooltip('Jeda sorotan'), findsOneWidget);
 
     await tester.tap(find.text('Tahawwulat').last);
     await tester.pump(const Duration(milliseconds: 150));
@@ -490,6 +505,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 150));
     expect(tester.takeException(), isNull);
     expect(find.text('Markah (0)'), findsOneWidget);
+    expect(find.textContaining('Sorotan'), findsNothing);
 
     await tester.tap(find.text('Pengaturan').last);
     await tester.pump(const Duration(milliseconds: 150));

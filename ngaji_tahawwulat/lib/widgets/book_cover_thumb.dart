@@ -6,7 +6,8 @@ import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
 import '../models/maktabah_book.dart';
 
-/// Menampilkan sampul kitab dari `book.coverUrl` dengan fallback editorial monokrom saat offline.
+/// Menampilkan sampul kitab dengan prioritas 100% aset bundel lokal (`assets/covers/<bookId>.webp`)
+/// sebelum fallback jaringan atau kartu monokrom editorial, mencegah puluhan HTTP 404 saat membuka aplikasi.
 class BookCoverThumb extends StatelessWidget {
   const BookCoverThumb({
     super.key,
@@ -22,6 +23,8 @@ class BookCoverThumb extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final decodeWidth = (width * 2).round().clamp(160, 720);
+
     Widget fallback() => Container(
           width: width,
           height: height,
@@ -35,28 +38,37 @@ class BookCoverThumb extends StatelessWidget {
           child: Directionality(
             textDirection: TextDirection.rtl,
             child: Text(
-              book.titleAr,
+              book.displayShortTitleAr,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: OTTypography.captionMedium(
-                  color: OTColors.textPrimary(dark)),
+              style: OTTypography.arabicCardTitle(
+                color: OTColors.textPrimary(dark),
+              ),
             ),
           ),
         );
 
-    if (book.coverUrl.trim().isEmpty) {
-      return fallback();
-    }
+    Widget networkOrFallback() => book.coverUrl.trim().isEmpty
+        ? fallback()
+        : Image.network(
+            book.coverUrl,
+            width: width,
+            height: height,
+            fit: BoxFit.cover,
+            cacheWidth: decodeWidth,
+            errorBuilder: (_, __, ___) => fallback(),
+          );
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(OTRadius.xs),
-      child: Image.network(
-        book.coverUrl,
+      child: Image.asset(
+        'assets/covers/${book.bookId}.webp',
         width: width,
         height: height,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => fallback(),
+        cacheWidth: decodeWidth,
+        errorBuilder: (_, __, ___) => networkOrFallback(),
       ),
     );
   }

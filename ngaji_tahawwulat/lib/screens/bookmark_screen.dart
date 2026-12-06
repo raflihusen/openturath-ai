@@ -15,7 +15,7 @@ import '../widgets/bookstore_surfaces.dart';
 import 'main_shell_screen.dart';
 import 'secure_book_reader_screen.dart';
 
-enum _BookmarkTab { bookmarks, notes, highlights }
+enum _BookmarkTab { bookmarks, notes }
 
 class BookmarkScreen extends StatefulWidget {
   const BookmarkScreen({super.key});
@@ -28,7 +28,6 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
   final ReadingProgressService _progressService = ReadingProgressService();
   List<BookPageBookmark> _bookmarks = const [];
   List<BookPageNote> _notes = const [];
-  List<ReflowHighlight> _highlights = const [];
   List<MaktabahBook> _books = [MaktabahBook.syarhAlUsusFallback];
   _BookmarkTab _tab = _BookmarkTab.bookmarks;
   bool _loading = true;
@@ -48,13 +47,12 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
     try {
       final bm = await _progressService.loadBookmarks();
       final notes = await _progressService.loadNotes();
-      final highlights = await _progressService.loadHighlights();
-      final catalog = await MaktabahApiService.instance.loadCachedCatalog();
+      final catalog = await MaktabahApiService.instance.loadCachedCatalog() ??
+          await MaktabahApiService.instance.loadBundledCatalog();
       if (!mounted) return;
       setState(() {
         _bookmarks = bm;
         _notes = notes;
-        _highlights = highlights;
         if (catalog != null && catalog.books.isNotEmpty) {
           _books = catalog.books;
         }
@@ -74,7 +72,6 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
       bookTitle: 'Semua Kitab Ngaji Tahawwulat',
       bookmarks: _bookmarks,
       notes: _notes,
-      highlights: _highlights,
     );
     Clipboard.setData(ClipboardData(text: md));
     AppSnackBar.show(
@@ -122,9 +119,7 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
                       style: OTTypography.displayLarge(color: primary),
                     ),
                   ),
-                  if (_bookmarks.isNotEmpty ||
-                      _notes.isNotEmpty ||
-                      _highlights.isNotEmpty)
+                  if (_bookmarks.isNotEmpty || _notes.isNotEmpty)
                     OutlinedButton.icon(
                       onPressed: _exportAllMarkdown,
                       icon: const Icon(Icons.download_outlined, size: 16),
@@ -151,10 +146,6 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
                       value: _BookmarkTab.notes,
                       label: 'Catatan (${_notes.length})'
                     ),
-                    (
-                      value: _BookmarkTab.highlights,
-                      label: 'Sorotan (${_highlights.length})'
-                    ),
                   ],
                 ),
               ),
@@ -169,10 +160,8 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
                 )
               else if (_tab == _BookmarkTab.bookmarks)
                 _buildBookmarksList(dark, primary, secondary)
-              else if (_tab == _BookmarkTab.notes)
-                _buildNotesList(dark, primary, secondary)
               else
-                _buildHighlightsList(dark, primary, secondary),
+                _buildNotesList(dark, primary, secondary),
             ],
           ),
         ),
@@ -408,110 +397,6 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildHighlightsList(bool dark, Color primary, Color secondary) {
-    if (_highlights.isEmpty) {
-      return const QuietStateView.empty(
-        icon: Icons.border_color_outlined,
-        title: 'Belum ada sorotan teks',
-        message:
-            'Tekan lama paragraf pada mode Teks Reflow di dalam pembaca kitab untuk memberi sorotan warna.',
-      );
-    }
-    return QuietSurfaceCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        children: [
-          for (var i = 0; i < _highlights.length; i++) ...[
-            if (i > 0) Divider(height: 1, color: OTColors.borderSubtle(dark)),
-            InkWell(
-              onTap: () =>
-                  _openAtPage(_highlights[i].bookId, _highlights[i].pdfPage),
-              child: Padding(
-                padding: const EdgeInsets.all(OTSpacing.base),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          'Hal. ${_highlights[i].printedPage}',
-                          style: OTTypography.captionMedium(
-                            color: OTColors.accent(dark),
-                          ),
-                        ),
-                        const SizedBox(width: OTSpacing.sm),
-                        Expanded(
-                          child: Text(
-                            _highlights[i].bookTitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: OTTypography.caption(color: secondary),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Hapus sorotan',
-                          onPressed: () async {
-                            final removed = _highlights[i];
-                            await _progressService.deleteHighlight(removed.id);
-                            await _load();
-                            if (!mounted) return;
-                            AppSnackBar.show(
-                              context,
-                              message:
-                                  'Sorotan halaman ${removed.printedPage} dihapus.',
-                              duration: const Duration(seconds: 5),
-                              action: SnackBarAction(
-                                label: 'Urungkan',
-                                onPressed: () {
-                                  unawaited(() async {
-                                    await _progressService
-                                        .saveHighlight(removed);
-                                    await _load();
-                                  }());
-                                },
-                              ),
-                            );
-                          },
-                          icon: Icon(
-                            Icons.delete_outline_rounded,
-                            size: 18,
-                            color: OTColors.destructive(dark),
-                          ),
-                        ),
-                      ],
-                    ),
-                      Directionality(
-                        textDirection: TextDirection.rtl,
-                        child: Container(
-                          padding: const EdgeInsetsDirectional.only(
-                            start: OTSpacing.md,
-                          ),
-                          decoration: BoxDecoration(
-                            border: BorderDirectional(
-                              start: BorderSide(
-                                color: OTColors.rubric(dark),
-                                width: 2,
-                              ),
-                            ),
-                          ),
-                          child: Text(
-                            _highlights[i].excerpt,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            style: OTTypography.arabicQuote(color: primary),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ],
       ),
     );
   }

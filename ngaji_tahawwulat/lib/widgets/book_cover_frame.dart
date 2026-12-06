@@ -44,7 +44,10 @@ class _BookCoverFrameState extends State<BookCoverFrame> {
   @override
   Widget build(BuildContext context) {
     final book = widget.book;
-    final fallbackBg = widget.spineColor ?? OTColors.spineForBook(book.bookId);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fallbackBg = widget.spineColor ?? OTColors.surfaceSubtle(dark);
+    final ink = OTColors.textPrimary(dark);
+    final muted = OTColors.textSecondary(dark);
     final isCompact = widget.height < 170;
     final showPages = widget.showPageBlock && !isCompact;
     final lift = widget.interactive && _hovered;
@@ -54,13 +57,14 @@ class _BookCoverFrameState extends State<BookCoverFrame> {
           decoration: BoxDecoration(
             color: fallbackBg,
             borderRadius: OTRadius.xsBorder,
+            border: Border.all(color: OTColors.border(dark)),
           ),
           child: Container(
             padding: EdgeInsets.all(isCompact ? OTSpacing.xs : OTSpacing.sm),
             decoration: BoxDecoration(
               borderRadius: OTRadius.xsBorder,
               border: Border.all(
-                color: OTColors.brandGoldBright.withValues(alpha: 0.36),
+                color: OTColors.borderSubtle(dark),
               ),
             ),
             child: Center(
@@ -72,38 +76,37 @@ class _BookCoverFrameState extends State<BookCoverFrame> {
                     Container(
                       width: 24,
                       height: 1,
-                      color: OTColors.brandGoldBright.withValues(alpha: 0.55),
+                      color: OTColors.borderStrong(dark),
                     ),
                     const SizedBox(height: OTSpacing.sm),
                   ],
                   Directionality(
                     textDirection: TextDirection.rtl,
                     child: Text(
-                      book.titleAr,
+                      book.displayShortTitleAr,
                       textAlign: TextAlign.center,
                       maxLines: isCompact ? 2 : 3,
                       overflow: TextOverflow.ellipsis,
                       style: (isCompact
-                              ? OTTypography.captionMedium(
-                                  color: OTColors.onHero)
-                              : OTTypography.arabicQuote(color: OTColors.onHero))
+                              ? OTTypography.arabicCardTitle(color: ink)
+                              : OTTypography.arabicQuote(color: ink))
                           .copyWith(fontWeight: FontWeight.w700),
                     ),
                   ),
                   if (!isCompact) ...[
                     const SizedBox(height: OTSpacing.xs),
                     Text(
-                      book.titleId,
+                      book.displayShortTitleId,
                       textAlign: TextAlign.center,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: OTTypography.caption(color: OTColors.onHeroMuted),
+                      style: OTTypography.caption(color: muted),
                     ),
                     const SizedBox(height: OTSpacing.sm),
                     Container(
                       width: 16,
                       height: 1,
-                      color: OTColors.brandGoldBright.withValues(alpha: 0.45),
+                      color: OTColors.borderStrong(dark),
                     ),
                   ],
                 ],

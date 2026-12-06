@@ -22,10 +22,7 @@ import 'secure_book_reader_screen.dart';
 enum _SearchScope {
   all,
   offlineOnly,
-  ushulTahawwulat,
-  syarahManzumah,
-  dakwahTarbiyah,
-  tarikhMarsad,
+  exclusiveOnly,
 }
 
 /// Ruang Pencarian Lintas 44 Kitab ala Maktabah Syamilah Modern.
@@ -89,6 +86,29 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
 
   Future<void> _loadCatalog() async {
     try {
+      final instantSnap =
+          await MaktabahApiService.instance.loadCachedCatalog() ??
+              await MaktabahApiService.instance.loadBundledCatalog();
+      if (instantSnap != null && instantSnap.books.isNotEmpty && mounted) {
+        final instantOffline = <String>{};
+        for (final b in instantSnap.books) {
+          if (await _vault.hasBookReadyOffline(b)) {
+            instantOffline.add(b.bookId);
+          }
+        }
+        if (mounted) {
+          setState(() {
+            _catalogBooks = instantSnap.books;
+            _bookById
+              ..clear()
+              ..addEntries(instantSnap.books.map((b) => MapEntry(b.bookId, b)));
+            _offlineBookIds
+              ..clear()
+              ..addAll(instantOffline);
+          });
+        }
+      }
+
       final snap = await MaktabahApiService.instance.fetchCatalog();
       final offline = <String>{};
       for (final b in snap.books) {
@@ -120,14 +140,8 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
         return true;
       case _SearchScope.offlineOnly:
         return _offlineBookIds.contains(bookId);
-      case _SearchScope.ushulTahawwulat:
-        return b?.seriesId == 'ushul_tahawwulat';
-      case _SearchScope.syarahManzumah:
-        return b?.seriesId == 'syarah_manzumah';
-      case _SearchScope.dakwahTarbiyah:
-        return b?.seriesId == 'dakwah_tarbiyah';
-      case _SearchScope.tarikhMarsad:
-        return b?.seriesId == 'tarikh_marsad';
+      case _SearchScope.exclusiveOnly:
+        return b?.isExclusiveEdition == true;
     }
   }
 
@@ -317,14 +331,8 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
   String _scopeLabel(_SearchScope s) => switch (s) {
         _SearchScope.all => Loc.pick('Semua (44)', 'All (44)', 'الكل (٤٤)'),
         _SearchScope.offlineOnly => Loc.pick('Offline', 'Offline', 'أوفلاين'),
-        _SearchScope.ushulTahawwulat =>
-          Loc.pick('Ushul Tahawwulat', 'Foundations', 'أصول التحولات'),
-        _SearchScope.syarahManzumah =>
-          Loc.pick('Syarah & Manzumah', 'Commentaries', 'الشروح'),
-        _SearchScope.dakwahTarbiyah =>
-          Loc.pick('Dakwah & Tarbiyah', 'Da\'wah & Suluk', 'الدعوة'),
-        _SearchScope.tarikhMarsad =>
-          Loc.pick('Tarikh & Marsad', 'History & Marsad', 'المراصد'),
+        _SearchScope.exclusiveOnly =>
+          Loc.pick('Eksklusif', 'Exclusive', 'إصدار خاص'),
       };
 
   @override
@@ -378,7 +386,10 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                         controller: _queryController,
                         focusNode: _focusNode,
                         textInputAction: TextInputAction.search,
-                        textDirection: TextDirection.rtl,
+                        textDirection: RegExp(r'[\u0600-\u06FF]')
+                                .hasMatch(_queryController.text)
+                            ? TextDirection.rtl
+                            : TextDirection.ltr,
                         onSubmitted: (_) => _runSearch(),
                         onChanged: (v) {
                           setState(() {});
