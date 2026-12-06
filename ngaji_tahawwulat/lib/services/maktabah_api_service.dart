@@ -37,6 +37,7 @@ class MaktabahSessionUser {
   final bool isVip;
   final bool isAdmin;
   final int maxDevices;
+  final bool hasPassword;
   final List<String> ownedBookIds;
 
   const MaktabahSessionUser({
@@ -46,6 +47,7 @@ class MaktabahSessionUser {
     this.isVip = false,
     this.isAdmin = false,
     this.maxDevices = 2,
+    this.hasPassword = false,
     this.ownedBookIds = const [],
   });
 
@@ -60,6 +62,7 @@ class MaktabahSessionUser {
       isVip: j['is_vip'] == true || resolvedAdmin,
       isAdmin: resolvedAdmin,
       maxDevices: (j['max_devices'] as num?)?.toInt() ?? 2,
+      hasPassword: j['has_password'] == true,
       ownedBookIds: (j['owned_book_ids'] as List? ?? [])
           .map((e) => e.toString())
           .toList(),
@@ -73,6 +76,7 @@ class MaktabahSessionUser {
         'is_vip': isVip,
         'is_admin': isAdmin,
         'max_devices': maxDevices,
+        'has_password': hasPassword,
         'owned_book_ids': ownedBookIds,
       };
 }
@@ -129,12 +133,30 @@ class MaktabahApiService {
   Future<void> _saveSession(String token, MaktabahSessionUser user) async {
     _cachedToken = token;
     currentUserNotifier.value = user;
+    var wroteSecure = false;
     try {
       await _secureStore.write(_tokenKey, token);
+      wroteSecure = true;
     } catch (_) {}
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_tokenKey, token);
+    if (wroteSecure) {
+      // Hapus salinan token plaintext lama bila Keychain/Keystore aman berhasil menyimpan
+      await prefs.remove(_tokenKey);
+    } else {
+      await prefs.setString(_tokenKey, token);
+    }
     await prefs.setString(_userJsonKey, jsonEncode(user.toJson()));
+  }
+
+  Future<void> _captureRefreshedToken(
+    Map<String, dynamic> data, {
+    MaktabahSessionUser? userOverride,
+  }) async {
+    final refreshed = (data['refreshed_token'] ?? '').toString().trim();
+    if (refreshed.isEmpty) return;
+    final user = userOverride ?? currentUserNotifier.value;
+    if (user == null) return;
+    await _saveSession(refreshed, user);
   }
 
   Future<MaktabahSessionUser?> restoreCachedUser() async {
@@ -241,6 +263,61 @@ class MaktabahApiService {
     return user;
   }
 
+  Future<MaktabahSessionUser> loginWithPassword({
+    required String email,
+    required String password,
+  }) async {
+    final res = await _client
+        .post(
+          _uri('/auth/login-password'),
+          headers: await _headers(withAuth: false),
+          body: jsonEncode({
+            'email': email.trim().toLowerCase(),
+            'password': password,
+          }),
+        )
+        .timeout(const Duration(seconds: 12));
+    final data = _parseBodyOrThrow(res);
+    final token = (data['token'] ?? '').toString();
+    final pub = (data['ed25519_pub_b64'] ?? '').toString();
+    if (pub.isNotEmpty) {
+      await OfflineLicenseService(store: _secureStore).saveServerPublicKey(pub);
+    }
+    final user = MaktabahSessionUser.fromJson(
+      Map<String, dynamic>.from(data['user'] as Map),
+    );
+    await _saveSession(token, user);
+    return user;
+  }
+
+  Future<MaktabahSessionUser> setPassword(String password) async {
+    final res = await _client
+        .post(
+          _uri('/auth/set-password'),
+          headers: await _headers(),
+          body: jsonEncode({'password': password}),
+        )
+        .timeout(const Duration(seconds: 12));
+    final data = _parseBodyOrThrow(res);
+    final updated = data['user'] is Map
+        ? MaktabahSessionUser.fromJson(
+            Map<String, dynamic>.from(data['user'] as Map),
+          )
+        : MaktabahSessionUser(
+            email: currentUserNotifier.value?.email ?? '',
+            name: currentUserNotifier.value?.name ?? '',
+            role: currentUserNotifier.value?.role ?? 'reader',
+            isVip: currentUserNotifier.value?.isVip ?? false,
+            isAdmin: currentUserNotifier.value?.isAdmin ?? false,
+            maxDevices: currentUserNotifier.value?.maxDevices ?? 2,
+            hasPassword: true,
+            ownedBookIds: currentUserNotifier.value?.ownedBookIds ?? const [],
+          );
+    final token = (await getToken()) ?? '';
+    await _saveSession(token, updated);
+    return updated;
+  }
+
   Future<MaktabahSessionUser?> refreshMe() async {
     final token = await getToken();
     if (token == null || token.isEmpty) return null;
@@ -255,7 +332,8 @@ class MaktabahApiService {
       }
       final user = MaktabahSessionUser.fromJson(
           Map<String, dynamic>.from(data['user'] as Map));
-      await _saveSession(token, user);
+      final refreshed = (data['refreshed_token'] ?? '').toString().trim();
+      await _saveSession(refreshed.isNotEmpty ? refreshed : token, user);
       return user;
     } catch (_) {
       return restoreCachedUser();
@@ -420,6 +498,7 @@ class MaktabahApiService {
           .get(_uri('/catalog'), headers: await _headers())
           .timeout(const Duration(seconds: 12));
       final data = _parseBodyOrThrow(res);
+      await _captureRefreshedToken(data);
       final pub = (data['ed25519_pub_b64'] ?? '').toString();
       if (pub.isNotEmpty) {
         await OfflineLicenseService(store: _secureStore).saveServerPublicKey(pub);

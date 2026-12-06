@@ -181,7 +181,39 @@ def verify_otp_challenge(db: Database, settings: Settings, email: str, code: str
     return True
 
 
-def issue_session_token(settings: Settings, email: str, ttl_days: int = 60) -> str:
+_PASSWORD_ITERATIONS = 310_000
+
+
+def hash_password(password: str) -> str:
+    """Meng-hash kata sandi pengguna dengan PBKDF2-HMAC-SHA256 dan salt acak 16-byte."""
+    raw_pw = password.encode("utf-8")
+    if len(raw_pw) < 6:
+        raise ValueError("Kata sandi minimal 6 karakter.")
+    salt = secrets.token_bytes(16)
+    dk = hashlib.pbkdf2_hmac("sha256", raw_pw, salt, _PASSWORD_ITERATIONS)
+    return f"pbkdf2_sha256${_PASSWORD_ITERATIONS}${b64u_encode(salt)}${b64u_encode(dk)}"
+
+
+def verify_password(password: str, stored: str) -> bool:
+    """Memverifikasi kata sandi terhadap hash PBKDF2-HMAC-SHA256 tersimpan."""
+    if not stored or "$" not in stored:
+        return False
+    parts = stored.split("$")
+    if len(parts) != 4 or parts[0] != "pbkdf2_sha256":
+        return False
+    try:
+        iterations = int(parts[1])
+        salt = b64u_decode(parts[2])
+        expected = b64u_decode(parts[3])
+    except Exception:
+        return False
+    if iterations < 10_000 or not salt or not expected:
+        return False
+    actual = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
+    return hmac.compare_digest(actual, expected)
+
+
+def issue_session_token(settings: Settings, email: str, ttl_days: int = 90) -> str:
     payload = {
         "email": email.strip().lower(),
         "exp": int(time.time()) + ttl_days * 86400,
@@ -191,6 +223,17 @@ def issue_session_token(settings: Settings, email: str, ttl_days: int = 60) -> s
     b64 = b64u_encode(raw)
     sig = hmac.new(settings.signing_secret.encode("utf-8"), b64.encode("ascii"), hashlib.sha256).digest()
     return f"{b64}.{b64u_encode(sig)}"
+
+
+def maybe_refresh_token(settings: Settings, payload: dict[str, Any]) -> str | None:
+    """Memperpanjang token sesi secara diam-diam saat sisa masa berlaku < 30 hari."""
+    email = str(payload.get("email") or "").strip().lower()
+    exp = int(payload.get("exp") or 0)
+    if not email or exp <= 0:
+        return None
+    if exp - int(time.time()) < 30 * 86400:
+        return issue_session_token(settings, email, ttl_days=90)
+    return None
 
 
 def verify_session_token(settings: Settings, token: str) -> dict[str, Any] | None:

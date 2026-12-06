@@ -34,7 +34,8 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   final OtbookVaultService _vault = OtbookVaultService();
 
-  MaktabahSessionUser? _user;
+  MaktabahSessionUser? _user =
+      MaktabahApiService.instance.currentUserNotifier.value;
   List<DeviceSessionInfo> _devices = const [];
   int _maxDevices = 2;
   int _vaultBytes = 0;
@@ -45,7 +46,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
+    MaktabahApiService.instance.currentUserNotifier
+        .addListener(_onSessionChanged);
     _load();
+  }
+
+  @override
+  void dispose() {
+    MaktabahApiService.instance.currentUserNotifier
+        .removeListener(_onSessionChanged);
+    super.dispose();
+  }
+
+  void _onSessionChanged() {
+    if (!mounted) return;
+    final latest = MaktabahApiService.instance.currentUserNotifier.value;
+    if (latest?.email != _user?.email ||
+        latest?.hasPassword != _user?.hasPassword ||
+        latest?.ownedBookIds.length != _user?.ownedBookIds.length ||
+        latest?.isVip != _user?.isVip) {
+      setState(() => _user = latest);
+    }
   }
 
   Future<void> _load() async {
@@ -53,14 +74,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _devicesError = null;
     });
     try {
-      final info = await PackageInfo.fromPlatform();
       final user = await MaktabahApiService.instance.restoreCachedUser();
+      if (mounted && user != null && _user == null) {
+        setState(() => _user = user);
+      }
+      final info = await PackageInfo.fromPlatform();
       final bytes = await _vault.getLocalVaultTotalBytes();
       final snap = await MaktabahApiService.instance.fetchCatalog();
       List<DeviceSessionInfo> devices = const [];
       int maxDev = 2;
       String? devErr;
       if (user != null) {
+        unawaited(MaktabahApiService.instance.refreshMe());
         try {
           final d = await MaktabahApiService.instance.fetchDevices();
           devices = d.devices;
@@ -76,7 +101,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (!mounted) return;
       setState(() {
         _version = '${info.version}+${info.buildNumber}';
-        _user = user;
+        _user = MaktabahApiService.instance.currentUserNotifier.value ?? user;
         _devices = devices;
         _maxDevices = maxDev;
         _vaultBytes = bytes;
@@ -84,6 +109,175 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _devicesError = devErr;
       });
     } catch (_) {}
+  }
+
+  Future<void> _openSetPasswordDialog(BuildContext context) async {
+    final passCtrl = TextEditingController();
+    final confirmCtrl = TextEditingController();
+    var saving = false;
+    var obscure = true;
+    String? errText;
+    final hasExisting = _user?.hasPassword ?? false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            final dark = Theme.of(ctx).brightness == Brightness.dark;
+            Future<void> submit() async {
+              final p1 = passCtrl.text;
+              final p2 = confirmCtrl.text;
+              if (p1.length < 6) {
+                setDialogState(
+                  () => errText = Loc.pick(
+                    'Kata sandi minimal 6 karakter.',
+                    'Password must be at least 6 characters.',
+                    'كلمة المرور ٦ أحرف على الأقل.',
+                  ),
+                );
+                return;
+              }
+              if (p1 != p2) {
+                setDialogState(
+                  () => errText = Loc.pick(
+                    'Konfirmasi kata sandi tidak sama.',
+                    'Passwords do not match.',
+                    'كلمتا المرور غير متطابقتين.',
+                  ),
+                );
+                return;
+              }
+              setDialogState(() {
+                saving = true;
+                errText = null;
+              });
+              try {
+                await MaktabahApiService.instance.setPassword(p1);
+                if (ctx.mounted) Navigator.of(ctx).pop();
+                if (mounted) {
+                  AppSnackBar.show(
+                    context,
+                    message: Loc.pick(
+                      'Kata sandi berhasil disimpan.',
+                      'Password saved successfully.',
+                      'تم حفظ كلمة المرور بنجاح.',
+                    ),
+                  );
+                }
+              } catch (e) {
+                setDialogState(() {
+                  saving = false;
+                  errText = e.toString().replaceFirst('Exception: ', '');
+                });
+              }
+            }
+
+            return AlertDialog(
+              title: Text(
+                hasExisting
+                    ? Loc.pick(
+                        'Ubah Kata Sandi',
+                        'Change Password',
+                        'تغيير كلمة المرور',
+                      )
+                    : Loc.pick(
+                        'Atur Kata Sandi',
+                        'Set Account Password',
+                        'تعيين كلمة مرور',
+                      ),
+              ),
+              content: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 380),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      Loc.pick(
+                        'Gunakan kata sandi agar login berikutnya instan tanpa menunggu OTP email.',
+                        'Use a password for instant sign-in without waiting for an email OTP.',
+                        'استخدم كلمة مرور لتسجيل الدخول مباشرة دون انتظار رمز البريد.',
+                      ),
+                      style: OTTypography.caption(
+                        color: OTColors.textSecondary(dark),
+                      ),
+                    ),
+                    const SizedBox(height: OTSpacing.base),
+                    TextField(
+                      controller: passCtrl,
+                      obscureText: obscure,
+                      enabled: !saving,
+                      autofillHints: const [AutofillHints.newPassword],
+                      decoration: InputDecoration(
+                        labelText: Loc.pick(
+                          'Kata Sandi Baru (min. 6 karakter)',
+                          'New Password (min. 6 chars)',
+                          'كلمة المرور الجديدة',
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: OTRadius.inputBorder,
+                        ),
+                        suffixIcon: IconButton(
+                          onPressed: () =>
+                              setDialogState(() => obscure = !obscure),
+                          icon: Icon(
+                            obscure
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                            size: 18,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: OTSpacing.sm),
+                    TextField(
+                      controller: confirmCtrl,
+                      obscureText: obscure,
+                      enabled: !saving,
+                      onSubmitted: (_) => submit(),
+                      decoration: InputDecoration(
+                        labelText: Loc.pick(
+                          'Ulangi Kata Sandi',
+                          'Confirm Password',
+                          'تأكيد كلمة المرور',
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: OTRadius.inputBorder,
+                        ),
+                      ),
+                    ),
+                    if (errText != null) ...[
+                      const SizedBox(height: OTSpacing.sm),
+                      Text(
+                        errText!,
+                        style: OTTypography.caption(color: OTColors.error(dark)),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: saving ? null : () => Navigator.of(ctx).pop(),
+                  child: Text(Loc.pick('Batal', 'Cancel', 'إلغاء')),
+                ),
+                FilledButton(
+                  onPressed: saving ? null : submit,
+                  child: Text(
+                    saving
+                        ? Loc.pick('Menyimpan…', 'Saving…', 'جارٍ الحفظ…')
+                        : Loc.pick('Simpan', 'Save', 'حفظ'),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    passCtrl.dispose();
+    confirmCtrl.dispose();
   }
 
   String _formatBytes(int bytes) {
@@ -852,6 +1046,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         subtitle: Loc.tr('logoPhilosophyRowSub'),
                         onTap: () => _openLogoPhilosophyDialog(context),
                       ),
+                      if (_user != null) ...[
+                        Divider(height: 1, color: OTColors.borderSubtle(dark)),
+                        _SettingsListTile(
+                          dark: dark,
+                          icon: Icons.lock_outline_rounded,
+                          title: (_user?.hasPassword ?? false)
+                              ? Loc.pick(
+                                  'Ubah Kata Sandi Akun',
+                                  'Change Account Password',
+                                  'تغيير كلمة المرور',
+                                )
+                              : Loc.pick(
+                                  'Atur Kata Sandi Masuk Cepat',
+                                  'Set Quick Sign-In Password',
+                                  'تعيين كلمة مرور للدخول السريع',
+                                ),
+                          subtitle: (_user?.hasPassword ?? false)
+                              ? Loc.pick(
+                                  'Kata sandi aktif · dapat masuk tanpa menunggu OTP',
+                                  'Password active · instant sign-in enabled',
+                                  'كلمة المرور مفعّلة للدخول الفوري',
+                                )
+                              : Loc.pick(
+                                  'Opsional · masuk berikutnya tanpa cek kode OTP email',
+                                  'Optional · sign in faster next time without email OTP',
+                                  'اختياري لتسجيل الدخول دون رمز بريد في المرات القادمة',
+                                ),
+                          onTap: () => _openSetPasswordDialog(context),
+                        ),
+                      ],
                     ],
                   ),
                 ),

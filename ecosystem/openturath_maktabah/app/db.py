@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS users (
     role TEXT NOT NULL DEFAULT 'reader',
     is_vip INTEGER NOT NULL DEFAULT 0,
     max_devices INTEGER NOT NULL DEFAULT 2,
+    password_hash TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
@@ -352,6 +353,14 @@ class Database:
         with self.connect() as conn:
             conn.executescript(SCHEMA_SQL)
             # Migrasi aman kolom baru pada maktabah.db yang sudah ada
+            user_cols = {
+                str(r["name"])
+                for r in conn.execute("PRAGMA table_info(users)").fetchall()
+            }
+            if "password_hash" not in user_cols:
+                conn.execute(
+                    "ALTER TABLE users ADD COLUMN password_hash TEXT NOT NULL DEFAULT ''"
+                )
             cols = {
                 str(r["name"])
                 for r in conn.execute("PRAGMA table_info(books)").fetchall()
@@ -423,6 +432,21 @@ class Database:
             )
             row = conn.execute("SELECT * FROM users WHERE email = ?", (clean,)).fetchone()
             return dict(row)
+
+    def get_user(self, email: str) -> dict[str, Any] | None:
+        clean = email.strip().lower()
+        with self.connect() as conn:
+            row = conn.execute("SELECT * FROM users WHERE email = ?", (clean,)).fetchone()
+            return dict(row) if row else None
+
+    def set_user_password(self, email: str, password_hash: str) -> None:
+        clean = email.strip().lower()
+        now = utc_now_iso()
+        with self.connect() as conn:
+            conn.execute(
+                "UPDATE users SET password_hash = ?, updated_at = ? WHERE email = ?",
+                (password_hash, now, clean),
+            )
 
     def user_owns_book(self, email: str, book_id: str) -> bool:
         clean = email.strip().lower()

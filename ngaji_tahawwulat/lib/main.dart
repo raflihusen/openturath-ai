@@ -26,6 +26,7 @@ import 'screens/splash_screen.dart';
 import 'screens/subscription_screen.dart';
 import 'services/desktop_update_installer.dart';
 import 'services/desktop_webview_runtime.dart';
+import 'services/maktabah_api_service.dart';
 import 'services/reading_progress_service.dart';
 import 'widgets/app_error_state.dart';
 
@@ -48,6 +49,12 @@ Future<void> main() async {
 
   try {
     await ReadingProgressService.warmMemoryCache()
+        .timeout(const Duration(seconds: 2));
+  } catch (_) {}
+
+  try {
+    await MaktabahApiService.instance
+        .restoreCachedUser()
         .timeout(const Duration(seconds: 2));
   } catch (_) {}
 

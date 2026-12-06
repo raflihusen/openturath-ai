@@ -26,12 +26,15 @@ from app.otbook_crypto import (
 )
 from app.security import (
     create_otp_challenge,
+    hash_password,
     is_admin_email,
     is_vip_email,
     issue_session_token,
     mask_watermark_label,
+    maybe_refresh_token,
     normalize_email,
     verify_otp_challenge,
+    verify_password,
     verify_session_token,
 )
 from app.storage import BookStorage
@@ -46,6 +49,15 @@ class VerifyOtpIn(BaseModel):
     email: str
     code: str
     name: str = ""
+
+
+class PasswordLoginIn(BaseModel):
+    email: str
+    password: str = Field(..., min_length=1, max_length=128)
+
+
+class SetPasswordIn(BaseModel):
+    password: str = Field(..., min_length=6, max_length=128)
 
 
 class RedeemCodeIn(BaseModel):
@@ -196,6 +208,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     storage = BookStorage(cfg)
     fts_vault = ServerFtsVault(cfg.data_dir / "fts_vault.db")
     search_rate_buckets: dict[str, deque[float]] = defaultdict(deque)
+    login_rate_buckets: dict[str, deque[float]] = defaultdict(deque)
+
+    def _serialize_user(user: dict[str, Any], owned: list[str]) -> dict[str, Any]:
+        return {
+            "email": user["email"],
+            "name": user["name"],
+            "role": user["role"],
+            "is_vip": bool(user["is_vip"]),
+            "is_admin": user["role"] == "admin" or is_admin_email(user["email"]),
+            "max_devices": int(user["max_devices"]),
+            "has_password": bool(str(user.get("password_hash") or "").strip()),
+            "owned_book_ids": owned,
+        }
+
+    def _extract_refreshed_token(authorization: str | None) -> str | None:
+        if not authorization or not authorization.lower().startswith("bearer "):
+            return None
+        payload = verify_session_token(cfg, authorization.split(" ", 1)[1].strip())
+        if not payload:
+            return None
+        return maybe_refresh_token(cfg, payload)
 
     app = FastAPI(
         title="Ngaji Tahawwulat Maktabah API",
@@ -289,33 +322,102 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "success": True,
             "token": token,
             "ed25519_pub_b64": cfg.ed25519_pub_b64,
-            "user": {
-                "email": user["email"],
-                "name": user["name"],
-                "role": user["role"],
-                "is_vip": bool(user["is_vip"]),
-                "is_admin": user["role"] == "admin" or is_admin_email(user["email"]),
-                "max_devices": int(user["max_devices"]),
-                "owned_book_ids": owned,
-            },
+            "user": _serialize_user(user, owned),
         }
 
-    @app.get("/api/v1/maktabah/me")
-    def me(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+    @app.post("/api/v1/maktabah/auth/login-password")
+    def login_password(body: PasswordLoginIn, request: Request) -> dict[str, Any]:
+        try:
+            clean = normalize_email(body.email)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail={"reason": "invalid_email", "message": str(exc)}) from exc
+
+        client_ip = (request.client.host if request.client else "") or "unknown"
+        bucket_key = f"{client_ip}:{clean}"
+        now_ts = time.monotonic()
+        bucket = login_rate_buckets[bucket_key]
+        while bucket and now_ts - bucket[0] > 300.0:
+            bucket.popleft()
+        if len(bucket) >= 12:
+            raise HTTPException(
+                status_code=429,
+                detail={
+                    "reason": "rate_limited",
+                    "message": "Terlalu banyak percobaan masuk. Coba lagi dalam beberapa menit atau gunakan Kode OTP.",
+                },
+            )
+        bucket.append(now_ts)
+
+        existing = db.get_user(clean)
+        if not existing:
+            raise HTTPException(
+                status_code=401,
+                detail={
+                    "reason": "invalid_credentials",
+                    "message": "Email belum terdaftar atau kata sandi belum diatur. Masuk dengan Kode Email OTP.",
+                },
+            )
+        stored_hash = str(existing.get("password_hash") or "").strip()
+        if not stored_hash:
+            raise HTTPException(
+                status_code=401,
+                detail={
+                    "reason": "password_not_set",
+                    "message": "Akun ini belum mengatur kata sandi. Silakan masuk lewat Kode Email OTP lalu atur kata sandi.",
+                },
+            )
+        if not verify_password(body.password, stored_hash):
+            raise HTTPException(
+                status_code=401,
+                detail={
+                    "reason": "invalid_credentials",
+                    "message": "Email atau kata sandi salah.",
+                },
+            )
+
+        user = db.ensure_user(clean, is_vip=is_vip_email(clean), is_admin=is_admin_email(clean))
+        token = issue_session_token(cfg, clean)
+        owned = db.list_owned_book_ids(clean)
+        return {
+            "success": True,
+            "token": token,
+            "ed25519_pub_b64": cfg.ed25519_pub_b64,
+            "user": _serialize_user(user, owned),
+        }
+
+    @app.post("/api/v1/maktabah/auth/set-password")
+    def set_password(
+        body: SetPasswordIn,
+        user: dict[str, Any] = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        try:
+            pw_hash = hash_password(body.password)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail={"reason": "weak_password", "message": str(exc)}) from exc
+        db.set_user_password(user["email"], pw_hash)
+        updated = db.get_user(user["email"]) or user
         owned = db.list_owned_book_ids(user["email"])
         return {
             "success": True,
-            "ed25519_pub_b64": cfg.ed25519_pub_b64,
-            "user": {
-                "email": user["email"],
-                "name": user["name"],
-                "role": user["role"],
-                "is_vip": bool(user["is_vip"]),
-                "is_admin": user["role"] == "admin" or is_admin_email(user["email"]),
-                "max_devices": int(user["max_devices"]),
-                "owned_book_ids": owned,
-            },
+            "has_password": True,
+            "user": _serialize_user(updated, owned),
         }
+
+    @app.get("/api/v1/maktabah/me")
+    def me(
+        user: dict[str, Any] = Depends(get_current_user),
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        owned = db.list_owned_book_ids(user["email"])
+        resp: dict[str, Any] = {
+            "success": True,
+            "ed25519_pub_b64": cfg.ed25519_pub_b64,
+            "user": _serialize_user(user, owned),
+        }
+        refreshed = _extract_refreshed_token(authorization)
+        if refreshed:
+            resp["refreshed_token"] = refreshed
+        return resp
 
     @app.get("/api/v1/maktabah/catalog")
     def catalog(authorization: str | None = Header(default=None)) -> dict[str, Any]:
@@ -407,12 +509,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 }
             )
 
-        return {
+        resp: dict[str, Any] = {
             "success": True,
             "ed25519_pub_b64": cfg.ed25519_pub_b64,
             "books": books,
             "bundles": bundles,
         }
+        refreshed = _extract_refreshed_token(authorization)
+        if refreshed:
+            resp["refreshed_token"] = refreshed
+        return resp
 
     @app.post("/api/v1/maktabah/redeem-code")
     def redeem_code(body: RedeemCodeIn, user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:

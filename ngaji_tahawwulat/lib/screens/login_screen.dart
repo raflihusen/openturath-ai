@@ -18,6 +18,8 @@ import '../widgets/ot_motion_widgets.dart';
 import '../widgets/redeem_code_sheet.dart';
 import '../widgets/tahawwulat_astrolabe_canvas.dart';
 
+enum _AuthMode { password, otp }
+
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -27,10 +29,14 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _emailCtrl = TextEditingController();
+  final _passwordCtrl = TextEditingController();
   final _otpCtrl = TextEditingController();
   final _emailFocus = FocusNode();
+  final _passwordFocus = FocusNode();
   final _otpFocus = FocusNode();
 
+  _AuthMode _authMode = _AuthMode.password;
+  bool _obscurePassword = true;
   bool _otpSent = false;
   bool _sending = false;
   bool _verifying = false;
@@ -43,8 +49,10 @@ class _LoginScreenState extends State<LoginScreen> {
   void dispose() {
     _cooldownTimer?.cancel();
     _emailCtrl.dispose();
+    _passwordCtrl.dispose();
     _otpCtrl.dispose();
     _emailFocus.dispose();
+    _passwordFocus.dispose();
     _otpFocus.dispose();
     super.dispose();
   }
@@ -116,6 +124,192 @@ class _LoginScreenState extends State<LoginScreen> {
     return out.length > 6 ? out.substring(0, 6) : out;
   }
 
+  Future<void> _loginWithPassword() async {
+    final email = _emailCtrl.text.trim().toLowerCase();
+    final password = _passwordCtrl.text;
+    if (!email.contains('@') || !email.contains('.')) {
+      setState(() => _errorText = 'Masukkan alamat email yang valid.');
+      return;
+    }
+    if (password.isEmpty) {
+      setState(() => _errorText = 'Masukkan kata sandi Anda.');
+      return;
+    }
+    setState(() {
+      _verifying = true;
+      _errorText = null;
+    });
+    try {
+      await MaktabahApiService.instance.loginWithPassword(
+        email: email,
+        password: password,
+      );
+      try {
+        await MaktabahApiService.instance
+            .fetchCatalog(allowCacheFallback: false);
+      } catch (_) {}
+      if (!mounted) return;
+      Navigator.of(context).pushReplacementNamed(AppRoutes.dashboard);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _errorText = e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _verifying = false);
+    }
+  }
+
+  Future<void> _offerQuickSetPassword() async {
+    final passCtrl = TextEditingController();
+    final confirmCtrl = TextEditingController();
+    var saving = false;
+    var obscure = true;
+    String? dlgErr;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setDlg) {
+            final dark = Theme.of(ctx).brightness == Brightness.dark;
+            Future<void> save() async {
+              final p1 = passCtrl.text;
+              final p2 = confirmCtrl.text;
+              if (p1.length < 6) {
+                setDlg(
+                  () => dlgErr = Loc.pick(
+                    'Minimal 6 karakter.',
+                    'Minimum 6 characters.',
+                    '٦ أحرف على الأقل.',
+                  ),
+                );
+                return;
+              }
+              if (p1 != p2) {
+                setDlg(
+                  () => dlgErr = Loc.pick(
+                    'Konfirmasi kata sandi tidak cocok.',
+                    'Passwords do not match.',
+                    'كلمتا المرور غير متطابقتين.',
+                  ),
+                );
+                return;
+              }
+              setDlg(() {
+                saving = true;
+                dlgErr = null;
+              });
+              try {
+                await MaktabahApiService.instance.setPassword(p1);
+                if (ctx.mounted) Navigator.of(ctx).pop();
+              } catch (e) {
+                setDlg(() {
+                  saving = false;
+                  dlgErr = e.toString().replaceFirst('Exception: ', '');
+                });
+              }
+            }
+
+            return AlertDialog(
+              title: Text(
+                Loc.pick(
+                  'Buat Kata Sandi?',
+                  'Create a Password?',
+                  'إنشاء كلمة مرور؟',
+                ),
+              ),
+              content: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 380),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      Loc.pick(
+                        'Agar login berikutnya langsung masuk tanpa menunggu kode OTP email.',
+                        'Sign in instantly next time without waiting for an email OTP.',
+                        'لتسجيل الدخول مباشرة في المرات القادمة دون انتظار رمز البريد.',
+                      ),
+                      style: OTTypography.caption(
+                        color: OTColors.textSecondary(dark),
+                      ),
+                    ),
+                    const SizedBox(height: OTSpacing.base),
+                    TextField(
+                      controller: passCtrl,
+                      obscureText: obscure,
+                      enabled: !saving,
+                      autofillHints: const [AutofillHints.newPassword],
+                      decoration: InputDecoration(
+                        labelText: Loc.pick(
+                          'Kata Sandi Baru (min. 6 karakter)',
+                          'New Password (min. 6 chars)',
+                          'كلمة المرور الجديدة',
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: OTRadius.inputBorder,
+                        ),
+                        suffixIcon: IconButton(
+                          onPressed: () => setDlg(() => obscure = !obscure),
+                          icon: Icon(
+                            obscure
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                            size: 18,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: OTSpacing.sm),
+                    TextField(
+                      controller: confirmCtrl,
+                      obscureText: obscure,
+                      enabled: !saving,
+                      onSubmitted: (_) => save(),
+                      decoration: InputDecoration(
+                        labelText: Loc.pick(
+                          'Ulangi Kata Sandi',
+                          'Confirm Password',
+                          'تأكيد كلمة المرور',
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: OTRadius.inputBorder,
+                        ),
+                      ),
+                    ),
+                    if (dlgErr != null) ...[
+                      const SizedBox(height: OTSpacing.sm),
+                      Text(
+                        dlgErr!,
+                        style: OTTypography.caption(color: OTColors.error(dark)),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: saving ? null : () => Navigator.of(ctx).pop(),
+                  child: Text(Loc.pick('Nanti Saja', 'Skip', 'لاحقًا')),
+                ),
+                FilledButton(
+                  onPressed: saving ? null : save,
+                  child: Text(
+                    saving
+                        ? Loc.pick('Menyimpan…', 'Saving…', 'جارٍ الحفظ…')
+                        : Loc.pick('Simpan Sandi', 'Save Password', 'حفظ'),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    passCtrl.dispose();
+    confirmCtrl.dispose();
+  }
+
   Future<void> _verifyOtp() async {
     final email = _emailCtrl.text.trim().toLowerCase();
     final code = _normalizeOtpInput(_otpCtrl.text);
@@ -128,12 +322,17 @@ class _LoginScreenState extends State<LoginScreen> {
       _errorText = null;
     });
     try {
-      await MaktabahApiService.instance.verifyOtp(email: email, code: code);
+      final user = await MaktabahApiService.instance
+          .verifyOtp(email: email, code: code);
       try {
         await MaktabahApiService.instance
             .fetchCatalog(allowCacheFallback: false);
       } catch (_) {}
       if (!mounted) return;
+      if (!user.hasPassword) {
+        await _offerQuickSetPassword();
+        if (!mounted) return;
+      }
       Navigator.of(context).pushReplacementNamed(AppRoutes.dashboard);
     } catch (e) {
       if (!mounted) return;
@@ -311,24 +510,98 @@ class _LoginScreenState extends State<LoginScreen> {
             style: OTTypography.body(color: secondary),
           ),
         ),
-        const SizedBox(height: OTSpacing.xl),
+        const SizedBox(height: OTSpacing.base),
         if (!_otpSent) ...[
+          SegmentedButton<_AuthMode>(
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(
+                value: _AuthMode.password,
+                label: Text(
+                  Loc.pick('Kata Sandi', 'Password', 'كلمة المرور'),
+                ),
+              ),
+              ButtonSegment(
+                value: _AuthMode.otp,
+                label: Text(
+                  Loc.pick('Kode Email OTP', 'Email OTP', 'رمز البريد'),
+                ),
+              ),
+            ],
+            selected: {_authMode},
+            onSelectionChanged: (next) {
+              setState(() {
+                _authMode = next.first;
+                _errorText = null;
+              });
+            },
+          ),
+          const SizedBox(height: OTSpacing.base),
           OTReveal(
             delayMs: OTMotion.loginHeadlineMs + 80,
-            child: TextField(
-              controller: _emailCtrl,
-              focusNode: _emailFocus,
-              keyboardType: TextInputType.emailAddress,
-              textInputAction: TextInputAction.done,
-              autofillHints: const [AutofillHints.email],
-              onSubmitted: (_) => _sendOtp(),
-              decoration: InputDecoration(
-                labelText: Loc.pick('Alamat Email', 'Email Address', 'البريد الإلكتروني'),
-                hintText: 'nama@email.com',
-                prefixIcon: const Icon(Icons.mail_outline_rounded, size: 18),
-                border: OutlineInputBorder(
-                  borderRadius: OTRadius.inputBorder,
-                ),
+            child: AutofillGroup(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: _emailCtrl,
+                    focusNode: _emailFocus,
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: _authMode == _AuthMode.password
+                        ? TextInputAction.next
+                        : TextInputAction.done,
+                    autofillHints: const [AutofillHints.email],
+                    onSubmitted: (_) => _authMode == _AuthMode.password
+                        ? _passwordFocus.requestFocus()
+                        : _sendOtp(),
+                    decoration: InputDecoration(
+                      labelText: Loc.pick(
+                        'Alamat Email',
+                        'Email Address',
+                        'البريد الإلكتروني',
+                      ),
+                      hintText: 'nama@email.com',
+                      prefixIcon: const Icon(Icons.mail_outline_rounded, size: 18),
+                      border: OutlineInputBorder(
+                        borderRadius: OTRadius.inputBorder,
+                      ),
+                    ),
+                  ),
+                  if (_authMode == _AuthMode.password) ...[
+                    const SizedBox(height: OTSpacing.sm),
+                    TextField(
+                      controller: _passwordCtrl,
+                      focusNode: _passwordFocus,
+                      obscureText: _obscurePassword,
+                      textInputAction: TextInputAction.done,
+                      autofillHints: const [AutofillHints.password],
+                      onSubmitted: (_) => _loginWithPassword(),
+                      decoration: InputDecoration(
+                        labelText: Loc.pick(
+                          'Kata Sandi',
+                          'Password',
+                          'كلمة المرور',
+                        ),
+                        prefixIcon: const Icon(Icons.lock_outline_rounded, size: 18),
+                        suffixIcon: IconButton(
+                          tooltip: _obscurePassword ? 'Tampilkan' : 'Sembunyikan',
+                          onPressed: () => setState(
+                            () => _obscurePassword = !_obscurePassword,
+                          ),
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                            size: 18,
+                          ),
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: OTRadius.inputBorder,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ),
@@ -336,8 +609,10 @@ class _LoginScreenState extends State<LoginScreen> {
           OTReveal(
             delayMs: OTMotion.loginButtonMs,
             child: FilledButton(
-              onPressed: _sending ? null : _sendOtp,
-              child: _sending
+              onPressed: _authMode == _AuthMode.password
+                  ? (_verifying ? null : _loginWithPassword)
+                  : (_sending ? null : _sendOtp),
+              child: (_authMode == _AuthMode.password ? _verifying : _sending)
                   ? SizedBox(
                       width: 18,
                       height: 18,
@@ -347,12 +622,40 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     )
                   : Text(
-                      Loc.pick(
-                        'Kirim Kode Masuk',
-                        'Send Sign-In Code',
-                        'إرسال رمز الدخول',
-                      ),
+                      _authMode == _AuthMode.password
+                          ? Loc.pick('Masuk Akun', 'Sign In', 'دخول')
+                          : Loc.pick(
+                              'Kirim Kode Masuk',
+                              'Send Sign-In Code',
+                              'إرسال رمز الدخول',
+                            ),
                     ),
+            ),
+          ),
+          const SizedBox(height: OTSpacing.xs),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(
+              onPressed: () => setState(() {
+                _authMode = _authMode == _AuthMode.password
+                    ? _AuthMode.otp
+                    : _AuthMode.password;
+                _errorText = null;
+              }),
+              child: Text(
+                _authMode == _AuthMode.password
+                    ? Loc.pick(
+                        'Baru pertama / lupa sandi? Masuk dengan Kode OTP',
+                        'First time or forgot password? Use Email OTP',
+                        'أول مرة أو نسيت كلمة المرور؟ دخول بالرمز',
+                      )
+                    : Loc.pick(
+                        'Sudah punya sandi? Masuk dengan Kata Sandi',
+                        'Have a password? Sign in with Password',
+                        'لديك كلمة مرور؟ تسجيل الدخول بها',
+                      ),
+                style: OTTypography.caption(color: secondary),
+              ),
             ),
           ),
         ] else ...[
