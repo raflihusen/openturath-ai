@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'design/native_fonts.dart';
-import 'localization.dart';
 
 abstract final class ScholarlyFonts {
   static TextStyle outfit(
@@ -13,29 +12,16 @@ abstract final class ScholarlyFonts {
           double? letterSpacing,
           double? height,
           TextDecoration? decoration}) =>
-      Loc.isArabic
-          // Antarmuka Arab: font UI (bukan font kitab), tanpa jarak huruf.
-          ? (textStyle ?? const TextStyle()).copyWith(
-              fontFamily: 'NativeArabicUI',
-              fontFamilyFallback: const ['NativeInter'],
-              color: color,
-              backgroundColor: backgroundColor,
-              fontSize: fontSize,
-              fontWeight: fontWeight,
-              fontStyle: fontStyle,
-              letterSpacing: 0,
-              height: height == null || height < 1.4 ? 1.5 : height,
-              decoration: decoration)
-          : NativeFonts.outfit(
-              textStyle: textStyle,
-              color: color,
-              backgroundColor: backgroundColor,
-              fontSize: fontSize,
-              fontWeight: fontWeight,
-              fontStyle: fontStyle,
-              letterSpacing: letterSpacing,
-              height: height,
-              decoration: decoration);
+      NativeFonts.googleSans(
+          textStyle: textStyle,
+          color: color,
+          backgroundColor: backgroundColor,
+          fontSize: fontSize,
+          fontWeight: fontWeight,
+          fontStyle: fontStyle,
+          letterSpacing: letterSpacing,
+          height: height,
+          decoration: decoration);
   static TextStyle newsreader(
           {TextStyle? textStyle,
           Color? color,
@@ -46,29 +32,16 @@ abstract final class ScholarlyFonts {
           double? letterSpacing,
           double? height,
           TextDecoration? decoration}) =>
-      Loc.isArabic
-          // Antarmuka Arab: font UI (bukan font kitab), tanpa jarak huruf.
-          ? (textStyle ?? const TextStyle()).copyWith(
-              fontFamily: 'NativeArabicUI',
-              fontFamilyFallback: const ['NativeInter'],
-              color: color,
-              backgroundColor: backgroundColor,
-              fontSize: fontSize,
-              fontWeight: fontWeight,
-              fontStyle: fontStyle,
-              letterSpacing: 0,
-              height: height == null || height < 1.4 ? 1.5 : height,
-              decoration: decoration)
-          : NativeFonts.newsreader(
-              textStyle: textStyle,
-              color: color,
-              backgroundColor: backgroundColor,
-              fontSize: fontSize,
-              fontWeight: fontWeight,
-              fontStyle: fontStyle,
-              letterSpacing: letterSpacing,
-              height: height,
-              decoration: decoration);
+      NativeFonts.googleSans(
+          textStyle: textStyle,
+          color: color,
+          backgroundColor: backgroundColor,
+          fontSize: fontSize,
+          fontWeight: fontWeight,
+          fontStyle: fontStyle,
+          letterSpacing: letterSpacing,
+          height: height,
+          decoration: decoration);
   static TextStyle scheherazadeNew(
           {TextStyle? textStyle,
           Color? color,
@@ -79,7 +52,7 @@ abstract final class ScholarlyFonts {
           double? letterSpacing,
           double? height,
           TextDecoration? decoration}) =>
-      NativeFonts.scheherazadeNew(
+      NativeFonts.lotusHusen(
           textStyle: textStyle,
           color: color,
           backgroundColor: backgroundColor,
@@ -87,7 +60,7 @@ abstract final class ScholarlyFonts {
           fontWeight: fontWeight,
           fontStyle: fontStyle,
           letterSpacing: 0,
-          height: height == null || height < 1.85 ? 1.85 : height,
+          height: height == null || height < 1.65 ? 1.85 : height,
           decoration: decoration);
 
   static TextStyle lotusLotfi(
@@ -100,7 +73,7 @@ abstract final class ScholarlyFonts {
           double? letterSpacing,
           double? height,
           TextDecoration? decoration}) =>
-      NativeFonts.lotusLotfi(
+      NativeFonts.lotusHusen(
           textStyle: textStyle,
           color: color,
           backgroundColor: backgroundColor,
@@ -108,7 +81,7 @@ abstract final class ScholarlyFonts {
           fontWeight: fontWeight,
           fontStyle: fontStyle,
           letterSpacing: 0,
-          height: height == null || height < 1.85 ? 1.95 : height,
+          height: height == null || height < 1.65 ? 1.85 : height,
           decoration: decoration);
   static TextStyle firaCode(
           {TextStyle? textStyle,

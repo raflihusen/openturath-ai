@@ -475,7 +475,8 @@ class AppTheme {
   }) {
     if (OTTypography.useSystemFontFallback) {
       return TextStyle(
-        fontFamily: 'Newsreader',
+        fontFamily: 'GoogleSans',
+        fontFamilyFallback: const ['LotusHusenApp'],
         fontSize: fontSize,
         fontWeight: fontWeight,
         color: color,
@@ -501,7 +502,8 @@ class AppTheme {
   }) {
     if (OTTypography.useSystemFontFallback) {
       return TextStyle(
-        fontFamily: 'Outfit',
+        fontFamily: 'GoogleSans',
+        fontFamilyFallback: const ['LotusHusenApp'],
         fontSize: fontSize,
         fontWeight: fontWeight,
         color: color,

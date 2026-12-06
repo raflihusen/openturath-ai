@@ -51,12 +51,15 @@ class OTInkCard extends StatelessWidget {
                                                   maxLines: 1,
                                                   style: const TextStyle(
                                                           fontFamily:
-                                                              'NativeArabicUI',
+                                                              'LotusHusenApp',
+                                                          fontFamilyFallback: [
+                                                            'GoogleSans'
+                                                          ],
                                                           fontSize:
                                                               OTFontSize.s36,
                                                           fontWeight:
                                                               FontWeight.w700,
-                                                          height: 1.5)
+                                                          height: 1.65)
                                                       .copyWith(
                                                           color: OTExpressive
                                                               .white

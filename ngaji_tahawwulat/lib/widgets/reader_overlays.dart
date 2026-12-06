@@ -1514,11 +1514,11 @@ class ReaderSettingsSheet extends StatelessWidget {
                 segments: const [
                   ButtonSegment(
                     value: ReaderArabicFont.lotusLotfi,
-                    label: Text('Lotus Lotfi'),
+                    label: Text('Lotus Husen'),
                   ),
                   ButtonSegment(
                     value: ReaderArabicFont.scheherazade,
-                    label: Text('Scheherazade'),
+                    label: Text('Lotus Husen Bold'),
                   ),
                 ],
                 selected: {prefs.reflowFont},

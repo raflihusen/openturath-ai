@@ -2,12 +2,9 @@ import 'package:flutter/material.dart';
 import '../scholarly_fonts.dart';
 import '../localization.dart';
 
-/// OpenTurath Design System — Typography (3-Pilar Arsitektur Baku)
-/// 1. Editorial & Heading Layer: Newsreader (Display, Page Title, Nama Kitab Besar)
-/// 2. Interface Layer: Outfit (Tombol, Navigasi, Input, Chip, Metadata, Angka Indeks)
-/// 3. Arabic & Turats Layer: Scheherazade New (Naskh murni teks Arab, matan, syarah, ibarah)
-///
-/// Hapus total ketergantungan pada font Amiri dan Tajawal.
+/// OpenTurath Design System — Typography (2-Pilar Arsitektur Resmi)
+/// 1. Indonesian / Latin Layer: GoogleSans (Display, Headline, Body, Label, Tabular Figures)
+/// 2. Arabic & Turats Layer: LotusHusenApp v1.3 (Judul kitab, fahras, cuplikan Syamilah, & nash)
 
 /// Skala ukuran huruf tertutup. `screens/` dan `widgets/` tidak boleh menulis
 /// angka `fontSize` sendiri; pilih salah satu dari sembilan langkah ini.
@@ -40,7 +37,7 @@ class OTTypography {
   /// Flag to bypass runtime font loading in test and air-gapped environments.
   static bool useSystemFontFallback = false;
 
-  // ── 1. Newsreader (Editorial & Heading) ──
+  // ── 1. Google Sans (Editorial & Heading) ──
   static TextStyle _newsreader({
     required double fontSize,
     FontWeight? fontWeight,
@@ -50,11 +47,14 @@ class OTTypography {
   }) {
     if (useSystemFontFallback) {
       return TextStyle(
-        fontFamily: Loc.isArabic ? 'NativeArabicUI' : 'Newsreader',
+        fontFamily: Loc.isArabic ? 'LotusHusenApp' : 'GoogleSans',
+        fontFamilyFallback:
+            Loc.isArabic ? const ['GoogleSans'] : const ['LotusHusenApp'],
         fontSize: fontSize,
         fontWeight: fontWeight,
-        letterSpacing: letterSpacing,
-        height: Loc.isArabic && (height == null || height < 1.4) ? 1.5 : height,
+        letterSpacing: Loc.isArabic ? 0 : letterSpacing,
+        height:
+            Loc.isArabic && (height == null || height < 1.6) ? 1.65 : height,
         color: color,
       );
     }
@@ -62,12 +62,12 @@ class OTTypography {
       fontSize: fontSize,
       fontWeight: fontWeight,
       letterSpacing: letterSpacing,
-      height: Loc.isArabic && (height == null || height < 1.4) ? 1.5 : height,
+      height: height,
       color: color,
     );
   }
 
-  // ── 2. Outfit (Interface, UI, Metadata & Body) ──
+  // ── 2. Google Sans (Interface, UI, Metadata & Body) ──
   static TextStyle _outfit({
     required double fontSize,
     FontWeight? fontWeight,
@@ -77,11 +77,14 @@ class OTTypography {
   }) {
     if (useSystemFontFallback) {
       return TextStyle(
-        fontFamily: Loc.isArabic ? 'NativeArabicUI' : 'Outfit',
+        fontFamily: Loc.isArabic ? 'LotusHusenApp' : 'GoogleSans',
+        fontFamilyFallback:
+            Loc.isArabic ? const ['GoogleSans'] : const ['LotusHusenApp'],
         fontSize: fontSize,
         fontWeight: fontWeight,
-        letterSpacing: letterSpacing,
-        height: Loc.isArabic && (height == null || height < 1.4) ? 1.5 : height,
+        letterSpacing: Loc.isArabic ? 0 : letterSpacing,
+        height:
+            Loc.isArabic && (height == null || height < 1.6) ? 1.65 : height,
         color: color,
       );
     }
@@ -89,35 +92,34 @@ class OTTypography {
       fontSize: fontSize,
       fontWeight: fontWeight,
       letterSpacing: letterSpacing,
-      height: Loc.isArabic && (height == null || height < 1.4) ? 1.5 : height,
+      height: height,
       color: color,
     );
   }
 
-  // ── 3. Scheherazade New (Arabic Scholarly Turats) ──
+  // ── 3. LotusHusenApp v1.3 (Arabic Scholarly Turats) ──
   static TextStyle _scheherazadeNew({
     required double fontSize,
     FontWeight? fontWeight,
-    double? letterSpacing,
     double? height,
     Color? color,
   }) {
     if (useSystemFontFallback) {
       return TextStyle(
-        fontFamily: 'Scheherazade New',
+        fontFamily: 'LotusHusenApp',
+        fontFamilyFallback: const ['GoogleSans'],
         fontSize: fontSize,
         fontWeight: fontWeight,
-        letterSpacing: letterSpacing,
-        height:
-            Loc.isArabic && (height == null || height < 1.85) ? 1.85 : height,
+        letterSpacing: 0,
+        height: (height == null || height < 1.6) ? 1.85 : height,
         color: color,
       );
     }
-    return ScholarlyFonts.scheherazadeNew(
+    return ScholarlyFonts.lotusLotfi(
       fontSize: fontSize,
       fontWeight: fontWeight,
-      letterSpacing: letterSpacing,
-      height: Loc.isArabic && (height == null || height < 1.85) ? 1.85 : height,
+      letterSpacing: 0,
+      height: (height == null || height < 1.6) ? 1.85 : height,
       color: color,
     );
   }
@@ -125,7 +127,8 @@ class OTTypography {
   // ── Editorial & Heading Styles ──
   static TextStyle brandLogo({Color? color}) => useSystemFontFallback
       ? TextStyle(
-          fontFamily: 'Newsreader',
+          fontFamily: 'GoogleSans',
+          fontFamilyFallback: const ['LotusHusenApp'],
           fontSize: OTFontSize.s22,
           fontWeight: FontWeight.w600,
           letterSpacing: -.4,
@@ -262,12 +265,12 @@ class OTTypography {
   static TextStyle numeric(TextStyle style) =>
       style.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
-  // ── Arabic Scholarly Layer (Scheherazade New) ──
+  // ── Arabic Scholarly Layer (LotusHusenApp v1.3) ──
   static TextStyle arabicDisplay({Color? color, double height = 1.85}) =>
       _scheherazadeNew(
         fontSize: OTFontSize.s26,
         fontWeight: FontWeight.w700,
-        height: Loc.isArabic && height < 1.85 ? 1.85 : height,
+        height: height < 1.65 ? 1.65 : height,
         color: color,
       );
 
@@ -275,7 +278,7 @@ class OTTypography {
       _scheherazadeNew(
         fontSize: OTFontSize.s18,
         fontWeight: FontWeight.w400,
-        height: Loc.isArabic && height < 1.85 ? 1.85 : height,
+        height: height < 1.65 ? 1.65 : height,
         color: color,
       );
 
@@ -283,7 +286,7 @@ class OTTypography {
       _scheherazadeNew(
         fontSize: OTFontSize.s26,
         fontWeight: FontWeight.w700,
-        height: Loc.isArabic && height < 1.85 ? 1.85 : height,
+        height: height < 1.65 ? 1.65 : height,
         color: color,
       );
 
@@ -291,7 +294,14 @@ class OTTypography {
       _scheherazadeNew(
         fontSize: OTFontSize.s16,
         fontWeight: FontWeight.w400,
-        height: Loc.isArabic && height < 1.85 ? 1.85 : height,
+        height: height < 1.65 ? 1.65 : height,
+        color: color,
+      );
+
+  static TextStyle arabicCardTitle({Color? color}) => _scheherazadeNew(
+        fontSize: OTFontSize.s18,
+        fontWeight: FontWeight.w700,
+        height: 1.65,
         color: color,
       );
 }

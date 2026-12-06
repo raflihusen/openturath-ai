@@ -57,9 +57,9 @@ void main() {
       }
     });
 
-    test('OTTypography strictly separates Brand, Interface, and Arabic layers',
+    test('OTTypography enforces GoogleSans and LotusHusenApp layers',
         () {
-      // 1. Brand / Editorial layer (Newsreader)
+      // 1. Editorial / Brand layer (GoogleSans)
       final brand = OTTypography.brandLogo();
       expect(brand.fontSize, 22);
       expect(brand.fontWeight, FontWeight.w600);
@@ -73,7 +73,7 @@ void main() {
       expect(corpus.fontSize, 18);
       expect(corpus.fontWeight, FontWeight.w600);
 
-      // 2. Interface layer (Outfit)
+      // 2. Interface layer (GoogleSans)
       final screen = OTTypography.screenTitle();
       expect(screen.fontSize, 20);
       expect(screen.fontWeight, FontWeight.w600);
@@ -93,20 +93,27 @@ void main() {
       expect(button.fontSize, 14);
       expect(button.fontWeight, FontWeight.w600);
 
-      // 3. Arabic Scholarly layer (Tajawal)
+      // 3. Arabic Scholarly layer (LotusHusenApp)
       final arDisplay = OTTypography.arabicDisplay();
+      expect(arDisplay.fontFamily, 'LotusHusenApp');
       expect(arDisplay.fontSize, 26);
       expect(arDisplay.fontWeight, FontWeight.w700);
       expect(arDisplay.height, 1.85);
 
       final arReading = OTTypography.arabicReading();
+      expect(arReading.fontFamily, 'LotusHusenApp');
       expect(arReading.fontSize, 18);
       expect(arReading.fontWeight, FontWeight.w400);
       expect(arReading.height, 1.85);
 
       final arQuote = OTTypography.arabicQuote();
+      expect(arQuote.fontFamily, 'LotusHusenApp');
       expect(arQuote.fontSize, 16);
       expect(arQuote.height, 1.85);
+
+      final arCard = OTTypography.arabicCardTitle();
+      expect(arCard.fontFamily, 'LotusHusenApp');
+      expect(arCard.height, greaterThanOrEqualTo(1.65));
     });
 
     test('OTRadius enforces generous minimalist rounded geometry & pills', () {
