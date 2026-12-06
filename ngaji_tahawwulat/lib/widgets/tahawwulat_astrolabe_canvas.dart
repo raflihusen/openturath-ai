@@ -183,7 +183,7 @@ class _MaktabahMotionPainter extends CustomPainter {
     canvas.drawCircle(Offset(cx, cy), haloR, haloPaint);
 
     // 3. Emblem Maktabah solid murni 1:1 (tanpa garis tepi abu-abu)
-    final markSpan = math.min(w, h) * (compact ? 0.64 : 0.48);
+    final markSpan = math.min(w, h) * (compact ? 0.72 : 0.56);
     final scale = markSpan / 128.0;
 
     canvas.save();
@@ -226,11 +226,10 @@ class _MaktabahMotionPainter extends CustomPainter {
       }
     }
 
-    // 3b. 4 Jilid Kitab Solid tersusun dengan gerak napas bertahap sangat halus
+    // 3b. 3 Jilid Kitab Solid tersusun dengan gerak napas bertahap sangat halus
     final volSpecs = <(Path, double)>[
-      (_vol4Path(), 0.0),
-      (_vol3Path(), 0.55),
-      (_vol2Path(), 1.10),
+      (_vol3Path(), 0.0),
+      (_vol2Path(), 0.65),
     ];
     for (final (path, lag) in volSpecs) {
       final lift = math.sin(theta - lag) * 0.55;
@@ -241,7 +240,7 @@ class _MaktabahMotionPainter extends CustomPainter {
     }
 
     // Jilid puncak + sampul atas (Fikih Tahawwulat) bernapas selaras
-    final topLift = math.sin(theta - 1.65) * 1.15 - 0.6;
+    final topLift = math.sin(theta - 1.30) * 1.15 - 0.5;
     canvas.save();
     canvas.translate(0, topLift);
     canvas.drawPath(_topDiamondPath(), solidPaint);
@@ -253,40 +252,40 @@ class _MaktabahMotionPainter extends CustomPainter {
 
   static Path _archPortalPath() {
     return Path()
-      ..moveTo(64.0, 21.85)
-      ..lineTo(42.0, 35.4)
-      ..cubicTo(33.4, 40.7, 29.5, 47.4, 29.5, 57.6)
-      ..lineTo(29.5, 95.5)
-      ..lineTo(35.4, 95.5)
-      ..lineTo(35.4, 57.6)
-      ..cubicTo(35.4, 49.0, 38.6, 43.9, 45.6, 39.6)
-      ..lineTo(64.0, 28.75)
-      ..lineTo(82.4, 39.6)
-      ..cubicTo(89.4, 43.9, 92.5, 49.0, 92.5, 57.6)
-      ..lineTo(92.5, 95.5)
-      ..lineTo(98.4, 95.5)
-      ..lineTo(98.4, 57.6)
-      ..cubicTo(98.4, 47.4, 94.5, 40.7, 85.9, 35.4)
+      ..moveTo(64.0, 12.0)
+      ..lineTo(36.2, 29.2)
+      ..cubicTo(25.4, 35.9, 20.5, 44.3, 20.5, 57.2)
+      ..lineTo(20.5, 108.0)
+      ..lineTo(27.9, 108.0)
+      ..lineTo(27.9, 57.2)
+      ..cubicTo(27.9, 46.5, 31.9, 39.9, 40.6, 34.5)
+      ..lineTo(64.0, 20.7)
+      ..lineTo(87.4, 34.5)
+      ..cubicTo(96.1, 39.9, 100.1, 46.5, 100.1, 57.2)
+      ..lineTo(100.1, 108.0)
+      ..lineTo(107.5, 108.0)
+      ..lineTo(107.5, 57.2)
+      ..cubicTo(107.5, 44.3, 102.6, 35.9, 91.8, 29.2)
       ..close();
   }
 
   static Path _archSpinePath() {
     return Path()
-      ..moveTo(32.45, 95.5)
-      ..lineTo(32.45, 57.6)
-      ..cubicTo(32.45, 48.2, 36.0, 42.3, 43.8, 37.5)
-      ..lineTo(64.0, 25.3)
-      ..lineTo(84.2, 37.5)
-      ..cubicTo(92.0, 42.3, 95.45, 48.2, 95.45, 57.6)
-      ..lineTo(95.45, 95.5);
+      ..moveTo(24.2, 108.0)
+      ..lineTo(24.2, 57.2)
+      ..cubicTo(24.2, 45.4, 28.7, 37.9, 38.4, 31.85)
+      ..lineTo(64.0, 16.35)
+      ..lineTo(89.6, 31.85)
+      ..cubicTo(99.3, 37.9, 103.8, 45.4, 103.8, 57.2)
+      ..lineTo(103.8, 108.0);
   }
 
   static Path _topDiamondPath() {
     return Path()
-      ..moveTo(64.0, 37.0)
-      ..lineTo(85.1, 49.35)
-      ..lineTo(64.0, 61.55)
-      ..lineTo(42.9, 49.35)
+      ..moveTo(64.0, 30.8)
+      ..lineTo(89.0, 45.4)
+      ..lineTo(64.0, 59.9)
+      ..lineTo(39.0, 45.4)
       ..close();
   }
 
@@ -295,42 +294,41 @@ class _MaktabahMotionPainter extends CustomPainter {
     double yBotMid, {
     required bool hasTopLip,
   }) {
-    const dyL = 12.25;
-    const dyR = 12.85;
+    const dyL = 13.8;
+    const dyR = 14.5;
     final ytL = yTopMid - dyL;
     final ybL = yBotMid - dyL;
     final ytR = yTopMid - dyR;
     final ybR = yBotMid - dyR;
     if (hasTopLip) {
       return Path()
-        ..moveTo(42.6, ytL)
-        ..cubicTo(40.7, ytL + 1.8, 40.7, ybL - 1.8, 42.6, ybL)
+        ..moveTo(37.9, ytL)
+        ..cubicTo(35.8, ytL + 2.1, 35.8, ybL - 2.1, 37.9, ybL)
         ..lineTo(64.0, yBotMid)
-        ..lineTo(86.7, ybR - 0.1)
-        ..cubicTo(87.0, ybR - 0.3, 87.0, ybR - 0.8, 86.4, ybR - 1.0)
-        ..lineTo(85.2, ybR - 1.4)
-        ..lineTo(85.2, ytR + 1.5)
-        ..lineTo(86.4, ytR + 1.1)
-        ..cubicTo(87.0, ytR + 0.9, 87.0, ytR + 0.35, 86.7, ytR + 0.15)
+        ..lineTo(90.8, ybR - 0.1)
+        ..cubicTo(91.2, ybR - 0.35, 91.2, ybR - 0.95, 90.5, ybR - 1.15)
+        ..lineTo(89.0, ybR - 1.6)
+        ..lineTo(89.0, ytR + 1.7)
+        ..lineTo(90.5, ytR + 1.25)
+        ..cubicTo(91.2, ytR + 1.05, 91.2, ytR + 0.4, 90.8, ytR + 0.15)
         ..lineTo(64.0, yTopMid)
         ..close();
     }
     return Path()
-      ..moveTo(42.5, ytL - 0.2)
-      ..cubicTo(40.7, ytL + 1.7, 40.7, ybL - 1.7, 42.6, ybL)
+      ..moveTo(37.8, ytL - 0.2)
+      ..cubicTo(35.8, ytL + 2.0, 35.8, ybL - 2.0, 37.9, ybL)
       ..lineTo(64.0, yBotMid)
-      ..lineTo(86.7, ybR - 0.1)
-      ..cubicTo(87.0, ybR - 0.3, 87.0, ybR - 0.8, 86.4, ybR - 1.0)
-      ..lineTo(85.2, ybR - 1.4)
-      ..lineTo(85.2, ytR + 0.4)
+      ..lineTo(90.8, ybR - 0.1)
+      ..cubicTo(91.2, ybR - 0.35, 91.2, ybR - 0.95, 90.5, ybR - 1.15)
+      ..lineTo(89.0, ybR - 1.6)
+      ..lineTo(89.0, ytR + 0.4)
       ..lineTo(64.0, yTopMid)
       ..close();
   }
 
-  static Path _vol1Path() => _volBand(64.62, 72.00, hasTopLip: false);
-  static Path _vol2Path() => _volBand(75.00, 83.38, hasTopLip: true);
-  static Path _vol3Path() => _volBand(86.38, 94.62, hasTopLip: true);
-  static Path _vol4Path() => _volBand(97.62, 106.00, hasTopLip: true);
+  static Path _vol1Path() => _volBand(63.6, 72.4, hasTopLip: false);
+  static Path _vol2Path() => _volBand(76.4, 86.2, hasTopLip: true);
+  static Path _vol3Path() => _volBand(90.2, 100.0, hasTopLip: true);
 
   @override
   bool shouldRepaint(_MaktabahMotionPainter old) =>

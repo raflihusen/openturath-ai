@@ -43,9 +43,9 @@ abstract final class OnboardingCopy {
         'تلمّس الورق وجرّب خط النسخ العلمي',
       );
   static String get p2Body => Loc.pick(
-        'Pilih langsung nuansa kertas Murni, Shamwa hangat, atau Malam teduh di sebelah, didukung huruf Arab LotusHusenApp v1.3 dan kontrol pembaca serba ikon yang bersih.',
-        'Tap Pure, Warm Shamwa, or Night ink presets right here, paired with LotusHusenApp v1.3 script and a serene icon-only reader bar.',
-        'جرّب ألوان الورق النقي والشموا والليلي مباشرةً مع خط لوتس حسين ١.٣ وشريط قراءة أيقوني هادئ.',
+        'Pilih langsung nuansa kertas Murni, Shamwa hangat, atau Malam teduh di sebelah, didukung huruf Arab IBM Plex Sans Arabic yang tajam dan kontrol pembaca serba ikon yang bersih.',
+        'Tap Pure, Warm Shamwa, or Night ink presets right here, paired with crisp IBM Plex Sans Arabic script and a serene icon-only reader bar.',
+        'جرّب ألوان الورق النقي والشموا والليلي مباشرةً مع خط IBM Plex Sans Arabic الواضح وشريط قراءة أيقوني هادئ.',
       );
 
   static String get p3Title => Loc.pick(
@@ -54,9 +54,9 @@ abstract final class OnboardingCopy {
         'بحثٌ شاملٌ كالمكتبة الشاملة في أجزاء من الثانية',
       );
   static String get p3Body => Loc.pick(
-        'Cari satu atau dua kata Arab, akar kata, maupun istilah Indonesia seperti "dajjal" atau "ghutsa", cuplikan konteks Arab tampil seketika dan lompat tepat ke halaman kitab.',
-        'Search single or multi-word Arabic phrases, morphological roots, or Indonesian terms so results highlight exact contexts and jump directly to the page.',
-        'ابحث بكلمة أو كلمتين أو بالمعنى والجذر لتظهر السياقات المحيطة وتنتقل فورًا إلى موضعها.',
+        'Cari kata atau frasa Arab persis ala Maktabah Syamilah tanpa terpengaruh harakat; cuplikan konteks Arab tampil seketika dan melompat tepat ke halaman kitab.',
+        'Search exact Arabic words or phrases like Maktabah Syamilah regardless of diacritics, jump straight to matching contexts.',
+        'ابحث بالكلمة أو العبارة العربية المطابقة تمامًا كما في المكتبة الشاملة لتظهر السياقات وتنتقل فورًا إلى موضعها.',
       );
 
   static String get p4Title => Loc.pick(

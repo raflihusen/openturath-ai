@@ -52,7 +52,7 @@ abstract final class ScholarlyFonts {
           double? letterSpacing,
           double? height,
           TextDecoration? decoration}) =>
-      NativeFonts.lotusHusen(
+      NativeFonts.ibmPlexSansArabic(
           textStyle: textStyle,
           color: color,
           backgroundColor: backgroundColor,
@@ -60,7 +60,7 @@ abstract final class ScholarlyFonts {
           fontWeight: fontWeight,
           fontStyle: fontStyle,
           letterSpacing: 0,
-          height: height == null || height < 1.65 ? 1.85 : height,
+          height: height == null || height < 1.45 ? 1.60 : height,
           decoration: decoration);
 
   static TextStyle lotusLotfi(
@@ -73,7 +73,7 @@ abstract final class ScholarlyFonts {
           double? letterSpacing,
           double? height,
           TextDecoration? decoration}) =>
-      NativeFonts.lotusHusen(
+      NativeFonts.ibmPlexSansArabic(
           textStyle: textStyle,
           color: color,
           backgroundColor: backgroundColor,
@@ -81,7 +81,7 @@ abstract final class ScholarlyFonts {
           fontWeight: fontWeight,
           fontStyle: fontStyle,
           letterSpacing: 0,
-          height: height == null || height < 1.65 ? 1.85 : height,
+          height: height == null || height < 1.45 ? 1.60 : height,
           decoration: decoration);
   static TextStyle firaCode(
           {TextStyle? textStyle,

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import '../localization.dart';
 
-/// Font bundel resmi Ngaji Tahawwulat:
+/// Font bundel resmi Maktabah Fikih Tahawwulat:
 /// - Antarmuka & Teks Indonesia/Inggris: `GoogleSans`
-/// - Seluruh Teks Arab & Kutipan Kitab: `LotusHusenApp` v1.3
+/// - Seluruh Teks Arab & Kutipan Kitab: `IBMPlexSansArabic`
 abstract final class NativeFonts {
   static TextStyle googleSans({
     TextStyle? textStyle,
@@ -18,9 +18,9 @@ abstract final class NativeFonts {
   }) {
     final arabic = Loc.isArabic;
     return (textStyle ?? const TextStyle()).copyWith(
-      fontFamily: arabic ? 'LotusHusenApp' : 'GoogleSans',
+      fontFamily: arabic ? 'IBMPlexSansArabic' : 'GoogleSans',
       fontFamilyFallback:
-          arabic ? const ['GoogleSans'] : const ['LotusHusenApp'],
+          arabic ? const ['GoogleSans'] : const ['IBMPlexSansArabic'],
       color: color,
       backgroundColor: backgroundColor,
       fontSize: fontSize,
@@ -28,7 +28,33 @@ abstract final class NativeFonts {
       fontStyle: fontStyle,
       letterSpacing: arabic ? 0 : letterSpacing,
       height:
-          arabic ? (height == null || height < 1.6 ? 1.65 : height) : height,
+          arabic ? (height == null || height < 1.5 ? 1.55 : height) : height,
+      decoration: decoration,
+    );
+  }
+
+  static TextStyle ibmPlexSansArabic({
+    TextStyle? textStyle,
+    Color? color,
+    Color? backgroundColor,
+    double? fontSize,
+    FontWeight? fontWeight,
+    FontStyle? fontStyle,
+    double? letterSpacing,
+    double? height,
+    TextDecoration? decoration,
+  }) {
+    final safeHeight = (height == null || height < 1.45) ? 1.60 : height;
+    return (textStyle ?? const TextStyle()).copyWith(
+      fontFamily: 'IBMPlexSansArabic',
+      fontFamilyFallback: const ['GoogleSans'],
+      color: color,
+      backgroundColor: backgroundColor,
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      fontStyle: fontStyle,
+      letterSpacing: 0,
+      height: safeHeight,
       decoration: decoration,
     );
   }
@@ -43,23 +69,18 @@ abstract final class NativeFonts {
     double? letterSpacing,
     double? height,
     TextDecoration? decoration,
-  }) {
-    // Metrik vertikal LotusHusenApp kompak (1750 / -1050); jaga tinggi baris aman
-    // agar harakat tathlith atas-bawah tidak terpotong di kartu 1-baris maupun daftar.
-    final safeHeight = (height == null || height < 1.6) ? 1.85 : height;
-    return (textStyle ?? const TextStyle()).copyWith(
-      fontFamily: 'LotusHusenApp',
-      fontFamilyFallback: const ['GoogleSans'],
-      color: color,
-      backgroundColor: backgroundColor,
-      fontSize: fontSize,
-      fontWeight: fontWeight,
-      fontStyle: fontStyle,
-      letterSpacing: 0,
-      height: safeHeight,
-      decoration: decoration,
-    );
-  }
+  }) =>
+      ibmPlexSansArabic(
+        textStyle: textStyle,
+        color: color,
+        backgroundColor: backgroundColor,
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        fontStyle: fontStyle,
+        letterSpacing: letterSpacing,
+        height: height,
+        decoration: decoration,
+      );
 
   static TextStyle outfit({
     TextStyle? textStyle,
@@ -166,8 +187,8 @@ abstract final class NativeFonts {
   }) {
     final arabic = Loc.isArabic;
     return (textStyle ?? const TextStyle()).copyWith(
-      fontFamily: arabic ? 'LotusHusenApp' : 'monospace',
-      fontFamilyFallback: const ['GoogleSans', 'LotusHusenApp'],
+      fontFamily: arabic ? 'IBMPlexSansArabic' : 'monospace',
+      fontFamilyFallback: const ['GoogleSans', 'IBMPlexSansArabic'],
       color: color,
       backgroundColor: backgroundColor,
       fontSize: fontSize,
@@ -175,7 +196,7 @@ abstract final class NativeFonts {
       fontStyle: fontStyle,
       letterSpacing: arabic ? 0 : letterSpacing,
       height:
-          arabic ? (height == null || height < 1.6 ? 1.65 : height) : height,
+          arabic ? (height == null || height < 1.45 ? 1.55 : height) : height,
       decoration: decoration,
     );
   }

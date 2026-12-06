@@ -51,7 +51,7 @@ class OTInkCard extends StatelessWidget {
                                                   maxLines: 1,
                                                   style: const TextStyle(
                                                           fontFamily:
-                                                              'LotusHusenApp',
+                                                              'IBMPlexSansArabic',
                                                           fontFamilyFallback: [
                                                             'GoogleSans'
                                                           ],

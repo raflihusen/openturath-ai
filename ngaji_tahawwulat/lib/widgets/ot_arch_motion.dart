@@ -94,7 +94,7 @@ class _OTSplashIntroState extends State<OTSplashIntro>
     super.dispose();
   }
 
-  static const _markH = 108.0;
+  static const _markH = 120.0;
   static const _vbW = 128.0, _vbH = 128.0;
 
   @override

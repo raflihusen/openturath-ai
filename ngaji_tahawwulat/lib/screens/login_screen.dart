@@ -171,7 +171,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
       child: Row(
         children: [
-          OpenTurathMark(size: 40, color: primary),
+          OpenTurathMark(size: 46, color: primary),
           const SizedBox(width: OTSpacing.sm),
           Expanded(
             child: Text(

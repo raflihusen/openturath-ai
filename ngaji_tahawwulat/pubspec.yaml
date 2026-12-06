@@ -66,6 +66,14 @@ flutter:
           weight: 600
         - asset: assets/native_fonts/GoogleSans-Bold.ttf
           weight: 700
+    - family: IBMPlexSansArabic
+      fonts:
+        - asset: assets/native_fonts/IBMPlexSansArabic-Regular.ttf
+          weight: 400
+        - asset: assets/native_fonts/IBMPlexSansArabic-SemiBold.ttf
+          weight: 600
+        - asset: assets/native_fonts/IBMPlexSansArabic-Bold.ttf
+          weight: 700
     - family: LotusHusenApp
       fonts:
         - asset: assets/native_fonts/LotusHusenApp-Regular.ttf

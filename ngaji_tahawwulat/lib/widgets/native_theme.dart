@@ -19,7 +19,7 @@ class NativeTheme extends StatelessWidget {
         data: base.copyWith(
           scaffoldBackgroundColor: NativeColors.canvas(dark),
           textTheme: base.textTheme.apply(
-              fontFamily: Loc.isArabic ? 'LotusHusenApp' : 'GoogleSans',
+              fontFamily: Loc.isArabic ? 'IBMPlexSansArabic' : 'GoogleSans',
               bodyColor: ink,
               displayColor: ink),
           colorScheme: base.colorScheme.copyWith(

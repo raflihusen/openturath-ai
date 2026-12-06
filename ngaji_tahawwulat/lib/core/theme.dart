@@ -476,7 +476,7 @@ class AppTheme {
     if (OTTypography.useSystemFontFallback) {
       return TextStyle(
         fontFamily: 'GoogleSans',
-        fontFamilyFallback: const ['LotusHusenApp'],
+        fontFamilyFallback: const ['IBMPlexSansArabic'],
         fontSize: fontSize,
         fontWeight: fontWeight,
         color: color,
@@ -503,7 +503,7 @@ class AppTheme {
     if (OTTypography.useSystemFontFallback) {
       return TextStyle(
         fontFamily: 'GoogleSans',
-        fontFamilyFallback: const ['LotusHusenApp'],
+        fontFamilyFallback: const ['IBMPlexSansArabic'],
         fontSize: fontSize,
         fontWeight: fontWeight,
         color: color,

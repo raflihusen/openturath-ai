@@ -4,24 +4,24 @@ import 'package:flutter/material.dart';
 /// aplikasi (keputusan pemilik 2026-10-16): katalog adalah bagian turath,
 /// jadi judul, label, angka, dan keterangan edisi ditulis dalam bahasa Arab.
 abstract final class ArabicCatalog {
-  /// Gaya teks antarmuka Arab (LotusHusenApp) untuk katalog, terlepas dari bahasa aplikasi.
+  /// Gaya teks antarmuka Arab (IBMPlexSansArabic) untuk katalog, terlepas dari bahasa aplikasi.
   static TextStyle ui(
           {double? fontSize,
           FontWeight? fontWeight,
           Color? color,
           double? height}) =>
       TextStyle(
-          fontFamily: 'LotusHusenApp',
+          fontFamily: 'IBMPlexSansArabic',
           fontFamilyFallback: const ['GoogleSans'],
           fontSize: fontSize,
           fontWeight: fontWeight,
           color: color,
-          height: (height == null || height < 1.6) ? 1.65 : height);
+          height: (height == null || height < 1.45) ? 1.55 : height);
 
   /// Tema katalog: seluruh komponen bawaan (chip, menu, tombol) memakai huruf Arab.
   static ThemeData theme(ThemeData t) => t.copyWith(
-      textTheme: t.textTheme.apply(fontFamily: 'LotusHusenApp'),
-      primaryTextTheme: t.primaryTextTheme.apply(fontFamily: 'LotusHusenApp'));
+      textTheme: t.textTheme.apply(fontFamily: 'IBMPlexSansArabic'),
+      primaryTextTheme: t.primaryTextTheme.apply(fontFamily: 'IBMPlexSansArabic'));
 
   static const _hindi = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 
