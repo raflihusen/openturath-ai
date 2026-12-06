@@ -245,15 +245,10 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
   }
 
   Future<void> _openRedeemCode() async {
-    final ok = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const RedeemCodeSheet(),
+    await RedeemCodeSheet.show(
+      context,
+      onSuccess: _refreshStatus,
     );
-    if (ok == true) {
-      await _refreshStatus();
-    }
   }
 
   @override
@@ -616,6 +611,8 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
         (label: 'Catatan Kaki', value: '${_book.footnotesCount} hasyiyah'),
       if (_book.dimensionsCm.isNotEmpty)
         (label: 'Format Cetak', value: _book.dimensionsCm),
+      if (_book.publisherAr.isNotEmpty)
+        (label: 'Edisi & Penerbit', value: _book.publisherAr),
     ];
 
     return Column(
