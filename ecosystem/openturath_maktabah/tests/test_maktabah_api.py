@@ -783,3 +783,90 @@ def test_banners_crud_and_extended_reading_sync(tmp_path: Path) -> None:
     # Hapus banner
     assert client.delete("/api/v1/maktabah/admin/banners/promo_syarh_usus", headers=admin_hdr).status_code == 200
     assert client.get("/api/v1/maktabah/banners").json()["banners"] == []
+
+
+def test_hybrid_password_auth_and_sliding_token_refresh(tmp_path: Path) -> None:
+    settings = _make_settings(tmp_path)
+    app = create_app(settings)
+    client = TestClient(app)
+
+    # 1. Login dengan password sebelum set -> ditolak 401
+    no_pw = client.post(
+        "/api/v1/maktabah/auth/login-password",
+        json={"email": "hafidz@example.com", "password": "Rahasia123"},
+    )
+    assert no_pw.status_code == 401
+
+    # 2. Masuk sekali via OTP -> has_password = False -> atur password -> login ulang via password
+    otp = client.post(
+        "/api/v1/maktabah/auth/request-otp",
+        json={"email": "hafidz@example.com"},
+    ).json()["dev_otp"]
+    ver = client.post(
+        "/api/v1/maktabah/auth/verify-otp",
+        json={"email": "hafidz@example.com", "code": otp, "name": "Hafidz"},
+    )
+    assert ver.status_code == 200
+    assert ver.json()["user"]["has_password"] is False
+    tok = ver.json()["token"]
+
+    set_res = client.post(
+        "/api/v1/maktabah/auth/set-password",
+        headers={"Authorization": f"Bearer {tok}"},
+        json={"password": "Rahasia123"},
+    )
+    assert set_res.status_code == 200
+    assert set_res.json()["user"]["has_password"] is True
+
+    # 3. Password salah -> 401
+    bad_pw = client.post(
+        "/api/v1/maktabah/auth/login-password",
+        json={"email": "hafidz@example.com", "password": "SalahPassword"},
+    )
+    assert bad_pw.status_code == 401
+
+    # 4. Password benar -> 200 + has_password = True
+    ok_pw = client.post(
+        "/api/v1/maktabah/auth/login-password",
+        json={"email": "hafidz@example.com", "password": "Rahasia123"},
+    )
+    assert ok_pw.status_code == 200
+    assert ok_pw.json()["user"]["has_password"] is True
+
+    # 5. Perpanjangan token otomatis (sliding refresh saat sisa masa < 30 hari)
+    from app.security import issue_session_token
+
+    expiring_tok = issue_session_token(settings, "hafidz@example.com", ttl_days=10)
+    me_res = client.get(
+        "/api/v1/maktabah/me",
+        headers={"Authorization": f"Bearer {expiring_tok}"},
+    )
+    assert me_res.status_code == 200
+    assert me_res.json().get("refreshed_token")
+
+
+def test_server_fts_exact_syamilah_phrase_only(tmp_path: Path) -> None:
+    vault = ServerFtsVault(tmp_path / "fts_exact.db")
+    vault.replace_book_pages(
+        "book_a",
+        [
+            {
+                "pdf_page": 5,
+                "printed_page": 4,
+                "chapter": "الباب الأول",
+                "display_text": "علم فقه كثير حول التحولات العصرية",
+                "norm_text": normalize_arabic_search("علم فقه كثير حول التحولات العصرية"),
+            },
+            {
+                "pdf_page": 12,
+                "printed_page": 11,
+                "chapter": "الباب الثاني",
+                "display_text": "إن أصل فِقْهُ التَّحَوُّلَاتِ من الركن الرابع",
+                "norm_text": normalize_arabic_search("إن أصل فِقْهُ التَّحَوُّلَاتِ من الركن الرابع"),
+            },
+        ],
+    )
+    hits = vault.search(query="فقه التحولات", allowed_book_ids=["book_a"], limit=10)
+    assert [h["pdf_page"] for h in hits] == [12]
+    assert "التحولات" in hits[0]["snippet"] or "التَّحَوُّلَاتِ" in hits[0]["snippet"]
+
