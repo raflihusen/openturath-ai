@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_snackbar.dart';
-import '../core/design/ot_buttons.dart';
 import '../core/design/ot_colors.dart';
 import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
+import '../core/localization.dart';
 import '../core/product_pricing.dart';
 import '../core/routes.dart';
 import '../models/maktabah_book.dart';
@@ -18,6 +18,9 @@ import '../widgets/payment_success_dialog.dart';
 import '../widgets/promo_price.dart';
 import '../widgets/redeem_code_sheet.dart';
 
+/// Etalase Edisi Eksklusif Maktabah Fikih Tahawwulat:
+/// Fokus tunggal pada kitab induk berbayar (Syarh al-Usus wa al-Munthalaqat)
+/// tanpa duplikasi kartu bundel yang membingungkan, ditambah aktivasi Kode Akses.
 class SubscriptionScreen extends StatefulWidget {
   const SubscriptionScreen({super.key});
 
@@ -28,7 +31,6 @@ class SubscriptionScreen extends StatefulWidget {
 class _SubscriptionScreenState extends State<SubscriptionScreen> {
   final PaymentService _paymentService = PaymentService();
   List<MaktabahBook> _books = const [];
-  List<MaktabahBundle> _bundles = const [];
   bool _loading = true;
   String? _loadError;
   bool _processing = false;
@@ -40,36 +42,41 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
   Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _loadError = null;
-    });
     try {
+      final instant = await MaktabahApiService.instance.loadCachedCatalog() ??
+          await MaktabahApiService.instance.loadBundledCatalog();
+      if (instant != null && instant.books.isNotEmpty && mounted) {
+        setState(() {
+          _books = instant.books;
+          _loading = false;
+          _loadError = null;
+        });
+      }
       final snap = await MaktabahApiService.instance.fetchCatalog();
       if (!mounted) return;
       setState(() {
         _books = snap.books.isNotEmpty
             ? snap.books
             : [MaktabahBook.syarhAlUsusFallback];
-        _bundles = snap.bundles;
         _loading = false;
+        _loadError = null;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _loadError = 'Gagal memuat penawaran kitab dan bundel.';
+        if (_books.isEmpty) {
+          _loadError = Loc.pick(
+            'Gagal memuat informasi kitab edisi eksklusif.',
+            'Failed to load exclusive edition details.',
+            'تعذّر تحميل تفاصيل الإصدار الخاص.',
+          );
+        }
       });
     }
   }
 
-  Future<void> _checkout({
-    required String itemType,
-    required String itemId,
-    required String title,
-    required int amount,
-    required int regularAmount,
-  }) async {
+  Future<void> _checkoutBook(MaktabahBook book) async {
     final user = await MaktabahApiService.instance.restoreCachedUser();
     if (user == null || user.email.isEmpty) {
       if (mounted) Navigator.of(context).pushNamed(AppRoutes.login);
@@ -78,8 +85,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     setState(() => _processing = true);
     try {
       final session = await _paymentService.createCheckoutSession(
-        itemType: itemType,
-        itemId: itemId,
+        itemType: 'book',
+        itemId: book.bookId,
         name: user.name,
       );
       if (!mounted) return;
@@ -88,24 +95,34 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         paymentUrl: session['paymentUrl'].toString(),
         invoiceNumber: session['invoiceNumber'].toString(),
         trxId: session['trxId']?.toString(),
-        planTitle: title,
-        amount: amount,
-        regularAmount: regularAmount,
+        planTitle: book.titleId,
+        amount: book.priceIdr,
+        regularAmount: book.regularPriceIdr > 0
+            ? book.regularPriceIdr
+            : book.priceIdr,
       );
       if (paid == true && mounted) {
         await _load();
         if (!mounted) return;
         await PaymentSuccessDialog.show(
           context,
-          title: 'Aktivasi Kitab Berhasil',
-          subtitle: title,
+          title: Loc.pick(
+            'Aktivasi Kitab Berhasil',
+            'Edition Unlocked',
+            'تم تفعيل الكتاب بنجاح',
+          ),
+          subtitle: book.titleId,
         );
       }
     } catch (_) {
       if (mounted) {
         AppSnackBar.show(
           context,
-          message: 'Pembayaran belum dapat diproses saat ini.',
+          message: Loc.pick(
+            'Pembayaran belum dapat diproses saat ini. Coba beberapa saat lagi.',
+            'Payment could not be processed right now. Please try again shortly.',
+            'تعذّرت معالجة الدفع حاليًا. يرجى المحاولة بعد قليل.',
+          ),
         );
       }
     } finally {
@@ -115,111 +132,177 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    Loc.watch(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final primary = OTColors.textPrimary(dark);
     final secondary = OTColors.textSecondary(dark);
+    final exclusiveBooks = _books.where((b) => !b.isFree).toList();
+    final freeCount = _books.where((b) => b.isFree).length;
+    final targetBooks = exclusiveBooks.isNotEmpty
+        ? exclusiveBooks
+        : const [MaktabahBook.syarhAlUsusFallback];
 
     return Scaffold(
       backgroundColor: OTColors.canvas(dark),
-      appBar: AppBar(title: const Text('Kitab & Bundel')),
+      appBar: AppBar(
+        title: Text(
+          Loc.pick('Edisi Eksklusif', 'Exclusive Edition', 'الإصدار الخاص'),
+        ),
+      ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 840),
+            constraints: const BoxConstraints(maxWidth: 880),
             child: ListView(
               padding: const EdgeInsets.all(OTSpacing.xl),
               children: [
                 Text(
-                  'Koleksi & Penawaran Maktabah',
+                  Loc.pick(
+                    'Perolehan Kitab Induk',
+                    'Exclusive Scholarly Edition',
+                    'اقتناء الإصدار العلمي الخاص',
+                  ),
                   style: OTTypography.editorialHero(color: primary),
                 ),
                 const SizedBox(height: OTSpacing.xs),
                 Text(
-                  'Beli kitab satuan atau paket koleksi lengkap untuk akses offline terenkripsi selamanya.',
+                  Loc.pick(
+                    'Sekali perolehan untuk akses offline terenkripsi selamanya, termasuk pembaruan cetakan dan dukungan lintas 2 perangkat.',
+                    'One-time acquisition for lifetime encrypted offline reading across up to 2 devices.',
+                    'اقتناء لمرة واحدة لقراءة أوفلاين مشفّرة مدى الحياة على جهازين.',
+                  ),
                   style: OTTypography.body(color: secondary),
                 ),
                 const SizedBox(height: OTSpacing.xl),
-                if (_loading)
-                  const QuietStateView.loading(message: 'Memuat daftar kitab…')
+                if (_loading && _books.isEmpty)
+                  QuietStateView.loading(
+                    message: Loc.pick(
+                      'Memuat detail edisi eksklusif…',
+                      'Loading exclusive edition…',
+                      'جارٍ تحميل تفاصيل الإصدار…',
+                    ),
+                  )
                 else if (_loadError != null && _books.isEmpty)
                   QuietStateView.error(
-                    title: 'Gagal memuat penawaran',
+                    title: Loc.pick(
+                      'Gagal memuat informasi',
+                      'Failed to load',
+                      'تعذّر التحميل',
+                    ),
                     message: _loadError,
                     onAction: _load,
                   )
                 else ...[
-                  if (_bundles.isNotEmpty) ...[
-                    const BookstoreSectionHeader(
-                      title: 'Bundel Seri Koleksi',
-                      subtitle:
-                          'Hemat lebih banyak dengan melengkapi seluruh jilid dalam satu paket.',
-                    ),
-                    const SizedBox(height: OTSpacing.md),
-                    for (final bundle in _bundles)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: OTSpacing.base),
-                        child: _buildBundleCard(
-                          bundle,
-                          dark: dark,
-                          primary: primary,
-                          secondary: secondary,
-                        ),
+                  for (final book in targetBooks) ...[
+                    _ExclusiveEditionShowcaseCard(
+                      book: book,
+                      dark: dark,
+                      processing: _processing,
+                      onBuy: () => _checkoutBook(book),
+                      onOpenDetail: () => Navigator.of(context).pushNamed(
+                        AppRoutes.bookDetail,
+                        arguments: book,
                       ),
-                    const SizedBox(height: OTSpacing.xl),
+                    ),
+                    const SizedBox(height: OTSpacing.lg),
                   ],
-                  const BookstoreSectionHeader(
-                    title: 'Kitab Induk Berbayar',
-                    subtitle:
-                        '43 kitab matan, risalah, dan marsad Fikih Tahawwulat tersedia gratis penuh; Syarh al-Usus mendukung perawatan maktabah.',
-                  ),
-                  const SizedBox(height: OTSpacing.md),
-                  for (final book in _books.where((b) => !b.isFree).isNotEmpty
-                      ? _books.where((b) => !b.isFree)
-                      : _books.take(1))
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: OTSpacing.md),
-                      child: _buildBookOfferRow(
-                        book,
-                        dark: dark,
-                        primary: primary,
-                        secondary: secondary,
+                  if (freeCount > 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: OTSpacing.base,
+                        vertical: OTSpacing.md,
                       ),
-                    ),
-                  const SizedBox(height: OTSpacing.xl),
-                ],
-                QuietSurfaceCard(
-                  subtle: true,
-                  padding: const EdgeInsets.all(OTSpacing.lg),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Punya Kode Akses?',
-                              style: OTTypography.cardTitle(color: primary),
-                            ),
-                            const SizedBox(height: OTSpacing.xs),
-                            Text(
-                              'Aktifkan kode dari pembelian WhatsApp atau majelis.',
+                      decoration: BoxDecoration(
+                        color: OTColors.surfaceSubtle(dark),
+                        borderRadius: OTRadius.cardBorder,
+                        border: Border.all(color: OTColors.borderSubtle(dark)),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.offline_pin_outlined,
+                            size: 18,
+                            color: secondary,
+                          ),
+                          const SizedBox(width: OTSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              Loc.pick(
+                                '$freeCount kitab matan, risalah, dan marsad lainnya tersedia gratis penuh dan siap dibaca offline.',
+                                '$freeCount foundational treatises and Marsad volumes are included free offline.',
+                                'يتوفر $freeCount كتابًا من المتون والرسائل والمرصد مجانًا بالكامل دون إنترنت.',
+                              ),
                               style: OTTypography.caption(color: secondary),
                             ),
-                          ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: OTSpacing.lg),
+                  Container(
+                    padding: const EdgeInsets.all(OTSpacing.lg),
+                    decoration: BoxDecoration(
+                      color: OTColors.surface(dark),
+                      borderRadius: OTRadius.cardBorder,
+                      border: Border.all(color: OTColors.border(dark)),
+                    ),
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: OTSpacing.base,
+                      runSpacing: OTSpacing.md,
+                      children: [
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 460),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                Loc.pick(
+                                  'Punya Kode Akses?',
+                                  'Have an Access Code?',
+                                  'هل لديك رمز تفعيل؟',
+                                ),
+                                style: OTTypography.cardTitle(color: primary),
+                              ),
+                              const SizedBox(height: OTSpacing.xxs),
+                              Text(
+                                Loc.pick(
+                                  'Aktifkan kode perolehan dari majelis taklim atau admin Maktabah.',
+                                  'Redeem a code issued by your study circle or Maktabah admin.',
+                                  'فعّل رمز الوصول الصادر عن المجلس العلمي أو إدارة المكتبة.',
+                                ),
+                                style: OTTypography.caption(color: secondary),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: OTSpacing.md),
-                      OutlinedButton.icon(
-                        onPressed: () =>
-                            RedeemCodeSheet.show(context, onSuccess: _load),
-                        icon: const Icon(Icons.key_outlined, size: 16),
-                        label: const Text('Aktifkan Kode'),
-                      ),
-                    ],
+                        OutlinedButton.icon(
+                          onPressed: () async {
+                            final ok = await RedeemCodeSheet.show(
+                              context,
+                              onSuccess: _load,
+                            );
+                            if (ok == true && mounted) {
+                              await _load();
+                            }
+                          },
+                          icon: const Icon(Icons.key_outlined, size: 17),
+                          label: Text(
+                            Loc.pick(
+                              'Aktifkan Kode',
+                              'Redeem Code',
+                              'تفعيل الرمز',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+                ],
+                const SizedBox(height: OTSpacing.xxl),
               ],
             ),
           ),
@@ -227,238 +310,236 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       ),
     );
   }
+}
 
-  Widget _buildBundleCard(
-    MaktabahBundle bundle, {
-    required bool dark,
-    required Color primary,
-    required Color secondary,
-  }) {
-    final previewBooks = _books
-        .where((b) => bundle.remainingBookIds.contains(b.bookId))
-        .take(3)
-        .toList();
-    final covers =
-        previewBooks.isNotEmpty ? previewBooks : _books.take(2).toList();
+class _ExclusiveEditionShowcaseCard extends StatelessWidget {
+  const _ExclusiveEditionShowcaseCard({
+    required this.book,
+    required this.dark,
+    required this.processing,
+    required this.onBuy,
+    required this.onOpenDetail,
+  });
 
-    if (!bundle.isFullyOwned) {
-      return Container(
+  final MaktabahBook book;
+  final bool dark;
+  final bool processing;
+  final VoidCallback onBuy;
+  final VoidCallback onOpenDetail;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = OTColors.textPrimary(dark);
+    final secondary = OTColors.textSecondary(dark);
+    final highlights = <String>[
+      Loc.pick(
+        '${book.pageCount} halaman cetak penuh (${book.dimensionsCm})',
+        '${book.pageCount} full print pages (${book.dimensionsCm})',
+        '${book.pageCount} صفحة مطبوعة كاملة (${book.dimensionsCm})',
+      ),
+      if (book.footnotesCount > 0)
+        Loc.pick(
+          '${book.footnotesCount} hasyiyah tahkik, 11 skema, dan 5 indeks ilmiah',
+          '${book.footnotesCount} verified footnotes, 11 diagrams, and 5 scholarly indices',
+          '${book.footnotesCount} حاشية محقّقة و١١ مخططًا وخمسة فهارس علمية',
+        ),
+      Loc.pick(
+        'Pencarian lintas bab & kalimat instan di brankas offline terenkripsi',
+        'Instant full-text chapter & phrase search in encrypted offline vault',
+        'بحث فوري شامل في الفصول والعبارات داخل الخزنة المشفّرة أوفلاين',
+      ),
+      Loc.pick(
+        'Sekali perolehan selamanya · aktif hingga 2 perangkat bersamaan',
+        'Lifetime access · active across up to 2 devices simultaneously',
+        'امتلاك مدى الحياة · يعمل على جهازين في وقت واحد',
+      ),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(OTSpacing.xs),
+      decoration: BoxDecoration(
+        color: OTColors.primaryContainer(dark),
+        borderRadius: OTRadius.heroBorder,
+        border: Border.all(
+          color: OTColors.accent(dark),
+          width: 1.6,
+        ),
+      ),
+      child: Container(
         padding: const EdgeInsets.all(OTSpacing.xl),
         decoration: BoxDecoration(
           color: OTColors.surface(dark),
           borderRadius: OTRadius.cardBorder,
-          border: Border.all(
-            color: OTColors.accent(dark),
-            width: 1.5,
-          ),
+          border: Border.all(color: OTColors.borderSubtle(dark)),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (covers.isNotEmpty) ...[
-              Wrap(
-                spacing: OTSpacing.sm,
-                runSpacing: OTSpacing.sm,
-                children: [
-                  for (final b in covers)
-                    BookCoverFrame(
-                      book: b,
-                      width: 60,
-                      height: 84,
-                      showPageBlock: false,
-                    ),
-                ],
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final wide = box.maxWidth >= 620;
+            final cover = Center(
+              child: BookCoverFrame(
+                book: book,
+                width: wide ? 186 : 164,
+                height: wide ? 262 : 232,
+                interactive: true,
               ),
-              const SizedBox(height: OTSpacing.base),
-            ],
-            Text(
-              'Paket Koleksi · ${bundle.remainingBookIds.length} kitab tersisa',
-              style: OTTypography.numeric(
-                OTTypography.captionMedium(color: OTColors.accent(dark)),
-              ),
-            ),
-            const SizedBox(height: OTSpacing.xs),
-            Text(
-              bundle.titleId,
-              style: OTTypography.editorialHero(color: primary),
-            ),
-            if (bundle.descriptionId.isNotEmpty) ...[
-              const SizedBox(height: OTSpacing.xs),
-              Text(
-                bundle.descriptionId,
-                style: OTTypography.body(color: secondary),
-              ),
-            ],
-            const SizedBox(height: OTSpacing.lg),
-            Wrap(
-              spacing: OTSpacing.lg,
-              runSpacing: OTSpacing.md,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              alignment: WrapAlignment.spaceBetween,
-              children: [
-                PromoPrice(
-                  amount: bundle.priceIdr,
-                  regularAmount: bundle.regularPriceIdr,
-                  display: true,
-                  inlineSaving: true,
-                ),
-                FilledButton(
-                  onPressed: _processing
-                      ? null
-                      : () => _checkout(
-                            itemType: 'bundle',
-                            itemId: bundle.bundleId,
-                            title: bundle.titleId,
-                            amount: bundle.priceIdr,
-                            regularAmount: bundle.regularPriceIdr,
-                          ),
-                  child: Text(
-                    'Beli Bundel · ${ProductPricing.formatLocalPrice(bundle.priceIdr)}',
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      );
-    }
-
-    return QuietSurfaceCard(
-      padding: const EdgeInsets.all(OTSpacing.lg),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
+            );
+            final details = Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Segel Edisi Eksklusif monokrom bergaris ganda
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: OTSpacing.md,
+                    vertical: OTSpacing.xs,
+                  ),
+                  decoration: BoxDecoration(
+                    color: OTColors.accent(dark),
+                    borderRadius: OTRadius.chipBorder,
+                  ),
+                  child: Text(
+                    Loc.pick(
+                      '◆  EDISI EKSKLUSIF · MAKTABAH',
+                      '◆  EXCLUSIVE EDITION · MAKTABAH',
+                      '◆  إصدار خاص · المكتبة',
+                    ),
+                    style: OTTypography.metadataTag(
+                      color: OTColors.onAccent(dark),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: OTSpacing.md),
+                Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Text(
+                      book.titleAr,
+                      textAlign: TextAlign.right,
+                      style: OTTypography.arabicCardTitle(color: primary),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: OTSpacing.xxs),
                 Text(
-                  bundle.titleId,
-                  style: OTTypography.sectionTitle(color: primary),
+                  book.titleId,
+                  style: OTTypography.displayLarge(color: primary),
                 ),
                 const SizedBox(height: OTSpacing.xs),
                 Text(
-                  'Seluruh kitab dalam bundel ini sudah aktif di akun Anda.',
-                  style: OTTypography.captionMedium(
-                    color: OTColors.marja(dark),
-                  ),
+                  book.authorId,
+                  style: OTTypography.captionMedium(color: secondary),
                 ),
+                const SizedBox(height: OTSpacing.base),
+                Divider(height: 1, color: OTColors.borderSubtle(dark)),
+                const SizedBox(height: OTSpacing.base),
+                for (final item in highlights)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: OTSpacing.sm),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: OTSpacing.xxs),
+                          child: Icon(
+                            Icons.check_rounded,
+                            size: 16,
+                            color: primary,
+                          ),
+                        ),
+                        const SizedBox(width: OTSpacing.sm),
+                        Expanded(
+                          child: Text(
+                            item,
+                            style: OTTypography.body(color: primary),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: OTSpacing.base),
+                if (book.isOwned)
+                  Row(
+                    children: [
+                      Icon(Icons.verified_rounded, size: 20, color: primary),
+                      const SizedBox(width: OTSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          Loc.pick(
+                            'Sudah menjadi milik Anda · Siap dibuka di Maktabah',
+                            'Owned · Ready to read in Maktabah',
+                            'مملوك بالفعل · جاهز للمطالعة في المكتبة',
+                          ),
+                          style: OTTypography.bodyMedium(color: primary),
+                        ),
+                      ),
+                      const SizedBox(width: OTSpacing.sm),
+                      FilledButton(
+                        onPressed: onOpenDetail,
+                        child: Text(
+                          Loc.pick('Buka Kitab', 'Open Book', 'افتح الكتاب'),
+                        ),
+                      ),
+                    ],
+                  )
+                else ...[
+                  PromoPrice(
+                    amount: book.priceIdr,
+                    regularAmount: book.regularPriceIdr > 0
+                        ? book.regularPriceIdr
+                        : book.priceIdr,
+                  ),
+                  const SizedBox(height: OTSpacing.md),
+                  Wrap(
+                    spacing: OTSpacing.sm,
+                    runSpacing: OTSpacing.sm,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: processing ? null : onBuy,
+                        icon: const Icon(Icons.shopping_bag_outlined, size: 18),
+                        label: Text(
+                          Loc.pick(
+                            'Miliki Kitab · ${ProductPricing.formatLocalPrice(book.priceIdr)}',
+                            'Acquire Book · ${ProductPricing.formatLocalPrice(book.priceIdr)}',
+                            'اقتناء الكتاب · ${ProductPricing.formatLocalPrice(book.priceIdr)}',
+                          ),
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: onOpenDetail,
+                        icon: const Icon(Icons.menu_book_outlined, size: 18),
+                        label: Text(
+                          Loc.pick(
+                            'Lihat Detail & Sampel',
+                            'Details & Sample',
+                            'التفاصيل والعينة',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+            );
 
-  Widget _buildBookOfferRow(
-    MaktabahBook book, {
-    required bool dark,
-    required Color primary,
-    required Color secondary,
-  }) {
-    final owned = book.isOwned || book.isFree;
-    final hasDiscount = !owned && book.regularPriceIdr > book.priceIdr;
-
-    return QuietSurfaceCard(
-      padding: const EdgeInsets.all(OTSpacing.base),
-      child: InkWell(
-        onTap: () => Navigator.of(context)
-            .pushNamed(AppRoutes.bookDetail, arguments: book)
-            .then((_) => _load()),
-        borderRadius: OTRadius.cardBorder,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            BookCoverFrame(
-              book: book,
-              width: 68,
-              height: 96,
-              showPageBlock: false,
-            ),
-            const SizedBox(width: OTSpacing.base),
-            Expanded(
-              child: Column(
+            if (wide) {
+              return Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Directionality(
-                    textDirection: TextDirection.rtl,
-                    child: Text(
-                      book.titleAr,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: OTTypography.arabicQuote(color: primary)
-                          .copyWith(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                  const SizedBox(height: OTSpacing.xs),
-                  Text(
-                    book.titleId,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: OTTypography.bookTitle(color: primary),
-                  ),
-                  const SizedBox(height: OTSpacing.xs),
-                  Text(
-                    '${book.pageCount} halaman${book.authorId.isNotEmpty ? ' · ${book.authorId}' : ''}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: OTTypography.numeric(
-                      OTTypography.caption(color: secondary),
-                    ),
-                  ),
+                  cover,
+                  const SizedBox(width: OTSpacing.xl),
+                  Expanded(child: details),
                 ],
-              ),
-            ),
-            const SizedBox(width: OTSpacing.md),
-            if (owned)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    book.isOwned ? 'Dimiliki' : 'Gratis',
-                    style: OTTypography.captionMedium(
-                      color: OTColors.marja(dark),
-                    ),
-                  ),
-                  const SizedBox(height: OTSpacing.xs),
-                  OutlinedButton(
-                    style: OTButtons.compactOutlined(dark),
-                    onPressed: () => Navigator.of(context)
-                        .pushNamed(AppRoutes.bookDetail, arguments: book)
-                        .then((_) => _load()),
-                    child: const Text('Buka'),
-                  ),
-                ],
-              )
-            else
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  if (hasDiscount)
-                    Text(
-                      ProductPricing.formatLocalPrice(book.regularPriceIdr),
-                      style: OTTypography.numeric(
-                        OTTypography.caption(color: OTColors.textTertiary(dark)),
-                      ).copyWith(decoration: TextDecoration.lineThrough),
-                    ),
-                  const SizedBox(height: OTSpacing.xs),
-                  FilledButton(
-                    onPressed: _processing
-                        ? null
-                        : () => _checkout(
-                              itemType: 'book',
-                              itemId: book.bookId,
-                              title: book.titleId,
-                              amount: book.priceIdr,
-                              regularAmount: book.regularPriceIdr,
-                            ),
-                    child: Text(
-                      ProductPricing.formatLocalPrice(book.priceIdr),
-                    ),
-                  ),
-                ],
-              ),
-          ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                cover,
+                const SizedBox(height: OTSpacing.lg),
+                details,
+              ],
+            );
+          },
         ),
       ),
     );
