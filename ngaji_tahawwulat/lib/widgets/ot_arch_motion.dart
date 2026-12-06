@@ -95,7 +95,7 @@ class _OTSplashIntroState extends State<OTSplashIntro>
   }
 
   static const _markH = 92.0;
-  static const _vbW = 616.0, _vbH = 674.0;
+  static const _vbW = 128.0, _vbH = 128.0;
 
   @override
   Widget build(BuildContext context) {
@@ -120,7 +120,7 @@ class _OTSplashIntroState extends State<OTSplashIntro>
             ? OTTypography.arabicReading(color: ink.withValues(alpha: 0.72))
                 .copyWith(fontSize: OTFontSize.s16, fontWeight: FontWeight.w400)
             : OTTypography.tagline(color: ink.withValues(alpha: 0.72));
-        const canvasW = markW * 3.8, canvasH = _markH;
+        const canvasW = markW * 3.2, canvasH = _markH;
         final shortest = MediaQuery.sizeOf(context).shortestSide;
         final scale = (shortest / 390).clamp(0.82, 1.12);
         return Semantics(

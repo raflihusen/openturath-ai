@@ -1157,30 +1157,30 @@ const copyCatalog = <String, List<String>>{
     "فلسفة الشعار"
   ],
   "logoPhilosophyRowSub": [
-    "Empat kuadran Tahawwulat di atas lembaran kitab terbuka",
-    "Four Tahawwulat quadrants above an open book",
-    "أرباع التحولات الأربعة فوق الكتاب المفتوح"
+    "Gerbang mihrab dan empat jilid kitab tersusun",
+    "Pointed arch portal and four stacked codex volumes",
+    "قوس المحراب وأربعة مجلدات متراصّة"
   ],
   "logoPhilosophyLead": [
-    "Dalam hadis Jibril, Nabi menjawab empat pertanyaan: tiga rukun yang tetap (Islam, Iman, Ihsan) dan satu ilmu penjaga zaman (Fikih Tahawwulat). Lambang Ngaji Tahawwulat memadukan diagram empat kuadran, yakni tiga rukun yang menyatu serta satu kuadran Fikih Tahawwulat yang melangkah keluar, bertumpu di atas kitab terbuka Maktabah.",
-    "In the Hadith of Jibril, the Prophet answered four questions: three constant pillars (Islam, Iman, Ihsan) and the science that reads turning eras (Fiqh al-Tahawwulat). The Ngaji Tahawwulat emblem pairs the four-quadrant diagram with three unified sectors and the fourth stepping outward above an open Maktabah volume.",
-    "في حديث جبريل أجاب النبي عن أربعة أسئلة: ثلاثة ثوابت (الإسلام والإيمان والإحسان) والرابع فقه التحولات الحافظ لها. يجمع شعار Ngaji Tahawwulat بين الأرباع الأربعة—ثلاثة متّحدة وربع التحولات المنفرد—فوق صفحات الكتاب المفتوح."
+    "Dalam hadis Jibril, Nabi menjawab empat pertanyaan: tiga rukun yang tetap (Islam, Iman, Ihsan) dan satu ilmu penjaga zaman (Fikih Tahawwulat). Lambang Ngaji Tahawwulat memadukan susunan empat jilid kitab berjilid klasik di bawah naungan gerbang mihrab runcing sebagai pintu khazanah Maktabah.",
+    "In the Hadith of Jibril, the Prophet answered four questions: three constant pillars (Islam, Iman, Ihsan) and the science that reads turning eras (Fiqh al-Tahawwulat). The Ngaji Tahawwulat emblem frames four stacked scholarly codex volumes beneath a pointed Maktabah arch.",
+    "في حديث جبريل أجاب النبي عن أربعة أسئلة: ثلاثة ثوابت (الإسلام والإيمان والإحسان) والرابع فقه التحولات الحافظ لها. يجسّد شعار Ngaji Tahawwulat أربعة مجلدات تراثية متراصّة يظلّلها قوس المحراب بابًا للمكتبة."
   ],
-  "logoPart1": ["Islam · Fikih", "Islam · Fiqh", "الإسلام · الفقه"],
-  "logoPart1Sub": ["Kuadran rukun yang tetap", "Unified constant quadrant", "ربع الثابت الأول"],
-  "logoPart2": ["Iman · Akidah", "Iman · Creed", "الإيمان · العقيدة"],
-  "logoPart2Sub": ["Kuadran rukun yang tetap", "Unified constant quadrant", "ربع الثابت الثاني"],
-  "logoPart3": ["Ihsan · Tasawuf", "Ihsan · Tasawwuf", "الإحسان · التصوف"],
-  "logoPart3Sub": ["Kuadran rukun yang tetap", "Unified constant quadrant", "ربع الثابت الثالث"],
+  "logoPart1": ["Jilid Dasar · Islam & Fikih", "Base Volume · Islam & Fiqh", "المجلد الأول · الإسلام والفقه"],
+  "logoPart1Sub": ["Fondasi syariat amaliah yang kokoh dalam susunan kitab", "Foundational pillar of outward practice in the codex stack", "أساس الشريعة والأحكام العملية في صلب التراث"],
+  "logoPart2": ["Jilid Kedua · Iman & Akidah", "Second Volume · Iman & Creed", "المجلد الثاني · الإيمان والعقيدة"],
+  "logoPart2Sub": ["Keyakinan tauhid yang menopang keutuhan ilmu", "Steadfast doctrine anchored above the base", "ركيزة العقيدة الثابتة في البناء العلمي"],
+  "logoPart3": ["Jilid Ketiga · Ihsan & Suluk", "Third Volume · Ihsan & Suluk", "المجلد الثالث · الإحسان والسلوك"],
+  "logoPart3Sub": ["Kesadaran muraqabah dan penyucian jiwa penuntut ilmu", "Spiritual excellence and scholarly sincerity", "مقام الإحسان وتزكية النفس لطالب العلم"],
   "logoPart4": [
-    "Kuadran Keempat & Kitab Terbuka · Fikih Tahawwulat",
-    "Detached Quadrant & Open Book · Fiqh al-Tahawwulat",
-    "الربع الرابع والكتاب المفتوح · فقه التحولات"
+    "Jilid Puncak & Gerbang Mihrab · Fikih Tahawwulat",
+    "Crown Volume & Portal Arch · Fiqh al-Tahawwulat",
+    "المجلد الأعلى وقوس المحراب · فقه التحولات"
   ],
   "logoPart4Sub": [
-    "Kuadran padat yang terpisah melambangkan Fikih Tahawwulat ('Alamat as-Sa'ah) yang membaca perubahan zaman bersandar pada kitab-kitab Maktabah",
-    "The detached solid quadrant represents Fiqh al-Tahawwulat ('Alamat al-Sa'ah) reading turning eras anchored in authentic Maktabah volumes",
-    "الربع البارز يرمز إلى فقه التحولات وعلامات الساعة قراءةً لمتغيرات الزمان مستندًا إلى أمهات الكتب"
+    "Jilid teratas dan lengkung gerbang Maktabah melambangkan Fikih Tahawwulat ('Alamat as-Sa'ah) yang memayungi pembacaan perubahan zaman bersandar pada kitab-kitab muktabar",
+    "The crowning volume beneath the pointed arch signifies Fiqh al-Tahawwulat ('Alamat al-Sa'ah), overarching contemporary analysis anchored in authentic Maktabah texts",
+    "المجلد الأعلى تحت قوس المحراب يرمز إلى فقه التحولات وعلامات الساعة قراءةً لمتغيرات الزمان مستندًا إلى أمهات الكتب"
   ],
   "brandPhilosophyTitle": [
     "Lambang Ngaji Tahawwulat",
@@ -1188,9 +1188,9 @@ const copyCatalog = <String, List<String>>{
     "شعار Ngaji Tahawwulat"
   ],
   "brandPhilosophy": [
-    "Tiga kuadran lengkung melambangkan tiga rukun yang tetap (Islam, Iman, Ihsan), sementara kuadran padat keempat yang terpisah ke atas melambangkan ilmu Fikih Tahawwulat ('Alamat as-Sa'ah). Keseluruhannya bertumpu di atas lembaran kitab terbuka sebagai simbol Maktabah Fikih Tahawwulat.",
-    "Three balanced ring sectors represent the constant pillars (Islam, Iman, Ihsan), while the detached fourth quadrant signifies Fiqh al-Tahawwulat ('Alamat al-Sa'ah), all rising cleanly from an open scholarly book.",
-    "تمثّل الأرباع الثلاثة المتّسقة ثوابت الدين (الإسلام والإيمان والإحسان)، بينما يبرز الربع الرابع رمزًا لفقه التحولات وعلامات الساعة فوق صفحات الكتاب المفتوح."
+    "Empat jilid kitab tersusun melambangkan kesatuan empat rukun hadis Jibril (Islam, Iman, Ihsan, dan Fikih Tahawwulat), dinaungi lengkung gerbang mihrab runcing sebagai pintu adab dan khazanah Maktabah.",
+    "Four stacked codex volumes embody the four pillars of the Hadith of Jibril (Islam, Iman, Ihsan, and Fiqh al-Tahawwulat), sheltered beneath a pointed Maktabah arch.",
+    "أربعة مجلدات متراصّة تمثّل أركان حديث جبريل الأربعة (الإسلام والإيمان والإحسان وفقه التحولات) تحت قوس المحراب بابًا للمكتبة."
   ],
   "launchOffer": ["Harga perdana", "Launch offer", "عرض الافتتاح"],
   "saving": ["Hemat {0}%", "Save {0}%", "توفير {0}٪"],

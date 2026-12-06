@@ -237,68 +237,60 @@ class _PuzzleCodexPainter extends CustomPainter {
     final effectiveDetach = (detachFactor * 0.85 + (1.0 - springSnap.clamp(0.0, 1.0)) * 0.65)
         .clamp(-0.12, 1.25);
 
-    // Path 4 kepingan puzzle + buaian punggung kitab (selaras ngaji_tahawwulat_logo.svg)
-    final pTopLeft = _topLeftPiece();
-    final pBotLeft = _botLeftPiece();
-    final pBotRight = _botRightPiece();
-    final pTopRight = _topRightBasePiece();
-    final pCradle = _cradlePath();
+    // Path lengkung mihrab + 4 jilid kitab tersusun (selaras ngaji_tahawwulat_logo.svg)
+    final pArch = _archPortalPath();
+    final baseVolumes = [_vol2Path(), _vol3Path(), _vol4Path()];
 
-    final fixedFill = Paint()
-      ..color = _ink.withValues(alpha: 0.18)
+    final archPaint = Paint()
+      ..color = _ink.withValues(alpha: 0.78)
       ..style = PaintingStyle.fill;
-    final fixedStroke = Paint()
-      ..color = _ink.withValues(alpha: 0.55)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.35;
+    canvas.drawPath(pArch, archPaint);
 
-    for (final path in [pTopLeft, pBotLeft, pBotRight]) {
-      canvas.drawPath(path, fixedFill);
-      canvas.drawPath(path, fixedStroke);
+    final baseFill = Paint()
+      ..color = _ink.withValues(alpha: 0.24)
+      ..style = PaintingStyle.fill;
+    final baseStroke = Paint()
+      ..color = _ink.withValues(alpha: 0.58)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.15;
+
+    for (final path in baseVolumes) {
+      canvas.drawPath(path, baseFill);
+      canvas.drawPath(path, baseStroke);
     }
 
-    // Keping ke-4 ('Fikih Tahawwulat') dengan transformasi kinetik & rotasi ringan
+    // Jilid puncak ('Fikih Tahawwulat') terangkat ringan lalu mengunci presisi ke tumpukan
     canvas.save();
-    const pieceCenter = Offset(88.8, 43.0);
-    canvas.translate(
-      pieceCenter.dx + effectiveDetach * 11.5,
-      pieceCenter.dy - effectiveDetach * 13.0,
-    );
-    canvas.rotate(effectiveDetach * 0.09);
-    canvas.translate(-pieceCenter.dx, -pieceCenter.dy);
+    canvas.translate(0, -effectiveDetach * 7.5);
 
-    final fourthFill = Paint()
-      ..color = _ink.withValues(alpha: 0.90)
+    final topFill = Paint()
+      ..color = _ink.withValues(alpha: 0.92)
       ..style = PaintingStyle.fill;
-    final fourthStroke = Paint()
+    final topStroke = Paint()
       ..color = _ink
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    canvas.drawPath(pTopRight, fourthFill);
-    canvas.drawPath(pTopRight, fourthStroke);
+      ..strokeWidth = 1.25;
+    final pDiamond = _topDiamondPath();
+    final pVol1 = _vol1Path();
+    canvas.drawPath(pDiamond, topFill);
+    canvas.drawPath(pDiamond, topStroke);
+    canvas.drawPath(pVol1, topFill);
+    canvas.drawPath(pVol1, topStroke);
     canvas.restore();
 
-    // Riak presisi saat keping ke-4 tepat mengunci (cycle 0.20..0.46)
+    // Riak presisi saat jilid keempat mengunci di bawah puncak gerbang (cycle 0.20..0.46)
     if (cycle >= 0.20 && cycle <= 0.46) {
       final rp = ((cycle - 0.20) / 0.26).clamp(0.0, 1.0);
-      final rippleR = 6.0 + Curves.easeOutCubic.transform(rp) * 34.0;
+      final rippleR = 6.0 + Curves.easeOutCubic.transform(rp) * 32.0;
       canvas.drawCircle(
-        const Offset(88.8, 59.0),
+        const Offset(64.0, 49.4),
         rippleR,
         Paint()
           ..color = _ink.withValues(alpha: (1.0 - rp) * 0.42)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.6 * (1.0 - rp * 0.6),
+          ..strokeWidth = 1.5 * (1.0 - rp * 0.6),
       );
     }
-
-    // Buaian penjilidan kitab di dasar
-    canvas.drawPath(
-      pCradle,
-      Paint()
-        ..color = _ink.withValues(alpha: 0.68)
-        ..style = PaintingStyle.fill,
-    );
 
     canvas.restore();
 
@@ -314,98 +306,50 @@ class _PuzzleCodexPainter extends CustomPainter {
     }
   }
 
-  static Path _topLeftPiece() {
+  static Path _archPortalPath() {
     return Path()
-      ..moveTo(25, 22)
-      ..cubicTo(36, 22, 49, 24.4, 58, 27.4)
-      ..cubicTo(59.8, 28, 60.5, 29.3, 60.5, 31.2)
-      ..lineTo(60.5, 54.4)
-      ..cubicTo(60.5, 55.8, 59.5, 56.7, 58.1, 56.6)
-      ..lineTo(45.8, 55.5)
-      ..cubicTo(44.3, 55.4, 43.8, 56.5, 44.5, 57.7)
-      ..cubicTo(46.3, 60.6, 44.5, 64.8, 39.2, 64.8)
-      ..cubicTo(33.9, 64.8, 32.1, 60.6, 33.9, 57.7)
-      ..cubicTo(34.6, 56.5, 34.1, 55.2, 32.6, 55.1)
-      ..lineTo(20.4, 54)
-      ..cubicTo(19, 53.9, 18, 52.9, 18, 51.5)
-      ..lineTo(18, 29)
-      ..cubicTo(18, 24.8, 21, 22, 25, 22)
+      ..moveTo(64.0, 21.8)
+      ..lineTo(45.2, 33.4)
+      ..cubicTo(34.4, 40.1, 29.5, 46.8, 29.5, 58.6)
+      ..lineTo(29.5, 95.5)
+      ..lineTo(35.4, 95.5)
+      ..lineTo(35.4, 58.6)
+      ..cubicTo(35.4, 48.9, 39.2, 43.8, 48.2, 38.2)
+      ..lineTo(64.0, 28.5)
+      ..lineTo(79.8, 38.2)
+      ..cubicTo(88.8, 43.8, 92.6, 48.9, 92.6, 58.6)
+      ..lineTo(92.6, 95.5)
+      ..lineTo(98.5, 95.5)
+      ..lineTo(98.5, 58.6)
+      ..cubicTo(98.5, 46.8, 93.6, 40.1, 82.8, 33.4)
       ..close();
   }
 
-  static Path _botLeftPiece() {
+  static Path _topDiamondPath() {
     return Path()
-      ..moveTo(20.4, 58.6)
-      ..lineTo(29.4, 59.4)
-      ..cubicTo(30.8, 59.5, 31.3, 60.6, 30.6, 62)
-      ..cubicTo(28.6, 65.8, 32, 70, 39.2, 70)
-      ..cubicTo(46.4, 70, 49.8, 65.8, 47.8, 62)
-      ..cubicTo(47.1, 60.6, 47.6, 59.8, 49, 59.9)
-      ..lineTo(58.1, 60.7)
-      ..cubicTo(59.5, 60.8, 60.5, 61.8, 60.5, 63.2)
-      ..lineTo(60.5, 94.4)
-      ..cubicTo(60.5, 96.2, 59.1, 97.3, 57.4, 96.7)
-      ..cubicTo(48.6, 93.7, 36.4, 91.8, 24.5, 91.8)
-      ..cubicTo(20.8, 91.8, 18, 89, 18, 85.3)
-      ..lineTo(18, 61)
-      ..cubicTo(18, 59.6, 19, 58.5, 20.4, 58.6)
+      ..moveTo(64.0, 37.0)
+      ..lineTo(85.4, 49.4)
+      ..lineTo(64.0, 61.8)
+      ..lineTo(42.6, 49.4)
       ..close();
   }
 
-  static Path _botRightPiece() {
+  static Path _stackedSpinePath(double y0) {
     return Path()
-      ..moveTo(69.9, 60.7)
-      ..lineTo(79, 59.9)
-      ..cubicTo(80.4, 59.8, 80.9, 60.6, 80.2, 62)
-      ..cubicTo(78.2, 65.8, 81.6, 70, 88.8, 70)
-      ..cubicTo(96, 70, 99.4, 65.8, 97.4, 62)
-      ..cubicTo(96.7, 60.6, 97.2, 59.5, 98.6, 59.4)
-      ..lineTo(107.6, 58.6)
-      ..cubicTo(109, 58.5, 110, 59.6, 110, 61)
-      ..lineTo(110, 85.3)
-      ..cubicTo(110, 89, 107.2, 91.8, 103.5, 91.8)
-      ..cubicTo(91.6, 91.8, 79.4, 93.7, 70.6, 96.7)
-      ..cubicTo(68.9, 97.3, 67.5, 96.2, 67.5, 94.4)
-      ..lineTo(67.5, 63.2)
-      ..cubicTo(67.5, 61.8, 68.5, 60.8, 69.9, 60.7)
+      ..moveTo(42.6, y0)
+      ..cubicTo(40.5, y0 + 2.4, 40.5, y0 + 6.0, 43.0, y0 + 8.8)
+      ..lineTo(64.0, y0 + 21.1)
+      ..lineTo(85.4, y0 + 8.7)
+      ..cubicTo(84.4, y0 + 7.2, 84.4, y0 + 5.2, 85.4, y0 + 3.6)
+      ..lineTo(86.7, y0 + 2.8)
+      ..lineTo(64.0, y0 + 15.9)
       ..close();
   }
 
-  static Path _topRightBasePiece() {
-    // Bayangan tepat keping kanan atas di posisi terkunci (y=22..64.8, cermin dari Top-Left)
-    return Path()
-      ..moveTo(103, 22)
-      ..cubicTo(92, 22, 79, 24.4, 70, 27.4)
-      ..cubicTo(68.2, 28, 67.5, 29.3, 67.5, 31.2)
-      ..lineTo(67.5, 54.4)
-      ..cubicTo(67.5, 55.8, 68.5, 56.7, 69.9, 56.6)
-      ..lineTo(82.2, 55.5)
-      ..cubicTo(83.7, 55.4, 84.2, 56.5, 83.5, 57.7)
-      ..cubicTo(81.7, 60.6, 83.5, 64.8, 88.8, 64.8)
-      ..cubicTo(94.1, 64.8, 95.9, 60.6, 94.1, 57.7)
-      ..cubicTo(93.4, 56.5, 93.9, 55.2, 95.4, 55.1)
-      ..lineTo(107.6, 54)
-      ..cubicTo(109, 53.9, 110, 52.9, 110, 51.5)
-      ..lineTo(110, 29)
-      ..cubicTo(110, 24.8, 107, 22, 103, 22)
-      ..close();
-  }
-
-  static Path _cradlePath() {
-    return Path()
-      ..moveTo(16, 95.8)
-      ..cubicTo(31, 95.8, 48, 98.2, 61.2, 103.8)
-      ..cubicTo(63, 104.5, 65, 104.5, 66.8, 103.8)
-      ..cubicTo(80, 98.2, 97, 95.8, 112, 95.8)
-      ..cubicTo(113.8, 95.8, 115.2, 97.2, 115.2, 99)
-      ..cubicTo(115.2, 100.8, 113.8, 102.2, 112, 102.2)
-      ..cubicTo(97.8, 102.2, 81.4, 104.6, 68.4, 110.2)
-      ..cubicTo(65.6, 111.4, 62.4, 111.4, 59.6, 110.2)
-      ..cubicTo(46.6, 104.6, 30.2, 102.2, 16, 102.2)
-      ..cubicTo(14.2, 102.2, 12.8, 100.8, 12.8, 99)
-      ..cubicTo(12.8, 97.2, 14.2, 95.8, 16, 95.8)
-      ..close();
-  }
+  static Path _vol1Path() => _stackedSpinePath(51.6);
+  static Path _vol2Path() => _stackedSpinePath(63.0);
+  static Path _vol3Path() => _stackedSpinePath(74.4);
+  static Path _vol4Path() => _stackedSpinePath(85.8);
 
   @override
   bool shouldRepaint(_PuzzleCodexPainter old) =>
