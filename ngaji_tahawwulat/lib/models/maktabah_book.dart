@@ -45,6 +45,8 @@ class MaktabahBook {
   final String titleAr;
   final String titleId;
   final String titleEn;
+  final String shortTitleAr;
+  final String shortTitleId;
   final String authorAr;
   final String authorId;
   final String editorAr;
@@ -80,6 +82,8 @@ class MaktabahBook {
     required this.titleAr,
     required this.titleId,
     this.titleEn = '',
+    this.shortTitleAr = '',
+    this.shortTitleId = '',
     required this.authorAr,
     this.authorId = '',
     this.editorAr = '',
@@ -128,6 +132,8 @@ class MaktabahBook {
         titleAr: titleAr,
         titleId: titleId,
         titleEn: titleEn,
+        shortTitleAr: shortTitleAr,
+        shortTitleId: shortTitleId,
         authorAr: authorAr,
         authorId: authorId,
         editorAr: editorAr,
@@ -166,6 +172,8 @@ class MaktabahBook {
       titleAr: (j['title_ar'] ?? '').toString(),
       titleId: (j['title_id'] ?? '').toString(),
       titleEn: (j['title_en'] ?? '').toString(),
+      shortTitleAr: (j['short_title_ar'] ?? '').toString(),
+      shortTitleId: (j['short_title_id'] ?? '').toString(),
       authorAr: (j['author_ar'] ?? '').toString(),
       authorId: (j['author_id'] ?? '').toString(),
       editorAr: (j['editor_ar'] ?? '').toString(),
@@ -206,6 +214,8 @@ class MaktabahBook {
         'title_ar': titleAr,
         'title_id': titleId,
         'title_en': titleEn,
+        'short_title_ar': shortTitleAr,
+        'short_title_id': shortTitleId,
         'author_ar': authorAr,
         'author_id': authorId,
         'editor_ar': editorAr,
@@ -233,6 +243,67 @@ class MaktabahBook {
         'audio_tracks': audioTracks.map((e) => e.toJson()).toList(),
       };
 
+  static const Map<String, (String, String)> _shortFallbacks = {
+    'syarh_al_usus': ('شرح الأسس', 'Syarh al-Usus'),
+    'al_usus_wal_munthalaqat': ('الأسس والمنطلقات', 'Al-Usus wa al-Munthalaqat'),
+    'al_iqlid': ('الإقليد', 'Al-Iqlid'),
+    'an_nubdzah_as_sughra': ('النبذة الصغرى', 'An-Nubdzah as-Sughra'),
+    'al_watsiqah': ('الوثيقة', 'Al-Watsiqah'),
+    'dawair_al_iadah': ('دوائر الإعادة', "Dawa'ir al-I'adah"),
+    'izhar_al_ilm_al_maknun': ('إظهار العلم المكنون', "Izhar al-'Ilm"),
+    'al_masfufah_al_umm': ('المصفوفة الأم', 'Al-Masfufah al-Umm'),
+    'baina_yadai_ad_dajjal': ('بين يدي الدجال', 'Baina Yadai ad-Dajjal'),
+    'al_ihathah_wal_ihtiyath': ('الإحاطة والاحتياط', 'Al-Ihathah wa al-Ihtiyath'),
+    'al_utruhah': ('الأطروحة', 'Al-Utruhah'),
+    'at_talid_wat_tharif': ('التليد والطارف', 'At-Talid wa at-Tharif'),
+    'fash_al_aqiq': ('فص العقيق', "Fash al-'Aqiq"),
+    'az_zaubaah_al_asifah': ('الزوبعة العاصفة', "Az-Zauba'ah al-'Ashifah"),
+    'al_mahya_al_wadhih': ('المهيع الواضح', "Al-Mahya' al-Wadhih"),
+    'al_wishaj_al_masruj': ('الوشاج المسروج', 'Al-Wisyaj al-Masruj'),
+    'al_rumuz_wal_ashabi': ('الرموز والأصابع', "Ar-Rumuz wa al-Ashabi'"),
+    'al_idhah_wal_isyarah': ('الإيضاح والإشارة', 'Al-Idhah wa al-Isyarah'),
+    'at_tanshis_al_matsbut': ('التنصيص المثبوت', 'At-Tanshish al-Matsbut'),
+    'ihya_lughah_al_islam': ('إحياء لغة الإسلام', "Ihya' Lughah al-Islam"),
+    'at_tabshirah_ad_dawiyyah': ('التبصرة الدعوية', "At-Tabshirah ad-Da'wiyyah"),
+    'ihya_manhajiyah_an_namath': ('منهجية النمط الأوسط', 'Manhajiyah an-Namath'),
+    'al_hujaj_al_bayyinat': ('الحجج البينات', 'Al-Hujaj al-Bayyinat'),
+    'al_istiqdad_al_hatsitsah': ('الاستعداد الحثيثة', "Al-Isti'dad al-Hatsitsah"),
+    'al_abniyah_al_fikriyah': ('الأبنية الفكرية', 'Al-Abniyah al-Fikriyah'),
+    'al_marji_at_tarbawi': ('المرجع التربوي', "Al-Marji' at-Tarbawi"),
+    'al_munasharah_wal_muazarah': ('المناصرة والمؤازرة', "Al-Munasharah wa al-Mu'azarah"),
+    'inqadz_ma_yumkin': ('إنقاذ ما يمكن', 'Inqadz ma Yumkin'),
+    'dalil_al_murid_as_salik': ('دليل المريد السالك', 'Dalil al-Murid as-Salik'),
+    'risalah_syakhshiyah': ('رسالة شخصية', 'Risalah Syakhshiyah'),
+    'salamah_ad_darain': ('سلامة الدارين', 'Salamah ad-Darain'),
+    'syurut_al_ittishaf': ('شروط الاتصاف', 'Syurut al-Ittishaf'),
+    'mabadi_as_suluk': ('مبادئ السلوك', "Mabadi' as-Suluk"),
+    'manhaj_as_salamah': ('منهج السلامة', 'Manhaj as-Salamah'),
+    'nafkh_ar_ruh': ('نفخ الروح', 'Nafkh ar-Ruh'),
+    'at_takwin_al_adami': ('التكوين الآدمي', 'At-Takwin al-Adami'),
+    'al_marsad_an_nabawi_1': ('المرصد النبوي ١', 'Al-Marsad an-Nabawi 1'),
+    'al_marsad_an_nabawi_2': ('المرصد النبوي ٢', 'Al-Marsad an-Nabawi 2'),
+    'al_marsad_an_nabawi_3': ('المرصد النبوي ٣', 'Al-Marsad an-Nabawi 3'),
+    'al_marsad_an_nabawi_4': ('المرصد النبوي ٤', 'Al-Marsad an-Nabawi 4'),
+    'ash_shiddiq_al_akbar': ('الصديق الأكبر', 'Ash-Shiddiq al-Akbar'),
+    'al_mustasyriqun_wat_tanwiriyyun': ('المستشرقون والتنويريون', 'Al-Mustasyriqun'),
+    'al_muwajahah_as_safirah': ('المواجهة السافرة', 'Al-Muwajahah as-Safirah'),
+    'taqlib_al_ardh_al_khasyiah': ('تقليب الأرض الخاشعة', 'Taqlib al-Ardh'),
+  };
+
+  String get displayShortTitleAr {
+    if (shortTitleAr.trim().isNotEmpty) return shortTitleAr.trim();
+    return _shortFallbacks[bookId]?.$1 ?? titleAr;
+  }
+
+  String get displayShortTitleId {
+    if (shortTitleId.trim().isNotEmpty) return shortTitleId.trim();
+    return _shortFallbacks[bookId]?.$2 ?? titleId;
+  }
+
+  bool get isExclusiveEdition => !isFree;
+  bool get isTranslationEdition =>
+      language != 'ar' && language.isNotEmpty;
+
   static const MaktabahBook syarhAlUsusFallback = MaktabahBook(
     bookId: 'syarh_al_usus',
     bookVersion: 1,
@@ -242,6 +313,8 @@ class MaktabahBook {
     titleAr: 'شرح الأسس والمنطلقات',
     titleId: 'Syarh al-Usus wa al-Munthalaqat',
     titleEn: 'Explanation of al-Usus wa al-Munthalaqat',
+    shortTitleAr: 'شرح الأسس',
+    shortTitleId: 'Syarh al-Usus',
     authorAr: 'الحبيب أبو بكر العدني بن علي المشهور',
     authorId: "Al-Habib Abu Bakr al-'Adni ibn 'Ali al-Masyhur",
     editorAr: 'رفلي حسين',

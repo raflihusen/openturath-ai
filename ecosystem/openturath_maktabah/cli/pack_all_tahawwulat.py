@@ -54,6 +54,53 @@ SERIES_TITLES = {
     "tarikh_marsad": ("Marsad, Sirah & Pemikiran", "المرصد النبوي والسيرة والفكر"),
 }
 
+SHORT_TITLES_MAP: dict[str, tuple[str, str]] = {
+    "syarh_al_usus": ("شرح الأسس", "Syarh al-Usus"),
+    "al_usus_wal_munthalaqat": ("الأسس والمنطلقات", "Al-Usus wa al-Munthalaqat"),
+    "al_iqlid": ("الإقليد", "Al-Iqlid"),
+    "an_nubdzah_as_sughra": ("النبذة الصغرى", "An-Nubdzah as-Sughra"),
+    "al_watsiqah": ("الوثيقة", "Al-Watsiqah"),
+    "dawair_al_iadah": ("دوائر الإعادة", "Dawa'ir al-I'adah"),
+    "izhar_al_ilm_al_maknun": ("إظهار العلم المكنون", "Izhar al-'Ilm"),
+    "al_masfufah_al_umm": ("المصفوفة الأم", "Al-Masfufah al-Umm"),
+    "baina_yadai_ad_dajjal": ("بين يدي الدجال", "Baina Yadai ad-Dajjal"),
+    "al_ihathah_wal_ihtiyath": ("الإحاطة والاحتياط", "Al-Ihathah wa al-Ihtiyath"),
+    "al_utruhah": ("الأطروحة", "Al-Utruhah"),
+    "at_talid_wat_tharif": ("التليد والطارف", "At-Talid wa at-Tharif"),
+    "fash_al_aqiq": ("فص العقيق", "Fash al-'Aqiq"),
+    "az_zaubaah_al_asifah": ("الزوبعة العاصفة", "Az-Zauba'ah al-'Ashifah"),
+    "al_mahya_al_wadhih": ("المهيع الواضح", "Al-Mahya' al-Wadhih"),
+    "al_wishaj_al_masruj": ("الوشاج المسروج", "Al-Wisyaj al-Masruj"),
+    "al_rumuz_wal_ashabi": ("الرموز والأصابع", "Ar-Rumuz wa al-Ashabi'"),
+    "al_idhah_wal_isyarah": ("الإيضاح والإشارة", "Al-Idhah wa al-Isyarah"),
+    "at_tanshis_al_matsbut": ("التنصيص المثبوت", "At-Tanshish al-Matsbut"),
+    "ihya_lughah_al_islam": ("إحياء لغة الإسلام", "Ihya' Lughah al-Islam"),
+    "at_tabshirah_ad_dawiyyah": ("التبصرة الدعوية", "At-Tabshirah ad-Da'wiyyah"),
+    "ihya_manhajiyah_an_namath": ("منهجية النمط الأوسط", "Manhajiyah an-Namath"),
+    "al_hujaj_al_bayyinat": ("الحجج البينات", "Al-Hujaj al-Bayyinat"),
+    "al_istiqdad_al_hatsitsah": ("الاستعداد الحثيثة", "Al-Isti'dad al-Hatsitsah"),
+    "al_abniyah_al_fikriyah": ("الأبنية الفكرية", "Al-Abniyah al-Fikriyah"),
+    "al_marji_at_tarbawi": ("المرجع التربوي", "Al-Marji' at-Tarbawi"),
+    "al_munasharah_wal_muazarah": ("المناصرة والمؤازرة", "Al-Munasharah wa al-Mu'azarah"),
+    "inqadz_ma_yumkin": ("إنقاذ ما يمكن", "Inqadz ma Yumkin"),
+    "dalil_al_murid_as_salik": ("دليل المريد السالك", "Dalil al-Murid as-Salik"),
+    "risalah_syakhshiyah": ("رسالة شخصية", "Risalah Syakhshiyah"),
+    "salamah_ad_darain": ("سلامة الدارين", "Salamah ad-Darain"),
+    "syurut_al_ittishaf": ("شروط الاتصاف", "Syurut al-Ittishaf"),
+    "mabadi_as_suluk": ("مبادئ السلوك", "Mabadi' as-Suluk"),
+    "manhaj_as_salamah": ("منهج السلامة", "Manhaj as-Salamah"),
+    "nafkh_ar_ruh": ("نفخ الروح", "Nafkh ar-Ruh"),
+    "at_takwin_al_adami": ("التكوين الآدمي", "At-Takwin al-Adami"),
+    "al_marsad_an_nabawi_1": ("المرصد النبوي ١", "Al-Marsad an-Nabawi 1"),
+    "al_marsad_an_nabawi_2": ("المرصد النبوي ٢", "Al-Marsad an-Nabawi 2"),
+    "al_marsad_an_nabawi_3": ("المرصد النبوي ٣", "Al-Marsad an-Nabawi 3"),
+    "al_marsad_an_nabawi_4": ("المرصد النبوي ٤", "Al-Marsad an-Nabawi 4"),
+    "ash_shiddiq_al_akbar": ("الصديق الأكبر", "Ash-Shiddiq al-Akbar"),
+    "al_mustasyriqun_wat_tanwiriyyun": ("المستشرقون والتنويريون", "Al-Mustasyriqun"),
+    "al_muwajahah_as_safirah": ("المواجهة السافرة", "Al-Muwajahah as-Safirah"),
+    "taqlib_al_ardh_al_khasyiah": ("تقليب الأرض الخاشعة", "Taqlib al-Ardh"),
+}
+
 
 @dataclass(frozen=True)
 class BookSpec:
@@ -731,6 +778,8 @@ def main() -> None:
                 "title_ar": spec.title_ar,
                 "title_id": spec.title_id,
                 "title_en": spec.title_en,
+                "short_title_ar": SHORT_TITLES_MAP.get(spec.book_id, (spec.title_ar, spec.title_id))[0],
+                "short_title_id": SHORT_TITLES_MAP.get(spec.book_id, (spec.title_ar, spec.title_id))[1],
                 "author_ar": AUTHOR_AR_DEFAULT,
                 "author_id": AUTHOR_ID_DEFAULT,
                 "editor_ar": "رفلي حسين" if spec.book_id == "syarh_al_usus" else "",
@@ -822,7 +871,7 @@ def main() -> None:
             if spec.book_id == "syarh_al_usus":
                 printed_offset = 1
                 docx_paras = read_docx_paragraphs(docx_path)
-                word_pages, w_max = parse_word_pages(docx_path, txt_path)
+                word_pages, w_max = parse_word_pages(docx_path, txt_path, book_title_ar=spec.title_ar)
                 toc_entries, toc_src = extract_verified_toc(
                     doc=doc,
                     pdf_path=pdf_path,
@@ -834,7 +883,7 @@ def main() -> None:
                 )
             else:
                 docx_paras = read_docx_paragraphs(docx_path)
-                word_pages, w_max = parse_word_pages(docx_path, txt_path)
+                word_pages, w_max = parse_word_pages(docx_path, txt_path, book_title_ar=spec.title_ar)
                 printed_offset = detect_printed_page_offset(doc, w_max)
                 toc_entries, toc_src = extract_verified_toc(
                     doc=doc,
@@ -1000,6 +1049,8 @@ def main() -> None:
             "title_ar": spec.title_ar,
             "title_id": spec.title_id,
             "title_en": spec.title_en,
+            "short_title_ar": SHORT_TITLES_MAP.get(spec.book_id, (spec.title_ar, spec.title_id))[0],
+            "short_title_id": SHORT_TITLES_MAP.get(spec.book_id, (spec.title_ar, spec.title_id))[1],
             "author_ar": AUTHOR_AR_DEFAULT,
             "author_id": AUTHOR_ID_DEFAULT,
             "editor_ar": "رفلي حسين" if spec.book_id == "syarh_al_usus" else "",

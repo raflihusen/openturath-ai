@@ -6,6 +6,7 @@ import re
 import unicodedata
 import zipfile
 import xml.etree.ElementTree as ET
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -23,19 +24,50 @@ _INLINE_PAGE_RE = re.compile(
 )
 _MD_HEADING_RE = re.compile(r"^(#{1,4})\s+(.+?)\s*$")
 _FIHRIS_MARKER_RE = re.compile(
-    r"(?:الفهرس|فهرس\s+الموضوعات|فهرس\s+الكتاب|فهرس\s+المحتويات|المحتويات)\s*$"
+    r"^(?:\[\s*[^\]]{1,40}\]\s*)?(?:#+\s*)?(?:الفهرس|فهرس\s+الموضوعات|فهرس\s+الكتاب|فهرس\s+المحتويات|المحتويات)\s*$"
+)
+_BIBLIOGRAPHY_MARKER_RE = re.compile(
+    r"(?:قائمة\s+المؤلفات|من\s+مؤلفات\s+المؤلف|من\s+آثار\s+المؤلف|كتب\s+صدرت\s+للمؤلف|إصدارات\s+(?:الدعوة|المؤلف))"
 )
 _FIHRIS_END_NUM_RE = re.compile(r"^(.+?)\s+([0-9١٢٣٤٥٦٧٨٩٠]{1,4})\s*$")
 _FIHRIS_PREFIX_NUM_RE = re.compile(
     r"^([0-9١٢٣٤٥٦٧٨٩٠]{1,4})[\s.\-–—]+(.+?)\s*$"
 )
 _CLASSICAL_HEADING_RE = re.compile(
-    r"^(?:بسم الله الرحمن الرحيم|المطلع\s+القرآني|المطلع\s+النبوي|المطلع\s+الأبوي|الإهداء|"
+    r"^(?:"
+    r"بسم الله الرحمن الرحيم|المطلع\s+القرآني|المطلع\s+النبوي|المطلع\s+الأبوي|الإهداء|شاهد\s+الحال|"
     r"مقدمة(?:\s+المؤلف|\s+الكتاب|\s+الشرح|\s+التحقيق)?|المقدمة|تمهيد|التمهيد|تقديم|الباعث|"
     r"المدخل|إطلالة|الإطلالة|"
-    r"(?:الباب|الفصل|المبحث|المطلب|الوقفة|المرحلة|القاعدة|الركن|الأصل|المقصد|المحور|المقال|الدرس|المسألة|التنبيه)\s+(?:الأول|الأولى|الثاني|الثانية|الثالث|الثالثة|الرابع|الرابعة|الخامس|الخامسة|السادس|السادسة|السابع|الثامن|التاسع|العاشر|[0-9١٢٣٤٥٦٧٨٩٠]+).*|"
-    r"الخاتمة|خاتمة(?:\s+الكتاب)?|ما\s+قبل\s+الخاتمة|ثبت\s+المراجع|المصادر\s+والمراجع|المراجع|قائمة\s+المصادر)\s*$"
+    r"(?:الباب|الفصل|المبحث|المطلب|الوقفة|المرحلة|القاعدة|الركن|الأصل|المقصد|المحور|المقال|الدرس|المسألة|التنبيه|فصل)\s+(?:الأول|الأولى|الثاني|الثانية|الثالث|الثالثة|الرابع|الرابعة|الخامس|الخامسة|السادس|السادسة|السابع|الثامن|التاسع|العاشر|[0-9١٢٣٤٥٦٧٨٩٠]+)(?:\s*[:：\-–—]\s*.{2,45})?|"
+    r"الخاتمة|خاتمة(?:\s+الكتاب)?|ما\s+قبل\s+الخاتمة|ثبت\s+المراجع|المصادر\s+والمراجع|المراجع|قائمة\s+المصادر"
+    r")\s*$"
 )
+_RUNNING_HEADER_NOISE_RE = re.compile(
+    r"(?:نسخة\s+تحت\s+التعديل|النسخة\s+تحت\s+التعديل|نسخة\s+قيد\s+التعديل|نسخة\s+تجريبية)"
+)
+
+_INVALID_TOC_GENERIC = frozenset({
+    "الموضوع",
+    "الصفحة",
+    "الموضوع الصفحة",
+    "ت",
+    "البيان",
+    "بدون عنوان",
+    "structured bookmarks",
+    "bookmarks",
+    "outline",
+    "table of contents",
+})
+_PREPOSITION_STUBS = frozenset({"في", "من", "على", "عن", "إلى", "مع", "بين", "حول", "أو", "ثم"})
+_DATE_OR_STAMP_RE = re.compile(
+    r"(?:^[0-9١٢٣٤٥٦٧٨٩٠\s\-–—/().。V]+$|"
+    r"^[0-9١٢٣٤٥٦٧٨٩٠\s]*هـ\s*[-–—]\s*[0-9١٢٣٤٥٦٧٨٩٠\s]*م$|"
+    r"نسخة\s+(?:قيد|تحت)|"
+    r"^سلسلة\s+تأصيل|"
+    r"@|http|www\.|\.com|"
+    r"^(?:اسم الكتاب|اسم المؤلف|حقوق الطبع|الطبعة|قياس|رقم|\[حاشية))"
+)
+_NUMBERED_BIBLIO_RE = re.compile(r"^[0-9١٢٣٤٥٦٧٨٩٠]{1,3}\s*[.\-)]\s+.+\([0-9]+\)\.?$")
 
 
 def arabic_digits_to_int(raw: str) -> int | None:
@@ -56,6 +88,36 @@ def arabic_digits_to_int(raw: str) -> int | None:
         return None
 
 
+def _parse_fihris_column_number(raw: str) -> int | None:
+    """Mengurai nomor halaman kolom tabel Fihris, termasuk artefak OCR digit tunggal."""
+    cleaned = unicodedata.normalize("NFKC", raw).strip("()[] \t.")
+    if cleaned == "。":
+        return 5
+    if cleaned in {"V", "v"}:
+        return 7
+    if cleaned in {"I", "l", "|"}:
+        return 1
+    if re.fullmatch(r"[0-9\u0660-\u0669\u06F0-\u06F9]{1,4}", cleaned):
+        return arabic_digits_to_int(cleaned)
+    return None
+
+
+def is_running_header_noise(line: str, book_title_ar: str = "") -> bool:
+    s = unicodedata.normalize("NFKC", line).strip()
+    if not s:
+        return False
+    if len(s) <= 80 and _RUNNING_HEADER_NOISE_RE.search(s):
+        return True
+    if book_title_ar:
+        words = [w for w in normalize_arabic_search(book_title_ar).split() if len(w) >= 2]
+        prefix = " ".join(words[:2])
+        if prefix and len(s) <= 55:
+            norm_s = normalize_arabic_search(re.sub(r"[0-9١٢٣٤٥٦٧٨٩٠()\[\]\-–—]+", " ", s))
+            if norm_s == prefix and any(ch.isdigit() or "\u0660" <= ch <= "\u0669" for ch in s):
+                return True
+    return False
+
+
 def read_docx_paragraphs(docx_path: Path) -> list[str]:
     """Membaca paragraf non-kosong dari berkas .docx secara berurutan."""
     with zipfile.ZipFile(docx_path) as zf:
@@ -68,18 +130,54 @@ def read_docx_paragraphs(docx_path: Path) -> list[str]:
     return paras
 
 
+def _strip_repeating_page_headers(pages: dict[int, list[str]], book_title_ar: str = "") -> dict[int, list[str]]:
+    """Menghapus header/footer berulang antar-halaman dari teks bersih Word."""
+    boundary_counts: Counter[str] = Counter()
+    for pr_pg, lines in pages.items():
+        if not lines:
+            continue
+        samples = lines[:2] + (lines[-2:] if len(lines) > 2 else [])
+        seen_pg: set[str] = set()
+        for ln in samples:
+            if len(ln) > 70 or is_running_header_noise(ln, book_title_ar):
+                continue
+            skeleton = normalize_arabic_search(re.sub(r"[0-9١٢٣٤٥٦٧٨٩٠()\[\].,،\-–—]+", " ", ln))
+            if skeleton and len(skeleton) >= 4 and skeleton not in seen_pg:
+                seen_pg.add(skeleton)
+                boundary_counts[skeleton] += 1
+
+    repeating = {k for k, c in boundary_counts.items() if c >= 4}
+    cleaned_pages: dict[int, list[str]] = {}
+    for pr_pg, lines in pages.items():
+        kept: list[str] = []
+        for idx, ln in enumerate(lines):
+            if is_running_header_noise(ln, book_title_ar):
+                continue
+            if idx <= 1 or idx >= len(lines) - 2:
+                skel = normalize_arabic_search(re.sub(r"[0-9١٢٣٤٥٦٧٨٩٠()\[\].,،\-–—]+", " ", ln))
+                if skel in repeating and len(ln) <= 70:
+                    continue
+            kept.append(ln)
+        if kept:
+            cleaned_pages[pr_pg] = kept
+    return cleaned_pages
+
+
 def parse_word_pages(
     docx_path: Path,
     txt_fallback_path: Path | None = None,
+    *,
+    book_title_ar: str = "",
 ) -> tuple[dict[int, list[str]], int]:
     """Mengelompokkan teks bersih Word ke dalam nomor halaman tercetak (`1..M`)."""
     paras = read_docx_paragraphs(docx_path)
-    # Cek apakah docx memiliki penanda halaman yang memadai
     pages: dict[int, list[str]] = {}
     current_page = 1
     page_markers_seen = 0
 
     for raw in paras:
+        if is_running_header_noise(raw, book_title_ar):
+            continue
         m_pg = _PAGE_LINE_RE.match(raw)
         if m_pg:
             num = arabic_digits_to_int(m_pg.group(1))
@@ -95,20 +193,19 @@ def parse_word_pages(
                 current_page = num
                 page_markers_seen += 1
             rest = m_in.group(2).strip()
-            if rest:
+            if rest and not is_running_header_noise(rest, book_title_ar):
                 pages.setdefault(current_page, []).append(rest)
             continue
 
         pages.setdefault(current_page, []).append(raw)
 
-    # Jika .docx ternyata tidak memuat penanda halaman cukup, coba .txt hasil kurasi
     if page_markers_seen < 3 and txt_fallback_path is not None and txt_fallback_path.exists():
         pages = {}
         current_page = 1
         page_markers_seen = 0
         for raw in txt_fallback_path.read_text(encoding="utf-8", errors="ignore").splitlines():
             clean = unicodedata.normalize("NFKC", raw).strip()
-            if not clean:
+            if not clean or is_running_header_noise(clean, book_title_ar):
                 continue
             m_in = _INLINE_PAGE_RE.match(clean)
             if m_in:
@@ -117,7 +214,7 @@ def parse_word_pages(
                     current_page = num
                     page_markers_seen += 1
                 rest = m_in.group(2).strip()
-                if rest:
+                if rest and not is_running_header_noise(rest, book_title_ar):
                     pages.setdefault(current_page, []).append(rest)
                 continue
             m_md_pg = re.match(r"^##\s*.*?ص\s*([0-9١٢٣٤٥٦٧٨٩٠]+)\s*$", clean)
@@ -129,6 +226,7 @@ def parse_word_pages(
                 continue
             pages.setdefault(current_page, []).append(clean)
 
+    pages = _strip_repeating_page_headers(pages, book_title_ar)
     max_page = max(pages.keys()) if pages else 1
     return pages, max_page
 
@@ -138,7 +236,6 @@ def detect_printed_page_offset(doc: pymupdf.Document, word_max_page: int) -> int
     total = len(doc)
     if total <= 1:
         return 0
-    # Sampel angka halaman berdiri sendiri di baris atas/bawah halaman PDF tengah
     diffs: list[int] = []
     step = max(1, total // 18)
     for idx in range(min(4, total), total - 1, step):
@@ -155,12 +252,10 @@ def detect_printed_page_offset(doc: pymupdf.Document, word_max_page: int) -> int
                         break
 
     if len(diffs) >= 2:
-        # Pilih modus diff yang konsisten
         best = max(set(diffs), key=diffs.count)
         if diffs.count(best) >= 2:
             return best
 
-    # Fallback: jika PDF punya halaman sampul depan kosong lalu total - word_max_page berada di 1..4
     first_page_txt = (doc[0].get_text("text") or "").strip()
     diff_max = total - word_max_page
     if not first_page_txt and 1 <= diff_max <= 4:
@@ -178,41 +273,30 @@ def _clean_toc_title(raw: str) -> str:
     s = re.sub(r"^\*\*(.+)\*\*$", r"\1", s).strip()
     s = re.sub(r"^\[\s*[^\]]{1,80}?(?:ص|[:：])\s*[:：]?\s*[0-9١٢٣٤٥٦٧٨٩٠]+\s*\]\s*", "", s).strip()
     s = re.sub(r"^#{1,4}\s*", "", s).strip()
-    s = re.sub(r"[.\u2026_]{2,}$", "", s).strip()
+    s = re.sub(r"\s*[.\u2026_]{2,}$", "", s).strip()
+    s = re.sub(r"\s*\([0-9١٢٣٤٥٦٧٨٩٠]{1,3}\)\.?\s*$", "", s).strip()
     s = re.sub(r"\s+", " ", s)
     return s
 
 
-_INVALID_TOC_GENERIC = frozenset({
-    "الموضوع",
-    "الصفحة",
-    "الموضوع الصفحة",
-    "ت",
-    "البيان",
-    "structured bookmarks",
-    "bookmarks",
-    "outline",
-    "table of contents",
-})
-_PREPOSITION_STUBS = frozenset({"في", "من", "على", "عن", "إلى", "مع", "بين", "حول", "أو", "ثم"})
-_DATE_OR_STAMP_RE = re.compile(
-    r"(?:^[0-9١٢٣٤٥٦٧٨٩٠\s\-–—/]+$|"
-    r"^[0-9١٢٣٤٥٦٧٨٩٠\s]*هـ\s*[-–—]\s*[0-9١٢٣٤٥٦٧٨٩٠\s]*م$|"
-    r"نسخة\s+قيد|"
-    r"^سلسلة\s+تأصيل|"
-    r"^(?:اسم الكتاب|اسم المؤلف|حقوق الطبع|الطبعة|قياس|رقم|http|www|@|\[حاشية))"
-)
-
-
-def _is_meaningful_toc_title(title: str, *, allow_short_classical: bool = False) -> bool:
+def _is_meaningful_toc_title(
+    title: str,
+    *,
+    allow_short_classical: bool = False,
+    book_title_ar: str = "",
+) -> bool:
     if not title or len(title) < 3:
         return False
     low = title.lower()
     if low in _INVALID_TOC_GENERIC:
         return False
+    if is_running_header_noise(title, book_title_ar):
+        return False
     if _DATE_OR_STAMP_RE.search(title):
         return False
-    if re.search(r"(?:هـ|م|14\d\d|19\d\d|20\d\d)$", title) and len(title) <= 20:
+    if _NUMBERED_BIBLIO_RE.match(title):
+        return False
+    if re.search(r"(?:\d\s*(?:هـ|م)|(?:13|14|19|20)\d{2})$", title) and len(title) <= 26:
         return False
     words = title.split()
     if not allow_short_classical and not _CLASSICAL_HEADING_RE.match(title):
@@ -221,100 +305,339 @@ def _is_meaningful_toc_title(title: str, *, allow_short_classical: bool = False)
     return True
 
 
+def _locate_title_in_word_pages(
+    title: str,
+    word_pages: dict[int, list[str]] | None,
+    min_page: int,
+    max_page: int,
+) -> int | None:
+    """Mencari halaman cetak asli di teks Word bila angka Fihris melompat mundur akibat salah cetak."""
+    if not word_pages:
+        return None
+    target_norm = normalize_arabic_search(title)
+    if len(target_norm) < 6:
+        return None
+    words = target_norm.split()
+    probe = " ".join(words[: min(4, len(words))])
+    for pr_pg in range(max(1, min_page), max_page + 1):
+        lines = word_pages.get(pr_pg)
+        if not lines:
+            continue
+        joined = normalize_arabic_search(" ".join(lines[:8]))
+        if probe in joined:
+            return pr_pg
+    return None
+
+
+def _parse_split_column_fihris(
+    lines: list[str],
+    total_pdf_pages: int,
+    printed_offset: int,
+    book_title_ar: str,
+) -> list[dict[str, Any]]:
+    """Mengurai tabel Fihris 2-kolom yang terpisah menjadi blok judul [T1..Tn] lalu blok angka [P1..Pn]."""
+    cleaned_titles: list[str] = []
+    column_nums: list[int] = []
+    collecting_nums = False
+
+    for raw in lines:
+        s = unicodedata.normalize("NFKC", raw).strip()
+        if not s or _PAGE_LINE_RE.match(s) or _FIHRIS_MARKER_RE.match(s):
+            continue
+        if is_running_header_noise(s, book_title_ar):
+            continue
+        num = _parse_fihris_column_number(s)
+        if num is not None:
+            # Hindari nomor halaman Fihris itu sendiri (mis. '(٩٧)' di awal blok angka)
+            if not collecting_nums and s.startswith("(") and s.endswith(")") and num >= max(1, total_pdf_pages - 4):
+                continue
+            collecting_nums = True
+            if 1 <= num <= total_pdf_pages:
+                column_nums.append(num)
+            continue
+
+        if collecting_nums:
+            # Jika baru ketemu judul lagi setelah daftar angka lengkap, hentikan
+            if len(column_nums) >= 5:
+                break
+            continue
+
+        title = _clean_toc_title(s)
+        if title and _is_meaningful_toc_title(title, allow_short_classical=True, book_title_ar=book_title_ar) and len(title) <= 105:
+            cleaned_titles.append(title)
+
+    if len(cleaned_titles) >= 5 and len(column_nums) >= 5:
+        pair_count = min(len(cleaned_titles), len(column_nums))
+        entries: list[dict[str, Any]] = []
+        last_pdf_pg = 1
+        for title, num in zip(cleaned_titles[:pair_count], column_nums[:pair_count]):
+            pdf_pg = max(last_pdf_pg, min(total_pdf_pages, num + printed_offset))
+            last_pdf_pg = pdf_pg
+            lvl = 1 if any(k in title for k in ("الباب", "القسم", "المقدمة", "الخاتمة", "التمهيد")) else 2
+            entries.append({
+                "level": lvl,
+                "title": title,
+                "pdf_page": pdf_pg,
+                "printed_page": num,
+            })
+        return entries
+    return []
+
+
+def _finalize_monotonic_entries(
+    raw_entries: list[dict[str, Any]],
+    total_pdf_pages: int,
+    printed_offset: int,
+    word_pages: dict[int, list[str]] | None,
+) -> list[dict[str, Any]]:
+    """Memastikan urutan halaman non-turun (monotonic), memulihkan typo cetak, dan merapikan level/id."""
+    if not raw_entries:
+        return []
+    dedup: list[dict[str, Any]] = []
+    seen: set[tuple[str, int]] = set()
+    last_pdf_pg = 1
+    last_pr_pg = 1
+
+    for idx, item in enumerate(raw_entries):
+        title = _clean_toc_title(item["title"])
+        pr_pg = int(item.get("printed_page") or 1)
+        pdf_pg = int(item.get("pdf_page") or 1)
+
+        if pdf_pg < last_pdf_pg:
+            next_pr = raw_entries[idx + 1].get("printed_page", total_pdf_pages) if idx + 1 < len(raw_entries) else total_pdf_pages
+            recovered = _locate_title_in_word_pages(
+                title,
+                word_pages,
+                last_pr_pg,
+                min(total_pdf_pages, max(last_pr_pg + 45, int(next_pr))),
+            )
+            if recovered is not None:
+                pr_pg = recovered
+                pdf_pg = max(last_pdf_pg, min(total_pdf_pages, pr_pg + printed_offset))
+            else:
+                pdf_pg = last_pdf_pg
+                pr_pg = max(last_pr_pg, pr_pg)
+
+        key = (normalize_arabic_search(title), pdf_pg)
+        if not key[0] or key in seen:
+            continue
+        seen.add(key)
+        last_pdf_pg = pdf_pg
+        last_pr_pg = max(last_pr_pg, pr_pg)
+        dedup.append({
+            "level": int(item.get("level", 2)),
+            "title": title,
+            "pdf_page": pdf_pg,
+            "printed_page": pr_pg,
+        })
+
+    if dedup and all(e["level"] >= 2 for e in dedup):
+        for e in dedup:
+            e["level"] = 1
+    for i, e in enumerate(dedup, start=1):
+        e["id"] = i
+    return dedup
+
+
 def _parse_fihris_lines(
     lines: list[str],
     total_pdf_pages: int,
     printed_offset: int,
+    *,
+    book_title_ar: str = "",
+    word_pages: dict[int, list[str]] | None = None,
 ) -> list[dict[str, Any]]:
     """Mengurai baris daftar isi tercetak (`Judul .... Halaman`) menjadi entri TOC terkalibrasi."""
     entries: list[dict[str, Any]] = []
     pending_title: str | None = None
+    max_pr_seen = 0
+    seen_khatimah = False
 
     for raw in lines:
-        line = _clean_toc_title(raw)
+        raw_norm = unicodedata.normalize("NFKC", raw).strip()
+        if not raw_norm:
+            continue
+        if _BIBLIOGRAPHY_MARKER_RE.search(raw_norm) and len(entries) >= 5:
+            break
+        line = _clean_toc_title(raw_norm)
         if not line or len(line) < 2:
             continue
         if _PAGE_LINE_RE.match(line) or _FIHRIS_MARKER_RE.match(line):
             continue
-        if not _is_meaningful_toc_title(line, allow_short_classical=True):
+        if is_running_header_noise(line, book_title_ar):
             continue
-
-        # Lewati paragraf panjang yang bukan entri Fihris
-        if len(line) > 150:
+        if not _is_meaningful_toc_title(line, allow_short_classical=True, book_title_ar=book_title_ar):
+            continue
+        if len(line) > 125:
             pending_title = None
             continue
 
-        # Kasus 1: "Judul Bab .... 123" (bebas backtracking)
+        def _accept_entry(title_val: str, num_val: int) -> bool:
+            nonlocal max_pr_seen, seen_khatimah
+            # Hentikan bila daftar isi utama telah selesai (>45% isi atau melewati الخاتمة)
+            # lalu muncul blok baru bernomor kecil (lampiran / draf kedua / daftar karya).
+            if len(entries) >= 8 and (seen_khatimah or max_pr_seen >= max(24, int(total_pdf_pages * 0.45))):
+                if num_val < max_pr_seen * 0.55 and (max_pr_seen - num_val) >= 25:
+                    return False
+            pdf_pg = max(1, min(total_pdf_pages, num_val + printed_offset))
+            lvl = 1 if any(k in title_val for k in ("الباب", "القسم", "المجلد", "المقدمة", "الخاتمة", "التمهيد")) else 2
+            entries.append({
+                "level": lvl,
+                "title": title_val,
+                "pdf_page": pdf_pg,
+                "printed_page": num_val,
+            })
+            if num_val > max_pr_seen:
+                max_pr_seen = num_val
+            if "الخاتمة" in title_val or title_val.startswith("خاتمة"):
+                seen_khatimah = True
+            return True
+
+        # Kasus 1: "Judul Bab .... 123"
         cleaned_sep = re.sub(r"[.\u2026_]{2,}", " ", line).strip()
         m = _FIHRIS_END_NUM_RE.match(cleaned_sep)
         if m:
             title = _clean_toc_title(m.group(1))
             num = arabic_digits_to_int(m.group(2))
-            if title and num and 1 <= num <= total_pdf_pages and _is_meaningful_toc_title(title):
-                pdf_pg = max(1, min(total_pdf_pages, num + printed_offset))
-                lvl = 1 if any(k in title for k in ("الباب", "القسم", "المجلد", "المقدمة", "الخاتمة", "التمهيد")) else 2
-                entries.append({
-                    "level": lvl,
-                    "title": title,
-                    "pdf_page": pdf_pg,
-                    "printed_page": num,
-                })
+            if (
+                title
+                and num
+                and 1 <= num <= total_pdf_pages
+                and len(title) <= 95
+                and _is_meaningful_toc_title(title, allow_short_classical=True, book_title_ar=book_title_ar)
+            ):
+                if not _accept_entry(title, num):
+                    break
                 pending_title = None
                 continue
 
-        # Kasus 2: Nomor di awal kolom ("123   Judul Bab" akibat arah tabel RTL->LTR OCR)
+        # Kasus 2: Nomor di awal kolom ("123   Judul Bab")
         m2 = _FIHRIS_PREFIX_NUM_RE.match(line)
         if m2:
             num = arabic_digits_to_int(m2.group(1))
             title = _clean_toc_title(m2.group(2))
-            if title and num and 1 <= num <= total_pdf_pages and len(title) >= 4 and not title[0].isdigit() and _is_meaningful_toc_title(title):
-                pdf_pg = max(1, min(total_pdf_pages, num + printed_offset))
-                entries.append({
-                    "level": 2,
-                    "title": title,
-                    "pdf_page": pdf_pg,
-                    "printed_page": num,
-                })
+            if (
+                title
+                and num
+                and 1 <= num <= total_pdf_pages
+                and 4 <= len(title) <= 95
+                and not title[0].isdigit()
+                and _is_meaningful_toc_title(title, allow_short_classical=True, book_title_ar=book_title_ar)
+            ):
+                if not _accept_entry(title, num):
+                    break
                 pending_title = None
                 continue
 
-        # Kasus 3: Angka halaman berdiri sendiri di baris berikutnya setelah judul
-        if re.fullmatch(r"[0-9١٢٣٤٥٦٧٨٩٠]{1,4}", line) and pending_title and _is_meaningful_toc_title(pending_title):
+        # Kasus 3: Angka halaman berdiri sendiri tepat di baris setelah judul
+        if re.fullmatch(r"[0-9١٢٣٤٥٦٧٨٩٠]{1,4}", line) and pending_title:
             num = arabic_digits_to_int(line)
-            if num and 1 <= num <= total_pdf_pages:
-                pdf_pg = max(1, min(total_pdf_pages, num + printed_offset))
-                entries.append({
-                    "level": 2,
-                    "title": pending_title,
-                    "pdf_page": pdf_pg,
-                    "printed_page": num,
-                })
+            if (
+                num
+                and 1 <= num <= total_pdf_pages
+                and _is_meaningful_toc_title(pending_title, allow_short_classical=True, book_title_ar=book_title_ar)
+            ):
+                if not _accept_entry(pending_title, num):
+                    break
                 pending_title = None
                 continue
 
-        if 4 <= len(line) <= 75 and not re.search(r"[.!؟]$", line):
+        if 4 <= len(line) <= 85 and not re.search(r"[.!؟]$", line):
             pending_title = line
         else:
             pending_title = None
 
-    # Jaga urutan menaik & hapus duplikat judul-halaman
-    dedup: list[dict[str, Any]] = []
-    seen: set[tuple[str, int]] = set()
-    for e in entries:
-        key = (normalize_arabic_search(e["title"]), e["pdf_page"])
-        if key not in seen and key[0]:
-            seen.add(key)
-            dedup.append(e)
+    # Kasus 4: Tabel 2-kolom terpisah ([T1..Tn] diikuti [P1..Pn]) bila kasus 1-3 belum cukup
+    if len(entries) < 5:
+        split_entries = _parse_split_column_fihris(lines, total_pdf_pages, printed_offset, book_title_ar)
+        if len(split_entries) >= 5:
+            return _finalize_monotonic_entries(split_entries, total_pdf_pages, printed_offset, word_pages)
 
-    if len(dedup) >= 3:
-        # Pastikan level root rapi: promosikan bila semua level == 2
-        if all(e["level"] >= 2 for e in dedup):
-            for e in dedup:
-                e["level"] = 1
-        for i, e in enumerate(dedup, start=1):
-            e["id"] = i
-        return dedup
+    if len(entries) >= 5:
+        return _finalize_monotonic_entries(entries, total_pdf_pages, printed_offset, word_pages)
     return []
+
+
+def _find_docx_fihris_slice(docx_paras: list[str]) -> list[str]:
+    """Menemukan blok daftar isi di ekor `.docx` baik berlabel الفهرس maupun gugus entri padat."""
+    n = len(docx_paras)
+    search_floor = int(n * 0.55)
+
+    # 1. Prioritaskan penanda الفهرس terawal di paruh belakang dokumen agar seluruh daftar isi tercakup
+    for idx in range(search_floor, n):
+        line = docx_paras[idx].strip()
+        if _FIHRIS_MARKER_RE.match(line):
+            return docx_paras[idx:]
+
+    # 2. Deteksi gugus padat `Judul + Nomor Halaman` pada 30% bagian akhir dokumen (tanpa judul الفهرس)
+    tail_start = int(n * 0.70)
+    numbered_indices: list[int] = []
+    for idx in range(tail_start, n):
+        cleaned = _clean_toc_title(docx_paras[idx])
+        if _FIHRIS_END_NUM_RE.match(re.sub(r"[.\u2026_]{2,}", " ", cleaned).strip()):
+            numbered_indices.append(idx)
+    if len(numbered_indices) >= 6:
+        first_hit = numbered_indices[0]
+        slice_start = max(tail_start, first_hit - 3)
+        return docx_paras[slice_start:]
+    return []
+
+
+def _extract_word_structural_headings(
+    *,
+    word_pages: dict[int, list[str]],
+    total_pages: int,
+    printed_offset: int,
+    book_title_ar: str,
+) -> list[dict[str, Any]]:
+    """Menyusun TOC dari tajuk struktural bersih di Word (tanpa header berulang / bait syair)."""
+    struct_entries: list[dict[str, Any]] = []
+    seen_titles: set[str] = set()
+    book_norm = normalize_arabic_search(book_title_ar)
+
+    for pr_pg in sorted(word_pages.keys()):
+        lines = word_pages[pr_pg]
+        for pos, line in enumerate(lines[:5]):
+            title = _clean_toc_title(line)
+            t_norm = normalize_arabic_search(title)
+            if not title or len(title) < 4 or len(title) > 65:
+                continue
+            if _BIBLIOGRAPHY_MARKER_RE.search(title):
+                return _finalize_monotonic_entries(struct_entries, total_pages, printed_offset, word_pages)
+            if t_norm in seen_titles or t_norm == book_norm:
+                continue
+            if not _is_meaningful_toc_title(title, allow_short_classical=False, book_title_ar=book_title_ar):
+                continue
+
+            is_classical = bool(_CLASSICAL_HEADING_RE.match(title))
+            next_len = len(lines[pos + 1]) if pos + 1 < len(lines) else 0
+            # Tajuk berdiri sendiri: tidak muncul di halaman sampul (pr_pg > 3), pendek, tanpa tanda baca kalimat,
+            # diikuti paragraf prosa panjang — hindari bait syair berima (mis. نظم وشرح 6-10 kata berima).
+            word_count = len(title.split())
+            looks_like_verse = word_count >= 6 and (
+                re.search(r"(?:را|رى|نا|يا|ها|ما|لا)$", title) is not None
+                or "—" in title
+            )
+            is_standalone = (
+                pr_pg >= 3
+                and pos <= 2
+                and 5 <= len(title) <= 48
+                and word_count <= 7
+                and not looks_like_verse
+                and not re.search(r"[.!؟،؛:\-–—]$", title)
+                and next_len >= max(85, len(title) * 2.2)
+            )
+            if is_classical or is_standalone:
+                seen_titles.add(t_norm)
+                pdf_pg = max(1, min(total_pages, pr_pg + printed_offset))
+                struct_entries.append({
+                    "level": 1 if is_classical else 2,
+                    "title": title,
+                    "pdf_page": pdf_pg,
+                    "printed_page": pr_pg,
+                })
+
+    return _finalize_monotonic_entries(struct_entries, total_pages, printed_offset, word_pages)
 
 
 def extract_verified_toc(
@@ -327,10 +650,10 @@ def extract_verified_toc(
     printed_offset: int,
     book_title_ar: str,
 ) -> tuple[list[dict[str, Any]], str]:
-    """Membangun Daftar Isi (TOC) terverifikasi dari outline PDF, الفهرس Word/TXT, OCR tail PDF, & struktur bab."""
+    """Membangun Daftar Isi (TOC) terverifikasi & monotonik dari outline PDF bersih, الفهرس .docx, & struktur bab."""
     total_pages = len(doc)
 
-    # 1. Embedded PDF Outline kaya (>= 8 entri bermakna)
+    # 1. Embedded PDF Outline kaya & terverifikasi (>= 8 entri bermakna bebas mojibake)
     raw_toc = doc.get_toc(simple=True)
     outline_has_mojibake = any(
         re.search(r"[\u00c0-\u00ff]", str(r[1])) for r in raw_toc[:20]
@@ -340,173 +663,110 @@ def extract_verified_toc(
         skipped_root = False
         for row in raw_toc:
             lvl = max(1, min(3, int(row[0])))
-            title = _clean_toc_title(str(row[1]))
+            title = unicodedata.normalize("NFKC", str(row[1])).strip()
             if not title or title.lower() in _INVALID_TOC_GENERIC:
                 if lvl == 1:
                     skipped_root = True
                 continue
-            if not _is_meaningful_toc_title(title, allow_short_classical=True):
+            if not _is_meaningful_toc_title(title, allow_short_classical=True, book_title_ar=book_title_ar):
                 continue
             if skipped_root and lvl > 1:
                 lvl -= 1
             pdf_pg = max(1, min(total_pages, int(row[2])))
             pr_pg = max(1, pdf_pg - printed_offset) if pdf_pg > printed_offset else pdf_pg
             entries.append({
-                "id": len(entries) + 1,
                 "level": lvl,
                 "title": title,
                 "pdf_page": pdf_pg,
                 "printed_page": pr_pg,
             })
         if len(entries) >= 8:
-            return entries, "pdf_outline"
+            return _finalize_monotonic_entries(entries, total_pages, printed_offset, word_pages), "pdf_outline"
 
-    # 2. Cari bagian الفهرس di ekor Word .docx
-    fihris_lines: list[str] = []
-    fihris_start = None
-    search_start = int(len(docx_paras) * 0.55)
-    for idx in range(len(docx_paras) - 1, max(-1, search_start - 1), -1):
-        if _FIHRIS_MARKER_RE.search(docx_paras[idx]):
-            fihris_start = idx
-            break
-    if fihris_start is not None:
-        fihris_lines = docx_paras[fihris_start:]
-        parsed = _parse_fihris_lines(fihris_lines, total_pages, printed_offset)
+    # 2. Cari bagian الفهرس bersih di ekor Word .docx
+    fihris_slice = _find_docx_fihris_slice(docx_paras)
+    if fihris_slice:
+        parsed = _parse_fihris_lines(
+            fihris_slice,
+            total_pages,
+            printed_offset,
+            book_title_ar=book_title_ar,
+            word_pages=word_pages,
+        )
         if len(parsed) >= 5:
+            # Jika fihris yang ditemukan hanya potongan paruh akhir buku (mis. p. 103..154 pada fash_al_aqiq),
+            # lengkapi bagian awal dengan tajuk struktural bersih sebelum halaman pertama fihris.
+            if parsed[0]["pdf_page"] > max(20, int(total_pages * 0.40)):
+                head_struct = [
+                    e
+                    for e in _extract_word_structural_headings(
+                        word_pages=word_pages,
+                        total_pages=total_pages,
+                        printed_offset=printed_offset,
+                        book_title_ar=book_title_ar,
+                    )
+                    if e["pdf_page"] < parsed[0]["pdf_page"]
+                ]
+                if head_struct:
+                    parsed = _finalize_monotonic_entries(head_struct + parsed, total_pages, printed_offset, word_pages)
             return parsed, "docx_fihris"
 
-    # 3. Cari bagian الفهرس di Sudah_MD_v6/*.txt
-    txt_lines: list[str] = []
+    # 3. Tajuk struktural bersih dari Word (.docx)
+    struct_entries = _extract_word_structural_headings(
+        word_pages=word_pages,
+        total_pages=total_pages,
+        printed_offset=printed_offset,
+        book_title_ar=book_title_ar,
+    )
+    # Jika ekor .docx hanya memuat potongan akhir fihris (<5 atau >4 baris parsial seperti fash_al_aqiq 102..153),
+    # gabungkan secara unik dengan tajuk struktural awal.
+    if fihris_slice:
+        partial_fihris = _parse_fihris_lines(
+            fihris_slice,
+            total_pages,
+            printed_offset,
+            book_title_ar=book_title_ar,
+            word_pages=word_pages,
+        )
+        if partial_fihris:
+            merged = struct_entries + partial_fihris
+            struct_entries = _finalize_monotonic_entries(merged, total_pages, printed_offset, word_pages)
+
+    if len(struct_entries) >= 4:
+        return struct_entries, "word_structural"
+
+    # 4. Fallback .txt Fihris hanya bila .docx belum mencukupi
     if txt_fallback_path is not None and txt_fallback_path.exists():
-        txt_lines = [unicodedata.normalize("NFKC", x).strip() for x in txt_fallback_path.read_text(encoding="utf-8", errors="ignore").splitlines() if x.strip()]
-        t_start = None
-        for idx in range(len(txt_lines) - 1, max(-1, int(len(txt_lines) * 0.55) - 1), -1):
-            if _FIHRIS_MARKER_RE.search(txt_lines[idx]):
-                t_start = idx
-                break
+        txt_lines = [
+            unicodedata.normalize("NFKC", x).strip()
+            for x in txt_fallback_path.read_text(encoding="utf-8", errors="ignore").splitlines()
+            if x.strip()
+        ]
+        t_start = next(
+            (i for i in range(int(len(txt_lines) * 0.55), len(txt_lines)) if _FIHRIS_MARKER_RE.match(txt_lines[i])),
+            None,
+        )
         if t_start is not None:
-            parsed = _parse_fihris_lines(txt_lines[t_start:], total_pages, printed_offset)
+            parsed = _parse_fihris_lines(
+                txt_lines[t_start:],
+                total_pages,
+                printed_offset,
+                book_title_ar=book_title_ar,
+                word_pages=word_pages,
+            )
             if len(parsed) >= 5:
                 return parsed, "txt_fihris"
 
-    # 4. Baca teks Fihris langsung dari 6 halaman terakhir PDF jika lapis teksnya bersih
-    pdf_tail_lines: list[str] = []
-    found_pdf_fihris = False
-    for pno in range(max(1, total_pages - 6), total_pages + 1):
-        raw_t = unicodedata.normalize("NFKC", doc[pno - 1].get_text("text") or "")
-        lines = [ln.strip() for ln in raw_t.splitlines() if ln.strip()]
-        for ln in lines:
-            if _FIHRIS_MARKER_RE.search(ln) or "الفهرس" in ln or "المحتويات" in ln:
-                found_pdf_fihris = True
-        if found_pdf_fihris:
-            pdf_tail_lines.extend(lines)
-    if pdf_tail_lines:
-        parsed = _parse_fihris_lines(pdf_tail_lines, total_pages, printed_offset)
-        if len(parsed) >= 5:
-            return parsed, "pdf_text_fihris"
+    if struct_entries:
+        return struct_entries, "word_structural"
 
-    # 5. Ekstrak tajuk struktural & heading klasik langsung dari Word per halaman + Markdown heading
-    struct_entries: list[dict[str, Any]] = []
-    seen_titles: set[str] = set()
-    book_norm = normalize_arabic_search(book_title_ar)
-
-    if txt_fallback_path is not None and txt_fallback_path.exists():
-        cur_p = 1
-        for raw in txt_fallback_path.read_text(encoding="utf-8", errors="ignore").splitlines():
-            clean = unicodedata.normalize("NFKC", raw).strip()
-            m_in = _INLINE_PAGE_RE.match(clean)
-            if m_in:
-                n = arabic_digits_to_int(m_in.group(1))
-                if n: cur_p = n
-                clean = m_in.group(2).strip()
-            mh = _MD_HEADING_RE.match(clean)
-            if mh:
-                lvl = min(3, len(mh.group(1)))
-                title = _clean_toc_title(mh.group(2))
-                t_norm = normalize_arabic_search(title)
-                if (
-                    title
-                    and 4 <= len(title) <= 80
-                    and _is_meaningful_toc_title(title, allow_short_classical=True)
-                    and not re.search(r"ص\s*[0-9١٢٣٤٥٦٧٨٩٠]+", title)
-                    and "الصفحة" not in title
-                    and t_norm != book_norm
-                    and t_norm not in seen_titles
-                ):
-                    seen_titles.add(t_norm)
-                    pdf_pg = max(1, min(total_pages, cur_p + printed_offset))
-                    struct_entries.append({
-                        "level": lvl,
-                        "title": title,
-                        "pdf_page": pdf_pg,
-                        "printed_page": cur_p,
-                    })
-
-    if len(struct_entries) < 5:
-        struct_entries = []
-        seen_titles.clear()
-        for pr_pg in sorted(word_pages.keys()):
-            lines = word_pages[pr_pg]
-            for pos, line in enumerate(lines[:5]):
-                title = _clean_toc_title(line)
-                t_norm = normalize_arabic_search(title)
-                if not title or len(title) < 4 or len(title) > 72:
-                    continue
-                if t_norm in seen_titles or t_norm == book_norm:
-                    continue
-                if not _is_meaningful_toc_title(title, allow_short_classical=False):
-                    continue
-                is_classical = bool(_CLASSICAL_HEADING_RE.match(title))
-                # Atau baris singkat berdiri sendiri di awal halaman tanpa tanda titik kalimat
-                is_standalone_title = (
-                    pr_pg > 1
-                    and pos <= 2
-                    and 6 <= len(title) <= 55
-                    and not re.search(r"[.!؟،؛]$", title)
-                    and len(lines) >= 2
-                    and len(lines[min(pos + 1, len(lines) - 1)]) > len(title) * 1.4
-                )
-                if is_classical or is_standalone_title:
-                    seen_titles.add(t_norm)
-                    pdf_pg = max(1, min(total_pages, pr_pg + printed_offset))
-                    struct_entries.append({
-                        "level": 1 if is_classical else 2,
-                        "title": title,
-                        "pdf_page": pdf_pg,
-                        "printed_page": pr_pg,
-                    })
-
-    # Gabungkan dengan PDF outline dasar jika ada (< 8)
-    if not outline_has_mojibake:
-        for row in raw_toc:
-            title = _clean_toc_title(str(row[1]))
-            pdf_pg = max(1, min(total_pages, int(row[2])))
-            t_norm = normalize_arabic_search(title)
-            if title and _is_meaningful_toc_title(title, allow_short_classical=False) and t_norm not in seen_titles:
-                seen_titles.add(t_norm)
-                pr_pg = max(1, pdf_pg - printed_offset) if pdf_pg > printed_offset else pdf_pg
-                struct_entries.append({
-                    "level": 1,
-                    "title": title,
-                    "pdf_page": pdf_pg,
-                    "printed_page": pr_pg,
-                })
-
-    struct_entries.sort(key=lambda e: e["pdf_page"])
-    if not struct_entries:
-        struct_entries = [{
-            "level": 1,
-            "title": book_title_ar,
-            "pdf_page": 1 + printed_offset if total_pages > printed_offset else 1,
-            "printed_page": 1,
-        }]
-
-    if all(e["level"] >= 2 for e in struct_entries):
-        for e in struct_entries:
-            e["level"] = 1
-    for i, e in enumerate(struct_entries, start=1):
-        e["id"] = i
-    return struct_entries, "word_structural"
+    return [{
+        "id": 1,
+        "level": 1,
+        "title": book_title_ar,
+        "pdf_page": 1 + printed_offset if total_pages > printed_offset else 1,
+        "printed_page": 1,
+    }], "fallback_root"
 
 
 def build_clean_word_search_pages(
@@ -529,7 +789,7 @@ def build_clean_word_search_pages(
 
     rows: list[dict[str, Any]] = []
     for pr_pg in sorted(word_pages.keys()):
-        lines = [ln for ln in word_pages[pr_pg] if not _PAGE_LINE_RE.match(ln)]
+        lines = [ln for ln in word_pages[pr_pg] if not _PAGE_LINE_RE.match(ln) and not is_running_header_noise(ln)]
         body = "\n".join(lines).strip()
         if not body:
             continue
