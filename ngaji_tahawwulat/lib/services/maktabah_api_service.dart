@@ -263,7 +263,8 @@ class MaktabahApiService {
   }
 
   /// Gabungkan katalog dasar bawaan 44 kitab dengan pembaruan dari server/cache
-  /// agar seluruh koleksi tidak pernah menyusut bila server hanya memuat sebagian kitab.
+  /// secara non-destruktif: metadata versi terbaru lokal (`book_version`, `short_title_*`,
+  /// `otbook_sha256`, `sample_url`) tidak pernah ter-downgrade oleh katalog lama server.
   MaktabahCatalogSnapshot _mergeSnapshots(
     MaktabahCatalogSnapshot? base,
     MaktabahCatalogSnapshot incoming,
@@ -276,10 +277,114 @@ class MaktabahApiService {
       for (final b in base.books) b.bookId,
     ];
     for (final b in incoming.books) {
-      if (!byId.containsKey(b.bookId)) {
+      final existing = byId[b.bookId];
+      if (existing == null) {
         orderedIds.add(b.bookId);
+        byId[b.bookId] = b;
+      } else if (b.bookVersion < existing.bookVersion) {
+        // Server masih menyiarkan versi lama (mis. v1 vs bundel lokal v2):
+        // pertahankan metadata/aset lokal yang lebih baru sambil serap kepemilikan & harga live.
+        byId[b.bookId] = MaktabahBook(
+          bookId: existing.bookId,
+          bookVersion: existing.bookVersion,
+          seriesId: existing.seriesId,
+          seriesTitleId: existing.seriesTitleId,
+          seriesTitleAr: existing.seriesTitleAr,
+          titleAr: existing.titleAr,
+          titleId: existing.titleId,
+          titleEn: existing.titleEn,
+          shortTitleAr: existing.shortTitleAr,
+          shortTitleId: existing.shortTitleId,
+          authorAr: existing.authorAr,
+          authorId: existing.authorId,
+          editorAr: existing.editorAr,
+          publisherAr: existing.publisherAr,
+          language: existing.language,
+          synopsisAr: existing.synopsisAr,
+          synopsisId: existing.synopsisId,
+          pageCount: existing.pageCount,
+          printedPageOffset: existing.printedPageOffset,
+          samplePages: existing.samplePages,
+          dimensionsCm: existing.dimensionsCm,
+          lessonsCount: existing.lessonsCount,
+          footnotesCount: existing.footnotesCount,
+          tocCount: existing.tocCount,
+          hasReflow: existing.hasReflow,
+          isFree: existing.isFree,
+          isOwned: b.isOwned || existing.isOwned,
+          priceIdr: b.priceIdr > 0 ? b.priceIdr : existing.priceIdr,
+          regularPriceIdr: b.regularPriceIdr > 0
+              ? b.regularPriceIdr
+              : existing.regularPriceIdr,
+          priceUsd: b.priceUsd > 0 ? b.priceUsd : existing.priceUsd,
+          otbookSize: existing.otbookSize,
+          otbookSha256: existing.otbookSha256,
+          sampleUrl: existing.sampleUrl,
+          coverUrl: existing.coverUrl,
+          audioTracks: existing.audioTracks.isNotEmpty
+              ? existing.audioTracks
+              : b.audioTracks,
+        );
+      } else {
+        byId[b.bookId] = MaktabahBook(
+          bookId: b.bookId,
+          bookVersion: b.bookVersion,
+          seriesId: b.seriesId.isNotEmpty ? b.seriesId : existing.seriesId,
+          seriesTitleId: b.seriesTitleId.isNotEmpty
+              ? b.seriesTitleId
+              : existing.seriesTitleId,
+          seriesTitleAr: b.seriesTitleAr.isNotEmpty
+              ? b.seriesTitleAr
+              : existing.seriesTitleAr,
+          titleAr: b.titleAr.isNotEmpty ? b.titleAr : existing.titleAr,
+          titleId: b.titleId.isNotEmpty ? b.titleId : existing.titleId,
+          titleEn: b.titleEn.isNotEmpty ? b.titleEn : existing.titleEn,
+          shortTitleAr: b.shortTitleAr.isNotEmpty
+              ? b.shortTitleAr
+              : existing.shortTitleAr,
+          shortTitleId: b.shortTitleId.isNotEmpty
+              ? b.shortTitleId
+              : existing.shortTitleId,
+          authorAr: b.authorAr.isNotEmpty ? b.authorAr : existing.authorAr,
+          authorId: b.authorId.isNotEmpty ? b.authorId : existing.authorId,
+          editorAr: b.editorAr.isNotEmpty ? b.editorAr : existing.editorAr,
+          publisherAr:
+              b.publisherAr.isNotEmpty ? b.publisherAr : existing.publisherAr,
+          language: b.language.isNotEmpty ? b.language : existing.language,
+          synopsisAr:
+              b.synopsisAr.isNotEmpty ? b.synopsisAr : existing.synopsisAr,
+          synopsisId:
+              b.synopsisId.isNotEmpty ? b.synopsisId : existing.synopsisId,
+          pageCount: b.pageCount > 0 ? b.pageCount : existing.pageCount,
+          printedPageOffset: b.printedPageOffset != 0
+              ? b.printedPageOffset
+              : existing.printedPageOffset,
+          samplePages:
+              b.samplePages > 0 ? b.samplePages : existing.samplePages,
+          dimensionsCm:
+              b.dimensionsCm.isNotEmpty ? b.dimensionsCm : existing.dimensionsCm,
+          lessonsCount:
+              b.lessonsCount > 0 ? b.lessonsCount : existing.lessonsCount,
+          footnotesCount:
+              b.footnotesCount > 0 ? b.footnotesCount : existing.footnotesCount,
+          tocCount: b.tocCount > 0 ? b.tocCount : existing.tocCount,
+          hasReflow: existing.hasReflow && b.hasReflow,
+          isFree: existing.isFree || b.isFree,
+          isOwned: b.isOwned || existing.isOwned,
+          priceIdr: b.priceIdr,
+          regularPriceIdr: b.regularPriceIdr,
+          priceUsd: b.priceUsd,
+          otbookSize: b.otbookSize > 0 ? b.otbookSize : existing.otbookSize,
+          otbookSha256: b.otbookSha256.isNotEmpty
+              ? b.otbookSha256
+              : existing.otbookSha256,
+          sampleUrl: b.sampleUrl.isNotEmpty ? b.sampleUrl : existing.sampleUrl,
+          coverUrl: b.coverUrl.isNotEmpty ? b.coverUrl : existing.coverUrl,
+          audioTracks: b.audioTracks.isNotEmpty
+              ? b.audioTracks
+              : existing.audioTracks,
+        );
       }
-      byId[b.bookId] = b;
     }
 
     final bundleMap = <String, MaktabahBundle>{
@@ -604,6 +709,18 @@ class MaktabahApiService {
 
   Future<List<TocEntry>> fetchBookToc(String bookId) async {
     try {
+      final raw = await rootBundle.loadString('assets/tocs/$bookId.json');
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        final local = decoded
+            .whereType<Map>()
+            .map((e) => TocEntry.fromJson(Map<String, dynamic>.from(e)))
+            .toList();
+        if (local.isNotEmpty) return local;
+      }
+    } catch (_) {}
+
+    try {
       final res = await _client
           .get(
             _uri('/books/${Uri.encodeComponent(bookId)}/toc'),
@@ -618,16 +735,6 @@ class MaktabahApiService {
       if (remote.isNotEmpty) return remote;
     } catch (_) {}
 
-    try {
-      final raw = await rootBundle.loadString('assets/tocs/$bookId.json');
-      final decoded = jsonDecode(raw);
-      if (decoded is List) {
-        return decoded
-            .whereType<Map>()
-            .map((e) => TocEntry.fromJson(Map<String, dynamic>.from(e)))
-            .toList();
-      }
-    } catch (_) {}
     return const [];
   }
 

@@ -552,5 +552,118 @@ void main() {
         await tmpDir.delete(recursive: true);
       }
     });
+
+    test(
+        'OtbookVaultService auto-heals stale/corrupt cached .otbook & repairLocalBook forces refresh',
+        () async {
+      final api = MaktabahApiService(
+        baseUrl: 'https://maktabah.openturath.id',
+        secureStore: InMemoryKeyValueStore(),
+      );
+      final snap = (await api.loadBundledCatalog())!;
+      final iqlid = snap.books.firstWhere((b) => b.bookId == 'al_iqlid');
+      final licService = OfflineLicenseService(store: InMemoryKeyValueStore());
+      final freeCheck = await licService.resolveBookLicense(book: iqlid);
+      expect(freeCheck.isValid, isTrue);
+
+      final tmpDir = await Directory.systemTemp.createTemp('otb_heal_test_');
+      try {
+        final vault = OtbookVaultService(vaultDirOverride: tmpDir);
+        final staleFile =
+            await vault.getOtbookFile(iqlid.bookId, iqlid.bookVersion);
+        // Simulate corrupt/stale v1 bytes (> 64 bytes) on disk
+        await staleFile.writeAsBytes(List<int>.filled(256, 0x5A));
+
+        final healedFile = await vault.ensureBookAvailable(iqlid);
+        final toc = await vault.readToc(
+          otbookFile: healedFile,
+          cekBytes: freeCheck.cekBytes!,
+        );
+        expect(toc, isNotEmpty);
+
+        // Also verify explicit repairLocalBook overwrites tampered file
+        await healedFile.writeAsBytes(List<int>.filled(128, 0x42));
+        final repaired = await vault.repairLocalBook(iqlid);
+        final tocAfterRepair = await vault.readToc(
+          otbookFile: repaired,
+          cekBytes: freeCheck.cekBytes!,
+        );
+        expect(tocAfterRepair.length, toc.length);
+        OtbookCrypto.zeroFill(freeCheck.cekBytes);
+      } finally {
+        await tmpDir.delete(recursive: true);
+      }
+    });
+
+    test(
+        'DeviceKeyService recovers symmetric SharedPreferences keypair if SecureStore fails',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final throwingStore = _FailingSecureKeyValueStore();
+      final svc1 = DeviceKeyService(store: throwingStore);
+      final created = await svc1.getOrCreateDeviceKeyPair();
+      final createdPub = await created.extractPublicKey();
+
+      // Secondary service with empty SecureStore (or throwing store) must recover backup from SharedPreferences
+      final svc2 = DeviceKeyService(store: InMemoryKeyValueStore());
+      final recovered = await svc2.getOrCreateDeviceKeyPair();
+      final recoveredPub = await recovered.extractPublicKey();
+
+      expect(recoveredPub.bytes, equals(createdPub.bytes));
+      expect(recovered.bytes, equals(created.bytes));
+    });
+
+    test(
+        'MaktabahApiService fetchCatalog preserves newer local v2 metadata when server returns old v1',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final client = MockClient((req) async {
+        if (req.url.path.endsWith('/catalog')) {
+          return http.Response(
+            jsonEncode({
+              'ed25519_pub_b64': '',
+              'books': [
+                {
+                  'book_id': 'syarh_al_usus',
+                  'book_version': 1,
+                  'title_ar': 'شرح الأسس والمنطلقات القديم',
+                  'title_id': 'Syarh al-Usus Lama',
+                  'is_free': false,
+                  'is_owned': true,
+                  'price_idr': 99000,
+                }
+              ],
+              'bundles': [],
+            }),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        return http.Response('{}', 404);
+      });
+
+      final api = MaktabahApiService(
+        baseUrl: 'https://maktabah.openturath.id',
+        httpClient: client,
+        secureStore: InMemoryKeyValueStore(),
+      );
+      final snap = await api.fetchCatalog(allowCacheFallback: false);
+      final syarh = snap.books.firstWhere((b) => b.bookId == 'syarh_al_usus');
+      expect(syarh.bookVersion, greaterThanOrEqualTo(2));
+      expect(syarh.shortTitleAr, isNotEmpty);
+      expect(syarh.isOwned, isTrue);
+    });
   });
+}
+
+class _FailingSecureKeyValueStore implements SecureKeyValueStore {
+  @override
+  Future<void> delete(String key) async => throw Exception('Keychain locked');
+
+  @override
+  Future<String?> read(String key) async => throw Exception('Keychain locked');
+
+  @override
+  Future<void> write(String key, String value) async =>
+      throw Exception('Keychain locked');
 }

@@ -686,7 +686,7 @@ class BookReadingProgress {
     this.lastScrollRatio = 0.0,
     this.layoutModeName = 'rtlSinglePage',
     this.zoomScale = 1.0,
-    this.fitWidth = true,
+    this.fitWidth = false,
     required this.updatedAt,
   });
 
@@ -708,7 +708,7 @@ class BookReadingProgress {
             (j['layout_mode'] ?? 'rtlSinglePage').toString(),
         zoomScale:
             ((j['zoom_scale'] as num?)?.toDouble() ?? 1.0).clamp(0.5, 5.0),
-        fitWidth: j['fit_width'] != false,
+        fitWidth: j['fit_width'] == true,
         updatedAt: DateTime.tryParse((j['updated_at'] ?? '').toString()) ??
             DateTime.now(),
       );

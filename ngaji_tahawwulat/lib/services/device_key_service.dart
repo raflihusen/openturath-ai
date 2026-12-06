@@ -74,8 +74,28 @@ class DeviceKeyService {
         );
       }
     } catch (_) {
-      // Lanjut fallback jika Keychain/Keystore belum tersedia di environment headless
+      // Lanjut ke cadangan SharedPreferences / buat kunci baru jika perlu
     }
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final encodedPriv = prefs.getString(_privKeyStorageKey);
+      final pubB64 = prefs.getString(_pubKeyStorageKey);
+      if (encodedPriv != null &&
+          encodedPriv.isNotEmpty &&
+          pubB64 != null &&
+          pubB64.isNotEmpty) {
+        final privB64 = utf8.decode(base64Decode(encodedPriv));
+        return SimpleKeyPairData(
+          OtbookCrypto.b64uDecode(privB64),
+          publicKey: SimplePublicKey(
+            OtbookCrypto.b64uDecode(pubB64),
+            type: KeyPairType.x25519,
+          ),
+          type: KeyPairType.x25519,
+        );
+      }
+    } catch (_) {}
 
     final generated = await _x25519.newKeyPair();
     final extracted = await generated.extract();

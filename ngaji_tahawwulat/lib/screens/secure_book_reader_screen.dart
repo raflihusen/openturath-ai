@@ -35,6 +35,7 @@ class SecureBookReaderScreen extends StatefulWidget {
     this.isSampleOnly = false,
     this.sampleFile,
     this.initialPdfPage,
+    this.restoreSavedPosition = false,
     this.vaultService,
     this.licenseService,
   });
@@ -43,6 +44,7 @@ class SecureBookReaderScreen extends StatefulWidget {
   final bool isSampleOnly;
   final File? sampleFile;
   final int? initialPdfPage;
+  final bool restoreSavedPosition;
   final OtbookVaultService? vaultService;
   final OfflineLicenseService? licenseService;
 
@@ -187,8 +189,9 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
         if (savedLayout != null) {
           loadedPrefs = loadedPrefs.copyWith(layoutMode: savedLayout);
         }
-        if (widget.initialPdfPage == null && saved.pdfPage >= 1) {
-          startPage = saved.pdfPage;
+        if ((widget.initialPdfPage == null || widget.restoreSavedPosition) &&
+            saved.pdfPage >= 1) {
+          startPage = widget.initialPdfPage ?? saved.pdfPage;
           _lastScrollRatio = saved.lastScrollRatio;
           _pendingInitialScrollRatio = saved.lastScrollRatio;
         }
@@ -257,18 +260,34 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
         _cekBytes = cek;
         _watermarkLabel = check.license?.watermarkLabel ?? 'Ngaji Tahawwulat';
 
-        final otbFile = await _vault.ensureBookAvailable(widget.book);
+        var otbFile = await _vault.ensureBookAvailable(widget.book);
         if (!await otbFile.exists()) {
           throw StateError(
             'Berkas kitab terenkripsi belum diunduh ke ruang simpan lokal.',
           );
         }
 
-        final doc = await _vault.openEncryptedPdfDocument(
-          otbookFile: otbFile,
-          cekBytes: cek,
-        );
-        final toc = await _vault.readToc(otbookFile: otbFile, cekBytes: cek);
+        PdfDocument doc;
+        List<TocEntry> toc;
+        try {
+          doc = await _vault.openEncryptedPdfDocument(
+            otbookFile: otbFile,
+            cekBytes: cek,
+          );
+          toc = await _vault.readToc(otbookFile: otbFile, cekBytes: cek);
+        } catch (openErr) {
+          // Auto-heal berkas lama/korup di brankas lokal untuk kitab gratis bundel
+          if (_vault.isBundledFreeBookAvailable(widget.book)) {
+            otbFile = await _vault.repairLocalBook(widget.book);
+            doc = await _vault.openEncryptedPdfDocument(
+              otbookFile: otbFile,
+              cekBytes: cek,
+            );
+            toc = await _vault.readToc(otbookFile: otbFile, cekBytes: cek);
+          } else {
+            rethrow;
+          }
+        }
         unawaited(MaktabahApiService.instance
             .silentRefreshLicenseIfNeeded(widget.book.bookId));
         _pdfDoc = doc;
@@ -306,13 +325,30 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
       }
     } catch (e) {
       if (mounted) {
+        final raw = e.toString().replaceFirst('Bad state: ', '');
+        final friendly = (raw.contains('SecretBox') ||
+                raw.contains('InvalidTag') ||
+                raw.contains('FormatException'))
+            ? 'Berkas terenkripsi di brankas lokal tidak cocok atau korup. Tekan tombol di bawah untuk memperbaiki salinan kitab.'
+            : raw;
         setState(() {
           _prefs = loadedPrefs;
-          _errorMessage = e.toString().replaceFirst('Bad state: ', '');
+          _errorMessage = friendly;
           _loading = false;
         });
       }
     }
+  }
+
+  Future<void> _repairAndRetryOpen() async {
+    setState(() {
+      _loading = true;
+      _errorMessage = null;
+    });
+    try {
+      await _vault.repairLocalBook(widget.book);
+    } catch (_) {}
+    await _initReader();
   }
 
   void _restoreVerticalScrollPosition(int clampedStart, {int retriesLeft = 0}) {
@@ -648,18 +684,28 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
 
   Future<void>? _searchLoadFuture;
 
-  Future<void> _ensureSearchIndexLoaded() {
+  Future<void> _ensureSearchIndexLoaded() async {
     if (_searchService.isReady || _cekBytes == null) {
-      return Future<void>.value();
+      return;
     }
-    return _searchLoadFuture ??= _searchService
-        .loadBookIndex(
-          vault: _vault,
-          book: widget.book,
-          cekBytes: _cekBytes!,
-          tocEntries: _toc,
-        )
-        .catchError((_) {});
+    final pending = _searchLoadFuture ??= _searchService.loadBookIndex(
+      vault: _vault,
+      book: widget.book,
+      cekBytes: _cekBytes!,
+      tocEntries: _toc,
+    );
+    try {
+      await pending;
+    } catch (_) {
+      _searchLoadFuture = null;
+      if (mounted) {
+        AppSnackBar.show(
+          context,
+          message:
+              'Indeks pencarian kitab gagal dimuat. Coba perbaiki kitab dari menu detail.',
+        );
+      }
+    }
   }
 
   Future<void> _openInspectorOrSheet(_InspectorTab tab) async {
@@ -948,18 +994,35 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
         appBar: AppBar(
           backgroundColor: paperStyle.background,
           foregroundColor: paperStyle.ink,
-          title: Text(widget.book.titleId),
+          title: Text(widget.book.displayShortTitleId),
         ),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(OTSpacing.xl),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: QuietStateView.error(
-                title: 'Kitab belum dapat dibuka',
-                message: _errorMessage ?? 'Terjadi gangguan memuat dokumen.',
-                actionLabel: 'Kembali',
-                onAction: () => Navigator.of(context).pop(),
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  QuietStateView.error(
+                    title: 'Kitab belum dapat dibuka',
+                    message:
+                        _errorMessage ?? 'Terjadi gangguan memuat dokumen.',
+                    actionLabel: _vault.isBundledFreeBookAvailable(widget.book)
+                        ? 'Perbaiki & Muat Ulang'
+                        : 'Kembali',
+                    onAction: _vault.isBundledFreeBookAvailable(widget.book)
+                        ? _repairAndRetryOpen
+                        : () => Navigator.of(context).pop(),
+                  ),
+                  if (_vault.isBundledFreeBookAvailable(widget.book)) ...[
+                    const SizedBox(height: OTSpacing.sm),
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: const Text('Kembali'),
+                    ),
+                  ],
+                ],
               ),
             ),
           ),

@@ -64,12 +64,53 @@ class OtbookVaultService {
   }
 
   /// Pastikan file `.otbook` siap di vault lokal; bila kitab gratis terikat dalam aset,
-  /// salin secara atomik tanpa menulis PDF atau teks Word mentah ke disk.
+  /// verifikasi ukuran & SHA-256 terhadap edisi terbaru lalu salin secara atomik
+  /// (auto-heal berkas usang/korup) tanpa pernah menulis PDF/Word mentah ke disk.
   Future<File> ensureBookAvailable(MaktabahBook book) async {
     final target = await getOtbookFile(book.bookId, book.bookVersion);
+    final bundledFree = isBundledFreeBookAvailable(book);
+
     if (await target.exists() && await target.length() > 64) {
+      var upToDate = true;
+      if (book.otbookSize > 0 && await target.length() != book.otbookSize) {
+        upToDate = false;
+      } else if (book.otbookSha256.trim().isNotEmpty) {
+        final actualHash = await _computeFileSha256(target);
+        if (actualHash.toLowerCase() !=
+            book.otbookSha256.trim().toLowerCase()) {
+          upToDate = false;
+        }
+      } else if (bundledFree) {
+        // Jika metadata katalog parsial tanpa SHA-256, cocokkan langsung ke aset bundel.
+        final byteData = await rootBundle
+            .load('assets/books/${book.bookId}_v${book.bookVersion}.otbook');
+        final assetBytes = byteData.buffer
+            .asUint8List(byteData.offsetInBytes, byteData.lengthInBytes);
+        final expectedHash = sha256.convert(assetBytes).toString();
+        final actualHash = await _computeFileSha256(target);
+        if (actualHash != expectedHash) {
+          return _writeAtomicBytes(target, assetBytes);
+        }
+      }
+      if (upToDate) {
+        return target;
+      }
+    }
+
+    if (!bundledFree) {
       return target;
     }
+    final byteData = await rootBundle
+        .load('assets/books/${book.bookId}_v${book.bookVersion}.otbook');
+    final bytes = byteData.buffer
+        .asUint8List(byteData.offsetInBytes, byteData.lengthInBytes);
+    return _writeAtomicBytes(target, bytes);
+  }
+
+  /// Hapus salinan `.otbook` yang rusak/usang untuk [book] lalu pulihkan dari aset bundel.
+  Future<File> repairLocalBook(MaktabahBook book) async {
+    await deleteLocalBookFiles(book.bookId);
+    final target = await getOtbookFile(book.bookId, book.bookVersion);
     if (!isBundledFreeBookAvailable(book)) {
       return target;
     }
@@ -77,8 +118,12 @@ class OtbookVaultService {
         .load('assets/books/${book.bookId}_v${book.bookVersion}.otbook');
     final bytes = byteData.buffer
         .asUint8List(byteData.offsetInBytes, byteData.lengthInBytes);
+    return _writeAtomicBytes(target, bytes);
+  }
+
+  Future<File> _writeAtomicBytes(File target, Uint8List bytes) async {
     final part = File('${target.path}.part');
-    await part.writeAsBytes(bytes);
+    await part.writeAsBytes(bytes, flush: true);
     if (await target.exists()) {
       await target.delete();
     }

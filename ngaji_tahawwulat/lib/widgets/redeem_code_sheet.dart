@@ -60,7 +60,7 @@ class _RedeemCodeSheetState extends State<RedeemCodeSheet> {
     if (result['success'] == true) {
       HapticFeedback.mediumImpact();
       widget.onSuccess?.call();
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(true);
       AppSnackBar.show(
         context,
         message: 'Kitab berhasil diaktifkan pada akun Anda.',
