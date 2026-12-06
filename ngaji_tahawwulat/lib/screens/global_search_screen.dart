@@ -370,9 +370,9 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                 const SizedBox(height: OTSpacing.xs),
                 Text(
                   Loc.pick(
-                    'Cari istilah Arab atau topik lintas 44 kitab Fikih Tahawwulat dan langsung lompat ke halaman.',
-                    'Search Arabic terms across all 44 Fiqh al-Tahawwulat volumes and jump straight to the page.',
-                    'ابحث في ٤٤ كتابًا من فقه التحولات وانتقل مباشرة إلى الصفحة.',
+                    'Cari frasa Arab persis lintas 44 kitab Fikih Tahawwulat ala Maktabah Syamilah.',
+                    'Search exact Arabic phrases across 44 Fiqh al-Tahawwulat volumes.',
+                    'ابحث عن العبارة العربية بدقة في ٤٤ كتابًا من فقه التحولات.',
                   ),
                   style: OTTypography.body(color: secondary),
                 ),
@@ -404,9 +404,9 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                         style: OTTypography.body(color: primary),
                         decoration: InputDecoration(
                           hintText: Loc.pick(
-                            'Ketik kata Arab atau frasa, misal: فقه التحولات...',
-                            'Type Arabic term, e.g. فقه التحولات...',
-                            'اكتب كلمة البحث...',
+                            'Ketik frasa Arab persis, misal: فقه التحولات...',
+                            'Type exact Arabic phrase, e.g. فقه التحولات...',
+                            'اكتب العبارة الدقيقة للبحث...',
                           ),
                           border: OutlineInputBorder(
                             borderRadius: OTRadius.pillBorder,

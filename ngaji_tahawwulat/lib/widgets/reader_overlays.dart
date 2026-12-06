@@ -491,7 +491,7 @@ class _ReaderSearchSheetState extends State<ReaderSearchSheet> {
               child: _query.trim().isEmpty
                   ? Center(
                       child: Text(
-                        'Pencarian Arab toleran harakat & hamzah (Blinded HMAC & Server Vault).',
+                        'Pencarian frasa persis ala Maktabah Syamilah (toleran harakat & hamzah).',
                         textAlign: TextAlign.center,
                         style: OTTypography.body(
                           color: OTColors.textSecondary(dark),

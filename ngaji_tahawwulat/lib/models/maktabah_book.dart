@@ -796,10 +796,10 @@ class MaktabahBanner {
     MaktabahBanner(
       bannerKey: 'syamilah_search_44',
       badgeAr: 'البحث الشامل',
-      badgeId: 'Pencarian Semantik',
+      badgeId: 'Pencarian Syamilah',
       titleAr: 'ابحث في ٤٤ كتابًا فورًا',
       titleId: 'Pencarian Kilat Lintas 44 Kitab',
-      subtitleId: 'Temukan frasa Arab, akar kata, & topik Fikih Tahawwulat lengkap dengan kutipan.',
+      subtitleId: 'Temukan frasa Arab persis lintas 44 kitab Fikih Tahawwulat lengkap dengan kutipan.',
       ctaLabelId: 'Cari Sekarang',
       actionType: 'open_search',
       actionTarget: '',

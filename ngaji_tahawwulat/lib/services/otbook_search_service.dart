@@ -276,61 +276,35 @@ class OtbookSearchService {
     _kwicPages = parsed;
   }
 
-  static bool _kwicWordMatchesTerm(
-    String normWord,
-    String stemWord,
-    List<String> targetTerms,
-    List<String> targetStems,
-  ) {
-    if (normWord.isEmpty) return false;
-    for (final qt in targetTerms) {
-      if (normWord == qt) return true;
-      if (qt.length >= 3 && normWord.contains(qt)) return true;
-    }
-    for (final qs in targetStems) {
-      if (qs.length >= 3 && stemWord == qs) return true;
-    }
-    return false;
-  }
-
-  /// Membangun cuplikan Syamilah murni bahasa Arab (teks sebelum + «kata cocok» + teks sesudah)
-  /// sekaligus mengembalikan bonus skor kedekatan kata (*phrase proximity*) pada halaman.
-  static ({String snippet, int proximityBonus}) _buildArabicKwicSnippetAndScore({
+  /// Membangun cuplikan Maktabah Syamilah untuk kecocokan frasa persis berurutan (`queryWords`)
+  /// tanpa ekspansi akar kata atau sinonim semantik. Mengembalikan `matched == false` bila pada
+  /// halaman 2+ kata urutannya tidak berdampingan secara persis.
+  static ({bool matched, String snippet, int proximityBonus})
+      _buildExactPhraseKwicSnippet({
     required List<String> shards,
-    required List<String> exactWords,
-    required List<String> stems,
-    required List<String> concepts,
+    required List<String> queryWords,
     required String chapTitle,
     required int printedPage,
   }) {
     final fallback = chapTitle.isNotEmpty
         ? '$chapTitle · ص ${toArabicIndicDigits(printedPage)}'
         : 'ص ${toArabicIndicDigits(printedPage)}';
+    if (queryWords.isEmpty) {
+      return (matched: false, snippet: fallback, proximityBonus: 0);
+    }
     if (shards.isEmpty) {
-      return (snippet: fallback, proximityBonus: 0);
+      return (
+        matched: queryWords.length == 1,
+        snippet: fallback,
+        proximityBonus: 0,
+      );
     }
 
-    final allHighlightWords = <String>[
-      ...exactWords,
-      ...concepts,
-    ].where((w) => w.isNotEmpty).toSet().toList(growable: false);
-    final allStems = <String>[
-      ...stems,
-      ...concepts.map(ArabicSearchOntology.arabicLightStem),
-    ].where((s) => s.length >= 3).toSet().toList(growable: false);
-
-    if (allHighlightWords.isEmpty && allStems.isEmpty) {
-      return (snippet: fallback, proximityBonus: 0);
-    }
-
+    final n = queryWords.length;
     List<String>? bestWords;
-    List<String>? bestNormWords;
-    List<String>? bestStemWords;
     int bestWinStart = 0;
     int bestWinEnd = 0;
     int bestScore = -1;
-    int maxMatchedDistinctExact = 0;
-    int bestPhraseBonus = 0;
 
     for (final shard in shards) {
       final words = shard
@@ -338,85 +312,41 @@ class OtbookSearchService {
           .split(RegExp(r'\s+'))
           .where((w) => w.isNotEmpty)
           .toList(growable: false);
-      if (words.isEmpty) continue;
-      final normWords =
-          words.map(ArabicSearchOntology.normalizeArabicSearch).toList(growable: false);
-      final stemWords =
-          normWords.map(ArabicSearchOntology.arabicLightStem).toList(growable: false);
-
-      final matchPositions = <int>[];
-      for (var i = 0; i < normWords.length; i++) {
-        if (_kwicWordMatchesTerm(
-          normWords[i],
-          stemWords[i],
-          allHighlightWords,
-          allStems,
-        )) {
-          matchPositions.add(i);
-        }
-      }
-      if (matchPositions.isEmpty) continue;
-
+      if (words.length < n) continue;
+      final normWords = words
+          .map(ArabicSearchOntology.normalizeArabicSearch)
+          .toList(growable: false);
       final mid = words.length / 2.0;
-      for (final startPos in matchPositions) {
-        final maxEnd = startPos + exactWords.length + 4;
-        final endCandidates = matchPositions
-            .where((p) => p >= startPos && p <= maxEnd)
-            .toList(growable: false);
-        for (final endPos in endCandidates.isEmpty ? [startPos] : endCandidates) {
-          final matchedExact = <int>{};
-          final matchedConcept = <int>{};
-          for (var k = startPos; k <= endPos; k++) {
-            final nw = normWords[k];
-            final sw = stemWords[k];
-            for (var t = 0; t < exactWords.length; t++) {
-              final ew = exactWords[t];
-              final es = t < stems.length ? stems[t] : ew;
-              if (nw == ew || (ew.length >= 3 && nw.contains(ew)) || (es.length >= 3 && sw == es)) {
-                matchedExact.add(t);
-              }
-            }
-            for (var c = 0; c < concepts.length; c++) {
-              final cw = concepts[c];
-              if (nw == cw || (cw.length >= 3 && nw.contains(cw))) {
-                matchedConcept.add(c);
-              }
-            }
+
+      for (var i = 0; i <= normWords.length - n; i++) {
+        var allEqual = true;
+        for (var k = 0; k < n; k++) {
+          if (normWords[i + k] != queryWords[k]) {
+            allEqual = false;
+            break;
           }
-          final beforeCtx = startPos < 5 ? startPos : 5;
-          final afterCtx = (words.length - 1 - endPos) < 5
-              ? (words.length - 1 - endPos)
-              : 5;
-          final balanceCtx = beforeCtx < afterCtx ? beforeCtx : afterCtx;
-          final span = endPos - startPos;
-          final phraseBonus = (exactWords.length >= 2 &&
-                  matchedExact.length >= 2 &&
-                  span <= exactWords.length + 2)
-              ? 600
-              : 0;
-          final centerDist = ((startPos + endPos) / 2.0 - mid).abs().round();
-          final score = matchedExact.length * 1000 +
-              matchedConcept.length * 350 +
-              phraseBonus +
-              balanceCtx * 25 -
-              span * 15 -
-              centerDist;
-          if (score > bestScore) {
-            bestScore = score;
-            bestWords = words;
-            bestNormWords = normWords;
-            bestStemWords = stemWords;
-            bestWinStart = startPos;
-            bestWinEnd = endPos;
-            maxMatchedDistinctExact = matchedExact.length;
-            bestPhraseBonus = phraseBonus;
-          }
+        }
+        if (!allEqual) continue;
+
+        final endPos = i + n - 1;
+        final beforeCtx = i < 5 ? i : 5;
+        final afterCtx = (words.length - 1 - endPos) < 5
+            ? (words.length - 1 - endPos)
+            : 5;
+        final balanceCtx = beforeCtx < afterCtx ? beforeCtx : afterCtx;
+        final centerDist = ((i + endPos) / 2.0 - mid).abs().round();
+        final score = 2000 + balanceCtx * 30 - centerDist;
+        if (score > bestScore) {
+          bestScore = score;
+          bestWords = words;
+          bestWinStart = i;
+          bestWinEnd = endPos;
         }
       }
     }
 
-    if (bestWords == null || bestNormWords == null || bestStemWords == null) {
-      return (snippet: fallback, proximityBonus: 0);
+    if (bestWords == null) {
+      return (matched: false, snippet: fallback, proximityBonus: 0);
     }
 
     final sliceStart = bestWinStart > 5 ? bestWinStart - 5 : 0;
@@ -429,33 +359,17 @@ class OtbookSearchService {
     final needsSuffixDots = sliceEnd < bestWords.length || shards.length > 1;
     if (needsPrefixDots) out.write('… ');
 
-    var inHighlight = false;
     for (var i = sliceStart; i < sliceEnd; i++) {
-      final isHit = i >= bestWinStart &&
-          i <= bestWinEnd &&
-          _kwicWordMatchesTerm(
-            bestNormWords[i],
-            bestStemWords[i],
-            allHighlightWords,
-            allStems,
-          );
-      if (isHit && !inHighlight) {
-        if (i > sliceStart) out.write(' ');
-        out.write('«');
-        inHighlight = true;
-      } else if (!isHit && inHighlight) {
-        out.write('» ');
-        inHighlight = false;
-      } else if (i > sliceStart) {
-        out.write(' ');
-      }
+      if (i > sliceStart) out.write(' ');
+      if (i == bestWinStart) out.write('«');
       out.write(bestWords[i]);
+      if (i == bestWinEnd) out.write('»');
     }
-    if (inHighlight) out.write('»');
     if (needsSuffixDots) out.write(' …');
     return (
+      matched: true,
       snippet: out.toString().trim(),
-      proximityBonus: bestPhraseBonus + maxMatchedDistinctExact * 80,
+      proximityBonus: n * 200,
     );
   }
 
@@ -605,7 +519,9 @@ class OtbookSearchService {
     _loadedBookTitle = bookTitle;
   }
 
-  /// Menjalankan pencarian SSE v2/v3 berbobot 4 tingkat (Exact -> Stem -> Konsep Semantik -> Kedekatan Frasa).
+  /// Menjalankan pencarian Frasa Persis ala Maktabah Syamilah:
+  /// 1) Seluruh kata kueri ternormalisasi wajib hadir bersama dalam `tokensMap` halaman.
+  /// 2) Saat `kwicPages` tersedia, urutan kata wajib berdampingan persis (`[i..i+N-1]`).
   static List<BookSearchHit> _searchSsePayload({
     required String query,
     required String bookId,
@@ -618,131 +534,75 @@ class OtbookSearchService {
     List<List<String>>? kwicPages,
     int limit = 80,
   }) {
-    final exp = ArabicSearchOntology.expandQuery(query);
-    if (exp.words.isEmpty && exp.concepts.isEmpty) return const [];
+    final norm = ArabicSearchOntology.normalizeArabicSearch(query);
+    if (norm.isEmpty) return const [];
+    final queryWords =
+        norm.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList(growable: false);
+    if (queryWords.isEmpty) return const [];
 
-    final hasLatin = RegExp(r'[a-zA-Z]').hasMatch(query);
-    final arabicQueryWords =
-        exp.words.where(ArabicSearchOntology.hasArabic).toList(growable: false);
-    final arabicQueryStems = arabicQueryWords
-        .map(ArabicSearchOntology.arabicLightStem)
-        .toList(growable: false);
+    // Tahap 1: Irisan ketat seluruh kata eksak (AND). Kata < 2 huruf tidak diindeks oleh otbook_crypto.
+    final indexedWords =
+        queryWords.where((w) => w.length >= 2).toList(growable: false);
+    if (indexedWords.isEmpty) return const [];
 
-    // Peta indeks halaman -> skor dasar tier
-    final pageScores = <int, int>{};
-
-    // Tier 2 (+1500): Semua kata Arab kueri cocok eksak pada halaman yang sama
-    if (arabicQueryWords.isNotEmpty) {
-      Set<int>? exactAll;
-      for (final tok in arabicQueryWords) {
-        final tag = OtbookCrypto.hmacSseToken(sseKeyBytes, tok);
-        final list = tokensMap[tag];
-        if (list == null || list.isEmpty) {
-          exactAll = const {};
-          break;
-        }
-        final set = list.toSet();
-        exactAll = exactAll == null ? set : exactAll.intersection(set);
-        if (exactAll.isEmpty) break;
+    Set<int>? candidateRows;
+    for (final tok in indexedWords) {
+      final tag = OtbookCrypto.hmacSseToken(sseKeyBytes, tok);
+      final list = tokensMap[tag];
+      if (list == null || list.isEmpty) {
+        return const [];
       }
-      if (exactAll != null) {
-        for (final row in exactAll) {
-          pageScores[row] = (pageScores[row] ?? 0) + 1500;
-        }
-      }
+      final set = list.toSet();
+      candidateRows = candidateRows == null ? set : candidateRows.intersection(set);
+      if (candidateRows.isEmpty) return const [];
     }
 
-    // Tier 3 (+400): Varian morfologis (light stem) untuk tiap kata Arab cocok pada halaman yang sama
-    if (arabicQueryWords.isNotEmpty && stemsMap.isNotEmpty) {
-      Set<int>? stemAll;
-      for (var i = 0; i < arabicQueryWords.length; i++) {
-        final w = arabicQueryWords[i];
-        final s = arabicQueryStems[i];
-        final exactSet = (tokensMap[OtbookCrypto.hmacSseToken(sseKeyBytes, w)] ?? const []).toSet();
-        final stemSet = (stemsMap[OtbookCrypto.hmacSseToken(sseKeyBytes, 's|$s')] ?? const []).toSet();
-        final combinedWordSet = exactSet..addAll(stemSet);
-        if (combinedWordSet.isEmpty) {
-          stemAll = const {};
-          break;
-        }
-        stemAll = stemAll == null ? combinedWordSet : stemAll.intersection(combinedWordSet);
-        if (stemAll.isEmpty) break;
-      }
-      if (stemAll != null) {
-        for (final row in stemAll) {
-          pageScores.putIfAbsent(row, () => 400);
-        }
-      }
-    }
+    if (candidateRows == null || candidateRows.isEmpty) return const [];
 
-    // Tier 4 (+100): Konsep semantik & padanan istilah Indonesia/Latin -> Arab (atau saat hit eksak/stem masih sedikit)
-    if (exp.concepts.isNotEmpty && (hasLatin || pageScores.length < 4)) {
-      for (final concept in exp.concepts) {
-        final cTag = OtbookCrypto.hmacSseToken(sseKeyBytes, concept);
-        for (final row in (tokensMap[cTag] ?? const <int>[])) {
-          pageScores[row] = (pageScores[row] ?? 0) + 100;
-        }
-        if (stemsMap.isNotEmpty) {
-          final cs = ArabicSearchOntology.arabicLightStem(concept);
-          final csTag = OtbookCrypto.hmacSseToken(sseKeyBytes, 's|$cs');
-          for (final row in (stemsMap[csTag] ?? const <int>[])) {
-            pageScores[row] = (pageScores[row] ?? 0) + 60;
-          }
-        }
-      }
-    }
-
-    // Fallback lembut bila kueri 2+ kata tidak seluruhnya cocok di halaman yang sama:
-    // tampilkan halaman yang memuat kata terpenting (minimal cocok 1 kata saat hit = 0).
-    if (pageScores.isEmpty && arabicQueryWords.length >= 2) {
-      for (final tok in arabicQueryWords) {
-        final tag = OtbookCrypto.hmacSseToken(sseKeyBytes, tok);
-        for (final row in (tokensMap[tag] ?? const <int>[])) {
-          pageScores[row] = (pageScores[row] ?? 0) + 45;
-        }
-        if (stemsMap.isNotEmpty) {
-          final st = ArabicSearchOntology.arabicLightStem(tok);
-          final stag = OtbookCrypto.hmacSseToken(sseKeyBytes, 's|$st');
-          for (final row in (stemsMap[stag] ?? const <int>[])) {
-            pageScores[row] = (pageScores[row] ?? 0) + 30;
-          }
-        }
-      }
-    }
-
-    if (pageScores.isEmpty) return const [];
-
-    // Ambil top kandidat lebih lebar terlebih dulu untuk penilaian kedekatan KWIC (maks 3x limit)
-    final preSorted = pageScores.entries.toList()
+    final sortedRows = candidateRows.toList()
       ..sort((a, b) {
-        final c = b.value.compareTo(a.value);
-        if (c != 0) return c;
-        final pa = (a.key >= 0 && a.key < pages.length) ? pages[a.key][0] : 0;
-        final pb = (b.key >= 0 && b.key < pages.length) ? pages[b.key][0] : 0;
+        final pa = (a >= 0 && a < pages.length) ? pages[a][0] : 0;
+        final pb = (b >= 0 && b < pages.length) ? pages[b][0] : 0;
         return pa.compareTo(pb);
       });
 
+    // Untuk kueri multi-kata ketika KWIC sudah terdekripsi, periksa semua halaman kandidat
+    // karena hanya sebagian halaman irisan kata yang memuat urutan frasa berdampingan.
+    final inspectCap = (kwicPages != null && queryWords.length >= 2)
+        ? sortedRows.length
+        : (limit * 2);
+
     final hits = <BookSearchHit>[];
-    final maxInspect = limit * 2;
-    for (final entry in preSorted.take(maxInspect)) {
-      final idx = entry.key;
+    for (final idx in sortedRows.take(inspectCap)) {
       if (idx < 0 || idx >= pages.length) continue;
       final meta = pages[idx];
       final pdfPg = meta[0];
       final printedPg = meta[1];
       final chapId = meta.length >= 3 ? meta[2] : 0;
       final chapTitle = chapterTitles[chapId] ?? '';
-      final shards = (kwicPages != null && idx < kwicPages.length)
-          ? kwicPages[idx]
-          : const <String>[];
-      final snippetRes = _buildArabicKwicSnippetAndScore(
-        shards: shards,
-        exactWords: arabicQueryWords,
-        stems: arabicQueryStems,
-        concepts: exp.concepts,
-        chapTitle: chapTitle,
-        printedPage: printedPg,
-      );
+
+      String snippet;
+      int bonus = 0;
+      if (kwicPages != null) {
+        final shards = idx < kwicPages.length ? kwicPages[idx] : const <String>[];
+        final exact = _buildExactPhraseKwicSnippet(
+          shards: shards,
+          queryWords: queryWords,
+          chapTitle: chapTitle,
+          printedPage: printedPg,
+        );
+        if (!exact.matched) {
+          // Halaman hanya memuat kata terpisah, bukan frasa berurutan -> tolak.
+          continue;
+        }
+        snippet = exact.snippet;
+        bonus = exact.proximityBonus;
+      } else {
+        snippet = chapTitle.isNotEmpty
+            ? '$chapTitle · ص ${toArabicIndicDigits(printedPg)}'
+            : 'ص ${toArabicIndicDigits(printedPg)}';
+      }
+
       hits.add(
         BookSearchHit(
           bookId: bookId,
@@ -750,10 +610,11 @@ class OtbookSearchService {
           pdfPage: pdfPg,
           printedPage: printedPg,
           chapter: chapTitle,
-          snippet: snippetRes.snippet,
-          relevanceScore: entry.value + snippetRes.proximityBonus,
+          snippet: snippet,
+          relevanceScore: 1500 + bonus,
         ),
       );
+      if (hits.length >= limit) break;
     }
 
     hits.sort((a, b) {
@@ -765,9 +626,14 @@ class OtbookSearchService {
   }
 
   static String _buildFtsQuery(String rawQuery) {
-    final exp = ArabicSearchOntology.expandQuery(rawQuery);
-    if (exp.words.isEmpty) return '';
-    return exp.words.map((t) => '"$t"*').join(' ');
+    final norm = ArabicSearchOntology.normalizeArabicSearch(rawQuery);
+    final tokens = norm
+        .split(RegExp(r'\s+'))
+        .map((w) => w.replaceAll('"', '').trim())
+        .where((w) => w.isNotEmpty)
+        .toList(growable: false);
+    if (tokens.isEmpty) return '';
+    return '"${tokens.take(12).join(' ')}"';
   }
 
   List<BookSearchHit> search(String query, {int limit = 80}) {
@@ -825,14 +691,14 @@ class OtbookSearchService {
     Set<String>? allowedBookIds,
     int limitPerBook = 12,
   }) async {
-    final exp = ArabicSearchOntology.expandQuery(query);
-    if (exp.words.isEmpty && exp.concepts.isEmpty) return const [];
+    final norm = ArabicSearchOntology.normalizeArabicSearch(query);
+    if (norm.isEmpty) return const [];
 
     final bundle = _FreeSearchBundleCache.instance;
     await bundle.ensureLoaded();
     if (!bundle.isLoaded) return const [];
 
-    // Pass 1: Cari tag HMAC & stem super-cepat di RAM (~8 ms untuk 43 kitab)
+    // Pass 1: Cari irisan kata eksak di RAM (~8 ms untuk 43 kitab)
     final prelimByBook = <(_CachedSseBookIndex idx, int topScore, List<BookSearchHit> hits)>[];
     for (final item in bundle.entries) {
       if (allowedBookIds != null && !allowedBookIds.contains(item.bookId)) {
@@ -863,8 +729,8 @@ class OtbookSearchService {
     if (prelimByBook.isEmpty) return const [];
     prelimByBook.sort((a, b) => b.$2.compareTo(a.$2));
 
-    // Pass 2: Dekripsi KWIC & muat TOC HANYA untuk kitab yang benar-benar cocok (maks 24 kitab teratas)
-    final topBooks = prelimByBook.take(24).toList(growable: false);
+    // Pass 2: Dekripsi KWIC & muat TOC untuk verifikasi frasa persis lintas semua kitab kandidat
+    final topBooks = prelimByBook.take(44).toList(growable: false);
     await Future.wait(topBooks.map((e) => bundle.ensureKwicAndToc(e.$1)));
 
     final allHits = <BookSearchHit>[];

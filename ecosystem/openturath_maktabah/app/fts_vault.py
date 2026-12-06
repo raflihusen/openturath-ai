@@ -86,36 +86,16 @@ class ServerFtsVault:
     @staticmethod
     def build_fts_query(raw_query: str) -> str:
         norm = normalize_arabic_search(raw_query)
-        exp = expand_tahawwulat_concepts(norm)
-        words = exp["words"]
-        if not words:
+        tokens = [
+            re.sub(r'["*()]', "", tok).strip()
+            for tok in norm.split()
+        ]
+        tokens = [t for t in tokens if t]
+        if not tokens:
             return ""
-        # Bangun grup AND untuk tiap kata kueri agar kata ganda akurat + tangkap akar & sinonim konsep
-        groups: list[str] = []
-        concepts = exp["concepts"]
-        has_latin = any("a" <= ch <= "z" for ch in norm)
-        for tok in words[:5]:
-            safe_tok = re.sub(r'["*()]', "", tok)
-            if not safe_tok:
-                continue
-            stem = re.sub(r'["*()]', "", arabic_light_stem(safe_tok))
-            alts = [f'"{safe_tok}"*']
-            if stem and stem != safe_tok and len(stem) >= 3:
-                alts.append(f'"{stem}"*')
-            if has_latin and concepts:
-                for c in concepts[:4]:
-                    cs = re.sub(r'["*()]', "", c)
-                    if cs and f'"{cs}"*' not in alts:
-                        alts.append(f'"{cs}"*')
-            if len(alts) == 1:
-                groups.append(alts[0])
-            else:
-                groups.append("(" + " OR ".join(alts) + ")")
-
-        # Jika kueri murni Arab tanpa Latin dan ada konsep terkait, tambahkan grup opsional ringan
-        if not groups and concepts:
-            return "(" + " OR ".join(f'"{re.sub(r"""["*()]""", "", c)}"*' for c in concepts[:5]) + ")"
-        return " AND ".join(groups)
+        # Pencarian frasa persis ala Maktabah Syamilah (kata & urutan berurutan, toleran harakat/hamzah)
+        phrase = " ".join(tokens[:12])
+        return f'"{phrase}"'
 
     def search(
         self,

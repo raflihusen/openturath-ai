@@ -26,7 +26,7 @@ void main() {
       expect(expGhutsa.concepts, contains('غثاء'));
     });
 
-    test('SSE v3 4-tier ranking ranks adjacent exact multi-word phrase above scattered & stem-only hits', () {
+    test('SSE v3 exact phrase Syamilah matches only contiguous normalized phrases and rejects scattered or stem-only pages', () {
       final sseKey = Uint8List.fromList(List<int>.generate(32, (i) => i + 1));
 
       String exactTag(String tok) => OtbookCrypto.hmacSseToken(sseKey, tok);
@@ -36,9 +36,9 @@ void main() {
       final ssePayload = <String, dynamic>{
         'v': 3,
         'pages': [
-          [10, 9, 1], // page 10: stem-only ("تحول" + "فقه")
-          [20, 19, 1], // page 20: exact non-adjacent ("فقه ... التحولات")
-          [30, 29, 1], // page 30: exact adjacent phrase ("فقه التحولات")
+          [10, 9, 1], // page 10: stem-only ("تحول" + "فقه") -> must NOT match
+          [20, 19, 1], // page 20: non-adjacent words ("فقه ... التحولات") -> must NOT match
+          [30, 29, 1], // page 30: exact adjacent phrase ("فقه التحولات") -> MUST match
         ],
         'tokens': {
           exactTag('فقه'): [0, 1, 2],
@@ -63,7 +63,7 @@ void main() {
         kwicPayload: {
           'v': 1,
           'pages': [
-            ['هذا باب فقه في تحول الزمن والغثاء العام'],
+            ['هذا باب فقه في تحول الزمن مع غثاء عام'],
             ['علم فقه كثير في مسائل شتى تتعلق بباب التحولات العصرية'],
             ['إن علم فقه التحولات من أصول الدين المتممة للأركان'],
           ],
@@ -71,15 +71,17 @@ void main() {
       );
 
       final hits = svc.search('فقه التحولات');
-      expect(hits.length, 3);
-      expect(hits[0].pdfPage, 30); // Tier 1 adjacent exact phrase
-      expect(hits[1].pdfPage, 20); // Tier 2 non-adjacent exact words
-      expect(hits[2].pdfPage, 10); // Tier 3 morphological stem hit
-      expect(hits[0].snippet, contains('«'));
+      expect(hits.length, 1);
+      expect(hits[0].pdfPage, 30);
+      expect(hits[0].snippet, contains('«فقه التحولات»'));
 
-      // Uji juga kueri konsep dwibahasa Latin ("ghutsa")
-      final conceptHits = svc.search('ghutsa');
-      expect(conceptHits.map((h) => h.pdfPage), contains(10));
+      // Single-word exact match ignores diacritics
+      final singleHits = svc.search('غُثَاءٌ');
+      expect(singleHits.map((h) => h.pdfPage), [10]);
+
+      // Unrelated Latin concept query does NOT return blurred semantic guesses
+      final latinConceptHits = svc.search('ghutsa');
+      expect(latinConceptHits, isEmpty);
 
       svc.dispose();
     });
