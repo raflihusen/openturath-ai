@@ -91,9 +91,6 @@ class MainFlutterWindow: NSWindow {
       self.sharingType = .none
       captured = true
     }
-    if CGDisplayIsCaptured(CGMainDisplayID()) != 0 {
-      captured = true
-    }
     if Self.hasActiveScreenRecordingProcess() {
       captured = true
     }
