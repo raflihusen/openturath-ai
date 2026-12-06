@@ -8,6 +8,7 @@ import '../core/design/ot_motion.dart';
 import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
+import 'app_loader.dart';
 
 /// Tab garis bawah editorial (ala Kinfolk / Readwise / Craft) tanpa kotak kapsul berat.
 class EditorialUnderlineTabs<T> extends StatelessWidget {
@@ -492,24 +493,14 @@ class QuietStateView extends StatelessWidget {
 
     if (_mode == _QuietStateMode.loading) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: OTSpacing.xxl),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: OTColors.accent(dark),
-                ),
-              ),
-              if (message != null && message!.isNotEmpty) ...[
-                const SizedBox(height: OTSpacing.md),
-                Text(message!, style: OTTypography.caption(color: secondary)),
-              ],
-            ],
+        padding: const EdgeInsets.symmetric(vertical: OTSpacing.lg),
+        child: SizedBox(
+          height: 280,
+          child: ClipRRect(
+            borderRadius: OTRadius.cardBorder,
+            child: AppLoader.fullscreen(
+              subtitle: message,
+            ),
           ),
         ),
       );

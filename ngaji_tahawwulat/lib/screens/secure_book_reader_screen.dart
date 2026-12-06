@@ -985,7 +985,16 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen> {
     if (_loading) {
       return Scaffold(
         backgroundColor: paperStyle.background,
-        body: const Center(child: AppLoader()),
+        body: AppLoader.fullscreen(
+          backgroundColor: paperStyle.background,
+          color: paperStyle.ink,
+          title: widget.book.displayShortTitleId,
+          stages: const [
+            'Membuka brankas terenkripsi…',
+            'Menyiapkan halaman kitab…',
+            'Memuat daftar isi & penanda…',
+          ],
+        ),
       );
     }
 

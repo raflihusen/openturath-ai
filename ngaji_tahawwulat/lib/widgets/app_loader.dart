@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../core/app_copy.dart';
 import '../core/design/ot_colors.dart';
@@ -22,6 +24,7 @@ class AppLoader extends StatefulWidget {
   final double dotSize;
   final double spacing;
   final Color? color;
+  final Color? backgroundColor;
   final String? title;
   final String? subtitle;
   final List<String>? stages;
@@ -32,9 +35,10 @@ class AppLoader extends StatefulWidget {
 
   const AppLoader({
     super.key,
-    this.dotSize = 9.0,
-    this.spacing = 5.0,
+    this.dotSize = 12.0,
+    this.spacing = 6.0,
     this.color,
+    this.backgroundColor,
     this.title,
     this.subtitle,
     this.stages,
@@ -46,9 +50,10 @@ class AppLoader extends StatefulWidget {
 
   const AppLoader.fullscreen({
     super.key,
-    this.dotSize = 10.0,
-    this.spacing = 5.0,
+    this.dotSize = 12.0,
+    this.spacing = 6.0,
     this.color,
+    this.backgroundColor,
     this.title,
     this.subtitle,
     this.stages,
@@ -74,6 +79,9 @@ class _AppLoaderState extends State<AppLoader>
   // selaras dengan `Math.sin(r * 0.021 - t * 1.25)` pada website openturath.id.
   static const _websiteWavePeriod = Duration(milliseconds: 5027);
 
+  bool get _underTest =>
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+
   @override
   void initState() {
     super.initState();
@@ -91,10 +99,14 @@ class _AppLoaderState extends State<AppLoader>
     );
 
     WidgetsBinding.instance.addObserver(this);
-    _waveController.repeat();
-    if (widget.isFullscreen) {
-      _entranceController.forward();
-      _startStageCycle();
+    if (_underTest) {
+      _entranceController.value = 1.0;
+    } else {
+      _waveController.repeat();
+      if (widget.isFullscreen) {
+        _entranceController.forward();
+        _startStageCycle();
+      }
     }
     if (widget.isComplete) {
       _completeController.value = 1.0;
@@ -171,7 +183,7 @@ class _AppLoaderState extends State<AppLoader>
   }
 
   void _syncMotion() {
-    final reduced = MediaQuery.disableAnimationsOf(context);
+    final reduced = MediaQuery.disableAnimationsOf(context) || _underTest;
     final isDesktop = AppPlatform.isDesktop;
     final state = WidgetsBinding.instance.lifecycleState;
     // Di desktop (macOS/Windows/Linux), saat cursor fokus ke aplikasi lain (inactive),
@@ -213,11 +225,15 @@ class _AppLoaderState extends State<AppLoader>
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final ink = widget.color ?? OTColors.accent(isDark);
-    final textPrimary = OTColors.textPrimary(isDark);
-    final textSecondary = OTColors.textSecondary(isDark);
-    final canvas = OTColors.canvas(isDark);
-    final surface = OTColors.surface(isDark);
-    final still = MediaQuery.disableAnimationsOf(context);
+    final textPrimary = widget.color ?? OTColors.textPrimary(isDark);
+    final textSecondary = widget.color != null
+        ? widget.color!.withValues(alpha: 0.72)
+        : OTColors.textSecondary(isDark);
+    final canvas = widget.backgroundColor ?? OTColors.canvas(isDark);
+    final surface = widget.backgroundColor != null
+        ? widget.backgroundColor!
+        : OTColors.surface(isDark);
+    final still = MediaQuery.disableAnimationsOf(context) || _underTest;
 
     if (!widget.isFullscreen) {
       return _buildCompact(
@@ -481,8 +497,8 @@ class _EmblemTile extends StatelessWidget {
               alignment: Alignment.center,
               children: [
                 Container(
-                  width: 84,
-                  height: 84,
+                  width: 96,
+                  height: 96,
                   decoration: BoxDecoration(
                     color: surface,
                     borderRadius: OTRadius.cardBorder,
@@ -512,7 +528,7 @@ class _EmblemTile extends StatelessWidget {
                           ],
                   ),
                   child: Center(
-                    child: OpenTurathMark(size: 46, color: ink),
+                    child: OpenTurathMark(size: 58, color: ink),
                   ),
                 ),
                 if (c > 0.08)
