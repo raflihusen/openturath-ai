@@ -670,6 +670,10 @@ class BookReadingProgress {
   final int printedPage;
   final int totalPages;
   final String chapterTitle;
+  final double lastScrollRatio;
+  final String layoutModeName;
+  final double zoomScale;
+  final bool fitWidth;
   final DateTime updatedAt;
 
   const BookReadingProgress({
@@ -679,6 +683,10 @@ class BookReadingProgress {
     required this.printedPage,
     required this.totalPages,
     required this.chapterTitle,
+    this.lastScrollRatio = 0.0,
+    this.layoutModeName = 'rtlSinglePage',
+    this.zoomScale = 1.0,
+    this.fitWidth = true,
     required this.updatedAt,
   });
 
@@ -693,6 +701,14 @@ class BookReadingProgress {
         printedPage: (j['printed_page'] as num?)?.toInt() ?? 1,
         totalPages: (j['total_pages'] as num?)?.toInt() ?? 1,
         chapterTitle: (j['chapter_title'] ?? '').toString(),
+        lastScrollRatio:
+            ((j['last_scroll_ratio'] as num?)?.toDouble() ?? 0.0)
+                .clamp(0.0, 1.0),
+        layoutModeName:
+            (j['layout_mode'] ?? 'rtlSinglePage').toString(),
+        zoomScale:
+            ((j['zoom_scale'] as num?)?.toDouble() ?? 1.0).clamp(0.5, 5.0),
+        fitWidth: j['fit_width'] != false,
         updatedAt: DateTime.tryParse((j['updated_at'] ?? '').toString()) ??
             DateTime.now(),
       );
@@ -704,8 +720,90 @@ class BookReadingProgress {
         'printed_page': printedPage,
         'total_pages': totalPages,
         'chapter_title': chapterTitle,
+        'last_scroll_ratio': lastScrollRatio,
+        'layout_mode': layoutModeName,
+        'zoom_scale': zoomScale,
+        'fit_width': fitWidth,
         'updated_at': updatedAt.toIso8601String(),
       };
+}
+
+class MaktabahBanner {
+  final String bannerKey;
+  final String badgeAr;
+  final String badgeId;
+  final String titleAr;
+  final String titleId;
+  final String subtitleId;
+  final String ctaLabelId;
+  final String actionType;
+  final String actionTarget;
+  final int priority;
+
+  const MaktabahBanner({
+    required this.bannerKey,
+    this.badgeAr = '',
+    this.badgeId = '',
+    this.titleAr = '',
+    required this.titleId,
+    this.subtitleId = '',
+    this.ctaLabelId = '',
+    this.actionType = 'open_catalog',
+    this.actionTarget = '',
+    this.priority = 10,
+  });
+
+  factory MaktabahBanner.fromJson(Map<String, dynamic> j) => MaktabahBanner(
+        bannerKey: (j['banner_key'] ?? '').toString(),
+        badgeAr: (j['badge_ar'] ?? '').toString(),
+        badgeId: (j['badge_id'] ?? '').toString(),
+        titleAr: (j['title_ar'] ?? '').toString(),
+        titleId: (j['title_id'] ?? '').toString(),
+        subtitleId: (j['subtitle_id'] ?? '').toString(),
+        ctaLabelId: (j['cta_label_id'] ?? '').toString(),
+        actionType: (j['action_type'] ?? 'open_catalog').toString(),
+        actionTarget: (j['action_target'] ?? '').toString(),
+        priority: (j['priority'] as num?)?.toInt() ?? 10,
+      );
+
+  static const List<MaktabahBanner> curatedFallbacks = [
+    MaktabahBanner(
+      bannerKey: 'exclusive_syarh_al_usus',
+      badgeAr: 'إصدار خاص',
+      badgeId: 'Edisi Eksklusif',
+      titleAr: 'شرح الأسس والمنطلقات',
+      titleId: 'Syarh al-Usus wa al-Munthalaqat',
+      subtitleId: '39 pelajaran tahkik + 778 hasyiyah ilmiah dalam satu edisi penuh.',
+      ctaLabelId: 'Lihat Edisi',
+      actionType: 'open_book',
+      actionTarget: 'syarh_al_usus',
+      priority: 1,
+    ),
+    MaktabahBanner(
+      bannerKey: 'syamilah_search_44',
+      badgeAr: 'البحث الشامل',
+      badgeId: 'Pencarian Semantik',
+      titleAr: 'ابحث في ٤٤ كتابًا فورًا',
+      titleId: 'Pencarian Kilat Lintas 44 Kitab',
+      subtitleId: 'Cocokkan frasa Arab, akar kata, & topik Fikih Tahawwulat dalam hitungan milidetik.',
+      ctaLabelId: 'Cari Sekarang',
+      actionType: 'open_search',
+      actionTarget: '',
+      priority: 2,
+    ),
+    MaktabahBanner(
+      bannerKey: 'bundle_44_offline',
+      badgeAr: 'مكتبة أوفلاين',
+      badgeId: '43 Kitab Gratis',
+      titleAr: '٤٣ متنًا ورسالةً جاهزة دون إنترنت',
+      titleId: 'Khazanah Matan & Marsad Offline',
+      subtitleId: 'Daftar isi bersih, font Arab LotusHusenApp, & posisi terakhir otomatis tersimpan.',
+      ctaLabelId: 'Buka Pustaka',
+      actionType: 'open_catalog',
+      actionTarget: '',
+      priority: 3,
+    ),
+  ];
 }
 
 class DeviceSessionInfo {

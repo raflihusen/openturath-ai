@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/reader_paper_theme.dart';
@@ -113,6 +114,34 @@ class ReadingProgressService {
   static const _highlightsKey = 'ntw_reflow_highlights_v1';
 
   static Timer? _syncDebounce;
+  static Map<String, BookReadingProgress> _memoryCache = {};
+  static BookReadingProgress? _lastReadCache;
+  static final ValueNotifier<int> progressRevision = ValueNotifier<int>(0);
+
+  static BookReadingProgress? get lastReadSync => _lastReadCache;
+  static BookReadingProgress? progressForSync(String bookId) =>
+      _memoryCache[bookId];
+
+  static void _updateMemoryCache(Map<String, BookReadingProgress> map) {
+    _memoryCache = Map<String, BookReadingProgress>.from(map);
+    if (map.isEmpty) {
+      _lastReadCache = null;
+    } else {
+      final list = map.values.toList()
+        ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+      _lastReadCache = list.first;
+    }
+    progressRevision.value++;
+  }
+
+  static Future<void> warmMemoryCache() async {
+    await ReadingProgressService().loadAllProgress();
+  }
+
+  Future<void> flushBookStateToServer(String bookId) async {
+    _syncDebounce?.cancel();
+    await pushBookStateToServer(bookId).catchError((_) {});
+  }
 
   void _schedulePushForBook(String bookId) {
     _syncDebounce?.cancel();
@@ -134,6 +163,10 @@ class ReadingProgressService {
       bookId: bookId,
       lastPdfPage: prog?.pdfPage ?? 1,
       lastPrintedPage: prog?.printedPage ?? 1,
+      lastScrollRatio: prog?.lastScrollRatio ?? 0.0,
+      readerLayout: prog?.layoutModeName ?? 'rtlSinglePage',
+      zoomScale: prog?.zoomScale ?? 1.0,
+      fitWidth: prog?.fitWidth ?? true,
       bookmarks: bms.map((e) => e.toJson()).toList(),
       notes: notes.map((e) => e.toJson()).toList(),
     );
@@ -181,6 +214,14 @@ class ReadingProgressService {
             printedPage: (item['last_printed_page'] as num?)?.toInt() ?? 1,
             totalPages: book.pageCount,
             chapterTitle: existing?.chapterTitle ?? book.titleAr,
+            lastScrollRatio:
+                ((item['last_scroll_ratio'] as num?)?.toDouble() ?? 0.0)
+                    .clamp(0.0, 1.0),
+            layoutModeName:
+                (item['reader_layout'] ?? 'rtlSinglePage').toString(),
+            zoomScale:
+                ((item['zoom_scale'] as num?)?.toDouble() ?? 1.0).clamp(0.5, 5.0),
+            fitWidth: item['fit_width'] != false,
             updatedAt: remoteUpdated,
           );
         }
@@ -201,6 +242,7 @@ class ReadingProgressService {
         _progressKey,
         jsonEncode(localProg.map((k, v) => MapEntry(k, v.toJson()))),
       );
+      _updateMemoryCache(localProg);
       await prefs.setString(
         _bookmarksKey,
         serializeBookmarkList(bmById.values.toList()),
@@ -234,19 +276,25 @@ class ReadingProgressService {
   Future<Map<String, BookReadingProgress>> loadAllProgress() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_progressKey);
-    if (raw == null || raw.isEmpty) return {};
+    if (raw == null || raw.isEmpty) {
+      _updateMemoryCache(const {});
+      return {};
+    }
     try {
       final map = jsonDecode(raw) as Map<String, dynamic>;
-      return map.map((k, v) => MapEntry(
+      final parsed = map.map((k, v) => MapEntry(
             k,
             BookReadingProgress.fromJson(Map<String, dynamic>.from(v as Map)),
           ));
+      _updateMemoryCache(parsed);
+      return parsed;
     } catch (_) {
       return {};
     }
   }
 
   Future<BookReadingProgress?> getLastReadBook() async {
+    if (_lastReadCache != null) return _lastReadCache;
     final all = await loadAllProgress();
     if (all.isEmpty) return null;
     final list = all.values.toList()
@@ -255,9 +303,13 @@ class ReadingProgressService {
   }
 
   Future<void> saveProgress(BookReadingProgress progress) async {
-    final prefs = await SharedPreferences.getInstance();
-    final all = await loadAllProgress();
+    final all = Map<String, BookReadingProgress>.from(_memoryCache);
+    if (all.isEmpty) {
+      all.addAll(await loadAllProgress());
+    }
     all[progress.bookId] = progress;
+    _updateMemoryCache(all);
+    final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       _progressKey,
       jsonEncode(all.map((k, v) => MapEntry(k, v.toJson()))),

@@ -201,7 +201,7 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
           if (Navigator.of(context).canPop()) {
             Navigator.of(context).pop();
           } else {
-            MainShellController.switchActiveTab(0);
+            MainShellController.switchTo(ShellTab.library);
           }
         },
       );
@@ -315,7 +315,7 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
           if (Navigator.of(context).canPop()) {
             Navigator.of(context).pop();
           } else {
-            MainShellController.switchActiveTab(0);
+            MainShellController.switchTo(ShellTab.library);
           }
         },
       );

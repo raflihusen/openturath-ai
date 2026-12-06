@@ -13,7 +13,16 @@ import '../widgets/openturath_brand.dart';
 import 'bookmark_screen.dart';
 import 'dashboard_screen.dart';
 import 'global_search_screen.dart';
+import 'home_screen.dart';
 import 'profile_screen.dart';
+
+enum ShellTab {
+  home,
+  library,
+  search,
+  notes,
+  settings,
+}
 
 class MainShellController extends InheritedWidget {
   final void Function(int index) switchTab;
@@ -27,6 +36,8 @@ class MainShellController extends InheritedWidget {
 
   static MainShellController? of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<MainShellController>();
+
+  static bool switchTo(ShellTab tab) => switchActiveTab(tab.index);
 
   static bool switchActiveTab(int index) {
     final handler = _activeSwitchTab;
@@ -55,7 +66,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialTab.clamp(0, 3);
+    _currentIndex = widget.initialTab.clamp(0, ShellTab.values.length - 1);
     _pageController = PageController(initialPage: _currentIndex);
     MainShellController._activeSwitchTab = _onTabSelected;
   }
@@ -71,7 +82,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
   }
 
   void _onTabSelected(int index) {
-    final clamped = index.clamp(0, 3);
+    final clamped = index.clamp(0, ShellTab.values.length - 1);
     if (!mounted) return;
     AppSnackBar.clear(context);
     if (_pageController.hasClients && _currentIndex != clamped) {
@@ -88,7 +99,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
     final secondary = OTColors.textSecondary(dark);
     final items = [
       ('⌘K / Ctrl+K', Loc.pick('Buka tab Pencarian 44 Kitab', 'Open 44-Book Search', 'فتح البحث الشامل')),
-      ('⌘1 - ⌘4', Loc.pick('Pindah tab (Maktabah, Cari, Catatan, Pengaturan)', 'Switch tabs (Library, Search, Notes, Settings)', 'التبديل بين التبويبات')),
+      ('⌘1 - ⌘5', Loc.pick('Pindah tab (Beranda, Tahawwulat, Cari, Catatan, Pengaturan)', 'Switch tabs (Home, Tahawwulat, Search, Notes, Settings)', 'التبديل بين التبويبات')),
       ('⌘F / ⌘G / ⌘B', Loc.pick('Cari isi, lompat halaman, markah di Reader', 'Search, jump page, bookmark in Reader', 'البحث والانتقال والعلامة')),
       ('⌘Z', Loc.pick('Mode baca fokus (Zen) di Reader', 'Zen reading mode in Reader', 'وضع القراءة المركّزة')),
       ('<- / ->', Loc.pick('Halaman sebelumnya / berikutnya', 'Previous / next page', 'الصفحة السابقة / التالية')),
@@ -161,6 +172,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
     final isMobile = width < 640;
 
     final pages = [
+      const HomeScreen(),
       DashboardScreen(searchFocusNode: _searchFocus),
       const GlobalSearchScreen(),
       const BookmarkScreen(),
@@ -169,9 +181,14 @@ class _MainShellScreenState extends State<MainShellScreen> {
 
     final navItems = [
       (
+        icon: Icons.home_outlined,
+        active: Icons.home_rounded,
+        label: Loc.pick('Beranda', 'Home', 'الرئيسية'),
+      ),
+      (
         icon: Icons.auto_stories_outlined,
         active: Icons.auto_stories_rounded,
-        label: Loc.pick('Maktabah', 'Library', 'المكتبة'),
+        label: Loc.pick('Tahawwulat', 'Tahawwulat', 'التحولات'),
       ),
       (
         icon: Icons.search_outlined,
@@ -200,25 +217,29 @@ class _MainShellScreenState extends State<MainShellScreen> {
       return CallbackShortcuts(
         bindings: <ShortcutActivator, VoidCallback>{
           const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () =>
-              _onTabSelected(1),
+              _onTabSelected(ShellTab.search.index),
           const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
-              _onTabSelected(1),
+              _onTabSelected(ShellTab.search.index),
           const SingleActivator(LogicalKeyboardKey.digit1, meta: true): () =>
-              _onTabSelected(0),
+              _onTabSelected(ShellTab.home.index),
           const SingleActivator(LogicalKeyboardKey.digit2, meta: true): () =>
-              _onTabSelected(1),
+              _onTabSelected(ShellTab.library.index),
           const SingleActivator(LogicalKeyboardKey.digit3, meta: true): () =>
-              _onTabSelected(2),
+              _onTabSelected(ShellTab.search.index),
           const SingleActivator(LogicalKeyboardKey.digit4, meta: true): () =>
-              _onTabSelected(3),
+              _onTabSelected(ShellTab.notes.index),
+          const SingleActivator(LogicalKeyboardKey.digit5, meta: true): () =>
+              _onTabSelected(ShellTab.settings.index),
           const SingleActivator(LogicalKeyboardKey.digit1, control: true): () =>
-              _onTabSelected(0),
+              _onTabSelected(ShellTab.home.index),
           const SingleActivator(LogicalKeyboardKey.digit2, control: true): () =>
-              _onTabSelected(1),
+              _onTabSelected(ShellTab.library.index),
           const SingleActivator(LogicalKeyboardKey.digit3, control: true): () =>
-              _onTabSelected(2),
+              _onTabSelected(ShellTab.search.index),
           const SingleActivator(LogicalKeyboardKey.digit4, control: true): () =>
-              _onTabSelected(3),
+              _onTabSelected(ShellTab.notes.index),
+          const SingleActivator(LogicalKeyboardKey.digit5, control: true): () =>
+              _onTabSelected(ShellTab.settings.index),
           const SingleActivator(LogicalKeyboardKey.slash, meta: true):
               _openShortcutsHelp,
           const SingleActivator(LogicalKeyboardKey.slash, control: true):
@@ -243,7 +264,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
       );
     }
 
-    // Desktop: Slim Left Rail ~84px ala OpenTurath AI Pengaturan
+    // Desktop: Slim Left Rail ~108px ala OpenTurath AI Pengaturan
     return MainShellController(
       switchTab: _onTabSelected,
       child: wrapShortcuts(
@@ -252,7 +273,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
           body: Row(
             children: [
               Container(
-                width: 100,
+                width: 108,
                 decoration: BoxDecoration(
                   color: OTColors.railBg(dark),
                   border: BorderDirectional(
@@ -402,14 +423,17 @@ class _SlimRailButtonState extends State<_SlimRailButton> {
                     ),
                   ),
                   const SizedBox(height: OTSpacing.xs),
-                  Text(
-                    widget.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: selected
-                        ? OTTypography.captionMedium(color: primary)
-                        : OTTypography.caption(color: muted),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      widget.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: selected
+                          ? OTTypography.captionMedium(color: primary)
+                          : OTTypography.caption(color: muted),
+                    ),
                   ),
                 ],
               ),

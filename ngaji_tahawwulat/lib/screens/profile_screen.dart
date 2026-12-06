@@ -19,7 +19,6 @@ import '../services/otbook_vault_service.dart';
 import '../widgets/bookstore_surfaces.dart';
 import '../widgets/openturath_brand.dart';
 import '../widgets/redeem_code_sheet.dart';
-import 'main_shell_screen.dart';
 
 /// Halaman Pengaturan & Profil terinspirasi langsung dari bahasa desain
 /// OpenTurath AI Pengaturan: kartu monokrom bersih dengan avatar huruf awal,
@@ -809,26 +808,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   dark: dark,
                   child: Column(
                     children: [
-                      _SettingsListTile(
-                        dark: dark,
-                        icon: Icons.bookmarks_outlined,
-                        title: Loc.pick(
-                          'Markah & Catatan',
-                          'Bookmarks & Notes',
-                          'العلامات والملاحظات',
-                        ),
-                        subtitle: Loc.pick(
-                          'Lihat markah kitab, catatan kajian, & ekspor Markdown',
-                          'Manage reading bookmarks, notes, & Markdown export',
-                          'إدارة العلامات والملاحظات والتصدير',
-                        ),
-                        onTap: () {
-                          if (!MainShellController.switchActiveTab(2)) {
-                            Navigator.of(context).pushNamed(AppRoutes.bookmark);
-                          }
-                        },
-                      ),
-                      Divider(height: 1, color: OTColors.borderSubtle(dark)),
                       _SettingsListTile(
                         dark: dark,
                         icon: Icons.devices_outlined,

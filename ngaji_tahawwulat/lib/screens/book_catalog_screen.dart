@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 
 import '../core/design/ot_colors.dart';
+import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
+import '../core/localization.dart';
 import '../core/routes.dart';
 import '../models/maktabah_book.dart';
 import '../services/maktabah_api_service.dart';
 import '../services/otbook_search_service.dart';
 import '../services/otbook_vault_service.dart';
 import '../services/reading_progress_service.dart';
-import '../widgets/book_editorial_card.dart';
 import '../widgets/bookstore_surfaces.dart';
-
-enum _CatalogFilter { all, owned, offline, freeAndSample }
+import '../widgets/centered_catalog_grid.dart';
 
 class BookCatalogScreen extends StatefulWidget {
   const BookCatalogScreen({super.key});
@@ -27,13 +27,12 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
   final ReadingProgressService _progress = ReadingProgressService();
 
   List<MaktabahBook> _books = [MaktabahBook.syarhAlUsusFallback];
-  List<MaktabahBundle> _bundles = const [];
   final Set<String> _downloadedBookIds = <String>{};
   final Map<String, int> _lastReadPage = {};
   bool _isVip = false;
   bool _loading = false;
   String? _loadError;
-  _CatalogFilter _filter = _CatalogFilter.all;
+  TahawwulatCatalogFilter _filter = TahawwulatCatalogFilter.all;
   String _query = '';
 
   @override
@@ -54,6 +53,13 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
       _loadError = null;
     });
     try {
+      final snap = await MaktabahApiService.instance.loadCachedCatalog() ??
+          await MaktabahApiService.instance.loadBundledCatalog();
+      if (snap != null && snap.books.isNotEmpty && mounted) {
+        setState(() {
+          _books = snap.books;
+        });
+      }
       final user = await MaktabahApiService.instance.restoreCachedUser();
       final catalog = await MaktabahApiService.instance.fetchCatalog();
       final books = catalog.books.isNotEmpty
@@ -72,7 +78,6 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
       if (!mounted) return;
       setState(() {
         _books = books;
-        _bundles = catalog.bundles;
         _isVip = user?.isVip == true;
         _downloadedBookIds
           ..clear()
@@ -92,20 +97,25 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
   }
 
   List<MaktabahBook> get _filtered {
-    final q = OtbookSearchService.normalizeArabicSearch(_query);
+    final q = _query.trim().toLowerCase();
+    final normQ = OtbookSearchService.normalizeArabicSearch(_query);
     return _books.where((b) {
-      final owned = b.isOwned || _isVip;
       final matchFilter = switch (_filter) {
-        _CatalogFilter.all => true,
-        _CatalogFilter.owned => owned,
-        _CatalogFilter.offline => _downloadedBookIds.contains(b.bookId),
-        _CatalogFilter.freeAndSample => b.isFree || b.samplePages > 0,
+        TahawwulatCatalogFilter.all => true,
+        TahawwulatCatalogFilter.offline =>
+          _downloadedBookIds.contains(b.bookId),
+        TahawwulatCatalogFilter.exclusive => b.isExclusiveEdition,
+        TahawwulatCatalogFilter.translation => b.isTranslationEdition,
       };
       if (!matchFilter) return false;
       if (q.isEmpty) return true;
-      return OtbookSearchService.normalizeArabicSearch(
-        '${b.titleAr} ${b.titleId} ${b.authorAr} ${b.authorId}',
-      ).contains(q);
+      final hayLatin =
+          '${b.titleId} ${b.shortTitleId} ${b.titleEn} ${b.authorId}'
+              .toLowerCase();
+      final hayAr = OtbookSearchService.normalizeArabicSearch(
+        '${b.titleAr} ${b.shortTitleAr} ${b.authorAr}',
+      );
+      return hayLatin.contains(q) || (normQ.isNotEmpty && hayAr.contains(normQ));
     }).toList();
   }
 
@@ -113,104 +123,136 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final primary = OTColors.textPrimary(dark);
+    final secondary = OTColors.textSecondary(dark);
     final items = _filtered;
 
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 960),
-          child: ListView(
-            padding: const EdgeInsets.all(OTSpacing.xl),
-            children: [
-              Row(
+    return Scaffold(
+      backgroundColor: OTColors.canvas(dark),
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1080),
+              child: ListView(
+                padding: const EdgeInsets.all(OTSpacing.xl),
                 children: [
-                  Expanded(
-                    child: Text(
-                      'Katalog Kitab',
-                      style: OTTypography.editorialHero(color: primary),
+                  Text(
+                    Loc.pick(
+                      'Fikih Tahawwulat',
+                      'Fiqh al-Tahawwulat',
+                      'فقه التحولات',
+                    ),
+                    textAlign: TextAlign.center,
+                    style: OTTypography.displayLarge(color: primary),
+                  ),
+                  const SizedBox(height: OTSpacing.lg),
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 560),
+                      child: TextField(
+                        controller: _searchCtrl,
+                        onChanged: (v) => setState(() => _query = v),
+                        decoration: InputDecoration(
+                          hintText: 'Cari judul kitab atau pengarang…',
+                          border: OutlineInputBorder(
+                            borderRadius: OTRadius.pillBorder,
+                            borderSide:
+                                BorderSide(color: OTColors.border(dark)),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: OTRadius.pillBorder,
+                            borderSide:
+                                BorderSide(color: OTColors.border(dark)),
+                          ),
+                          prefixIcon:
+                              const Icon(Icons.search_rounded, size: 18),
+                          suffixIcon: _query.isNotEmpty
+                              ? IconButton(
+                                  tooltip: 'Hapus pencarian',
+                                  onPressed: () {
+                                    _searchCtrl.clear();
+                                    setState(() => _query = '');
+                                  },
+                                  icon:
+                                      const Icon(Icons.close_rounded, size: 18),
+                                )
+                              : null,
+                        ),
+                      ),
                     ),
                   ),
-                  if (_bundles.isNotEmpty)
-                    OutlinedButton(
-                      onPressed: () => Navigator.of(context)
-                          .pushNamed(AppRoutes.subscription)
-                          .then((_) => _load()),
-                      child: const Text('Bundel'),
-                    ),
-                ],
-              ),
-              const SizedBox(height: OTSpacing.lg),
-              TextField(
-                controller: _searchCtrl,
-                onChanged: (v) => setState(() => _query = v),
-                decoration: InputDecoration(
-                  hintText: 'Cari judul kitab atau pengarang…',
-                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                  suffixIcon: _query.isNotEmpty
-                      ? IconButton(
-                          tooltip: 'Hapus pencarian',
-                          onPressed: () {
-                            _searchCtrl.clear();
-                            setState(() => _query = '');
-                          },
-                          icon: const Icon(Icons.close_rounded, size: 18),
-                        )
-                      : null,
-                ),
-              ),
-              const SizedBox(height: OTSpacing.md),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: BookstoreSegmentedTabs<_CatalogFilter>(
-                  selected: _filter,
-                  onSelected: (v) => setState(() => _filter = v),
-                  items: const [
-                    (value: _CatalogFilter.all, label: 'Semua'),
-                    (value: _CatalogFilter.owned, label: 'Milik Saya'),
-                    (value: _CatalogFilter.offline, label: 'Tersedia Offline'),
-                    (value: _CatalogFilter.freeAndSample, label: 'Sampel'),
-                  ],
-                ),
-              ),
-              const SizedBox(height: OTSpacing.lg),
-              if (_loading && _books.isEmpty)
-                const QuietStateView.loading(message: 'Memuat katalog…')
-              else if (_loadError != null && _books.isEmpty)
-                QuietStateView.error(
-                  title: 'Katalog gagal dimuat',
-                  message: _loadError,
-                  onAction: _load,
-                )
-              else if (items.isEmpty)
-                QuietStateView.empty(
-                  icon: Icons.auto_stories_outlined,
-                  title: 'Tidak ada kitab yang sesuai',
-                  actionLabel: 'Reset Filter',
-                  onAction: () {
-                    _searchCtrl.clear();
-                    setState(() {
-                      _query = '';
-                      _filter = _CatalogFilter.all;
-                    });
-                  },
-                )
-              else
-                for (final book in items)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: OTSpacing.md),
-                    child: BookEditorialCard(
-                      book: book,
-                      isOwned: book.isOwned || _isVip,
-                      isOfflineReady: _downloadedBookIds.contains(book.bookId),
-                      lastReadPage: _lastReadPage[book.bookId],
-                      onTap: () => Navigator.of(context)
+                  const SizedBox(height: OTSpacing.md),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: OTSpacing.md,
+                    runSpacing: OTSpacing.sm,
+                    children: [
+                      BookstoreSegmentedTabs<TahawwulatCatalogFilter>(
+                        selected: _filter,
+                        onSelected: (v) => setState(() => _filter = v),
+                        items: const [
+                          (value: TahawwulatCatalogFilter.all, label: 'Semua'),
+                          (
+                            value: TahawwulatCatalogFilter.offline,
+                            label: 'Offline',
+                          ),
+                          (
+                            value: TahawwulatCatalogFilter.exclusive,
+                            label: 'Eksklusif',
+                          ),
+                          (
+                            value: TahawwulatCatalogFilter.translation,
+                            label: 'Terjemahan',
+                          ),
+                        ],
+                      ),
+                      if (!_loading)
+                        Text(
+                          '${items.length} kitab',
+                          style: OTTypography.numeric(
+                            OTTypography.caption(color: secondary),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: OTSpacing.xl),
+                  if (_loading && _books.isEmpty)
+                    const QuietStateView.loading(message: 'Memuat katalog…')
+                  else if (_loadError != null && _books.isEmpty)
+                    QuietStateView.error(
+                      title: 'Katalog gagal dimuat',
+                      message: _loadError,
+                      onAction: _load,
+                    )
+                  else if (items.isEmpty)
+                    QuietStateView.empty(
+                      icon: Icons.auto_stories_outlined,
+                      title: 'Tidak ada kitab yang sesuai',
+                      actionLabel: 'Reset Filter',
+                      onAction: () {
+                        _searchCtrl.clear();
+                        setState(() {
+                          _query = '';
+                          _filter = TahawwulatCatalogFilter.all;
+                        });
+                      },
+                    )
+                  else
+                    CenteredCatalogGrid(
+                      books: items,
+                      downloadedIds: _downloadedBookIds,
+                      lastReadPages: _lastReadPage,
+                      isVip: _isVip,
+                      onTapBook: (book) => Navigator.of(context)
                           .pushNamed(AppRoutes.bookDetail, arguments: book)
                           .then((_) => _load()),
                     ),
-                  ),
-            ],
+                ],
+              ),
+            ),
           ),
         ),
       ),

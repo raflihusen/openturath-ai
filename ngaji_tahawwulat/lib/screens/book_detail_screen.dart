@@ -524,51 +524,86 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     Color secondary, {
     bool centered = false,
   }) {
+    final isExclusive = _book.isExclusiveEdition;
     return Column(
       crossAxisAlignment:
-          centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+          centered ? CrossAxisAlignment.center : CrossAxisAlignment.stretch,
       children: [
-        if (_book.seriesTitleId.isNotEmpty) ...[
-          Text(
-            _book.seriesTitleId,
-            style: OTTypography.captionMedium(color: OTColors.accent(dark)),
+        if (isExclusive || _book.seriesTitleId.isNotEmpty) ...[
+          Wrap(
+            alignment: centered ? WrapAlignment.center : WrapAlignment.start,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: OTSpacing.sm,
+            runSpacing: OTSpacing.xs,
+            children: [
+              if (isExclusive)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: OTSpacing.sm,
+                    vertical: OTSpacing.xxs,
+                  ),
+                  decoration: BoxDecoration(
+                    color: OTColors.accent(dark),
+                    borderRadius: OTRadius.chipBorder,
+                  ),
+                  child: Text(
+                    Loc.pick(
+                      'EDISI EKSKLUSIF',
+                      'EXCLUSIVE EDITION',
+                      'إصدار خاص',
+                    ),
+                    style: OTTypography.metadataTag(
+                      color: OTColors.onAccent(dark),
+                    ),
+                  ),
+                ),
+              if (_book.seriesTitleId.isNotEmpty)
+                Text(
+                  _book.seriesTitleId,
+                  style: OTTypography.captionMedium(color: OTColors.accent(dark)),
+                ),
+            ],
           ),
-          const SizedBox(height: OTSpacing.xs),
+          const SizedBox(height: OTSpacing.sm),
         ],
-        Directionality(
-          textDirection: TextDirection.rtl,
-          child: Text(
-            _book.titleAr,
-            textAlign: centered
-                ? TextAlign.center
-                : (Loc.isArabic ? TextAlign.right : TextAlign.left),
-            style: OTTypography.arabicDisplay(color: primary),
+        SizedBox(
+          width: double.infinity,
+          child: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Text(
+              _book.titleAr,
+              textAlign: centered ? TextAlign.center : TextAlign.right,
+              style: OTTypography.arabicDisplay(color: primary),
+            ),
           ),
         ),
         const SizedBox(height: OTSpacing.xs),
         Text(
           _book.titleId,
-          textAlign: centered ? TextAlign.center : TextAlign.start,
+          textAlign: centered ? TextAlign.center : TextAlign.left,
           style: OTTypography.editorialHero(color: primary),
         ),
         if (_book.authorId.isNotEmpty) ...[
           const SizedBox(height: OTSpacing.sm),
           Text(
             _book.authorId,
-            textAlign: centered ? TextAlign.center : TextAlign.start,
+            textAlign: centered ? TextAlign.center : TextAlign.left,
             style: OTTypography.body(color: secondary),
           ),
         ],
         if (_book.authorAr.isNotEmpty) ...[
           const SizedBox(height: OTSpacing.xs),
-          Directionality(
-            textDirection: TextDirection.rtl,
-            child: Text(
-              _book.editorAr.isNotEmpty
-                  ? '${_book.authorAr} · اعتنى به: ${_book.editorAr}'
-                  : _book.authorAr,
-              textAlign: centered ? TextAlign.center : TextAlign.right,
-              style: OTTypography.caption(color: secondary),
+          SizedBox(
+            width: double.infinity,
+            child: Directionality(
+              textDirection: TextDirection.rtl,
+              child: Text(
+                _book.editorAr.isNotEmpty
+                    ? '${_book.authorAr} · اعتنى به: ${_book.editorAr}'
+                    : _book.authorAr,
+                textAlign: centered ? TextAlign.center : TextAlign.right,
+                style: OTTypography.caption(color: secondary),
+              ),
             ),
           ),
         ],
@@ -612,11 +647,15 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
           const SizedBox(height: OTSpacing.base),
         ],
         if (_lang == _SynopsisLang.ar && hasAr)
-          Directionality(
-            textDirection: TextDirection.rtl,
-            child: Text(
-              _book.synopsisAr,
-              style: OTTypography.arabicReading(color: primary),
+          SizedBox(
+            width: double.infinity,
+            child: Directionality(
+              textDirection: TextDirection.rtl,
+              child: Text(
+                _book.synopsisAr,
+                textAlign: TextAlign.right,
+                style: OTTypography.arabicReading(color: primary),
+              ),
             ),
           )
         else

@@ -232,7 +232,7 @@ class _QuickSearchDialogState extends State<QuickSearchDialog> {
                   TextButton.icon(
                     onPressed: () {
                       Navigator.of(context).pop();
-                      MainShellController.switchActiveTab(1);
+                      MainShellController.switchTo(ShellTab.search);
                     },
                     icon: const Icon(Icons.open_in_new_rounded, size: 15),
                     label: const Text('Buka Pencarian Penuh'),

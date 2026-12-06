@@ -573,6 +573,10 @@ class MaktabahApiService {
     required String bookId,
     required int lastPdfPage,
     required int lastPrintedPage,
+    double lastScrollRatio = 0.0,
+    String readerLayout = 'rtlSinglePage',
+    double zoomScale = 1.0,
+    bool fitWidth = true,
     required List<Map<String, dynamic>> bookmarks,
     required List<Map<String, dynamic>> notes,
   }) async {
@@ -586,6 +590,10 @@ class MaktabahApiService {
             'book_id': bookId,
             'last_pdf_page': lastPdfPage,
             'last_printed_page': lastPrintedPage,
+            'last_scroll_ratio': lastScrollRatio,
+            'reader_layout': readerLayout,
+            'zoom_scale': zoomScale,
+            'fit_width': fitWidth,
             'bookmarks': bookmarks,
             'notes': notes,
           }),
@@ -668,5 +676,21 @@ class MaktabahApiService {
         .whereType<Map>()
         .map((e) => Map<String, dynamic>.from(e))
         .toList();
+  }
+
+  Future<List<MaktabahBanner>> fetchBanners() async {
+    try {
+      final res = await _client
+          .get(_uri('/banners'), headers: await _headers(withAuth: false))
+          .timeout(const Duration(seconds: 6));
+      final data = _parseBodyOrThrow(res);
+      final list = (data['banners'] as List? ?? [])
+          .whereType<Map>()
+          .map((e) => MaktabahBanner.fromJson(Map<String, dynamic>.from(e)))
+          .where((b) => b.titleId.isNotEmpty)
+          .toList();
+      if (list.isNotEmpty) return list;
+    } catch (_) {}
+    return MaktabahBanner.curatedFallbacks;
   }
 }
