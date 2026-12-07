@@ -16,7 +16,6 @@ import '../widgets/language_switcher.dart';
 import '../widgets/legal_document_sheet.dart';
 import '../widgets/openturath_brand.dart';
 import '../widgets/ot_motion_widgets.dart';
-import '../widgets/redeem_code_sheet.dart';
 import '../widgets/tahawwulat_astrolabe_canvas.dart';
 
 enum _AuthFlow { signIn, signUp }
@@ -122,7 +121,7 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      setState(() => _errorText = e.toString().replaceFirst('Exception: ', ''));
+      setState(() => _errorText = MaktabahApiService.formatError(e));
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -171,15 +170,14 @@ class _LoginScreenState extends State<LoginScreen> {
         email: email,
         password: password,
       );
-      try {
-        await MaktabahApiService.instance
-            .fetchCatalog(allowCacheFallback: false);
-      } catch (_) {}
+      unawaited(
+        MaktabahApiService.instance.fetchCatalog().then((_) {}, onError: (_) {}),
+      );
       if (!mounted) return;
       Navigator.of(context).pushReplacementNamed(AppRoutes.dashboard);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _errorText = e.toString().replaceFirst('Exception: ', ''));
+      setState(() => _errorText = MaktabahApiService.formatError(e));
     } finally {
       if (mounted) setState(() => _verifying = false);
     }
@@ -232,7 +230,7 @@ class _LoginScreenState extends State<LoginScreen> {
               } catch (e) {
                 setDlg(() {
                   saving = false;
-                  dlgErr = e.toString().replaceFirst('Exception: ', '');
+                  dlgErr = MaktabahApiService.formatError(e);
                 });
               }
             }
@@ -360,27 +358,41 @@ class _LoginScreenState extends State<LoginScreen> {
         code: code,
         name: _authFlow == _AuthFlow.signUp ? enteredName : '',
       );
+      var passwordSaveFailed = false;
       if (!_isResetPasswordFlow &&
           _authFlow == _AuthFlow.signUp &&
           chosenPassword.length >= 6 &&
           !user.hasPassword) {
         try {
           await MaktabahApiService.instance.setPassword(chosenPassword);
-        } catch (_) {}
+        } catch (_) {
+          passwordSaveFailed = true;
+        }
       }
-      try {
-        await MaktabahApiService.instance
-            .fetchCatalog(allowCacheFallback: false);
-      } catch (_) {}
+      unawaited(
+        MaktabahApiService.instance.fetchCatalog().then((_) {}, onError: (_) {}),
+      );
       if (!mounted) return;
-      if (_isResetPasswordFlow || (!user.hasPassword && chosenPassword.length < 6)) {
+      if (passwordSaveFailed) {
+        AppSnackBar.show(
+          context,
+          message: Loc.pick(
+            'Email terverifikasi, namun kata sandi belum tersimpan. Silakan atur ulang kata sandi sekarang.',
+            'Email verified, but your password could not be saved. Please set it now.',
+            'تم التحقق من البريد لكن تعذّر حفظ كلمة المرور. يرجى تعيينها الآن.',
+          ),
+        );
+      }
+      if (passwordSaveFailed ||
+          _isResetPasswordFlow ||
+          (!user.hasPassword && chosenPassword.length < 6)) {
         await _offerQuickSetPassword();
         if (!mounted) return;
       }
       Navigator.of(context).pushReplacementNamed(AppRoutes.dashboard);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _errorText = e.toString().replaceFirst('Exception: ', ''));
+      setState(() => _errorText = MaktabahApiService.formatError(e));
     } finally {
       if (mounted) setState(() => _verifying = false);
     }
@@ -391,12 +403,15 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _openRedeemHint() {
-    showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const RedeemCodeSheet(),
+    AppSnackBar.show(
+      context,
+      message: Loc.pick(
+        'Masuk atau daftar akun terlebih dahulu, lalu aktifkan kode akses di Pengaturan atau halaman kitab.',
+        'Please sign in or register first, then activate your access code in Settings or on the book page.',
+        'يرجى تسجيل الدخول أو إنشاء حساب أولاً، ثم تفعيل رمز الوصول من الإعدادات أو صفحة الكتاب.',
+      ),
     );
+    _emailFocus.requestFocus();
   }
 
   @override
@@ -760,7 +775,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 borderRadius: OTRadius.inputBorder,
               ),
               child: Text(
-                'Kode uji lokal: $_devCodeHint',
+                Loc.pick(
+                  'Kode uji lokal: $_devCodeHint',
+                  'Local test code: $_devCodeHint',
+                  'رمز الاختبار المحلي: $_devCodeHint',
+                ),
                 textAlign: TextAlign.center,
                 style: OTTypography.captionMedium(color: primary),
               ),
@@ -965,8 +984,36 @@ class _MobileTahawwulatCard extends StatelessWidget {
 
 /// Panggung animasi desktop: kanvas cakrawala 4 kuadran & kitab berbilah cahaya
 /// dalam kartu rounded-28 gelap minimalist dengan metrik pustaka di dasar.
-class _DesktopTahawwulatStage extends StatelessWidget {
+class _DesktopTahawwulatStage extends StatefulWidget {
   const _DesktopTahawwulatStage();
+
+  @override
+  State<_DesktopTahawwulatStage> createState() =>
+      _DesktopTahawwulatStageState();
+}
+
+class _DesktopTahawwulatStageState extends State<_DesktopTahawwulatStage> {
+  int _totalBooks = 44;
+  int _freeBooks = 43;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMetrics();
+  }
+
+  Future<void> _loadMetrics() async {
+    try {
+      final snap = await MaktabahApiService.instance.loadCachedCatalog() ??
+          await MaktabahApiService.instance.loadBundledCatalog();
+      if (snap != null && snap.books.isNotEmpty && mounted) {
+        setState(() {
+          _totalBooks = snap.books.length;
+          _freeBooks = snap.books.where((b) => b.isFree).length;
+        });
+      }
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1035,13 +1082,13 @@ class _DesktopTahawwulatStage extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _StageMetric(
-                          value: '44',
+                          value: '$_totalBooks',
                           label: Loc.pick('Kitab Pilihan', 'Volumes', 'كتابًا'),
                           ink: ink,
                           muted: muted,
                         ),
                         _StageMetric(
-                          value: '43',
+                          value: '$_freeBooks',
                           label: Loc.pick(
                             'Siap Offline',
                             'Offline Ready',

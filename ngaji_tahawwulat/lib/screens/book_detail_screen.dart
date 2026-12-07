@@ -244,9 +244,14 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
       setState(() => _downloading = false);
       AppSnackBar.show(
         context,
-        message: e is MaktabahApiException
-            ? e.message
-            : 'Unduhan atau aktivasi lisensi belum berhasil.',
+        message: MaktabahApiService.formatError(
+          e,
+          fallback: Loc.pick(
+            'Unduhan atau aktivasi lisensi belum berhasil.',
+            'Download or license activation was not successful.',
+            'تعذّر تنزيل الكتاب أو تفعيل الترخيص.',
+          ),
+        ),
       );
     }
   }
@@ -304,6 +309,16 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
   }
 
   Future<void> _openRedeemCode() async {
+    final user = await MaktabahApiService.instance.restoreCachedUser();
+    if (!mounted) return;
+    if (user == null || user.email.isEmpty) {
+      AppSnackBar.show(
+        context,
+        message: Loc.tr('redeemSignInFirst'),
+      );
+      await Navigator.of(context).pushNamed(AppRoutes.login);
+      return;
+    }
     await RedeemCodeSheet.show(
       context,
       onSuccess: _refreshStatus,
@@ -312,6 +327,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    Loc.watch(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final primary = OTColors.textPrimary(dark);
     final secondary = OTColors.textSecondary(dark);
@@ -321,7 +337,11 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
       appBar: AppBar(
         backgroundColor: OTColors.canvas(dark),
         title: Text(
-          _book.titleId,
+          Loc.isArabic
+              ? _book.titleAr
+              : (Loc.language == 'en' && _book.titleEn.isNotEmpty
+                  ? _book.titleEn
+                  : _book.titleId),
           style: OTTypography.cardTitle(color: primary),
         ),
         actions: [
@@ -371,7 +391,13 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                             TextButton(
                               onPressed: () =>
                                   _refreshStatus(showSpinner: true),
-                              child: const Text('Coba Lagi'),
+                              child: Text(
+                                Loc.pick(
+                                  'Coba Lagi',
+                                  'Retry',
+                                  'إعادة المحاولة',
+                                ),
+                              ),
                             ),
                           ],
                         ),

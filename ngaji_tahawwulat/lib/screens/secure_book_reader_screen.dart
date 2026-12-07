@@ -143,11 +143,15 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
     final nextSize = view != null ? view.physicalSize / view.devicePixelRatio : null;
     if (nextSize != null && _lastScreenSize != null && nextSize != _lastScreenSize) {
       final keepPage = _currentPdfPage;
+      final keepRatio = _lastScrollRatio;
       _suppressResizeEventsUntil =
-          DateTime.now().add(const Duration(milliseconds: 280));
+          DateTime.now().add(const Duration(milliseconds: 360));
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || _pdfDoc == null) return;
-        _syncActiveControllerToPage(keepPage);
+        _syncActiveControllerToPage(
+          keepPage,
+          preferredVerticalRatio: keepRatio,
+        );
       });
     }
     _lastScreenSize = nextSize;
@@ -166,8 +170,11 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
       unawaited(_pdfDoc?.dispose());
       setState(() {
         _pdfDoc = null;
-        _errorMessage =
-            'Lingkungan runtime tidak aman terdeteksi. Akses kitab eksklusif dikunci.';
+        _errorMessage = Loc.pick(
+          'Lingkungan runtime tidak aman terdeteksi. Akses kitab eksklusif dikunci.',
+          'Unsafe runtime environment detected. Exclusive book access is locked.',
+          'تم رصد بيئة تشغيل غير آمنة. تم قفل الوصول إلى الكتاب الحصري.',
+        );
       });
     }
   }
@@ -235,8 +242,11 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
       if (!integrityOk) {
         if (mounted) {
           setState(() {
-            _errorMessage =
-                'Lingkungan runtime tidak aman terdeteksi (debugger aktif).';
+            _errorMessage = Loc.pick(
+              'Lingkungan runtime tidak aman terdeteksi (debugger aktif).',
+              'Unsafe runtime environment detected (active debugger).',
+              'تم رصد بيئة تشغيل غير آمنة (منقّح أخطاء نشط).',
+            );
             _loading = false;
             _showLoaderCurtain = false;
           });
@@ -286,7 +296,11 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
             );
         if (!await sample.exists()) {
           throw StateError(
-            'Berkas sampel gratis belum tersedia di perangkat.',
+            Loc.pick(
+              'Berkas sampel gratis belum tersedia di perangkat.',
+              'Free sample file is not available on this device yet.',
+              'ملف العينة المجانية غير متوفر على هذا الجهاز بعد.',
+            ),
           );
         }
         final doc = await PdfDocument.openFile(sample.path);
@@ -312,7 +326,11 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
         _pdfDoc = doc;
         _toc = toc;
         _watermarkLabel = _shouldShowWatermark
-            ? 'Sampel Gratis · Maktabah Fikih Tahawwulat'
+            ? Loc.pick(
+                'Sampel Gratis · Maktabah Fikih Tahawwulat',
+                'Free Sample · Maktabah Fikih Tahawwulat',
+                'عينة مجانية · مكتبة فقه التحولات',
+              )
             : '';
       } else {
         final check = await _licenseService.resolveBookLicense(
@@ -359,7 +377,11 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
         if (!await otbFile.exists()) {
           OtbookCrypto.zeroFill(cek);
           throw StateError(
-            'Berkas kitab terenkripsi belum diunduh ke ruang simpan lokal.',
+            Loc.pick(
+              'Berkas kitab terenkripsi belum diunduh ke ruang simpan lokal.',
+              'Encrypted book file has not been downloaded to local storage.',
+              'لم يتم تنزيل ملف الكتاب المشفر إلى التخزين المحلي بعد.',
+            ),
           );
         }
 
@@ -452,7 +474,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
       }
     } catch (e) {
       if (mounted) {
-        final raw = e.toString().replaceFirst('Bad state: ', '');
+        final raw = MaktabahApiService.formatError(e);
         final isLicenseErr = _errorIsLicense ||
             raw.contains('Lisensi') ||
             raw.contains('license') ||
@@ -500,7 +522,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
     } catch (e) {
       if (mounted) {
         setState(() {
-          _errorMessage = e.toString().replaceFirst('Bad state: ', '');
+          _errorMessage = MaktabahApiService.formatError(e);
           _loading = false;
         });
         return;
@@ -669,8 +691,11 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
   }
 
   /// Menyelaraskan controller halaman aktif persis ke [targetPage] saat ganti
-  /// mode layout (perbaikan BUG #6).
-  void _syncActiveControllerToPage(int targetPage) {
+  /// mode layout atau saat jendela di-resize (perbaikan BUG #6).
+  void _syncActiveControllerToPage(
+    int targetPage, {
+    double? preferredVerticalRatio,
+  }) {
     final total = _pdfDoc?.pages.length ?? 1;
     final clamped = targetPage.clamp(1, total);
     if (_prefs.layoutMode == ReaderLayoutMode.rtlSinglePage &&
@@ -682,8 +707,14 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
     } else if (_prefs.layoutMode == ReaderLayoutMode.verticalScroll &&
         _verticalController.hasClients) {
       final maxExtent = _verticalController.position.maxScrollExtent;
-      final ratio = total <= 1 ? 0.0 : (clamped - 1) / (total - 1);
-      _verticalController.jumpTo(maxExtent * ratio);
+      final ratio = (preferredVerticalRatio != null &&
+              preferredVerticalRatio > 0.0 &&
+              preferredVerticalRatio <= 1.0)
+          ? preferredVerticalRatio
+          : (total <= 1 ? 0.0 : (clamped - 1) / (total - 1));
+      if (maxExtent > 0) {
+        _verticalController.jumpTo(maxExtent * ratio);
+      }
     }
   }
 
@@ -746,16 +777,27 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
       AppSnackBar.show(
         context,
         message: _isBookmarked
-            ? 'Markah halaman ${toArabicIndicDigits(bm.printedPage)} disimpan.'
-            : 'Markah halaman dihapus.',
+            ? Loc.pick(
+                'Markah halaman ${bm.printedPage} disimpan.',
+                'Bookmark for page ${bm.printedPage} saved.',
+                'تم حفظ فاصل الصفحة ${toArabicIndicDigits(bm.printedPage)}.',
+              )
+            : Loc.pick(
+                'Markah halaman dihapus.',
+                'Bookmark removed.',
+                'تمت إزالة الفاصل.',
+              ),
       );
     }
   }
 
   Future<void> _openNoteDialog({BookPageNote? existing, String? initialBody}) async {
+    final printed = widget.book.toPrintedPage(_currentPdfPage);
+    final pagePrefix = Loc.isArabic
+        ? 'ص ${toArabicIndicDigits(printed)}'
+        : '${Loc.pick('Hal.', 'P.', 'ص')} $printed';
     final titleCtrl = TextEditingController(
-      text: existing?.title ??
-          'Hal. ${toArabicIndicDigits(widget.book.toPrintedPage(_currentPdfPage))} · ${_chapterForPage(_currentPdfPage)}',
+      text: existing?.title ?? '$pagePrefix · ${_chapterForPage(_currentPdfPage)}',
     );
     final bodyCtrl = TextEditingController(
       text: existing?.body ?? initialBody ?? '',
@@ -1443,16 +1485,19 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                         onClose: () => setState(() => _activeAudioTrack = null),
                         onOpenExternal: _openExternalAudioUrl,
                       ),
-                    if (_chromeVisible)
-                      _buildBottomScrubber(
-                        paperStyle: paperStyle,
-                        shownPdfPage: shownPdfPage,
-                        printedPage: printedPage,
-                        totalPages: totalPages,
-                        chapterTitle: chapterTitle,
-                        chapterProg: chapterProg,
-                        isPhone: isPhone,
-                        isWideCanvas: canvasWide,
+                    if (_chromeVisible || _activeAudioTrack == null)
+                      IgnorePointer(
+                        ignoring: !_chromeVisible,
+                        child: _buildBottomScrubber(
+                          paperStyle: paperStyle,
+                          shownPdfPage: shownPdfPage,
+                          printedPage: printedPage,
+                          totalPages: totalPages,
+                          chapterTitle: chapterTitle,
+                          chapterProg: chapterProg,
+                          isPhone: isPhone,
+                          isWideCanvas: canvasWide,
+                        ),
                       ),
                   ],
                 ),

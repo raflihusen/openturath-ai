@@ -281,6 +281,18 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                         ),
                         OutlinedButton.icon(
                           onPressed: () async {
+                            final user = await MaktabahApiService.instance
+                                .restoreCachedUser();
+                            if (!context.mounted) return;
+                            if (user == null || user.email.isEmpty) {
+                              AppSnackBar.show(
+                                context,
+                                message: Loc.tr('redeemSignInFirst'),
+                              );
+                              await Navigator.of(context)
+                                  .pushNamed(AppRoutes.login);
+                              return;
+                            }
                             await RedeemCodeSheet.show(
                               context,
                               onSuccess: _load,

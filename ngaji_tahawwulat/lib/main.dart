@@ -49,20 +49,16 @@ Future<void> main() async {
     }
   }
 
-  try {
-    await AppConfig.init().timeout(const Duration(seconds: 5));
-  } catch (_) {}
-
-  try {
-    await ReadingProgressService.warmMemoryCache()
-        .timeout(const Duration(seconds: 2));
-  } catch (_) {}
-
-  try {
-    await MaktabahApiService.instance
+  await Future.wait([
+    AppConfig.init().timeout(const Duration(seconds: 3)).catchError((_) {}),
+    ReadingProgressService.warmMemoryCache()
+        .timeout(const Duration(seconds: 2))
+        .catchError((_) {}),
+    MaktabahApiService.instance
         .restoreCachedUser()
-        .timeout(const Duration(seconds: 2));
-  } catch (_) {}
+        .timeout(const Duration(seconds: 2))
+        .catchError((_) => null),
+  ]);
 
   unawaited(
     DesktopWebViewRuntime.prepare()

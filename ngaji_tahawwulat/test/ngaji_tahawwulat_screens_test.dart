@@ -871,4 +871,85 @@ void main() {
     expect(find.byIcon(Icons.auto_stories_outlined), findsNothing);
     expect(find.text('Baca Kitab'), findsOneWidget);
   });
+
+  test('MaktabahApiService.formatError returns clean user message without exception prefix',
+      () {
+    const apiErr = MaktabahApiException(
+      statusCode: 401,
+      reason: 'invalid_credentials',
+      message: 'Email atau kata sandi salah.',
+    );
+    expect(
+      MaktabahApiService.formatError(apiErr),
+      'Email atau kata sandi salah.',
+    );
+    expect(
+      MaktabahApiService.formatError(Exception('Koneksi terputus.')),
+      'Koneksi terputus.',
+    );
+    expect(
+      MaktabahApiService.formatError(StateError('Berkas tidak ditemukan.')),
+      'Berkas tidak ditemukan.',
+    );
+  });
+
+  test('Redeem localization uses access code copy consistently across ID, EN, AR without voucher',
+      () async {
+    final prev = AppConfig.localeNotifier.value;
+    try {
+      for (final code in ['id', 'en', 'ar']) {
+        AppConfig.localeNotifier.value = code;
+        expect(
+          Loc.tr('redeemPlaceholder').toLowerCase().contains('voucher'),
+          isFalse,
+        );
+        expect(
+          Loc.tr('redeemNotFound').toLowerCase().contains('voucher'),
+          isFalse,
+        );
+      }
+    } finally {
+      AppConfig.localeNotifier.value = prev;
+    }
+  });
+
+  testWidgets('BookDetailScreen AppBar renders Arabic title when locale is ar',
+      (tester) async {
+    final prev = AppConfig.localeNotifier.value;
+    AppConfig.localeNotifier.value = 'ar';
+    try {
+      const book = MaktabahBook(
+        bookId: 'al_usus_wal_munthalaqat',
+        bookVersion: 2,
+        titleAr: 'الأسس والمنطلقات',
+        titleId: 'Al-Usus wa al-Munthalaqat',
+        authorAr: 'الحبيب أبو بكر',
+        pageCount: 200,
+        isFree: true,
+        isOwned: true,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: LocaleScope(child: const BookDetailScreen(book: book)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text('الأسس والمنطلقات'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text('Al-Usus wa al-Munthalaqat'),
+        ),
+        findsNothing,
+      );
+    } finally {
+      AppConfig.localeNotifier.value = prev;
+    }
+  });
 }

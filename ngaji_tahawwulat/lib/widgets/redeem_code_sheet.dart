@@ -7,6 +7,8 @@ import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
 import '../core/localization.dart';
+import '../core/routes.dart';
+import '../services/maktabah_api_service.dart';
 import '../services/subscription_service.dart';
 import 'adaptive_sheet.dart';
 import 'app_loader.dart';
@@ -44,7 +46,25 @@ class _RedeemCodeSheetState extends State<RedeemCodeSheet> {
   Future<void> _handleRedeem() async {
     final code = _codeController.text.replaceAll(RegExp(r'\s+'), '').trim();
     if (code.isEmpty) {
-      setState(() => _inlineError = 'Masukkan kode akses yang Anda miliki.');
+      setState(
+        () => _inlineError = Loc.pick(
+          'Masukkan kode akses yang Anda miliki.',
+          'Please enter your access code.',
+          'يرجى إدخال رمز الوصول الخاص بك.',
+        ),
+      );
+      return;
+    }
+
+    final user = await MaktabahApiService.instance.restoreCachedUser();
+    if (!mounted) return;
+    if (user == null || user.email.isEmpty) {
+      Navigator.of(context).pop(false);
+      AppSnackBar.show(
+        context,
+        message: Loc.tr('redeemSignInFirst'),
+      );
+      Navigator.of(context).pushNamed(AppRoutes.login);
       return;
     }
 

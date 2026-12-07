@@ -3334,9 +3334,9 @@ const copyCatalog = <String, List<String>>{
     "يلزم تعريف الجهاز لتفعيل هذا الرمز."
   ],
   "redeemFallbackTitle": [
-    "Akses dari voucher",
-    "Access from a voucher",
-    "وصول عبر قسيمة"
+    "Akses dari kode",
+    "Access from a code",
+    "وصول عبر رمز"
   ],
   "redeemFailedGeneric": [
     "Kode belum bisa diaktifkan.",
@@ -3344,9 +3344,9 @@ const copyCatalog = <String, List<String>>{
     "تعذّر تفعيل الرمز."
   ],
   "redeemNotFound": [
-    "Kode voucher tidak ditemukan. Periksa kembali penulisan kode Anda.",
-    "Voucher code not found. Please check how you typed it.",
-    "لم يُعثر على رمز القسيمة. تحقق من كتابته."
+    "Kode akses tidak ditemukan. Periksa kembali penulisan kode Anda.",
+    "Access code not found. Please check how you typed it.",
+    "لم يُعثر على رمز الوصول. تحقق من كتابته."
   ],
   "redeemUsed": [
     "Kode ini sudah pernah ditukarkan sebelumnya.",
@@ -3354,29 +3354,29 @@ const copyCatalog = <String, List<String>>{
     "سبق استبدال هذا الرمز."
   ],
   "redeemExpired": [
-    "Masa berlaku kode voucher ini telah berakhir.",
-    "This voucher code has expired.",
-    "انتهت صلاحية رمز القسيمة هذا."
+    "Masa berlaku kode akses ini telah berakhir.",
+    "This access code has expired.",
+    "انتهت صلاحية رمز الوصول هذا."
   ],
   "redeemInactive": [
-    "Kode voucher ini sudah tidak aktif.",
-    "This voucher code is no longer active.",
-    "رمز القسيمة هذا لم يعد فعالًا."
+    "Kode akses ini sudah tidak aktif.",
+    "This access code is no longer active.",
+    "رمز الوصول هذا لم يعد فعالًا."
   ],
   "redeemQuota": [
-    "Kuota penukaran untuk kode voucher ini sudah habis.",
-    "The redemption limit for this voucher code has been reached.",
+    "Kuota penukaran untuk kode akses ini sudah habis.",
+    "The redemption limit for this access code has been reached.",
     "استُنفدت حصة الاستبدال لهذا الرمز."
   ],
   "redeemBadFormat": [
-    "Format penulisan kode voucher belum sesuai.",
-    "The voucher code format is not valid.",
-    "صيغة رمز القسيمة غير صحيحة."
+    "Format penulisan kode akses belum sesuai.",
+    "The access code format is not valid.",
+    "صيغة رمز الوصول غير صحيحة."
   ],
   "redeemPlaceholder": [
-    "Masukkan kode voucher Anda",
-    "Enter your voucher code",
-    "أدخل رمز القسيمة الخاص بك"
+    "Masukkan kode akses Anda",
+    "Enter your access code",
+    "أدخل رمز الوصول الخاص بك"
   ],
   "redeemSuccess": [
     "Kode akses berhasil diaktifkan. Kitab Anda kini tersedia.",

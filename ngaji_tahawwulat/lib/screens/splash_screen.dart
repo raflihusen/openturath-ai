@@ -77,10 +77,14 @@ class _SplashScreenState extends State<SplashScreen> {
 
     var showLanguage = false, showIntro = false;
     if (widget.resolveInitialRoute == null && targetRoute == AppRoutes.login) {
-      showLanguage = !await LanguageGate.chosen()
-          .timeout(const Duration(seconds: 2), onTimeout: () => false);
-      showIntro = !await OnboardingGate.seen()
-          .timeout(const Duration(seconds: 2), onTimeout: () => false);
+      final gates = await Future.wait([
+        LanguageGate.chosen()
+            .timeout(const Duration(seconds: 2), onTimeout: () => false),
+        OnboardingGate.seen()
+            .timeout(const Duration(seconds: 2), onTimeout: () => false),
+      ]);
+      showLanguage = !gates[0];
+      showIntro = !gates[1];
     }
 
     await hold;

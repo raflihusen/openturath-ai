@@ -124,7 +124,13 @@ class MainFlutterWindow: NSWindow {
           return true
         }
         let title = (win[kCGWindowName as String] as? String ?? "").lowercased()
-        if title.contains("screen recording") && owner == "control center" {
+        let recordingMarkers = [
+          "screen recording",
+          "perekaman layar",
+          "تسجيل الشاشة",
+        ]
+        if owner == "control center" &&
+            recordingMarkers.contains(where: { title.contains($0) }) {
           return true
         }
       }

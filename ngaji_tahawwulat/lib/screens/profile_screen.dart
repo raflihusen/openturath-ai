@@ -43,6 +43,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   int _maxDevices = 3;
   int _vaultBytes = 0;
   int _totalBooksCount = 44;
+  int _freeBooksCount = 43;
   String _version = '1.0.0+1';
   String? _devicesError;
 
@@ -109,6 +110,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _maxDevices = maxDev;
         _vaultBytes = bytes;
         _totalBooksCount = snap.books.isNotEmpty ? snap.books.length : 44;
+        _freeBooksCount = snap.books.isNotEmpty
+            ? snap.books.where((b) => b.isFree).length
+            : 43;
         _devicesError = devErr;
       });
     } catch (_) {}
@@ -186,7 +190,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               } catch (e) {
                 setDialogState(() {
                   saving = false;
-                  errText = e.toString().replaceFirst('Exception: ', '');
+                  errText = MaktabahApiService.formatError(e);
                 });
               }
             }
@@ -469,7 +473,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 style: OTTypography.bodyMedium(color: primary),
                               ),
                               Text(
-                                '${_devices[i].platform} · aktif',
+                                '${_devices[i].platform} · ${Loc.pick('aktif', 'active', 'نشط')}',
                                 style: OTTypography.caption(color: secondary),
                               ),
                             ],
@@ -743,9 +747,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   Text(
                                     _user?.email ??
                                         Loc.pick(
-                                          '43 kitab gratis terbuka · masuk untuk sinkronisasi',
-                                          '43 free books available · sign in to sync',
-                                          '٤٣ كتابًا مجانيًّا · سجّل الدخول للمزامنة',
+                                          '$_freeBooksCount kitab gratis terbuka · masuk untuk sinkronisasi',
+                                          '$_freeBooksCount free books available · sign in to sync',
+                                          '$_freeBooksCount كتابًا مجانيًّا · سجّل الدخول للمزامنة',
                                         ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -803,9 +807,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                               'وصول كامل لجميع الكتب ($_totalBooksCount)',
                                             )
                                           : Loc.pick(
-                                              'Akses 43 kitab Fikih Tahawwulat',
-                                              '43 Fiqh al-Tahawwulat volumes open',
-                                              '٤٣ كتابًا متاحًا مجانًا',
+                                              'Akses $_freeBooksCount kitab Fikih Tahawwulat',
+                                              '$_freeBooksCount Fiqh al-Tahawwulat volumes open',
+                                              '$_freeBooksCount كتابًا متاحًا مجانًا',
                                             ),
                                       style: OTTypography.bodyMedium(color: primary),
                                     ),
@@ -874,10 +878,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               height: 44,
                               child: FilledButton.icon(
                                 style: OTButtons.compactTonal(dark),
-                                onPressed: () => RedeemCodeSheet.show(
-                                  context,
-                                  onSuccess: _load,
-                                ),
+                                onPressed: () async {
+                                  if (_user == null) {
+                                    AppSnackBar.show(
+                                      context,
+                                      message: Loc.tr('redeemSignInFirst'),
+                                    );
+                                    await Navigator.of(context)
+                                        .pushNamed(AppRoutes.login);
+                                    return;
+                                  }
+                                  await RedeemCodeSheet.show(
+                                    context,
+                                    onSuccess: _load,
+                                  );
+                                },
                                 icon: const Icon(Icons.confirmation_number_outlined, size: 17),
                                 label: Text(
                                   Loc.pick(
@@ -1253,7 +1268,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               if (context.mounted) {
                                 AppSnackBar.show(
                                   context,
-                                  message: e.toString().replaceFirst('Exception: ', ''),
+                                  message: MaktabahApiService.formatError(e),
                                 );
                               }
                             }

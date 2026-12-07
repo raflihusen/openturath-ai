@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/constants.dart';
+import '../core/localization.dart';
 import '../models/maktabah_book.dart';
 import 'bundled_free_book_keys.dart';
 import 'device_key_service.dart';
@@ -104,6 +105,44 @@ class MaktabahApiService {
         _secureStore = secureStore ?? FlutterSecureKeyValueStore();
 
   static final MaktabahApiService instance = MaktabahApiService();
+
+  /// Ubah exception API / jaringan / state menjadi pesan ramah pengguna tanpa prefix internal.
+  static String formatError(Object error, {String? fallback}) {
+    if (error is MaktabahApiException) {
+      final msg = error.message.trim();
+      if (msg.isNotEmpty) return msg;
+    } else if (error is TimeoutException) {
+      return Loc.pick(
+        'Koneksi ke server habis waktu. Periksa internet lalu coba lagi.',
+        'Connection timed out. Please check your internet and try again.',
+        'انتهت مهلة الاتصال بالخادم. يرجى التحقق من الإنترنت والمحاولة مجددًا.',
+      );
+    } else if (error is SocketException) {
+      return Loc.pick(
+        'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.',
+        'Unable to connect to the server. Please check your internet connection.',
+        'تعذّر الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت.',
+      );
+    }
+    var cleaned = error.toString().trim();
+    const prefixes = ['MaktabahApiException:', 'Exception: ', 'Bad state: ', 'Invalid argument(s): '];
+    for (final p in prefixes) {
+      if (cleaned.startsWith(p)) {
+        cleaned = cleaned.substring(p.length).trim();
+      }
+    }
+    final apiMatch = RegExp(r'^MaktabahApiException\([^)]*\):\s*(.+)$').firstMatch(cleaned);
+    if (apiMatch != null && (apiMatch.group(1)?.trim().isNotEmpty ?? false)) {
+      return apiMatch.group(1)!.trim();
+    }
+    if (cleaned.isNotEmpty) return cleaned;
+    return fallback ??
+        Loc.pick(
+          'Permintaan belum dapat diproses.',
+          'The request could not be completed.',
+          'تعذّر إتمام الطلب.',
+        );
+  }
 
   /// Dipancarkan saat token sesi dicabut/kedaluwarsa (HTTP 401 pada endpoint terautentikasi).
   static final ValueNotifier<String?> sessionExpiredNotifier =
@@ -251,16 +290,32 @@ class MaktabahApiService {
         ? (detail['reason'] ?? 'server_error').toString()
         : 'http_${res.statusCode}';
     final message = detail is Map
-        ? (detail['message'] ?? 'Permintaan gagal diproses.').toString()
-        : (detail?.toString() ?? 'Layanan belum merespons (${res.statusCode}).');
+        ? (detail['message'] ??
+                Loc.pick(
+                  'Permintaan gagal diproses.',
+                  'Request could not be processed.',
+                  'تعذّر معالجة الطلب.',
+                ))
+            .toString()
+        : (detail?.toString() ??
+            Loc.pick(
+              'Layanan belum merespons (${res.statusCode}).',
+              'Service did not respond (${res.statusCode}).',
+              'لم تستجب الخدمة (${res.statusCode}).',
+            ));
 
     if (handleSessionExpiry && res.statusCode == 401) {
       final hadActiveUser = currentUserNotifier.value != null ||
           (_cachedToken != null && _cachedToken!.isNotEmpty);
       unawaited(_clearLocalAuthTokens());
       if (hadActiveUser) {
-        sessionExpiredNotifier.value =
-            message.isNotEmpty ? message : 'Sesi masuk Anda telah berakhir. Silakan masuk kembali.';
+        sessionExpiredNotifier.value = message.isNotEmpty
+            ? message
+            : Loc.pick(
+                'Sesi masuk Anda telah berakhir. Silakan masuk kembali.',
+                'Your sign-in session has expired. Please sign in again.',
+                'انتهت جلسة الدخول الخاصة بك. يرجى تسجيل الدخول مجددًا.',
+              );
       }
     }
 
@@ -447,8 +502,8 @@ class MaktabahApiService {
           priceUsd: b.priceUsd > 0 ? b.priceUsd : existing.priceUsd,
           otbookSize: existing.otbookSize,
           otbookSha256: existing.otbookSha256,
-          sampleUrl: existing.sampleUrl,
-          coverUrl: existing.coverUrl,
+          sampleUrl: b.sampleUrl.isNotEmpty ? b.sampleUrl : existing.sampleUrl,
+          coverUrl: b.coverUrl.isNotEmpty ? b.coverUrl : existing.coverUrl,
           audioTracks: existing.audioTracks.isNotEmpty
               ? existing.audioTracks
               : b.audioTracks,
@@ -657,6 +712,14 @@ class MaktabahApiService {
   }
 
   Future<List<String>> redeemCode(String code) async {
+    final token = await getToken();
+    if (token == null || token.isEmpty) {
+      throw MaktabahApiException(
+        statusCode: 401,
+        reason: 'unauthenticated',
+        message: Loc.tr('redeemSignInFirst'),
+      );
+    }
     final fp = await DeviceService().getDeviceFingerprint();
     final res = await _client
         .post(
