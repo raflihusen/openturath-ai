@@ -60,6 +60,7 @@ class MainShellScreen extends StatefulWidget {
 
 class _MainShellScreenState extends State<MainShellScreen> {
   final FocusNode _searchFocus = FocusNode();
+  final GlobalKey _shellBodyKey = GlobalKey();
   late int _currentIndex;
   late final PageController _pageController;
 
@@ -207,10 +208,13 @@ class _MainShellScreenState extends State<MainShellScreen> {
       ),
     ];
 
-    final body = PageView(
-      controller: _pageController,
-      physics: const NeverScrollableScrollPhysics(),
-      children: pages,
+    final body = KeyedSubtree(
+      key: _shellBodyKey,
+      child: PageView(
+        controller: _pageController,
+        physics: const NeverScrollableScrollPhysics(),
+        children: pages,
+      ),
     );
 
     Widget wrapShortcuts(Widget child) {

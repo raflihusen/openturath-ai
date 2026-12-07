@@ -111,7 +111,7 @@ abstract final class LegalCopy {
       id: 'terms_09',
       title: '9. Batas Perangkat dan Lisensi Baca Offline',
       content:
-          'Setiap akun diizinkan mengaktifkan lisensi kitab berbayar pada hingga 2 perangkat secara bersamaan secara baku (atau sesuai kuota perangkat resmi pada akun).\n\n'
+          'Setiap akun diizinkan mengaktifkan lisensi kitab berbayar pada hingga 3 perangkat secara bersamaan secara baku (atau sesuai kuota perangkat resmi pada akun).\n\n'
           'Lisensi offline ditandatangani secara digital (Ed25519) dan diikat pada kunci perangkat keras/keychain (X25519) dengan masa berlaku offline 45 hari yang diperbarui secara senyap saat perangkat kembali terhubung ke internet.',
     ),
     LegalSection(

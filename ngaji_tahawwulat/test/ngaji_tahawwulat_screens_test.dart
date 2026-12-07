@@ -33,18 +33,20 @@ void main() {
         home: Scaffold(body: child),
       );
 
-  testWidgets('LoginScreen renders Maktabah Fikih Tahawwulat password+OTP login & guest button',
+  testWidgets('LoginScreen renders clean Sign In / Sign Up tabs & guest button',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
     await tester.pumpAndSettle();
 
     expect(find.text('Maktabah Fikih Tahawwulat'), findsOneWidget);
-    expect(find.text('Masuk Akun'), findsOneWidget);
+    expect(find.text('Masuk'), findsAtLeastNWidgets(1));
+    expect(find.text('Daftar'), findsOneWidget);
     expect(find.text('Jelajahi Katalog & Sampel Gratis'), findsOneWidget);
+    expect(find.text('Kode Email OTP'), findsNothing);
 
-    await tester.tap(find.text('Kode Email OTP'));
+    await tester.tap(find.text('Daftar'));
     await tester.pumpAndSettle();
-    expect(find.text('Kirim Kode Masuk'), findsOneWidget);
+    expect(find.text('Daftar Sekarang'), findsOneWidget);
   });
 
   testWidgets('BookCatalogScreen renders centered short titles & 4 filters',

@@ -255,7 +255,7 @@ def test_end_to_end_api_auth_redeem_device_limit_and_license(tmp_path: Path) -> 
     pub_blocked = client.get(f"/api/v1/maktabah/files/public?key=usul_test/{manifest['otbook_filename']}")
     assert pub_blocked.status_code == 403
 
-    # 6. Device binding: device 2 allowed, device 3 blocked until device 1 revoked
+    # 6. Device binding: devices 2 and 3 allowed, device 4 blocked until device 1 revoked
     priv2 = x25519.X25519PrivateKey.generate()
     pub2_b64 = b64u_encode(priv2.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw))
     assert client.post(
@@ -266,15 +266,23 @@ def test_end_to_end_api_auth_redeem_device_limit_and_license(tmp_path: Path) -> 
 
     priv3 = x25519.X25519PrivateKey.generate()
     pub3_b64 = b64u_encode(priv3.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw))
-    limit_res = client.post(
+    assert client.post(
         "/api/v1/maktabah/license",
         headers=auth_headers,
         json={"book_id": "usul_test", "device_hash": "dev_hash_0003", "device_pub_key": pub3_b64, "model": "iPad"},
+    ).status_code == 200
+
+    priv4 = x25519.X25519PrivateKey.generate()
+    pub4_b64 = b64u_encode(priv4.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw))
+    limit_res = client.post(
+        "/api/v1/maktabah/license",
+        headers=auth_headers,
+        json={"book_id": "usul_test", "device_hash": "dev_hash_0004", "device_pub_key": pub4_b64, "model": "Windows"},
     )
     assert limit_res.status_code == 403
     assert limit_res.json()["detail"]["reason"] == "device_limit_reached"
 
-    # Revoke device 1 -> old token immediately invalidated (401); fresh login can activate device 3
+    # Revoke device 1 -> old token immediately invalidated (401); fresh login can activate device 4
     assert client.post(
         "/api/v1/maktabah/devices/revoke",
         headers=auth_headers,
@@ -288,7 +296,7 @@ def test_end_to_end_api_auth_redeem_device_limit_and_license(tmp_path: Path) -> 
     assert client.post(
         "/api/v1/maktabah/license",
         headers=auth_headers2,
-        json={"book_id": "usul_test", "device_hash": "dev_hash_0003", "device_pub_key": pub3_b64, "model": "iPad"},
+        json={"book_id": "usul_test", "device_hash": "dev_hash_0004", "device_pub_key": pub4_b64, "model": "Windows"},
     ).status_code == 200
 
     # Logout invalidates token and DELETE /me deletes user account cleanly

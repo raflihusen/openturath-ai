@@ -169,9 +169,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 const SizedBox(height: OTSpacing.xs),
                 Text(
                   Loc.pick(
-                    'Sekali perolehan untuk akses offline terenkripsi selamanya, termasuk pembaruan cetakan dan dukungan lintas 2 perangkat.',
-                    'One-time acquisition for lifetime encrypted offline reading across up to 2 devices.',
-                    'اقتناء لمرة واحدة لقراءة أوفلاين مشفّرة مدى الحياة على جهازين.',
+                    'Sekali perolehan untuk akses offline terenkripsi selamanya, termasuk pembaruan cetakan dan dukungan lintas 3 perangkat.',
+                    'One-time acquisition for lifetime encrypted offline reading across up to 3 devices.',
+                    'اقتناء لمرة واحدة لقراءة أوفلاين مشفّرة مدى الحياة على ٣ أجهزة.',
                   ),
                   style: OTTypography.body(color: secondary),
                 ),
@@ -346,9 +346,9 @@ class _ExclusiveEditionShowcaseCard extends StatelessWidget {
         'بحث فوري شامل في الفصول والعبارات داخل الخزنة المشفّرة أوفلاين',
       ),
       Loc.pick(
-        'Sekali perolehan selamanya · aktif hingga 2 perangkat bersamaan',
-        'Lifetime access · active across up to 2 devices simultaneously',
-        'امتلاك مدى الحياة · يعمل على جهازين في وقت واحد',
+        'Sekali perolehan selamanya · aktif hingga 3 perangkat bersamaan',
+        'Lifetime access · active across up to 3 devices simultaneously',
+        'امتلاك مدى الحياة · يعمل على ٣ أجهزة في وقت واحد',
       ),
     ];
 

@@ -113,19 +113,13 @@ class _OTSplashIntroState extends State<OTSplashIntro>
             OTMotion.splashFillEndMs, Curves.easeInOutCubic);
         final dome = _phase(ms, OTMotion.splashDomeStartMs,
             OTMotion.splashDomeEndMs, OTMotion.curve);
-        final tag = _phase(ms, OTMotion.splashTagStartMs,
-            OTMotion.splashTagEndMs, OTMotion.curve);
         final line1 = Loc.isArabic ? 'مكتبة' : 'Maktabah';
         final line2 = Loc.isArabic ? 'فقه التحوّلات' : 'Fikih Tahawwulat';
-        final tagStyle = Loc.isArabic
-            ? OTTypography.arabicReading(color: ink.withValues(alpha: 0.72))
-                .copyWith(fontSize: OTFontSize.s16, fontWeight: FontWeight.w400)
-            : OTTypography.tagline(color: ink.withValues(alpha: 0.72));
         const canvasW = markW * 3.0, canvasH = _markH;
         final shortest = MediaQuery.sizeOf(context).shortestSide;
         final scale = (shortest / 390).clamp(0.82, 1.12);
         return Semantics(
-            label: '${Loc.tr('appName')}. ${Loc.tr('splashTagline')}',
+            label: Loc.tr('appName'),
             container: true,
             child: Transform.scale(
                 scale: scale,
@@ -224,21 +218,6 @@ class _OTSplashIntroState extends State<OTSplashIntro>
                           ],
                         ),
                       ),
-                    const SizedBox(height: OTSpacing.sm),
-                    Opacity(
-                      opacity: tag,
-                      child: Transform.translate(
-                        offset: Offset(0, (1 - tag) * 8),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: canvasW),
-                          child: Text(
-                            Loc.tr('splashTagline'),
-                            textAlign: TextAlign.center,
-                            style: tagStyle,
-                          ),
-                        ),
-                      ),
-                    ),
                   ],
                 )));
       },

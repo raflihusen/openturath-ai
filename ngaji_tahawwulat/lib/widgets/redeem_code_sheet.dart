@@ -111,7 +111,11 @@ class _RedeemCodeSheetState extends State<RedeemCodeSheet> {
             ),
             const SizedBox(height: OTSpacing.xs),
             Text(
-              'Masukkan kode aktivasi kitab atau lisensi pesantren (mis. USUS-XXXX-XXXX).',
+              Loc.pick(
+                'Masukkan kode aktivasi kitab atau lisensi resmi yang Anda terima.',
+                'Enter your book activation code or institutional license.',
+                'أدخل رمز تفعيل الكتاب أو الرخصة المعتمدة.',
+              ),
               style: OTTypography.body(color: OTColors.textSecondary(dark)),
             ),
             const SizedBox(height: OTSpacing.base),

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -112,9 +113,12 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
 
   PageController? _singlePageController;
   PageController? _spreadPageController;
+  final GlobalKey _readerCanvasKey = GlobalKey();
   final ScrollController _verticalController = ScrollController();
   final TransformationController _zoomController = TransformationController();
   final FocusNode _keyboardFocus = FocusNode();
+  Size? _lastScreenSize;
+  DateTime? _suppressResizeEventsUntil;
 
   @override
   void initState() {
@@ -122,6 +126,30 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
     WidgetsBinding.instance.addObserver(this);
     _zoomController.addListener(_onZoomChanged);
     _initReader();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _lastScreenSize ??= MediaQuery.maybeSizeOf(context);
+  }
+
+  @override
+  void didChangeMetrics() {
+    super.didChangeMetrics();
+    if (!mounted || _pdfDoc == null) return;
+    final view = View.maybeOf(context);
+    final nextSize = view != null ? view.physicalSize / view.devicePixelRatio : null;
+    if (nextSize != null && _lastScreenSize != null && nextSize != _lastScreenSize) {
+      final keepPage = _currentPdfPage;
+      _suppressResizeEventsUntil =
+          DateTime.now().add(const Duration(milliseconds: 280));
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _pdfDoc == null) return;
+        _syncActiveControllerToPage(keepPage);
+      });
+    }
+    _lastScreenSize = nextSize;
   }
 
   @override
@@ -590,6 +618,10 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
   }
 
   Future<void> _onPageChanged(int pdfPage) async {
+    final suppressUntil = _suppressResizeEventsUntil;
+    if (suppressUntil != null && DateTime.now().isBefore(suppressUntil)) {
+      return;
+    }
     final total = _pdfDoc?.pages.length ?? 1;
     final clamped = pdfPage.clamp(1, total);
     if (!mounted) return;
@@ -1376,14 +1408,17 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
         },
       );
 
-      readerContent = isWide
-          ? Row(
-              children: [
-                Expanded(child: readerCanvas),
-                if (_inspectorOpen) _buildDesktopInspector(paperStyle),
-              ],
-            )
-          : readerCanvas;
+      readerContent = Row(
+        children: [
+          Expanded(
+            child: KeyedSubtree(
+              key: _readerCanvasKey,
+              child: readerCanvas,
+            ),
+          ),
+          if (isWide && _inspectorOpen) _buildDesktopInspector(paperStyle),
+        ],
+      );
     }
 
     return PopScope(
@@ -2182,6 +2217,31 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
     return 17.0 / 24.0;
   }
 
+  Widget _buildHighResPdfPage(
+    PdfDocument doc,
+    int pageNumber,
+    List<double>? matrix,
+  ) {
+    final zoomTier =
+        _zoomScale <= 1.25 ? 1.5 : (_zoomScale <= 2.25 ? 2.6 : 4.0);
+    return _wrapPdfVisualFilters(
+      PdfPageView(
+        document: doc,
+        pageNumber: pageNumber,
+        maximumDpi: 600,
+        pageSizeCallback: (size, page) {
+          final baseScale =
+              math.min(size.width / page.width, size.height / page.height);
+          final targetScale = math.min(600.0 / 72.0, baseScale * zoomTier);
+          return Size(page.width * targetScale, page.height * targetScale);
+        },
+        decoration: const BoxDecoration(),
+        backgroundColor: Colors.transparent,
+      ),
+      matrix,
+    );
+  }
+
   Widget _buildPdfCanvas(ReaderPaperStyle paperStyle, List<double>? matrix) {
     final doc = _pdfDoc!;
     final total = doc.pages.length;
@@ -2196,6 +2256,11 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
           panEnabled: zoomLocked,
           child: NotificationListener<ScrollNotification>(
             onNotification: (n) {
+              final suppressUntil = _suppressResizeEventsUntil;
+              if (suppressUntil != null &&
+                  DateTime.now().isBefore(suppressUntil)) {
+                return false;
+              }
               if (n.metrics.maxScrollExtent > 0) {
                 final ratio = (n.metrics.pixels / n.metrics.maxScrollExtent)
                     .clamp(0.0, 1.0);
@@ -2209,6 +2274,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
               return false;
             },
             child: ListView.builder(
+              key: PageStorageKey('vertical_${widget.book.bookId}'),
               controller: _verticalController,
               cacheExtent: 600,
               padding: const EdgeInsets.symmetric(vertical: OTSpacing.xl),
@@ -2226,16 +2292,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                     ),
                     child: AspectRatio(
                       aspectRatio: _realAspectRatio(doc, idx),
-                      child: _wrapPdfVisualFilters(
-                        PdfPageView(
-                          document: doc,
-                          pageNumber: idx + 1,
-                          maximumDpi: 360,
-                          decoration: const BoxDecoration(),
-                          backgroundColor: Colors.transparent,
-                        ),
-                        matrix,
-                      ),
+                      child: _buildHighResPdfPage(doc, idx + 1, matrix),
                     ),
                   ),
                 ),
@@ -2254,6 +2311,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
           child: Directionality(
             textDirection: TextDirection.rtl,
             child: PageView.builder(
+              key: PageStorageKey('spread_${widget.book.bookId}'),
               controller: _spreadPageController,
               // Perbaikan BUG #8: kunci swipe halaman saat sedang zoom-in
               physics: zoomLocked
@@ -2270,30 +2328,12 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                   child: Row(
                     children: [
                       Expanded(
-                        child: _wrapPdfVisualFilters(
-                          PdfPageView(
-                            document: doc,
-                            pageNumber: firstPage,
-                            maximumDpi: 360,
-                            decoration: const BoxDecoration(),
-                            backgroundColor: Colors.transparent,
-                          ),
-                          matrix,
-                        ),
+                        child: _buildHighResPdfPage(doc, firstPage, matrix),
                       ),
                       const SizedBox(width: OTSpacing.sm),
                       Expanded(
                         child: secondPage <= total
-                            ? _wrapPdfVisualFilters(
-                                PdfPageView(
-                                  document: doc,
-                                  pageNumber: secondPage,
-                                  maximumDpi: 360,
-                                  decoration: const BoxDecoration(),
-                                  backgroundColor: Colors.transparent,
-                                ),
-                                matrix,
-                              )
+                            ? _buildHighResPdfPage(doc, secondPage, matrix)
                             : const SizedBox.shrink(),
                       ),
                     ],
@@ -2313,6 +2353,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
           child: Directionality(
             textDirection: TextDirection.rtl,
             child: PageView.builder(
+              key: PageStorageKey('single_${widget.book.bookId}'),
               controller: _singlePageController,
               physics: zoomLocked
                   ? const NeverScrollableScrollPhysics()
@@ -2329,16 +2370,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                       horizontal: OTSpacing.sm,
                       vertical: OTSpacing.lg,
                     ),
-                    child: _wrapPdfVisualFilters(
-                      PdfPageView(
-                        document: doc,
-                        pageNumber: idx + 1,
-                        maximumDpi: 360,
-                        decoration: const BoxDecoration(),
-                        backgroundColor: Colors.transparent,
-                      ),
-                      matrix,
-                    ),
+                    child: _buildHighResPdfPage(doc, idx + 1, matrix),
                   ),
                 ),
               ),

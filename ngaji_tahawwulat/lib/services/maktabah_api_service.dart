@@ -62,7 +62,7 @@ class MaktabahSessionUser {
       role: roleStr,
       isVip: j['is_vip'] == true || resolvedAdmin,
       isAdmin: resolvedAdmin,
-      maxDevices: (j['max_devices'] as num?)?.toInt() ?? 2,
+      maxDevices: (j['max_devices'] as num?)?.toInt() ?? 3,
       hasPassword: j['has_password'] == true,
       ownedBookIds: (j['owned_book_ids'] as List? ?? [])
           .map((e) => e.toString())
@@ -734,7 +734,7 @@ class MaktabahApiService {
         .timeout(const Duration(seconds: 10));
     final data = _parseBodyOrThrow(res);
     return (
-      maxDevices: (data['max_devices'] as num?)?.toInt() ?? 2,
+      maxDevices: (data['max_devices'] as num?)?.toInt() ?? 3,
       devices: (data['devices'] as List? ?? [])
           .whereType<Map>()
           .map((e) => DeviceSessionInfo.fromJson(Map<String, dynamic>.from(e)))

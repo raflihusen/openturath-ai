@@ -160,7 +160,7 @@ def load_settings() -> Settings:
         r2_bucket=os.getenv("R2_BUCKET", "ngaji-tahawwulat-vault").strip(),
         r2_access_key_id=os.getenv("R2_ACCESS_KEY_ID", "").strip(),
         r2_secret_access_key=os.getenv("R2_SECRET_ACCESS_KEY", "").strip(),
-        default_max_devices=int(os.getenv("MAKTABAH_DEFAULT_MAX_DEVICES", "2")),
+        default_max_devices=int(os.getenv("MAKTABAH_DEFAULT_MAX_DEVICES", "3")),
         license_grace_days=int(os.getenv("MAKTABAH_LICENSE_GRACE_DAYS", "45")),
         midtrans_is_production=_bool("MIDTRANS_IS_PRODUCTION", False),
         midtrans_server_key=midtrans_server_key,

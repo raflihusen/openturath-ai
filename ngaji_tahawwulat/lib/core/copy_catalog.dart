@@ -3374,9 +3374,9 @@ const copyCatalog = <String, List<String>>{
     "صيغة رمز القسيمة غير صحيحة."
   ],
   "redeemPlaceholder": [
-    "Masukkan kode voucher (mis. NTW-XXXX)",
-    "Enter voucher code (e.g. NTW-XXXX)",
-    "أدخل رمز القسيمة (مثل NTW-XXXX)"
+    "Masukkan kode voucher Anda",
+    "Enter your voucher code",
+    "أدخل رمز القسيمة الخاص بك"
   ],
   "redeemSuccess": [
     "Kode akses berhasil diaktifkan. Kitab Anda kini tersedia.",

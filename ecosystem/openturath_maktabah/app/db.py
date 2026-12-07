@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS users (
     name TEXT NOT NULL DEFAULT '',
     role TEXT NOT NULL DEFAULT 'reader',
     is_vip INTEGER NOT NULL DEFAULT 0,
-    max_devices INTEGER NOT NULL DEFAULT 2,
+    max_devices INTEGER NOT NULL DEFAULT 3,
     password_hash TEXT NOT NULL DEFAULT '',
     token_version INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL,
@@ -442,6 +442,8 @@ class Database:
                 conn.execute(
                     "ALTER TABLE banners ADD COLUMN accent_book_ids_json TEXT NOT NULL DEFAULT '[]'"
                 )
+            # Naikkan kuota baku akun standar dari 2 -> 3 perangkat
+            conn.execute("UPDATE users SET max_devices = 3 WHERE max_devices < 3")
 
     def ensure_user(
         self,
@@ -458,11 +460,12 @@ class Database:
             conn.execute(
                 """
                 INSERT INTO users (email, name, role, is_vip, max_devices, created_at, updated_at)
-                VALUES (?, ?, ?, ?, 2, ?, ?)
+                VALUES (?, ?, ?, ?, 3, ?, ?)
                 ON CONFLICT(email) DO UPDATE SET
                     name = CASE WHEN excluded.name != '' THEN excluded.name ELSE users.name END,
                     role = CASE WHEN excluded.role = 'admin' THEN 'admin' ELSE users.role END,
                     is_vip = CASE WHEN excluded.is_vip = 1 THEN 1 ELSE users.is_vip END,
+                    max_devices = CASE WHEN users.max_devices < 3 THEN 3 ELSE users.max_devices END,
                     updated_at = excluded.updated_at
                 """,
                 (clean, name.strip() or clean.split("@")[0], role, vip_flag, now, now),

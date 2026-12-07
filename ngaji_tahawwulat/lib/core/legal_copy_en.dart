@@ -51,7 +51,7 @@ Downloaded paid editions are cryptographically bound to the buyer account and ca
     ),
     (
       '9. Device Quota and Offline Reading License',
-      '''Each account may authorize up to 2 active devices concurrently by default (or the account’s assigned quota).
+      '''Each account may authorize up to 3 active devices concurrently by default (or the account’s assigned quota).
 
 Offline licenses are signed with Ed25519 and bound to your device hardware keychain key (X25519) for a 45-day offline lease, silently refreshed when online.'''
     ),
