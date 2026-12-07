@@ -190,6 +190,8 @@ CREATE TABLE IF NOT EXISTS reading_sync (
     reader_layout TEXT NOT NULL DEFAULT 'rtlSinglePage',
     zoom_scale REAL NOT NULL DEFAULT 1.0,
     fit_width INTEGER NOT NULL DEFAULT 1,
+    is_completed INTEGER NOT NULL DEFAULT 0,
+    completed_at TEXT NOT NULL DEFAULT '',
     bookmarks_json TEXT NOT NULL DEFAULT '[]',
     notes_json TEXT NOT NULL DEFAULT '[]',
     updated_at TEXT NOT NULL,
@@ -425,6 +427,14 @@ class Database:
             if "fit_width" not in sync_cols:
                 conn.execute(
                     "ALTER TABLE reading_sync ADD COLUMN fit_width INTEGER NOT NULL DEFAULT 1"
+                )
+            if "is_completed" not in sync_cols:
+                conn.execute(
+                    "ALTER TABLE reading_sync ADD COLUMN is_completed INTEGER NOT NULL DEFAULT 0"
+                )
+            if "completed_at" not in sync_cols:
+                conn.execute(
+                    "ALTER TABLE reading_sync ADD COLUMN completed_at TEXT NOT NULL DEFAULT ''"
                 )
             banner_cols = {
                 str(r["name"])

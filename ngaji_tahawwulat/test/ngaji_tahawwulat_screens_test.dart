@@ -25,6 +25,7 @@ import 'package:ngaji_tahawwulat/widgets/bookstore_surfaces.dart';
 import 'package:ngaji_tahawwulat/widgets/centered_catalog_grid.dart';
 import 'package:ngaji_tahawwulat/widgets/quote_card_dialog.dart';
 import 'package:ngaji_tahawwulat/widgets/reader_overlays.dart';
+import 'package:ngaji_tahawwulat/widgets/reading_achievement_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -786,5 +787,64 @@ void main() {
 
     expect(find.textContaining('hal.'), findsNothing);
     expect(find.textContaining(' hlm'), findsNothing);
+  });
+
+  testWidgets('ReadingProgressService & ReadingAchievementSummary track khatam completion % cleanly',
+      (tester) async {
+    const b1 = MaktabahBook.syarhAlUsusFallback;
+    const b2 = MaktabahBook(
+      bookId: 'al_iqlid',
+      titleAr: 'الإقليد',
+      titleId: 'Al-Iqlid',
+      authorAr: 'الحبيب أبو بكر',
+      pageCount: 70,
+      isFree: true,
+    );
+    const b3 = MaktabahBook(
+      bookId: 'al_muqaddimah',
+      titleAr: 'المقدمة',
+      titleId: 'Al-Muqaddimah',
+      authorAr: 'الحبيب أبو بكر',
+      pageCount: 100,
+      isFree: true,
+    );
+
+    final svc = ReadingProgressService();
+    final p1 = await svc.setBookCompleted(book: b1, completed: true);
+    expect(p1.isCompleted, isTrue);
+    expect(p1.fraction, equals(1.0));
+
+    await svc.saveProgress(
+      BookReadingProgress(
+        bookId: b2.bookId,
+        bookTitle: b2.titleAr,
+        pdfPage: 15,
+        printedPage: 13,
+        totalPages: 70,
+        chapterTitle: 'باب',
+        updatedAt: DateTime.now(),
+      ),
+    );
+
+    final all = await svc.loadAllProgress();
+    final summary = ReadingAchievementSummary.compute(const [b1, b2, b3], all);
+    expect(summary.totalBooks, equals(3));
+    expect(summary.completedCount, equals(1));
+    expect(summary.inProgressCount, equals(1));
+    expect(summary.unreadCount, equals(1));
+    expect(summary.completionPercent, equals(33));
+
+    await tester.pumpWidget(
+      wrap(
+        ReadingAchievementBar(
+          summary: summary,
+          selectedFilter: ReadingStatusFilter.all,
+          onSelectFilter: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 3 Kitab Selesai · 33%'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
   });
 }

@@ -13,6 +13,7 @@ import '../services/otbook_vault_service.dart';
 import '../services/reading_progress_service.dart';
 import '../widgets/bookstore_surfaces.dart';
 import '../widgets/centered_catalog_grid.dart';
+import '../widgets/reading_achievement_bar.dart';
 
 class BookCatalogScreen extends StatefulWidget {
   const BookCatalogScreen({super.key});
@@ -29,10 +30,13 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
   List<MaktabahBook> _books = [MaktabahBook.syarhAlUsusFallback];
   final Set<String> _downloadedBookIds = <String>{};
   final Map<String, int> _lastReadPage = {};
+  final Set<String> _completedBookIds = <String>{};
+  Map<String, BookReadingProgress> _progressMap = {};
   bool _isVip = false;
   bool _loading = false;
   String? _loadError;
   TahawwulatCatalogFilter _filter = TahawwulatCatalogFilter.all;
+  ReadingStatusFilter _readingStatusFilter = ReadingStatusFilter.all;
   String _query = '';
 
   @override
@@ -70,9 +74,17 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
       final lastPages = <String, int>{
         for (final entry in allProg.entries) entry.key: entry.value.pdfPage,
       };
+      final completed = <String>{
+        for (final entry in allProg.entries)
+          if (entry.value.isCompleted) entry.key,
+      };
       for (final b in books) {
         if (await _vault.hasBookReadyOffline(b)) {
           downloaded.add(b.bookId);
+        }
+        final prog = allProg[b.bookId];
+        if (prog != null && b.pageCount > 1 && prog.pdfPage >= b.pageCount) {
+          completed.add(b.bookId);
         }
       }
       if (!mounted) return;
@@ -85,6 +97,10 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
         _lastReadPage
           ..clear()
           ..addAll(lastPages);
+        _completedBookIds
+          ..clear()
+          ..addAll(completed);
+        _progressMap = allProg;
         _loading = false;
       });
     } catch (_) {
@@ -112,6 +128,18 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
         TahawwulatCatalogFilter.translation => b.isTranslationEdition,
       };
       if (!matchFilter) return false;
+      final isDone = _completedBookIds.contains(b.bookId);
+      final p = _progressMap[b.bookId];
+      final isReading = !isDone &&
+          p != null &&
+          (p.pdfPage > 1 || p.lastScrollRatio > 0.02);
+      final matchReading = switch (_readingStatusFilter) {
+        ReadingStatusFilter.all => true,
+        ReadingStatusFilter.completed => isDone,
+        ReadingStatusFilter.inProgress => isReading,
+        ReadingStatusFilter.unread => !isDone && !isReading,
+      };
+      if (!matchReading) return false;
       if (q.isEmpty) return true;
       final hayLatin =
           '${b.titleId} ${b.shortTitleId} ${b.titleEn} ${b.authorId}'
@@ -239,6 +267,18 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
                         ),
                     ],
                   ),
+                  if (_books.length > 1) ...[
+                    const SizedBox(height: OTSpacing.base),
+                    ReadingAchievementBar(
+                      summary: ReadingAchievementSummary.compute(
+                        _books,
+                        _progressMap,
+                      ),
+                      selectedFilter: _readingStatusFilter,
+                      onSelectFilter: (f) =>
+                          setState(() => _readingStatusFilter = f),
+                    ),
+                  ],
                   const SizedBox(height: OTSpacing.xl),
                   if (_loading && _books.isEmpty)
                     QuietStateView.loading(
@@ -301,6 +341,7 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
                       books: items,
                       downloadedIds: _downloadedBookIds,
                       lastReadPages: _lastReadPage,
+                      completedIds: _completedBookIds,
                       isVip: _isVip,
                       onTapBook: (book) => Navigator.of(context)
                           .pushNamed(AppRoutes.bookDetail, arguments: book)

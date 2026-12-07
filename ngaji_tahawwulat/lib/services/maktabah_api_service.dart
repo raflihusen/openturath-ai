@@ -812,6 +812,8 @@ class MaktabahApiService {
     String readerLayout = 'rtlSinglePage',
     double zoomScale = 1.0,
     bool fitWidth = true,
+    bool isCompleted = false,
+    String completedAt = '',
     required List<Map<String, dynamic>> bookmarks,
     required List<Map<String, dynamic>> notes,
   }) async {
@@ -829,6 +831,8 @@ class MaktabahApiService {
             'reader_layout': readerLayout,
             'zoom_scale': zoomScale,
             'fit_width': fitWidth,
+            'is_completed': isCompleted,
+            'completed_at': completedAt,
             'bookmarks': bookmarks,
             'notes': notes,
           }),

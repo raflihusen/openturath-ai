@@ -116,6 +116,8 @@ class SyncStateIn(BaseModel):
     reader_layout: str = Field(default="rtlSinglePage", max_length=40)
     zoom_scale: float = Field(default=1.0, ge=0.5, le=5.0)
     fit_width: bool = True
+    is_completed: bool = False
+    completed_at: str = Field(default="", max_length=64)
     bookmarks: list[dict[str, Any]] = Field(default_factory=list, max_length=500)
     notes: list[dict[str, Any]] = Field(default_factory=list, max_length=500)
 
@@ -1079,9 +1081,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 INSERT INTO reading_sync (
                     user_email, book_id, last_pdf_page, last_printed_page,
                     last_scroll_ratio, reader_layout, zoom_scale, fit_width,
+                    is_completed, completed_at,
                     bookmarks_json, notes_json, updated_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(user_email, book_id) DO UPDATE SET
                     last_pdf_page = excluded.last_pdf_page,
                     last_printed_page = excluded.last_printed_page,
@@ -1089,6 +1092,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     reader_layout = excluded.reader_layout,
                     zoom_scale = excluded.zoom_scale,
                     fit_width = excluded.fit_width,
+                    is_completed = excluded.is_completed,
+                    completed_at = excluded.completed_at,
                     bookmarks_json = excluded.bookmarks_json,
                     notes_json = excluded.notes_json,
                     updated_at = excluded.updated_at
@@ -1102,6 +1107,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     body.reader_layout,
                     body.zoom_scale,
                     1 if body.fit_width else 0,
+                    1 if body.is_completed else 0,
+                    body.completed_at,
                     json.dumps(body.bookmarks, ensure_ascii=False),
                     json.dumps(body.notes, ensure_ascii=False),
                     now,
@@ -1124,6 +1131,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "reader_layout": str(r["reader_layout"]) if "reader_layout" in r.keys() else "rtlSinglePage",
                     "zoom_scale": float(r["zoom_scale"]) if "zoom_scale" in r.keys() else 1.0,
                     "fit_width": bool(r["fit_width"]) if "fit_width" in r.keys() else True,
+                    "is_completed": bool(r["is_completed"]) if "is_completed" in r.keys() else False,
+                    "completed_at": str(r["completed_at"]) if "completed_at" in r.keys() else "",
                     "bookmarks": json.loads(r["bookmarks_json"]),
                     "notes": json.loads(r["notes_json"]),
                     "updated_at": r["updated_at"],

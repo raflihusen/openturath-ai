@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -18,6 +19,7 @@ import '../services/offline_license_service.dart';
 import '../services/otbook_search_service.dart';
 import '../services/otbook_vault_service.dart';
 import '../services/payment_service.dart';
+import '../services/reading_progress_service.dart';
 import '../widgets/book_cover_frame.dart';
 import '../widgets/book_detail_parts.dart';
 import '../widgets/bookstore_surfaces.dart';
@@ -39,8 +41,10 @@ class BookDetailScreen extends StatefulWidget {
 class _BookDetailScreenState extends State<BookDetailScreen> {
   final OtbookVaultService _vault = OtbookVaultService();
   final PaymentService _paymentService = PaymentService();
+  final ReadingProgressService _progressService = ReadingProgressService();
 
   late MaktabahBook _book = widget.book;
+  BookReadingProgress? _bookProgress;
   _SynopsisLang _lang = _SynopsisLang.id;
   bool _isVip = false;
   bool _isDownloaded = false;
@@ -120,11 +124,18 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
       try {
         hasFile = await _vault.hasBookReadyOffline(updated);
       } catch (_) {}
+      BookReadingProgress? prog =
+          ReadingProgressService.progressForSync(updated.bookId);
+      try {
+        final allProg = await _progressService.loadAllProgress();
+        prog = allProg[updated.bookId] ?? prog;
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
         _book = updated;
         _isVip = user?.isVip == true;
         _isDownloaded = hasFile;
+        _bookProgress = prog;
         _refreshing = false;
         _syncError = null;
       });
@@ -132,7 +143,11 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
       if (!mounted) return;
       setState(() {
         _refreshing = false;
-        _syncError = 'Status lisensi belum tersinkronisasi.';
+        _syncError = Loc.pick(
+          'Status lisensi belum tersinkronisasi.',
+          'License status not yet synchronized.',
+          'لم تتم مزامنة حالة الترخيص بعد.',
+        );
       });
     }
   }
@@ -185,6 +200,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
       await Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => SecureBookReaderScreen(book: _book)),
       );
+      unawaited(_refreshStatus());
       return;
     }
 
@@ -448,6 +464,30 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     );
   }
 
+  Future<void> _toggleCompleted() async {
+    final nextDone = !(_bookProgress?.isCompleted == true);
+    final updated = await _progressService.setBookCompleted(
+      book: _book,
+      completed: nextDone,
+    );
+    if (!mounted) return;
+    setState(() => _bookProgress = updated);
+    AppSnackBar.show(
+      context,
+      message: nextDone
+          ? Loc.pick(
+              'Kitab ditandai selesai (khatam).',
+              'Book marked as finished.',
+              'تم تمييز الكتاب كمكتمل.',
+            )
+          : Loc.pick(
+              'Status khatam dibatalkan.',
+              'Marked as still reading.',
+              'تمت إعادة الكتاب إلى قيد القراءة.',
+            ),
+    );
+  }
+
   Widget _buildActionBlock(
     bool dark,
     Color primary,
@@ -455,6 +495,13 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     bool centered = false,
   }) {
     if (_hasAccess) {
+      final isCompleted = _bookProgress?.isCompleted == true ||
+          (_bookProgress != null &&
+              _book.pageCount > 1 &&
+              _bookProgress!.pdfPage >= _book.pageCount);
+      final readPct = isCompleted
+          ? 100
+          : ((_bookProgress?.fraction ?? 0.0) * 100).round();
       return Column(
         crossAxisAlignment:
             centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
@@ -482,6 +529,43 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
             ),
             const SizedBox(height: OTSpacing.md),
           ],
+          if (_bookProgress != null && !_downloading) ...[
+            Wrap(
+              spacing: OTSpacing.sm,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              alignment: centered ? WrapAlignment.center : WrapAlignment.start,
+              children: [
+                Text(
+                  isCompleted
+                      ? Loc.pick(
+                          'Khatam · 100%',
+                          'Finished · 100%',
+                          'مكتمل · ١٠٠٪',
+                        )
+                      : (Loc.isArabic
+                          ? 'التقدم ${toArabicIndicDigits(readPct)}٪ · ص ${toArabicIndicDigits(_bookProgress!.printedPage)}'
+                          : '${Loc.pick('Progres', 'Progress', 'التقدم')} $readPct% · ${Loc.pick('Hal.', 'P.', 'ص')} ${_bookProgress!.printedPage}'),
+                  style: OTTypography.numeric(
+                    OTTypography.captionMedium(color: secondary),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: OTSpacing.xs),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 280),
+              child: ClipRRect(
+                borderRadius: OTRadius.pillBorder,
+                child: LinearProgressIndicator(
+                  value: isCompleted ? 1.0 : _bookProgress!.fraction,
+                  minHeight: 4,
+                  backgroundColor: OTColors.borderSubtle(dark),
+                  color: OTColors.accent(dark),
+                ),
+              ),
+            ),
+            const SizedBox(height: OTSpacing.md),
+          ],
           Wrap(
             spacing: OTSpacing.sm,
             runSpacing: OTSpacing.sm,
@@ -499,6 +583,24 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                   _isDownloaded
                       ? Loc.pick('Baca Kitab', 'Read Book', 'قراءة الكتاب')
                       : Loc.pick('Unduh & Baca', 'Download & Read', 'تنزيل وقراءة'),
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: _toggleCompleted,
+                icon: Icon(
+                  isCompleted
+                      ? Icons.check_circle_rounded
+                      : Icons.check_circle_outline_rounded,
+                  size: 18,
+                ),
+                label: Text(
+                  isCompleted
+                      ? Loc.pick('Khatam', 'Finished', 'مكتمل')
+                      : Loc.pick(
+                          'Tandai Selesai',
+                          'Mark Finished',
+                          'تمييز كمكتمل',
+                        ),
                 ),
               ),
             ],

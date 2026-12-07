@@ -674,6 +674,8 @@ class BookReadingProgress {
   final String layoutModeName;
   final double zoomScale;
   final bool fitWidth;
+  final bool isCompleted;
+  final DateTime? completedAt;
   final DateTime updatedAt;
 
   const BookReadingProgress({
@@ -687,11 +689,45 @@ class BookReadingProgress {
     this.layoutModeName = 'rtlSinglePage',
     this.zoomScale = 1.0,
     this.fitWidth = false,
+    this.isCompleted = false,
+    this.completedAt,
     required this.updatedAt,
   });
 
-  double get fraction =>
-      totalPages <= 0 ? 0.0 : (pdfPage / totalPages).clamp(0.0, 1.0);
+  double get fraction => isCompleted
+      ? 1.0
+      : (totalPages <= 0 ? 0.0 : (pdfPage / totalPages).clamp(0.0, 1.0));
+
+  BookReadingProgress copyWith({
+    int? pdfPage,
+    int? printedPage,
+    int? totalPages,
+    String? chapterTitle,
+    double? lastScrollRatio,
+    String? layoutModeName,
+    double? zoomScale,
+    bool? fitWidth,
+    bool? isCompleted,
+    DateTime? completedAt,
+    bool clearCompletedAt = false,
+    DateTime? updatedAt,
+  }) =>
+      BookReadingProgress(
+        bookId: bookId,
+        bookTitle: bookTitle,
+        pdfPage: pdfPage ?? this.pdfPage,
+        printedPage: printedPage ?? this.printedPage,
+        totalPages: totalPages ?? this.totalPages,
+        chapterTitle: chapterTitle ?? this.chapterTitle,
+        lastScrollRatio: lastScrollRatio ?? this.lastScrollRatio,
+        layoutModeName: layoutModeName ?? this.layoutModeName,
+        zoomScale: zoomScale ?? this.zoomScale,
+        fitWidth: fitWidth ?? this.fitWidth,
+        isCompleted: isCompleted ?? this.isCompleted,
+        completedAt:
+            clearCompletedAt ? null : (completedAt ?? this.completedAt),
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
 
   factory BookReadingProgress.fromJson(Map<String, dynamic> j) =>
       BookReadingProgress(
@@ -709,6 +745,8 @@ class BookReadingProgress {
         zoomScale:
             ((j['zoom_scale'] as num?)?.toDouble() ?? 1.0).clamp(0.5, 5.0),
         fitWidth: j['fit_width'] == true,
+        isCompleted: j['is_completed'] == true,
+        completedAt: DateTime.tryParse((j['completed_at'] ?? '').toString()),
         updatedAt: DateTime.tryParse((j['updated_at'] ?? '').toString()) ??
             DateTime.now(),
       );
@@ -724,6 +762,8 @@ class BookReadingProgress {
         'layout_mode': layoutModeName,
         'zoom_scale': zoomScale,
         'fit_width': fitWidth,
+        'is_completed': isCompleted,
+        'completed_at': completedAt?.toIso8601String() ?? '',
         'updated_at': updatedAt.toIso8601String(),
       };
 }

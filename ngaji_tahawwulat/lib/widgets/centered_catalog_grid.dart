@@ -20,6 +20,7 @@ class CenteredCatalogGrid extends StatelessWidget {
     required this.books,
     required this.downloadedIds,
     required this.lastReadPages,
+    this.completedIds = const <String>{},
     required this.isVip,
     required this.onTapBook,
     this.padding = EdgeInsets.zero,
@@ -28,6 +29,7 @@ class CenteredCatalogGrid extends StatelessWidget {
   final List<MaktabahBook> books;
   final Set<String> downloadedIds;
   final Map<String, int> lastReadPages;
+  final Set<String> completedIds;
   final bool isVip;
   final ValueChanged<MaktabahBook> onTapBook;
   final EdgeInsetsGeometry padding;
@@ -56,6 +58,10 @@ class CenteredCatalogGrid extends StatelessWidget {
                     book: book,
                     isDownloaded: downloadedIds.contains(book.bookId),
                     lastReadPage: lastReadPages[book.bookId],
+                    isCompleted: completedIds.contains(book.bookId) ||
+                        (lastReadPages[book.bookId] != null &&
+                            book.pageCount > 1 &&
+                            lastReadPages[book.bookId]! >= book.pageCount),
                     isOwned: book.isOwned || book.isFree || isVip,
                     onTap: () => onTapBook(book),
                   ),
@@ -84,6 +90,10 @@ class CenteredCatalogGrid extends StatelessWidget {
             book: book,
             isDownloaded: downloadedIds.contains(book.bookId),
             lastReadPage: lastReadPages[book.bookId],
+            isCompleted: completedIds.contains(book.bookId) ||
+                (lastReadPages[book.bookId] != null &&
+                    book.pageCount > 1 &&
+                    lastReadPages[book.bookId]! >= book.pageCount),
             isOwned: book.isOwned || book.isFree || isVip,
             onTap: () => onTapBook(book),
           );
@@ -98,6 +108,7 @@ class _CenteredBookGridCard extends StatefulWidget {
     required this.book,
     required this.isDownloaded,
     required this.lastReadPage,
+    required this.isCompleted,
     required this.isOwned,
     required this.onTap,
   });
@@ -105,6 +116,7 @@ class _CenteredBookGridCard extends StatefulWidget {
   final MaktabahBook book;
   final bool isDownloaded;
   final int? lastReadPage;
+  final bool isCompleted;
   final bool isOwned;
   final VoidCallback onTap;
 
@@ -258,11 +270,18 @@ class _CenteredBookGridCardState extends State<_CenteredBookGridCard> {
                       ),
                     ),
                   )
-                else
+                else ...[
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      if (widget.isDownloaded) ...[
+                      if (widget.isCompleted) ...[
+                        Icon(
+                          Icons.check_circle_outline_rounded,
+                          size: 13,
+                          color: ink,
+                        ),
+                        const SizedBox(width: OTSpacing.xs),
+                      ] else if (widget.isDownloaded) ...[
                         Icon(
                           Icons.offline_pin_outlined,
                           size: 13,
@@ -272,21 +291,42 @@ class _CenteredBookGridCardState extends State<_CenteredBookGridCard> {
                       ],
                       Flexible(
                         child: Text(
-                          widget.lastReadPage != null
-                              ? (Loc.isArabic
-                                  ? 'ص ${toArabicIndicDigits(widget.lastReadPage!)} / ${toArabicIndicDigits(book.pageCount)}'
-                                  : '${Loc.pick('Hal.', 'P.', 'ص')} ${widget.lastReadPage} / ${book.pageCount}')
-                              : (Loc.isArabic
-                                  ? '${toArabicIndicDigits(book.pageCount)} ص'
-                                  : '${book.pageCount} ${Loc.pick('hal', 'pp', 'ص')}'),
+                          widget.isCompleted
+                              ? Loc.pick('Selesai', 'Finished', 'مكتمل')
+                              : (widget.lastReadPage != null
+                                  ? (Loc.isArabic
+                                      ? 'ص ${toArabicIndicDigits(widget.lastReadPage!)} / ${toArabicIndicDigits(book.pageCount)}'
+                                      : '${Loc.pick('Hal.', 'P.', 'ص')} ${widget.lastReadPage} / ${book.pageCount}')
+                                  : (Loc.isArabic
+                                      ? '${toArabicIndicDigits(book.pageCount)} ص'
+                                      : '${book.pageCount} ${Loc.pick('hal', 'pp', 'ص')}')),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
-                          style: OTTypography.caption(color: muted),
+                          style: OTTypography.caption(
+                            color: widget.isCompleted ? ink : muted,
+                          ),
                         ),
                       ),
                     ],
                   ),
+                  if (widget.isCompleted ||
+                      (widget.lastReadPage != null && book.pageCount > 0)) ...[
+                    const SizedBox(height: OTSpacing.xs),
+                    ClipRRect(
+                      borderRadius: OTRadius.pillBorder,
+                      child: LinearProgressIndicator(
+                        value: widget.isCompleted
+                            ? 1.0
+                            : (widget.lastReadPage! / book.pageCount)
+                                .clamp(0.0, 1.0),
+                        minHeight: 3,
+                        backgroundColor: OTColors.borderSubtle(dark),
+                        color: OTColors.accent(dark),
+                      ),
+                    ),
+                  ],
+                ],
               ],
             ),
             ),

@@ -19,6 +19,7 @@ class BookEditorialCard extends StatefulWidget {
     required this.isOfflineReady,
     required this.onTap,
     this.lastReadPage,
+    this.isCompleted = false,
     this.showSeriesLabel = false,
   });
 
@@ -27,6 +28,7 @@ class BookEditorialCard extends StatefulWidget {
   final bool isOfflineReady;
   final VoidCallback onTap;
   final int? lastReadPage;
+  final bool isCompleted;
   final bool showSeriesLabel;
 
   @override
@@ -43,14 +45,19 @@ class _BookEditorialCardState extends State<BookEditorialCard> {
     final secondary = OTColors.textSecondary(dark);
     final book = widget.book;
     final author = Loc.isArabic ? book.authorAr : book.authorId;
-    final progressPct = widget.lastReadPage != null && book.pageCount > 0
-        ? (widget.lastReadPage! / book.pageCount).clamp(0.0, 1.0)
-        : null;
+    final progressPct = widget.isCompleted
+        ? 1.0
+        : (widget.lastReadPage != null && book.pageCount > 0
+            ? (widget.lastReadPage! / book.pageCount).clamp(0.0, 1.0)
+            : null);
 
     String statusLabel() {
+      if (widget.isCompleted) {
+        return Loc.pick('Selesai · 100%', 'Finished · 100%', 'مكتمل · ١٠٠٪');
+      }
       if (widget.isOfflineReady && widget.lastReadPage != null) {
         return Loc.isArabic
-            ? 'ص ${widget.lastReadPage} / ${book.pageCount}'
+            ? 'ص ${toArabicIndicDigits(widget.lastReadPage!)} / ${toArabicIndicDigits(book.pageCount)}'
             : '${Loc.pick('Hal.', 'P.', 'ص')} ${widget.lastReadPage} / ${book.pageCount}';
       }
       if (widget.isOfflineReady) {
@@ -61,7 +68,7 @@ class _BookEditorialCardState extends State<BookEditorialCard> {
       }
       if (book.isFree) {
         return Loc.isArabic
-            ? '${book.pageCount} ص'
+            ? '${toArabicIndicDigits(book.pageCount)} ص'
             : '${book.pageCount} ${Loc.pick('hal', 'pp', 'ص')}';
       }
       return ProductPricing.formatLocalPrice(book.priceIdr);
@@ -154,7 +161,9 @@ class _BookEditorialCardState extends State<BookEditorialCard> {
                           ),
                           const Spacer(),
                           Text(
-                            '${book.pageCount} hal',
+                            Loc.isArabic
+                                ? '${toArabicIndicDigits(book.pageCount)} ص'
+                                : '${book.pageCount} ${Loc.pick('hal', 'pp', 'ص')}',
                             style: OTTypography.caption(color: secondary),
                           ),
                         ],

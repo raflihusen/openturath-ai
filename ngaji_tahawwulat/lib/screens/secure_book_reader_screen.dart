@@ -527,6 +527,12 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
     } else if (total > 1) {
       ratio = ((_currentPdfPage - 1) / (total - 1)).clamp(0.0, 1.0);
     }
+    final prev = ReadingProgressService.progressForSync(widget.book.bookId);
+    final reachedEnd = total > 1 && (_currentPdfPage >= total || (_currentPdfPage / total) >= 0.98);
+    final nowCompleted = (prev?.isCompleted == true) || reachedEnd;
+    final completedAt = nowCompleted
+        ? (prev?.completedAt ?? DateTime.now())
+        : null;
     return BookReadingProgress(
       bookId: widget.book.bookId,
       bookTitle: widget.book.titleAr,
@@ -538,6 +544,8 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
       layoutModeName: _prefs.layoutMode.name,
       zoomScale: _zoomScale,
       fitWidth: _fitWidth,
+      isCompleted: nowCompleted,
+      completedAt: completedAt,
       updatedAt: DateTime.now(),
     );
   }

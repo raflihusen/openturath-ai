@@ -196,6 +196,8 @@ class ReadingProgressService {
   static BookReadingProgress? get lastReadSync => _lastReadCache;
   static BookReadingProgress? progressForSync(String bookId) =>
       _memoryCache[bookId];
+  static Map<String, BookReadingProgress> get allProgressSync =>
+      Map.unmodifiable(_memoryCache);
 
   static void _updateMemoryCache(Map<String, BookReadingProgress> map) {
     _memoryCache = Map<String, BookReadingProgress>.from(map);
@@ -285,6 +287,8 @@ class ReadingProgressService {
       readerLayout: prog?.layoutModeName ?? 'rtlSinglePage',
       zoomScale: prog?.zoomScale ?? 1.0,
       fitWidth: prog?.fitWidth ?? true,
+      isCompleted: prog?.isCompleted ?? false,
+      completedAt: prog?.completedAt?.toIso8601String() ?? '',
       bookmarks: bms.map((e) => e.toJson()).toList(),
       notes: notes.map((e) => e.toJson()).toList(),
     );
@@ -342,6 +346,9 @@ class ReadingProgressService {
             zoomScale:
                 ((item['zoom_scale'] as num?)?.toDouble() ?? 1.0).clamp(0.5, 5.0),
             fitWidth: item['fit_width'] != false,
+            isCompleted: item['is_completed'] == true,
+            completedAt:
+                DateTime.tryParse((item['completed_at'] ?? '').toString()),
             updatedAt: remoteUpdated,
           );
         }
@@ -443,6 +450,47 @@ class ReadingProgressService {
       jsonEncode(all.map((k, v) => MapEntry(k, v.toJson()))),
     );
     _schedulePushForBook(progress.bookId);
+  }
+
+  /// Tandai kitab selesai / khatam (terinspirasi Apple Books) atau kembalikan ke sedang dibaca.
+  Future<BookReadingProgress> setBookCompleted({
+    required MaktabahBook book,
+    required bool completed,
+  }) async {
+    _resetMemoryIfScopeChanged();
+    final all = await loadAllProgress();
+    final now = DateTime.now();
+    final existing = all[book.bookId];
+    final next = existing != null
+        ? existing.copyWith(
+            pdfPage: completed && book.pageCount > 0
+                ? book.pageCount
+                : existing.pdfPage,
+            printedPage: completed && book.pageCount > 0
+                ? book.toPrintedPage(book.pageCount)
+                : existing.printedPage,
+            totalPages:
+                book.pageCount > 0 ? book.pageCount : existing.totalPages,
+            isCompleted: completed,
+            completedAt: completed ? now : null,
+            clearCompletedAt: !completed,
+            updatedAt: now,
+          )
+        : BookReadingProgress(
+            bookId: book.bookId,
+            bookTitle: book.titleAr,
+            pdfPage: completed && book.pageCount > 0 ? book.pageCount : 1,
+            printedPage: completed && book.pageCount > 0
+                ? book.toPrintedPage(book.pageCount)
+                : 1,
+            totalPages: book.pageCount > 0 ? book.pageCount : 1,
+            chapterTitle: book.titleAr,
+            isCompleted: completed,
+            completedAt: completed ? now : null,
+            updatedAt: now,
+          );
+    await saveProgress(next);
+    return next;
   }
 
   Future<List<BookPageBookmark>> loadBookmarks({String? bookId}) async {

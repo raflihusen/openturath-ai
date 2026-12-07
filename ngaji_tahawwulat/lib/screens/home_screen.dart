@@ -18,6 +18,7 @@ import '../services/reading_progress_service.dart';
 import '../widgets/book_cover_frame.dart';
 import '../widgets/dual_calendar.dart';
 import '../widgets/openturath_brand.dart';
+import '../widgets/reading_achievement_bar.dart';
 import 'main_shell_screen.dart';
 import 'secure_book_reader_screen.dart';
 
@@ -302,6 +303,19 @@ class _HomeScreenState extends State<HomeScreen> {
                       onBannerAction: _handleBannerAction,
                     ),
                     const SizedBox(height: OTSpacing.xl),
+
+                    // ── Pencapaian Mutalaah (Apple Books Style) ──
+                    if (_books.isNotEmpty) ...[
+                      ReadingAchievementBar(
+                        summary: ReadingAchievementSummary.compute(
+                          _books,
+                          ReadingProgressService.allProgressSync,
+                        ),
+                        onOpenLibrary: () =>
+                            MainShellController.switchTo(ShellTab.library),
+                      ),
+                      const SizedBox(height: OTSpacing.xl),
+                    ],
 
                     // ── Footer Kolofon Editorial & Adab Mutalaah ──
                     _HomeEditorialFooter(
