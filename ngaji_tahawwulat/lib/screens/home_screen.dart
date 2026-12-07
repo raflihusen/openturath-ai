@@ -827,10 +827,7 @@ class _BannerEditorialSlide extends StatelessWidget {
                                             ),
                                           ),
                                           child: Text(
-                                            Loc.isArabic &&
-                                                    banner.badgeAr.isNotEmpty
-                                                ? banner.badgeAr
-                                                : banner.badgeId,
+                                            banner.localizedBadge(Loc.language),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: OTTypography.metadataTag(
@@ -855,7 +852,7 @@ class _BannerEditorialSlide extends StatelessWidget {
                                   ],
                                 ),
                                 const SizedBox(height: OTSpacing.sm),
-                                if (banner.titleAr.isNotEmpty)
+                                if (banner.titleAr.isNotEmpty && !Loc.isArabic)
                                   Directionality(
                                     textDirection: TextDirection.rtl,
                                     child: Text(
@@ -869,17 +866,19 @@ class _BannerEditorialSlide extends StatelessWidget {
                                   ),
                                 const SizedBox(height: OTSpacing.xxs),
                                 Text(
-                                  banner.titleId,
+                                  banner.localizedTitle(Loc.language),
                                   maxLines: wide ? 1 : 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: (wide
-                                      ? OTTypography.editorialHero(color: ink)
-                                      : OTTypography.bookTitle(color: ink)),
+                                  style: Loc.isArabic
+                                      ? OTTypography.arabicDisplay(color: ink)
+                                      : (wide
+                                          ? OTTypography.editorialHero(color: ink)
+                                          : OTTypography.bookTitle(color: ink)),
                                 ),
-                                if (banner.subtitleId.isNotEmpty) ...[
+                                if (banner.localizedSubtitle(Loc.language).isNotEmpty) ...[
                                   const SizedBox(height: OTSpacing.xs),
                                   Text(
-                                    banner.subtitleId,
+                                    banner.localizedSubtitle(Loc.language),
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: OTTypography.body(color: mutedInk),
@@ -911,9 +910,7 @@ class _BannerEditorialSlide extends StatelessWidget {
                                       children: [
                                         Flexible(
                                           child: Text(
-                                            banner.ctaLabelId.isNotEmpty
-                                                ? banner.ctaLabelId
-                                                : Loc.pick('Jelajahi', 'Explore', 'استعراض'),
+                                            banner.localizedCta(Loc.language),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: OTTypography.button(

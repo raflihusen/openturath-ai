@@ -821,12 +821,12 @@ class MaktabahBanner {
   static const List<MaktabahBanner> curatedFallbacks = [
     MaktabahBanner(
       bannerKey: 'exclusive_syarh_al_usus',
-      badgeAr: 'إصدار خاص',
-      badgeId: 'Edisi Eksklusif',
+      badgeAr: 'حصري',
+      badgeId: 'Eksklusif',
       titleAr: 'شرح الأسس والمنطلقات',
       titleId: 'Syarh al-Usus wa al-Munthalaqat',
-      subtitleId: '1.207 halaman cetak, 778 hasyiyah tahkik, 11 skema, dan 5 indeks ilmiah.',
-      ctaLabelId: 'Lihat Edisi',
+      subtitleId: '1.207 halaman syarah resmi lengkap dengan 778 hasyiyah tahkik dan fahras.',
+      ctaLabelId: 'Lihat Kitab',
       actionType: 'open_book',
       actionTarget: 'syarh_al_usus',
       visualPreset: 'book_spotlight',
@@ -848,9 +848,9 @@ class MaktabahBanner {
     ),
     MaktabahBanner(
       bannerKey: 'marsad_collection_offline',
-      badgeAr: 'سلسلة المرصد النبوي',
-      badgeId: 'Seri Pilihan Offline',
-      titleAr: 'سلسلة المرصد النبوي ١–٤',
+      badgeAr: 'المرصد النبوي',
+      badgeId: 'Koleksi Offline',
+      titleAr: 'المرصد النبوي ١–٤',
       titleId: 'Khazanah Matan & Marsad Offline',
       subtitleId: '43 kitab matan, risalah, dan 4 jilid Al-Marsad an-Nabawi siap dibaca tanpa internet.',
       ctaLabelId: 'Buka Maktabah',
@@ -866,6 +866,77 @@ class MaktabahBanner {
       priority: 3,
     ),
   ];
+
+  String localizedBadge(String lang) {
+    if (lang == 'ar' && badgeAr.isNotEmpty) return badgeAr;
+    if (lang == 'en') {
+      return switch (bannerKey) {
+        'exclusive_syarh_al_usus' => 'Exclusive',
+        'syamilah_search_44' => 'Syamilah Search',
+        'marsad_collection_offline' => 'Offline Library',
+        _ => badgeId,
+      };
+    }
+    return badgeId;
+  }
+
+  String localizedTitle(String lang) {
+    if (lang == 'ar' && titleAr.isNotEmpty) return titleAr;
+    if (lang == 'en') {
+      return switch (bannerKey) {
+        'syamilah_search_44' => 'Instant Search Across 44 Books',
+        'marsad_collection_offline' => 'Al-Marsad & Core Texts Offline',
+        _ => titleId,
+      };
+    }
+    return titleId;
+  }
+
+  String localizedSubtitle(String lang) {
+    if (lang == 'ar') {
+      return switch (bannerKey) {
+        'exclusive_syarh_al_usus' =>
+          '١٬٢٠٧ صفحة من الشرح المعتمد مع ٧٧٨ حاشية تحقيق وفهارس مضبوطة.',
+        'syamilah_search_44' =>
+          'اعثر على العبارة العربية المطابقة في ٤٤ كتابًا مع تظليل السياق.',
+        'marsad_collection_offline' =>
+          '٤٣ كتابًا من المتون والرسائل وأجزاء المرصد النبوي متاحة دون اتصال.',
+        _ => subtitleId,
+      };
+    }
+    if (lang == 'en') {
+      return switch (bannerKey) {
+        'exclusive_syarh_al_usus' =>
+          '1,207 pages of official commentary with 778 tahqiq footnotes and TOC.',
+        'syamilah_search_44' =>
+          'Find exact Arabic phrases across all 44 Fiqh al-Tahawwulat volumes.',
+        'marsad_collection_offline' =>
+          '43 foundational treatises and 4 Al-Marsad volumes ready offline anytime.',
+        _ => subtitleId,
+      };
+    }
+    return subtitleId;
+  }
+
+  String localizedCta(String lang) {
+    if (lang == 'ar') {
+      return switch (bannerKey) {
+        'exclusive_syarh_al_usus' => 'عرض الكتاب',
+        'syamilah_search_44' => 'ابحث الآن',
+        'marsad_collection_offline' => 'تصفح المكتبة',
+        _ => ctaLabelId.isNotEmpty ? ctaLabelId : 'فتح',
+      };
+    }
+    if (lang == 'en') {
+      return switch (bannerKey) {
+        'exclusive_syarh_al_usus' => 'View Book',
+        'syamilah_search_44' => 'Search Now',
+        'marsad_collection_offline' => 'Open Library',
+        _ => ctaLabelId.isNotEmpty ? ctaLabelId : 'Explore',
+      };
+    }
+    return ctaLabelId;
+  }
 }
 
 class DeviceSessionInfo {
