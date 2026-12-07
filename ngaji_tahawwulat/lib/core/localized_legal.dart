@@ -28,6 +28,7 @@ abstract final class LocalizedLegal {
         LegalDocumentId.guideline => LegalCopy.aiGuidelineSections,
         LegalDocumentId.contact => LegalCopy.contactSections,
       };
+
   static LegalDocumentContent resolve(LegalDocumentId id, {String? locale}) {
     final code = locale ?? Loc.language;
     final source = canonical(id);
@@ -49,8 +50,8 @@ abstract final class LocalizedLegal {
         ],
       LegalDocumentId.guideline => [
           LegalCopy.aiGuidelineTitle,
-          'AI Use and Reference Guide',
-          'دليل استخدام الذكاء الاصطناعي والمراجع'
+          'Scholarly Etiquette & Verification Guide',
+          'آداب المطالعة والتحقق من المراجع'
         ],
       LegalDocumentId.contact => [
           LegalCopy.contactTitle,
@@ -65,24 +66,26 @@ abstract final class LocalizedLegal {
             : 0;
     final translated =
         i == 0 ? null : (i == 2 ? legalArabic : legalEnglish)[id.name];
-    if (i != 0 && (translated == null || translated.length != source.length)) {
-      throw StateError('Incomplete legal translation: ${id.name}/$code');
-    }
+    final hasCompleteTranslation =
+        translated != null && translated.length == source.length;
+    final effectiveSubtitles = [
+      'Versi ${LegalCopy.documentVersion} · Berlaku mulai ${LegalCopy.effectiveDate}',
+      'Version ${LegalCopy.documentVersion} · Effective ${LegalCopy.effectiveDateEn}',
+      'الإصدار ${LegalCopy.documentVersion} · نافذ منذ ${LegalCopy.effectiveDateAr}',
+    ];
     return LegalDocumentContent(
-        names[i],
-        [
-          'Versi ${LegalCopy.documentVersion} · Berlaku mulai ${LegalCopy.effectiveDate}',
-          'Version ${LegalCopy.documentVersion} · Effective 23 October 2026',
-          'الإصدار ${LegalCopy.documentVersion} · نافذ منذ 23 أكتوبر 2026',
-        ][i],
-        i == 0
-            ? source
-            : [
-                for (var n = 0; n < source.length; n++)
-                  LegalSection(
-                      id: source[n].id,
-                      title: translated![n].$1,
-                      content: translated[n].$2)
-              ]);
+      hasCompleteTranslation ? names[i] : names[0],
+      hasCompleteTranslation ? effectiveSubtitles[i] : effectiveSubtitles[0],
+      (i == 0 || !hasCompleteTranslation)
+          ? source
+          : [
+              for (var n = 0; n < source.length; n++)
+                LegalSection(
+                  id: source[n].id,
+                  title: translated[n].$1,
+                  content: translated[n].$2,
+                ),
+            ],
+    );
   }
 }

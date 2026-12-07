@@ -156,6 +156,13 @@ class _PaymentCheckoutSheetState extends State<PaymentCheckoutSheet> {
           Navigator.of(context).pop(true);
         }
       }
+    } on MaktabahApiException catch (e) {
+      if (e.statusCode == 401) {
+        _pollTimer?.cancel();
+        if (mounted) {
+          Navigator.of(context).pop(false);
+        }
+      }
     } finally {
       if (mounted) setState(() => _checking = false);
     }

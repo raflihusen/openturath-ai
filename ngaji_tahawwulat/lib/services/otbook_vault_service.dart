@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:cryptography/cryptography.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:path/path.dart' as p;
@@ -72,8 +73,22 @@ class OtbookVaultService {
     final bundledFree = isBundledFreeBookAvailable(book);
 
     if (await target.exists() && await target.length() > 64) {
+      final len = await target.length();
+      final metaFile = File('${target.path}.meta');
+      if (bundledFree &&
+          (book.otbookSize <= 0 || len == book.otbookSize) &&
+          await metaFile.exists()) {
+        try {
+          final mtime = target.lastModifiedSync().millisecondsSinceEpoch;
+          final expectedStamp = '$len:$mtime:${book.otbookSha256.trim().toLowerCase()}';
+          if ((await metaFile.readAsString()).trim() == expectedStamp) {
+            return target;
+          }
+        } catch (_) {}
+      }
+
       var upToDate = true;
-      if (book.otbookSize > 0 && await target.length() != book.otbookSize) {
+      if (book.otbookSize > 0 && len != book.otbookSize) {
         upToDate = false;
       } else if (book.otbookSha256.trim().isNotEmpty) {
         final actualHash = await _computeFileSha256(target);
@@ -90,10 +105,18 @@ class OtbookVaultService {
         final expectedHash = sha256.convert(assetBytes).toString();
         final actualHash = await _computeFileSha256(target);
         if (actualHash != expectedHash) {
-          return _writeAtomicBytes(target, assetBytes);
+          return _writeAtomicBytes(
+            target,
+            assetBytes,
+            writeVerifiedMeta: true,
+            catalogSha256: book.otbookSha256,
+          );
         }
       }
       if (upToDate) {
+        if (bundledFree) {
+          await _writeVerifiedMeta(target, book.otbookSha256);
+        }
         return target;
       }
     }
@@ -105,7 +128,12 @@ class OtbookVaultService {
         .load('assets/books/${book.bookId}_v${book.bookVersion}.otbook');
     final bytes = byteData.buffer
         .asUint8List(byteData.offsetInBytes, byteData.lengthInBytes);
-    return _writeAtomicBytes(target, bytes);
+    return _writeAtomicBytes(
+      target,
+      bytes,
+      writeVerifiedMeta: true,
+      catalogSha256: book.otbookSha256,
+    );
   }
 
   /// Hapus salinan `.otbook` yang rusak/usang untuk [book] lalu pulihkan dari aset bundel.
@@ -119,16 +147,42 @@ class OtbookVaultService {
         .load('assets/books/${book.bookId}_v${book.bookVersion}.otbook');
     final bytes = byteData.buffer
         .asUint8List(byteData.offsetInBytes, byteData.lengthInBytes);
-    return _writeAtomicBytes(target, bytes);
+    return _writeAtomicBytes(
+      target,
+      bytes,
+      writeVerifiedMeta: true,
+      catalogSha256: book.otbookSha256,
+    );
   }
 
-  Future<File> _writeAtomicBytes(File target, Uint8List bytes) async {
+  Future<void> _writeVerifiedMeta(File target, String catalogSha256) async {
+    try {
+      final len = await target.length();
+      final mtime = target.lastModifiedSync().millisecondsSinceEpoch;
+      final metaFile = File('${target.path}.meta');
+      await metaFile.writeAsString(
+        '$len:$mtime:${catalogSha256.trim().toLowerCase()}',
+        flush: true,
+      );
+    } catch (_) {}
+  }
+
+  Future<File> _writeAtomicBytes(
+    File target,
+    Uint8List bytes, {
+    bool writeVerifiedMeta = false,
+    String catalogSha256 = '',
+  }) async {
     final part = File('${target.path}.part');
     await part.writeAsBytes(bytes, flush: true);
     if (await target.exists()) {
       await target.delete();
     }
-    return part.rename(target.path);
+    final out = await part.rename(target.path);
+    if (writeVerifiedMeta) {
+      await _writeVerifiedMeta(out, catalogSha256);
+    }
+    return out;
   }
 
   Future<int> getLocalVaultTotalBytes() async {
@@ -167,59 +221,94 @@ class OtbookVaultService {
     void Function(int received, int total)? onProgress,
     CancelToken? cancelToken,
   }) async {
+    final cleanExpectedSha = expectedSha256.trim().toLowerCase();
+    if (cleanExpectedSha.isEmpty &&
+        !BundledFreeBookKeys.hasKey(bookId, bookVersion: bookVersion)) {
+      throw StateError(
+        'Checksum SHA-256 wajib tersedia sebelum mengunduh kitab eksklusif $bookId.',
+      );
+    }
+
     final target = await getOtbookFile(bookId, bookVersion);
-    if (await target.exists() && expectedSha256.isNotEmpty) {
+    if (await target.exists() && cleanExpectedSha.isNotEmpty) {
       final existingHash = await _computeFileSha256(target);
-      if (existingHash.toLowerCase() == expectedSha256.toLowerCase()) {
+      if (existingHash.toLowerCase() == cleanExpectedSha) {
         return target;
       }
     }
 
     final partFile = File('${target.path}.part');
-    int existingBytes = 0;
-    if (await partFile.exists()) {
-      existingBytes = await partFile.length();
-    }
+    for (var attempt = 0; attempt < 2; attempt++) {
+      int existingBytes = 0;
+      if (await partFile.exists()) {
+        existingBytes = await partFile.length();
+      }
 
-    final options = Options(
-      responseType: ResponseType.stream,
-      headers: existingBytes > 0 ? {'Range': 'bytes=$existingBytes-'} : null,
-    );
-    final resp = await _dio.get<ResponseBody>(
-      url,
-      options: options,
-      cancelToken: cancelToken,
-    );
+      final options = Options(
+        responseType: ResponseType.stream,
+        headers: existingBytes > 0 ? {'Range': 'bytes=$existingBytes-'} : null,
+        validateStatus: (code) =>
+            code != null && ((code >= 200 && code < 300) || code == 416),
+      );
+      final resp = await _dio.get<ResponseBody>(
+        url,
+        options: options,
+        cancelToken: cancelToken,
+      );
 
-    final isPartial = resp.statusCode == 206 && existingBytes > 0;
-    final mode = isPartial ? FileMode.append : FileMode.write;
-    final baseOffset = isPartial ? existingBytes : 0;
-    final contentLen =
-        int.tryParse(resp.headers.value('content-length') ?? '') ?? 0;
-    final total = contentLen > 0 ? baseOffset + contentLen : 0;
+      if (resp.statusCode == 416) {
+        await resp.data?.stream.drain<void>().catchError((_) {});
+        if (await partFile.exists() && cleanExpectedSha.isNotEmpty) {
+          final partHash = await _computeFileSha256(partFile);
+          if (partHash.toLowerCase() == cleanExpectedSha) {
+            if (await target.exists()) await target.delete();
+            return partFile.rename(target.path);
+          }
+        }
+        if (await partFile.exists()) {
+          await partFile.delete();
+        }
+        continue;
+      }
 
-    final sink = partFile.openWrite(mode: mode);
-    int received = baseOffset;
-    try {
-      await for (final chunk in resp.data!.stream) {
-        if (cancelToken?.isCancelled == true) {
-          throw DioException.requestCancelled(
-            requestOptions: resp.requestOptions,
-            reason: 'Dibatalkan pengguna',
+      final isPartial = resp.statusCode == 206 && existingBytes > 0;
+      final mode = isPartial ? FileMode.append : FileMode.write;
+      final baseOffset = isPartial ? existingBytes : 0;
+      final contentLen =
+          int.tryParse(resp.headers.value('content-length') ?? '') ?? 0;
+      final total = contentLen > 0 ? baseOffset + contentLen : 0;
+
+      final sink = partFile.openWrite(mode: mode);
+      int received = baseOffset;
+      try {
+        await for (final chunk in resp.data!.stream) {
+          if (cancelToken?.isCancelled == true) {
+            throw DioException.requestCancelled(
+              requestOptions: resp.requestOptions,
+              reason: 'Dibatalkan pengguna',
+            );
+          }
+          sink.add(chunk);
+          received += chunk.length;
+          onProgress?.call(received, total);
+        }
+        await sink.flush();
+      } on FileSystemException catch (e) {
+        if (e.osError?.errorCode == 28) {
+          throw StateError(
+            'Ruang penyimpanan perangkat penuh. Kosongkan ruang lalu coba lagi.',
           );
         }
-        sink.add(chunk);
-        received += chunk.length;
-        onProgress?.call(received, total);
+        rethrow;
+      } finally {
+        await sink.close();
       }
-      await sink.flush();
-    } finally {
-      await sink.close();
+      break;
     }
 
-    if (expectedSha256.isNotEmpty) {
+    if (cleanExpectedSha.isNotEmpty) {
       final actualHash = await _computeFileSha256(partFile);
-      if (actualHash.toLowerCase() != expectedSha256.toLowerCase()) {
+      if (actualHash.toLowerCase() != cleanExpectedSha) {
         await partFile.delete();
         throw StateError('Verifikasi integritas SHA-256 gagal untuk $bookId.');
       }
@@ -385,12 +474,19 @@ class OtbookVaultService {
       throw const FormatException('Stream PDF tidak ditemukan dalam .otbook.');
     }
 
-    final pdfKey = await OtbookCrypto.deriveStreamKey(
-      cekBytes: cekBytes,
-      bookId: header.bookId,
-      bookVersion: header.bookVersion,
-      streamName: 'pdf',
-    );
+    final pdfKey = isExclusive
+        ? await OtbookCrypto.deriveDestructibleStreamKey(
+            cekBytes: cekBytes,
+            bookId: header.bookId,
+            bookVersion: header.bookVersion,
+            streamName: 'pdf',
+          )
+        : await OtbookCrypto.deriveStreamKey(
+            cekBytes: cekBytes,
+            bookId: header.bookId,
+            bookVersion: header.bookVersion,
+            streamName: 'pdf',
+          );
 
     final lru = <int, Uint8List>{};
     final inFlight = <int, Future<Uint8List>>{};
@@ -440,6 +536,7 @@ class OtbookVaultService {
           key: pdfKey,
           blob: encBlob,
           aad: aad,
+          pureDartMemorySafe: isExclusive,
         );
         if (isExclusive) {
           xorBuffer(plainChunk);
@@ -516,6 +613,9 @@ class OtbookVaultService {
         }
         lru.clear();
         OtbookCrypto.zeroFill(ramMask);
+        if (pdfKey is SecretKeyData) {
+          pdfKey.destroy();
+        }
         unawaited(runIoSerialized(() => raf.close()));
       },
     );

@@ -5,9 +5,8 @@
 /// pembeli tersangkut di halaman bank tanpa pesan apa pun.
 class PaymentDestinationPolicy {
   static const _domains = <String>[
-    // OpenTurath
-    'openturath.id', 'openturath.ai', 'openturath-ai.web.app',
-    'open-turath.web.app', 'open-turath.firebaseapp.com',
+    // OpenTurath (domain resmi saat ini)
+    'maktabah.openturath.id', 'openturath.id',
     // Midtrans / Veritrans
     'midtrans.com', 'veritrans.co.id',
     // Bank

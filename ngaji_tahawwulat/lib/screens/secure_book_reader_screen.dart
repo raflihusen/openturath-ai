@@ -280,6 +280,8 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
       } else {
         final check = await _licenseService.resolveBookLicense(
           book: widget.book,
+          activeUserEmail:
+              MaktabahApiService.instance.currentUserNotifier.value?.email,
         );
         if (!check.isValid) {
           throw StateError(switch (check.status) {
@@ -737,7 +739,11 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
   Future<void> _ensureSearchIndexLoaded() async {
     if (_searchService.isReady) return;
     Future<void> loadTask() async {
-      final check = await _licenseService.resolveBookLicense(book: widget.book);
+      final check = await _licenseService.resolveBookLicense(
+        book: widget.book,
+        activeUserEmail:
+            MaktabahApiService.instance.currentUserNotifier.value?.email,
+      );
       if (!check.isValid || check.cekBytes == null) {
         throw StateError('Lisensi kitab belum tersedia.');
       }

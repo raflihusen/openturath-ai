@@ -37,6 +37,9 @@ class PaymentService {
         'isPaid': st == 'paid' || st == 'settlement' || st == 'capture',
         'ownedBookIds': data['owned_book_ids'] ?? const [],
       };
+    } on MaktabahApiException catch (e) {
+      if (e.statusCode == 401) rethrow;
+      return {'status': 'error', 'isPaid': false, 'message': e.message};
     } catch (_) {
       return {'status': 'pending', 'isPaid': false};
     }

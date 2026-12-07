@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/constants.dart';
 import '../models/maktabah_book.dart';
+import 'bundled_free_book_keys.dart';
 import 'device_key_service.dart';
 import 'device_service.dart';
 import 'offline_license_service.dart';
@@ -104,6 +105,10 @@ class MaktabahApiService {
 
   static final MaktabahApiService instance = MaktabahApiService();
 
+  /// Dipancarkan saat token sesi dicabut/kedaluwarsa (HTTP 401 pada endpoint terautentikasi).
+  static final ValueNotifier<String?> sessionExpiredNotifier =
+      ValueNotifier<String?>(null);
+
   static const _tokenKey = 'ntw_session_token_v1';
   static const _userJsonKey = 'ntw_session_user_v1';
   static const _catalogCacheKey = 'ntw_catalog_cache_v1';
@@ -125,27 +130,31 @@ class MaktabahApiService {
       _cachedToken = await _secureStore.read(_tokenKey);
       if (_cachedToken != null && _cachedToken!.isNotEmpty) return _cachedToken;
     } catch (_) {}
-    final prefs = await SharedPreferences.getInstance();
-    _cachedToken = prefs.getString(_tokenKey);
-    return _cachedToken;
+    return null;
   }
 
   Future<void> _saveSession(String token, MaktabahSessionUser user) async {
     _cachedToken = token;
     currentUserNotifier.value = user;
-    var wroteSecure = false;
+    sessionExpiredNotifier.value = null;
     try {
       await _secureStore.write(_tokenKey, token);
-      wroteSecure = true;
     } catch (_) {}
     final prefs = await SharedPreferences.getInstance();
-    if (wroteSecure) {
-      // Hapus salinan token plaintext lama bila Keychain/Keystore aman berhasil menyimpan
-      await prefs.remove(_tokenKey);
-    } else {
-      await prefs.setString(_tokenKey, token);
-    }
+    // Tidak pernah menyimpan bearer token dalam SharedPreferences plaintext.
+    await prefs.remove(_tokenKey);
     await prefs.setString(_userJsonKey, jsonEncode(user.toJson()));
+  }
+
+  Future<void> _clearLocalAuthTokens() async {
+    _cachedToken = null;
+    currentUserNotifier.value = null;
+    try {
+      await _secureStore.delete(_tokenKey);
+    } catch (_) {}
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_tokenKey);
+    await prefs.remove(_userJsonKey);
   }
 
   Future<void> _captureRefreshedToken(
@@ -174,15 +183,44 @@ class MaktabahApiService {
     }
   }
 
-  Future<void> logout() async {
-    _cachedToken = null;
-    currentUserNotifier.value = null;
-    try {
-      await _secureStore.delete(_tokenKey);
-    } catch (_) {}
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_tokenKey);
-    await prefs.remove(_userJsonKey);
+  Future<void> logout({bool notifyServer = true}) async {
+    final activeUser = currentUserNotifier.value;
+    final activeEmail = activeUser?.email ?? '';
+    final ownedIds = activeUser?.ownedBookIds ?? const <String>[];
+    final token = await getToken();
+    if (notifyServer && token != null && token.isNotEmpty) {
+      try {
+        await _client
+            .post(_uri('/auth/logout'), headers: await _headers())
+            .timeout(const Duration(seconds: 5));
+      } catch (_) {}
+    }
+    await _clearLocalAuthTokens();
+    if (activeEmail.isNotEmpty) {
+      final licSvc = OfflineLicenseService(store: _secureStore);
+      await licSvc.deleteLicense('syarh_al_usus', activeUserEmail: activeEmail);
+      for (final id in ownedIds) {
+        await licSvc.deleteLicense(id, activeUserEmail: activeEmail);
+      }
+    }
+  }
+
+  Future<void> deleteAccount() async {
+    final activeUser = currentUserNotifier.value;
+    final activeEmail = activeUser?.email ?? '';
+    final ownedIds = activeUser?.ownedBookIds ?? const <String>[];
+    final res = await _client
+        .delete(_uri('/me'), headers: await _headers())
+        .timeout(const Duration(seconds: 15));
+    _parseBodyOrThrow(res);
+    if (activeEmail.isNotEmpty) {
+      final licSvc = OfflineLicenseService(store: _secureStore);
+      await licSvc.deleteLicense('syarh_al_usus', activeUserEmail: activeEmail);
+      for (final id in ownedIds) {
+        await licSvc.deleteLicense(id, activeUserEmail: activeEmail);
+      }
+    }
+    await _clearLocalAuthTokens();
   }
 
   Future<Map<String, String>> _headers({bool withAuth = true}) async {
@@ -195,7 +233,10 @@ class MaktabahApiService {
     };
   }
 
-  Map<String, dynamic> _parseBodyOrThrow(http.Response res) {
+  Map<String, dynamic> _parseBodyOrThrow(
+    http.Response res, {
+    bool handleSessionExpiry = true,
+  }) {
     Map<String, dynamic> decoded = {};
     try {
       final raw = jsonDecode(res.body);
@@ -206,17 +247,27 @@ class MaktabahApiService {
       return decoded;
     }
     final detail = decoded['detail'];
-    if (detail is Map) {
-      throw MaktabahApiException(
-        statusCode: res.statusCode,
-        reason: (detail['reason'] ?? 'server_error').toString(),
-        message: (detail['message'] ?? 'Permintaan gagal diproses.').toString(),
-      );
+    final reason = detail is Map
+        ? (detail['reason'] ?? 'server_error').toString()
+        : 'http_${res.statusCode}';
+    final message = detail is Map
+        ? (detail['message'] ?? 'Permintaan gagal diproses.').toString()
+        : (detail?.toString() ?? 'Layanan belum merespons (${res.statusCode}).');
+
+    if (handleSessionExpiry && res.statusCode == 401) {
+      final hadActiveUser = currentUserNotifier.value != null ||
+          (_cachedToken != null && _cachedToken!.isNotEmpty);
+      unawaited(_clearLocalAuthTokens());
+      if (hadActiveUser) {
+        sessionExpiredNotifier.value =
+            message.isNotEmpty ? message : 'Sesi masuk Anda telah berakhir. Silakan masuk kembali.';
+      }
     }
+
     throw MaktabahApiException(
       statusCode: res.statusCode,
-      reason: 'http_${res.statusCode}',
-      message: detail?.toString() ?? 'Layanan belum merespons (${res.statusCode}).',
+      reason: reason,
+      message: message,
     );
   }
 
@@ -228,7 +279,7 @@ class MaktabahApiService {
           body: jsonEncode({'email': email.trim().toLowerCase()}),
         )
         .timeout(const Duration(seconds: 12));
-    final data = _parseBodyOrThrow(res);
+    final data = _parseBodyOrThrow(res, handleSessionExpiry: false);
     return (
       success: data['success'] == true,
       devOtp: data['dev_otp']?.toString(),
@@ -251,12 +302,8 @@ class MaktabahApiService {
           }),
         )
         .timeout(const Duration(seconds: 12));
-    final data = _parseBodyOrThrow(res);
+    final data = _parseBodyOrThrow(res, handleSessionExpiry: false);
     final token = (data['token'] ?? '').toString();
-    final pub = (data['ed25519_pub_b64'] ?? '').toString();
-    if (pub.isNotEmpty) {
-      await OfflineLicenseService(store: _secureStore).saveServerPublicKey(pub);
-    }
     final user = MaktabahSessionUser.fromJson(
         Map<String, dynamic>.from(data['user'] as Map));
     await _saveSession(token, user);
@@ -277,12 +324,8 @@ class MaktabahApiService {
           }),
         )
         .timeout(const Duration(seconds: 12));
-    final data = _parseBodyOrThrow(res);
+    final data = _parseBodyOrThrow(res, handleSessionExpiry: false);
     final token = (data['token'] ?? '').toString();
-    final pub = (data['ed25519_pub_b64'] ?? '').toString();
-    if (pub.isNotEmpty) {
-      await OfflineLicenseService(store: _secureStore).saveServerPublicKey(pub);
-    }
     final user = MaktabahSessionUser.fromJson(
       Map<String, dynamic>.from(data['user'] as Map),
     );
@@ -290,12 +333,19 @@ class MaktabahApiService {
     return user;
   }
 
-  Future<MaktabahSessionUser> setPassword(String password) async {
+  Future<MaktabahSessionUser> setPassword(
+    String password, {
+    String? currentPassword,
+  }) async {
     final res = await _client
         .post(
           _uri('/auth/set-password'),
           headers: await _headers(),
-          body: jsonEncode({'password': password}),
+          body: jsonEncode({
+            'password': password,
+            if (currentPassword != null && currentPassword.isNotEmpty)
+              'current_password': currentPassword,
+          }),
         )
         .timeout(const Duration(seconds: 12));
     final data = _parseBodyOrThrow(res);
@@ -313,7 +363,8 @@ class MaktabahApiService {
             hasPassword: true,
             ownedBookIds: currentUserNotifier.value?.ownedBookIds ?? const [],
           );
-    final token = (await getToken()) ?? '';
+    final refreshed = (data['token'] ?? '').toString().trim();
+    final token = refreshed.isNotEmpty ? refreshed : ((await getToken()) ?? '');
     await _saveSession(token, updated);
     return updated;
   }
@@ -326,15 +377,14 @@ class MaktabahApiService {
           .get(_uri('/me'), headers: await _headers())
           .timeout(const Duration(seconds: 10));
       final data = _parseBodyOrThrow(res);
-      final pub = (data['ed25519_pub_b64'] ?? '').toString();
-      if (pub.isNotEmpty) {
-        await OfflineLicenseService(store: _secureStore).saveServerPublicKey(pub);
-      }
       final user = MaktabahSessionUser.fromJson(
           Map<String, dynamic>.from(data['user'] as Map));
       final refreshed = (data['refreshed_token'] ?? '').toString().trim();
       await _saveSession(refreshed.isNotEmpty ? refreshed : token, user);
       return user;
+    } on MaktabahApiException catch (e) {
+      if (e.statusCode == 401) rethrow;
+      return restoreCachedUser();
     } catch (_) {
       return restoreCachedUser();
     }
@@ -447,7 +497,7 @@ class MaktabahApiService {
               b.footnotesCount > 0 ? b.footnotesCount : existing.footnotesCount,
           tocCount: b.tocCount > 0 ? b.tocCount : existing.tocCount,
           hasReflow: existing.hasReflow && b.hasReflow,
-          isFree: existing.isFree || b.isFree,
+          isFree: BundledFreeBookKeys.hasKey(b.bookId),
           isOwned: b.isOwned || existing.isOwned,
           priceIdr: b.priceIdr,
           regularPriceIdr: b.regularPriceIdr,
@@ -500,9 +550,6 @@ class MaktabahApiService {
       final data = _parseBodyOrThrow(res);
       await _captureRefreshedToken(data);
       final pub = (data['ed25519_pub_b64'] ?? '').toString();
-      if (pub.isNotEmpty) {
-        await OfflineLicenseService(store: _secureStore).saveServerPublicKey(pub);
-      }
       final books = (data['books'] as List? ?? [])
           .whereType<Map>()
           .map((e) => MaktabahBook.fromJson(Map<String, dynamic>.from(e)))
@@ -671,10 +718,11 @@ class MaktabahApiService {
   }) async {
     final lic = await requestBookLicense(book.bookId);
     final sha = (lic.license['otbook_sha256'] ?? book.otbookSha256).toString();
+    final version = (lic.license['book_version'] as num?)?.toInt() ?? book.bookVersion;
     await vault.downloadOtbook(
       url: lic.downloadUrl,
       bookId: book.bookId,
-      bookVersion: book.bookVersion,
+      bookVersion: version,
       expectedSha256: sha,
       onProgress: onProgress,
     );
@@ -742,7 +790,10 @@ class MaktabahApiService {
     if (token == null || token.isEmpty) return;
     try {
       final offlineService = OfflineLicenseService(store: _secureStore);
-      final stored = await offlineService.getStoredLicense(bookId);
+      final stored = await offlineService.getStoredLicense(
+        bookId,
+        activeUserEmail: currentUserNotifier.value?.email,
+      );
       final validUntil = stored?.validUntil?.toUtc();
       if (validUntil == null ||
           validUntil.difference(DateTime.now().toUtc()).inDays < 45) {

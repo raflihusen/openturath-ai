@@ -78,8 +78,44 @@ Future<void> main() async {
   runApp(const NgajiTahawwulatApp());
 }
 
-class NgajiTahawwulatApp extends StatelessWidget {
+class NgajiTahawwulatApp extends StatefulWidget {
   const NgajiTahawwulatApp({super.key});
+
+  @override
+  State<NgajiTahawwulatApp> createState() => _NgajiTahawwulatAppState();
+}
+
+class _NgajiTahawwulatAppState extends State<NgajiTahawwulatApp> {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  final GlobalKey<ScaffoldMessengerState> _messengerKey =
+      GlobalKey<ScaffoldMessengerState>();
+
+  @override
+  void initState() {
+    super.initState();
+    MaktabahApiService.sessionExpiredNotifier.addListener(_onSessionExpired);
+  }
+
+  @override
+  void dispose() {
+    MaktabahApiService.sessionExpiredNotifier.removeListener(_onSessionExpired);
+    super.dispose();
+  }
+
+  void _onSessionExpired() {
+    final msg = MaktabahApiService.sessionExpiredNotifier.value;
+    if (msg == null || msg.isEmpty) return;
+    MaktabahApiService.sessionExpiredNotifier.value = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _navigatorKey.currentState?.pushNamedAndRemoveUntil(
+        AppRoutes.login,
+        (_) => false,
+      );
+      _messengerKey.currentState?.showSnackBar(
+        SnackBar(content: Text(msg)),
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -112,6 +148,8 @@ class NgajiTahawwulatApp extends StatelessWidget {
             return AnnotatedRegion<SystemUiOverlayStyle>(
               value: overlayStyle,
               child: MaterialApp(
+                navigatorKey: _navigatorKey,
+                scaffoldMessengerKey: _messengerKey,
                 title: AppCopy.appName,
                 debugShowCheckedModeBanner: false,
                 theme: AppTheme.lightTheme,

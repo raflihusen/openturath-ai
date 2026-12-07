@@ -1,13 +1,19 @@
-import 'dart:convert';
+import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:crypto/crypto.dart' as crypto;
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'device_service.dart';
 import 'otbook_crypto.dart';
+
+class DeviceKeyUnavailableException implements Exception {
+  final String message;
+  const DeviceKeyUnavailableException(this.message);
+
+  @override
+  String toString() => message;
+}
 
 abstract class SecureKeyValueStore {
   Future<String?> read(String key);
@@ -62,121 +68,61 @@ class DeviceKeyService {
   final SecureKeyValueStore _store;
   final X25519 _x25519 = X25519();
 
-  Future<SecretKey> _deriveHardwareFallbackKey() async {
-    final fp = await DeviceService().getDeviceFingerprint();
-    final digest = crypto.sha256.convert(
-      utf8.encode('OT-DEV-WRAP-V2:${fp.deviceId}:maktabah-tahawwulat'),
-    );
-    return SecretKey(digest.bytes);
-  }
-
-  Future<void> _purgeLegacyPlaintextPrefs() async {
+  Future<void> _purgeLegacyPrefs() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_privKeyStorageKey);
       await prefs.remove(_pubKeyStorageKey);
+      await prefs.remove(_sealedPrivStorageKey);
     } catch (_) {}
   }
 
+  /// Memperoleh atau membuat pasangan kunci X25519 perangkat secara aman di Keychain/Keystore OS.
+  /// Apabila penyimpanan kunci OS gagal diakses (mis. Keychain terkunci), sistem melempar
+  /// [DeviceKeyUnavailableException] agar tidak menimpa kunci sah dengan kunci baru.
   Future<SimpleKeyPairData> getOrCreateDeviceKeyPair() async {
+    final String? privB64;
+    final String? pubB64;
     try {
-      final privB64 = await _store.read(_privKeyStorageKey);
-      final pubB64 = await _store.read(_pubKeyStorageKey);
-      if (privB64 != null &&
-          privB64.isNotEmpty &&
-          pubB64 != null &&
-          pubB64.isNotEmpty) {
-        unawaited(_purgeLegacyPlaintextPrefs());
-        return SimpleKeyPairData(
-          OtbookCrypto.b64uDecode(privB64),
-          publicKey: SimplePublicKey(
-            OtbookCrypto.b64uDecode(pubB64),
-            type: KeyPairType.x25519,
-          ),
-          type: KeyPairType.x25519,
-        );
-      }
-    } catch (_) {
-      // Lanjut ke cadangan terenkripsi atau migrasi
+      privB64 = await _store.read(_privKeyStorageKey);
+      pubB64 = await _store.read(_pubKeyStorageKey);
+    } catch (e) {
+      throw DeviceKeyUnavailableException(
+        'Penyimpanan kunci aman OS sementara tidak dapat diakses ($e). Buka kunci Keychain/perangkat lalu coba lagi.',
+      );
     }
 
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final sealedB64 = prefs.getString(_sealedPrivStorageKey);
-      final legacyEncodedPriv = prefs.getString(_privKeyStorageKey);
-      final pubB64 = prefs.getString(_pubKeyStorageKey);
-
-      if (sealedB64 != null && sealedB64.isNotEmpty && pubB64 != null && pubB64.isNotEmpty) {
-        final wrapKey = await _deriveHardwareFallbackKey();
-        final plain = await OtbookCrypto.decryptBlob(
-          key: wrapKey,
-          blob: OtbookCrypto.b64uDecode(sealedB64),
-          aad: utf8.encode(_sealedPrivStorageKey),
-        );
-        final privB64 = OtbookCrypto.b64uEncode(plain);
-        OtbookCrypto.zeroFill(plain);
-        // Coba migrasikan ke Keychain/Keystore aman
-        try {
-          await _store.write(_privKeyStorageKey, privB64);
-          await _store.write(_pubKeyStorageKey, pubB64);
-          unawaited(_purgeLegacyPlaintextPrefs());
-        } catch (_) {}
-        return SimpleKeyPairData(
-          OtbookCrypto.b64uDecode(privB64),
-          publicKey: SimplePublicKey(
-            OtbookCrypto.b64uDecode(pubB64),
-            type: KeyPairType.x25519,
-          ),
+    if (privB64 != null &&
+        privB64.isNotEmpty &&
+        pubB64 != null &&
+        pubB64.isNotEmpty) {
+      unawaited(_purgeLegacyPrefs());
+      return SimpleKeyPairData(
+        OtbookCrypto.b64uDecode(privB64),
+        publicKey: SimplePublicKey(
+          OtbookCrypto.b64uDecode(pubB64),
           type: KeyPairType.x25519,
-        );
-      }
-
-      // Migrasi satu kali dari format teks-polos lama jika ada di perangkat pengguna
-      if (legacyEncodedPriv != null &&
-          legacyEncodedPriv.isNotEmpty &&
-          pubB64 != null &&
-          pubB64.isNotEmpty) {
-        final privB64 = utf8.decode(base64Decode(legacyEncodedPriv));
-        try {
-          await _store.write(_privKeyStorageKey, privB64);
-          await _store.write(_pubKeyStorageKey, pubB64);
-          await _purgeLegacyPlaintextPrefs();
-        } catch (_) {}
-        return SimpleKeyPairData(
-          OtbookCrypto.b64uDecode(privB64),
-          publicKey: SimplePublicKey(
-            OtbookCrypto.b64uDecode(pubB64),
-            type: KeyPairType.x25519,
-          ),
-          type: KeyPairType.x25519,
-        );
-      }
-    } catch (_) {}
+        ),
+        type: KeyPairType.x25519,
+      );
+    }
 
     final generated = await _x25519.newKeyPair();
     final extracted = await generated.extract();
-    final privBytes = await extracted.extractPrivateKeyBytes();
+    final privBytes = Uint8List.fromList(await extracted.extractPrivateKeyBytes());
     final pubBytes = extracted.publicKey.bytes;
 
-    final privB64 = OtbookCrypto.b64uEncode(privBytes);
-    final pubB64 = OtbookCrypto.b64uEncode(pubBytes);
+    final newPrivB64 = OtbookCrypto.b64uEncode(privBytes);
+    final newPubB64 = OtbookCrypto.b64uEncode(pubBytes);
+    OtbookCrypto.zeroFill(privBytes);
     try {
-      await _store.write(_privKeyStorageKey, privB64);
-      await _store.write(_pubKeyStorageKey, pubB64);
-      await _purgeLegacyPlaintextPrefs();
-    } catch (_) {
-      final prefs = await SharedPreferences.getInstance();
-      final wrapKey = await _deriveHardwareFallbackKey();
-      final aes = AesGcm.with256bits();
-      final box = await aes.encrypt(
-        Uint8List.fromList(privBytes),
-        secretKey: wrapKey,
-        aad: utf8.encode(_sealedPrivStorageKey),
+      await _store.write(_privKeyStorageKey, newPrivB64);
+      await _store.write(_pubKeyStorageKey, newPubB64);
+      await _purgeLegacyPrefs();
+    } catch (e) {
+      throw DeviceKeyUnavailableException(
+        'Gagal menyimpan kunci keamanan perangkat di Keychain/Keystore ($e).',
       );
-      final blob = Uint8List.fromList([...box.nonce, ...box.cipherText, ...box.mac.bytes]);
-      await prefs.setString(_sealedPrivStorageKey, OtbookCrypto.b64uEncode(blob));
-      await prefs.setString(_pubKeyStorageKey, pubB64);
-      await prefs.remove(_privKeyStorageKey);
     }
     return extracted;
   }
@@ -186,5 +132,3 @@ class DeviceKeyService {
     return OtbookCrypto.b64uEncode(kp.publicKey.bytes);
   }
 }
-
-void unawaited(Future<void> future) {}

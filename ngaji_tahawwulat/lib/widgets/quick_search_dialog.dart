@@ -102,26 +102,33 @@ class _QuickSearchDialogState extends State<QuickSearchDialog> {
       } catch (_) {}
 
       final unlocked = <({MaktabahBook book, Uint8List cek})>[];
-      for (final b in _books) {
-        if (!b.isOwned && !b.isFree && _user?.isVip != true) continue;
-        final ready = await _vault.hasBookReadyOffline(b);
-        if (!ready) continue;
-        final res = await _licenseService.resolveBookLicense(book: b);
-        if (res.isValid && res.cekBytes != null) {
-          await _vault.ensureBookAvailable(b);
-          unlocked.add((book: b, cek: res.cekBytes!));
+      try {
+        for (final b in _books) {
+          if (!b.isOwned && !b.isFree && _user?.isVip != true) continue;
+          final ready = await _vault.hasBookReadyOffline(b);
+          if (!ready) continue;
+          final res = await _licenseService.resolveBookLicense(
+            book: b,
+            activeUserEmail:
+                MaktabahApiService.instance.currentUserNotifier.value?.email,
+          );
+          if (res.isValid && res.cekBytes != null) {
+            await _vault.ensureBookAvailable(b);
+            unlocked.add((book: b, cek: res.cekBytes!));
+          }
         }
-      }
-      final localHits = await OtbookSearchService.searchAcrossBooks(
-        query: value,
-        vault: _vault,
-        unlockedBooks: unlocked,
-      );
-      for (final item in unlocked) {
-        item.cek.fillRange(0, item.cek.length, 0);
-      }
-      for (final h in localHits) {
-        combined.putIfAbsent('${h.bookId}:${h.pdfPage}', () => h);
+        final localHits = await OtbookSearchService.searchAcrossBooks(
+          query: value,
+          vault: _vault,
+          unlockedBooks: unlocked,
+        );
+        for (final h in localHits) {
+          combined.putIfAbsent('${h.bookId}:${h.pdfPage}', () => h);
+        }
+      } finally {
+        for (final item in unlocked) {
+          item.cek.fillRange(0, item.cek.length, 0);
+        }
       }
       if (mounted) {
         setState(() {

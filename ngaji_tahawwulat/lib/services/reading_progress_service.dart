@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -108,15 +109,89 @@ class ReaderPreferences {
 
 class ReadingProgressService {
   static const _prefsKey = 'ntw_reader_prefs_v1';
-  static const _progressKey = 'ntw_book_progress_v1';
-  static const _bookmarksKey = 'ntw_book_bookmarks_v1';
-  static const _notesKey = 'ntw_book_notes_v1';
-  static const _highlightsKey = 'ntw_reflow_highlights_v1';
+  static const _progressKeyBase = 'ntw_book_progress_v2';
+  static const _bookmarksKeyBase = 'ntw_book_bookmarks_v2';
+  static const _notesKeyBase = 'ntw_book_notes_v2';
+  static const _highlightsKeyBase = 'ntw_reflow_highlights_v2';
+  static const _deletedBmIdsKeyBase = 'ntw_deleted_bm_ids_v2';
+  static const _deletedNoteIdsKeyBase = 'ntw_deleted_note_ids_v2';
 
-  static Timer? _syncDebounce;
+  static final Map<String, Timer> _syncTimers = <String, Timer>{};
   static Map<String, BookReadingProgress> _memoryCache = {};
   static BookReadingProgress? _lastReadCache;
+  static String? _lastCachedScope;
+  static bool _userListenerAttached = false;
   static final ValueNotifier<int> progressRevision = ValueNotifier<int>(0);
+
+  static String emailScope(String? email) {
+    final clean = (email ?? '').trim().toLowerCase();
+    if (clean.isEmpty) return 'anon';
+    return sha256.convert(utf8.encode(clean)).toString().substring(0, 16);
+  }
+
+  static String _currentScope([String? overrideEmail]) {
+    _ensureUserListener();
+    final email = overrideEmail ?? MaktabahApiService.instance.currentUserNotifier.value?.email;
+    return emailScope(email);
+  }
+
+  static String _scopedKey(String base, {String? email}) =>
+      '${base}_${_currentScope(email)}';
+
+  static void _ensureUserListener() {
+    if (_userListenerAttached) return;
+    _userListenerAttached = true;
+    _lastCachedScope = emailScope(
+      MaktabahApiService.instance.currentUserNotifier.value?.email,
+    );
+    MaktabahApiService.instance.currentUserNotifier.addListener(() {
+      final newScope = emailScope(
+        MaktabahApiService.instance.currentUserNotifier.value?.email,
+      );
+      if (newScope != _lastCachedScope) {
+        _lastCachedScope = newScope;
+        for (final t in _syncTimers.values) {
+          t.cancel();
+        }
+        _syncTimers.clear();
+        _updateMemoryCache(const {});
+        unawaited(warmMemoryCache());
+      }
+    });
+  }
+
+  static void _resetMemoryIfScopeChanged([String? overrideEmail]) {
+    final scope = _currentScope(overrideEmail);
+    if (_lastCachedScope != scope) {
+      _lastCachedScope = scope;
+      _memoryCache = {};
+      _lastReadCache = null;
+    }
+  }
+
+  static Future<void> clearLocalAccountData({String? email}) async {
+    for (final t in _syncTimers.values) {
+      t.cancel();
+    }
+    _syncTimers.clear();
+    final scope = emailScope(
+      email ?? MaktabahApiService.instance.currentUserNotifier.value?.email,
+    );
+    final prefs = await SharedPreferences.getInstance();
+    for (final base in const [
+      _progressKeyBase,
+      _bookmarksKeyBase,
+      _notesKeyBase,
+      _highlightsKeyBase,
+      _deletedBmIdsKeyBase,
+      _deletedNoteIdsKeyBase,
+    ]) {
+      await prefs.remove('${base}_$scope');
+    }
+    if (_lastCachedScope == scope) {
+      _updateMemoryCache(const {});
+    }
+  }
 
   static BookReadingProgress? get lastReadSync => _lastReadCache;
   static BookReadingProgress? progressForSync(String bookId) =>
@@ -139,15 +214,58 @@ class ReadingProgressService {
   }
 
   Future<void> flushBookStateToServer(String bookId) async {
-    _syncDebounce?.cancel();
+    _syncTimers.remove(bookId)?.cancel();
     await pushBookStateToServer(bookId).catchError((_) {});
   }
 
   void _schedulePushForBook(String bookId) {
-    _syncDebounce?.cancel();
-    _syncDebounce = Timer(const Duration(seconds: 2), () {
+    _syncTimers.remove(bookId)?.cancel();
+    _syncTimers[bookId] = Timer(const Duration(seconds: 2), () {
+      _syncTimers.remove(bookId);
       unawaited(pushBookStateToServer(bookId).catchError((_) {}));
     });
+  }
+
+  Future<Set<String>> _loadTombstones(
+    SharedPreferences prefs,
+    String baseKey, {
+    String? email,
+  }) async {
+    final raw = prefs.getString(_scopedKey(baseKey, email: email));
+    if (raw == null || raw.isEmpty) return <String>{};
+    try {
+      return (jsonDecode(raw) as List).map((e) => e.toString()).toSet();
+    } catch (_) {
+      return <String>{};
+    }
+  }
+
+  Future<void> _addTombstone(
+    SharedPreferences prefs,
+    String baseKey,
+    String id, {
+    String? email,
+  }) async {
+    if (id.isEmpty) return;
+    final set = await _loadTombstones(prefs, baseKey, email: email);
+    set.add(id);
+    final trimmed = set.length > 500 ? set.skip(set.length - 500).toList() : set.toList();
+    await prefs.setString(_scopedKey(baseKey, email: email), jsonEncode(trimmed));
+  }
+
+  Future<void> _removeTombstone(
+    SharedPreferences prefs,
+    String baseKey,
+    String id, {
+    String? email,
+  }) async {
+    final set = await _loadTombstones(prefs, baseKey, email: email);
+    if (set.remove(id)) {
+      await prefs.setString(
+        _scopedKey(baseKey, email: email),
+        jsonEncode(set.toList()),
+      );
+    }
   }
 
   Future<void> pushBookStateToServer(
@@ -185,6 +303,8 @@ class ReadingProgressService {
       final localProg = await loadAllProgress();
       final localBm = await loadBookmarks();
       final localNotes = await loadNotes();
+      final deletedBmIds = await _loadTombstones(prefs, _deletedBmIdsKeyBase);
+      final deletedNoteIds = await _loadTombstones(prefs, _deletedNoteIdsKeyBase);
 
       final bmById = {for (final b in localBm) b.id: b};
       final noteById = {for (final n in localNotes) n.id: n};
@@ -227,10 +347,15 @@ class ReadingProgressService {
         }
         for (final rawBm in (item['bookmarks'] as List? ?? []).whereType<Map>()) {
           final bm = BookPageBookmark.fromJson(Map<String, dynamic>.from(rawBm));
-          bmById.putIfAbsent(bm.id, () => bm);
+          if (deletedBmIds.contains(bm.id)) continue;
+          final prev = bmById[bm.id];
+          if (prev == null || bm.createdAt.isAfter(prev.createdAt)) {
+            bmById[bm.id] = bm;
+          }
         }
         for (final rawN in (item['notes'] as List? ?? []).whereType<Map>()) {
           final n = BookPageNote.fromJson(Map<String, dynamic>.from(rawN));
+          if (deletedNoteIds.contains(n.id)) continue;
           final prev = noteById[n.id];
           if (prev == null || n.updatedAt.isAfter(prev.updatedAt)) {
             noteById[n.id] = n;
@@ -239,16 +364,16 @@ class ReadingProgressService {
       }
 
       await prefs.setString(
-        _progressKey,
+        _scopedKey(_progressKeyBase),
         jsonEncode(localProg.map((k, v) => MapEntry(k, v.toJson()))),
       );
       _updateMemoryCache(localProg);
       await prefs.setString(
-        _bookmarksKey,
+        _scopedKey(_bookmarksKeyBase),
         serializeBookmarkList(bmById.values.toList()),
       );
       await prefs.setString(
-        _notesKey,
+        _scopedKey(_notesKeyBase),
         jsonEncode(noteById.values.map((e) => e.toJson()).toList()),
       );
     } catch (_) {
@@ -274,8 +399,9 @@ class ReadingProgressService {
   }
 
   Future<Map<String, BookReadingProgress>> loadAllProgress() async {
+    _resetMemoryIfScopeChanged();
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_progressKey);
+    final raw = prefs.getString(_scopedKey(_progressKeyBase));
     if (raw == null || raw.isEmpty) {
       _updateMemoryCache(const {});
       return {};
@@ -294,6 +420,7 @@ class ReadingProgressService {
   }
 
   Future<BookReadingProgress?> getLastReadBook() async {
+    _resetMemoryIfScopeChanged();
     if (_lastReadCache != null) return _lastReadCache;
     final all = await loadAllProgress();
     if (all.isEmpty) return null;
@@ -303,6 +430,7 @@ class ReadingProgressService {
   }
 
   Future<void> saveProgress(BookReadingProgress progress) async {
+    _resetMemoryIfScopeChanged();
     final all = Map<String, BookReadingProgress>.from(_memoryCache);
     if (all.isEmpty) {
       all.addAll(await loadAllProgress());
@@ -311,7 +439,7 @@ class ReadingProgressService {
     _updateMemoryCache(all);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
-      _progressKey,
+      _scopedKey(_progressKeyBase),
       jsonEncode(all.map((k, v) => MapEntry(k, v.toJson()))),
     );
     _schedulePushForBook(progress.bookId);
@@ -319,7 +447,7 @@ class ReadingProgressService {
 
   Future<List<BookPageBookmark>> loadBookmarks({String? bookId}) async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_bookmarksKey);
+    final raw = prefs.getString(_scopedKey(_bookmarksKeyBase));
     if (raw == null || raw.isEmpty) return [];
     try {
       final list = (jsonDecode(raw) as List)
@@ -341,11 +469,13 @@ class ReadingProgressService {
       (e) => e.bookId == bm.bookId && e.pdfPage == bm.pdfPage,
     );
     if (idx >= 0) {
-      all.removeAt(idx);
+      final removed = all.removeAt(idx);
+      await _addTombstone(prefs, _deletedBmIdsKeyBase, removed.id);
     } else {
+      await _removeTombstone(prefs, _deletedBmIdsKeyBase, bm.id);
       all.insert(0, bm);
     }
-    await prefs.setString(_bookmarksKey, serializeBookmarkList(all));
+    await prefs.setString(_scopedKey(_bookmarksKeyBase), serializeBookmarkList(all));
     _schedulePushForBook(bm.bookId);
   }
 
@@ -354,13 +484,14 @@ class ReadingProgressService {
     final all = await loadBookmarks();
     final target = all.where((e) => e.id == id).map((e) => e.bookId).firstOrNull;
     all.removeWhere((e) => e.id == id);
-    await prefs.setString(_bookmarksKey, serializeBookmarkList(all));
+    await _addTombstone(prefs, _deletedBmIdsKeyBase, id);
+    await prefs.setString(_scopedKey(_bookmarksKeyBase), serializeBookmarkList(all));
     if (target != null) _schedulePushForBook(target);
   }
 
   Future<List<BookPageNote>> loadNotes({String? bookId}) async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_notesKey);
+    final raw = prefs.getString(_scopedKey(_notesKeyBase));
     if (raw == null || raw.isEmpty) return [];
     try {
       final list = (jsonDecode(raw) as List)
@@ -379,9 +510,10 @@ class ReadingProgressService {
     final prefs = await SharedPreferences.getInstance();
     final all = await loadNotes();
     all.removeWhere((e) => e.id == note.id);
+    await _removeTombstone(prefs, _deletedNoteIdsKeyBase, note.id);
     all.insert(0, note);
     await prefs.setString(
-      _notesKey,
+      _scopedKey(_notesKeyBase),
       jsonEncode(all.map((e) => e.toJson()).toList()),
     );
     _schedulePushForBook(note.bookId);
@@ -392,8 +524,9 @@ class ReadingProgressService {
     final all = await loadNotes();
     final target = all.where((e) => e.id == id).map((e) => e.bookId).firstOrNull;
     all.removeWhere((e) => e.id == id);
+    await _addTombstone(prefs, _deletedNoteIdsKeyBase, id);
     await prefs.setString(
-      _notesKey,
+      _scopedKey(_notesKeyBase),
       jsonEncode(all.map((e) => e.toJson()).toList()),
     );
     if (target != null) _schedulePushForBook(target);
@@ -401,7 +534,7 @@ class ReadingProgressService {
 
   Future<List<ReflowHighlight>> loadHighlights({String? bookId}) async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_highlightsKey);
+    final raw = prefs.getString(_scopedKey(_highlightsKeyBase));
     if (raw == null || raw.isEmpty) return [];
     try {
       final list = (jsonDecode(raw) as List)
@@ -426,7 +559,7 @@ class ReadingProgressService {
     );
     all.insert(0, highlight);
     await prefs.setString(
-      _highlightsKey,
+      _scopedKey(_highlightsKeyBase),
       jsonEncode(all.map((e) => e.toJson()).toList()),
     );
   }
@@ -436,7 +569,7 @@ class ReadingProgressService {
     final all = await loadHighlights();
     all.removeWhere((e) => e.id == id);
     await prefs.setString(
-      _highlightsKey,
+      _scopedKey(_highlightsKeyBase),
       jsonEncode(all.map((e) => e.toJson()).toList()),
     );
   }
@@ -452,7 +585,7 @@ class ReadingProgressService {
     final buf = StringBuffer()
       ..writeln('# Catatan Mutalaah: $bookTitle')
       ..writeln()
-      ..writeln('Diekspor dari Ngaji Tahawwulat.')
+      ..writeln('Diekspor dari Maktabah Fikih Tahawwulat.')
       ..writeln();
 
     if (highlights.isNotEmpty) {

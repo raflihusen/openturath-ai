@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:screen_protector/screen_protector.dart';
 
 import '../models/maktabah_book.dart';
+import 'bundled_free_book_keys.dart';
 
 enum BookSecurityTier {
   /// Kitab gratis & sampel publik: bebas screenshot/rekam layar, tanpa tirai, tanpa watermark.
@@ -16,8 +18,11 @@ enum BookSecurityTier {
 }
 
 abstract final class BookSecurityPolicy {
+  /// Menentukan tingkat proteksi berdasarkan allowlist 43 kitab gratis yang
+  /// dikompilasi di biner (bukan dari cache JSON/SharedPreferences yang dapat diubah).
   static BookSecurityTier tierFor(MaktabahBook book, {bool isSampleOnly = false}) {
-    if (book.isExclusiveEdition && !isSampleOnly) {
+    final compiledFree = BundledFreeBookKeys.hasKey(book.bookId);
+    if (!compiledFree && !isSampleOnly) {
       return BookSecurityTier.exclusiveProtected;
     }
     return BookSecurityTier.freeStandard;
@@ -30,7 +35,7 @@ abstract final class BookSecurityPolicy {
   /// Watermark visual dimatikan bagi pembeli sah maupun kitab gratis;
   /// hanya muncul pada sampel gratis berbayar yang belum dibeli.
   static bool shouldShowWatermark(MaktabahBook book, {bool isSampleOnly = false}) =>
-      isSampleOnly && book.isExclusiveEdition;
+      isSampleOnly && !BundledFreeBookKeys.hasKey(book.bookId);
 }
 
 /// Mengamankan layar saat membuka kitab eksklusif ber-DRM:
@@ -48,6 +53,7 @@ class ScreenSecurityService {
 
   final ValueNotifier<bool> isScreenCaptured = ValueNotifier<bool>(false);
   bool _active = false;
+  Timer? _iosCaptureResetTimer;
 
   Future<dynamic> _handleNativeCall(MethodCall call) async {
     if (call.method == 'onScreenCaptureChanged') {
@@ -75,10 +81,24 @@ class ScreenSecurityService {
         if (Platform.isIOS) {
           ScreenProtector.addListener(
             () {
-              if (_active) isScreenCaptured.value = true;
+              if (_active) {
+                isScreenCaptured.value = true;
+                _iosCaptureResetTimer?.cancel();
+                _iosCaptureResetTimer = Timer(const Duration(seconds: 3), () async {
+                  if (!_active) return;
+                  final stillRec =
+                      await ScreenProtector.isRecording().catchError((_) => false);
+                  if (_active && !stillRec) {
+                    isScreenCaptured.value = false;
+                  }
+                });
+              }
             },
             (bool isCapturing) {
-              if (_active) isScreenCaptured.value = isCapturing;
+              if (_active) {
+                _iosCaptureResetTimer?.cancel();
+                isScreenCaptured.value = isCapturing;
+              }
             },
           );
           final recording = await ScreenProtector.isRecording();
@@ -91,6 +111,8 @@ class ScreenSecurityService {
   Future<void> disableProtection() async {
     if (!_active || kIsWeb) return;
     _active = false;
+    _iosCaptureResetTimer?.cancel();
+    _iosCaptureResetTimer = null;
     isScreenCaptured.value = false;
     try {
       await _channel.invokeMethod<bool>('setSecure', {'enabled': false});
@@ -108,14 +130,15 @@ class ScreenSecurityService {
   }
 
   /// Memeriksa integritas runtime (anti-debugger `P_TRACED` / Frida / injection) di rilis produksi.
+  /// Bersifat fail-closed pada rilis produksi apabila kanal native gagal merespons.
   Future<bool> checkRuntimeIntegrity() async {
     if (kIsWeb || kDebugMode) return true;
     if (Platform.isAndroid || Platform.isMacOS || Platform.isIOS) {
       try {
         final ok = await _channel.invokeMethod<bool>('checkRuntimeIntegrity');
-        return ok ?? true;
+        return ok == true;
       } catch (_) {
-        return true;
+        return false;
       }
     }
     return true;

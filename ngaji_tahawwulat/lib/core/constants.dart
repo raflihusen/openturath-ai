@@ -11,11 +11,11 @@ class AppConstants {
     defaultValue: 'https://maktabah.openturath.id',
   );
 
-  // Kunci publik Ed25519 VPS untuk memverifikasi Signed Offline License Token.
+  // Kunci publik Ed25519 VPS terkompilasi untuk memverifikasi Signed Offline License Token.
   // Hanya kunci publik yang ditanam di aplikasi; kunci privat hanya ada di VPS.
   static const String vpsLicenseEd25519PubB64 = String.fromEnvironment(
     'MAKTABAH_ED25519_PUB_B64',
-    defaultValue: '',
+    defaultValue: '21wkZ29OLR7ijRTOxu77u7FsJYGZMeGcZaNHbIgw060',
   );
 
   // ── User Agent Desktop Resmi (Checkout Midtrans WebView) ──────

@@ -10,13 +10,16 @@ import '../core/design/ot_colors.dart';
 import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
+import '../core/legal_copy.dart';
 import '../core/localization.dart';
 import '../core/onboarding_copy.dart';
 import '../core/routes.dart';
 import '../models/maktabah_book.dart';
 import '../services/maktabah_api_service.dart';
 import '../services/otbook_vault_service.dart';
+import '../services/reading_progress_service.dart';
 import '../widgets/bookstore_surfaces.dart';
+import '../widgets/legal_document_sheet.dart';
 import '../widgets/openturath_brand.dart';
 import '../widgets/redeem_code_sheet.dart';
 
@@ -112,6 +115,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _openSetPasswordDialog(BuildContext parentContext) async {
+    final currentCtrl = TextEditingController();
     final passCtrl = TextEditingController();
     final confirmCtrl = TextEditingController();
     var saving = false;
@@ -126,8 +130,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
           builder: (ctx, setDialogState) {
             final dark = Theme.of(ctx).brightness == Brightness.dark;
             Future<void> submit() async {
+              final cur = currentCtrl.text;
               final p1 = passCtrl.text;
               final p2 = confirmCtrl.text;
+              if (hasExisting && cur.isEmpty) {
+                setDialogState(
+                  () => errText = Loc.pick(
+                    'Masukkan kata sandi saat ini untuk memverifikasi perubahan.',
+                    'Enter your current password to verify changes.',
+                    'أدخل كلمة المرور الحالية للتحقق.',
+                  ),
+                );
+                return;
+              }
               if (p1.length < 6) {
                 setDialogState(
                   () => errText = Loc.pick(
@@ -153,7 +168,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 errText = null;
               });
               try {
-                await MaktabahApiService.instance.setPassword(p1);
+                await MaktabahApiService.instance.setPassword(
+                  p1,
+                  currentPassword: hasExisting ? cur : null,
+                );
                 if (ctx.mounted) Navigator.of(ctx).pop();
                 if (mounted) {
                   AppSnackBar.show(
@@ -204,6 +222,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                     const SizedBox(height: OTSpacing.base),
+                    if (hasExisting) ...[
+                      TextField(
+                        controller: currentCtrl,
+                        obscureText: obscure,
+                        enabled: !saving,
+                        autofillHints: const [AutofillHints.password],
+                        decoration: InputDecoration(
+                          labelText: Loc.pick(
+                            'Kata Sandi Saat Ini',
+                            'Current Password',
+                            'كلمة المرور الحالية',
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: OTRadius.inputBorder,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: OTSpacing.sm),
+                    ],
                     TextField(
                       controller: passCtrl,
                       obscureText: obscure,
@@ -276,6 +313,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         );
       },
     );
+    currentCtrl.dispose();
     passCtrl.dispose();
     confirmCtrl.dispose();
   }
@@ -1046,6 +1084,50 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         subtitle: Loc.tr('logoPhilosophyRowSub'),
                         onTap: () => _openLogoPhilosophyDialog(context),
                       ),
+                      Divider(height: 1, color: OTColors.borderSubtle(dark)),
+                      _SettingsListTile(
+                        dark: dark,
+                        icon: Icons.gavel_outlined,
+                        title: Loc.pick(
+                          'Ketentuan Layanan & Privasi',
+                          'Terms of Service & Privacy',
+                          'شروط الخدمة والخصوصية',
+                        ),
+                        subtitle: Loc.pick(
+                          'Ketentuan penggunaan, privasi data, dan pengembalian dana',
+                          'Usage terms, privacy notice, and refund policy',
+                          'الشروط وسياسة الخصوصية والاسترداد',
+                        ),
+                        onTap: () => LegalDocumentSheet.showTermsOfService(context),
+                      ),
+                      Divider(height: 1, color: OTColors.borderSubtle(dark)),
+                      _SettingsListTile(
+                        dark: dark,
+                        icon: Icons.privacy_tip_outlined,
+                        title: Loc.pick(
+                          'Kebijakan Privasi',
+                          'Privacy Policy',
+                          'سياسة الخصوصية',
+                        ),
+                        subtitle: Loc.pick(
+                          'Rincian pemrosesan data dan lisensi perangkat',
+                          'Details on data handling and device licensing',
+                          'تفاصيل معالجة البيانات وتراخيص الأجهزة',
+                        ),
+                        onTap: () => LegalDocumentSheet.showPrivacyPolicy(context),
+                      ),
+                      Divider(height: 1, color: OTColors.borderSubtle(dark)),
+                      _SettingsListTile(
+                        dark: dark,
+                        icon: Icons.help_outline_rounded,
+                        title: Loc.pick(
+                          'Bantuan & Kontak Resmi',
+                          'Support & Official Contact',
+                          'الدعم والتواصل الرسمي',
+                        ),
+                        subtitle: LegalCopy.contactSupportEmail,
+                        onTap: () => LegalDocumentSheet.showContactSupport(context),
+                      ),
                       if (_user != null) ...[
                         Divider(height: 1, color: OTColors.borderSubtle(dark)),
                         _SettingsListTile(
@@ -1084,60 +1166,128 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: OTSpacing.base),
                   _MonochromeGroupCard(
                     dark: dark,
-                    child: InkWell(
-                      onTap: () async {
-                        final nav = Navigator.of(context);
-                        final confirmed = await showDestructiveConfirmDialog(
-                          context,
-                          title: Loc.pick(
-                            'Keluar dari Akun?',
-                            'Sign Out?',
-                            'تسجيل الخروج؟',
-                          ),
-                          message: Loc.pick(
-                            'Anda perlu verifikasi email kembali untuk menyinkronkan kitab dan catatan.',
-                            'You will need to verify via email again to sync books and notes.',
-                            'ستحتاج لتأكيد بريدك الإلكتروني عند العودة.',
-                          ),
-                          confirmLabel:
-                              Loc.pick('Keluar Akun', 'Sign Out', 'خروج'),
-                        );
-                        if (!confirmed || !mounted) return;
-                        await MaktabahApiService.instance.logout();
-                        if (!mounted) return;
-                        unawaited(
-                          nav.pushNamedAndRemoveUntil(
-                            AppRoutes.login,
-                            (_) => false,
-                          ),
-                        );
-                      },
-                      borderRadius: OTRadius.cardBorder,
-                      child: Padding(
-                        padding: const EdgeInsets.all(OTSpacing.base),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.logout_rounded,
-                              size: 20,
-                              color: OTColors.destructive(dark),
-                            ),
-                            const SizedBox(width: OTSpacing.md),
-                            Expanded(
-                              child: Text(
-                                Loc.pick(
-                                  'Keluar dari akun',
-                                  'Sign out',
-                                  'تسجيل الخروج',
-                                ),
-                                style: OTTypography.bodyMedium(
+                    child: Column(
+                      children: [
+                        InkWell(
+                          onTap: () async {
+                            final nav = Navigator.of(context);
+                            final confirmed = await showDestructiveConfirmDialog(
+                              context,
+                              title: Loc.pick(
+                                'Keluar dari Akun?',
+                                'Sign Out?',
+                                'تسجيل الخروج؟',
+                              ),
+                              message: Loc.pick(
+                                'Anda perlu verifikasi email kembali untuk menyinkronkan kitab dan catatan.',
+                                'You will need to verify via email again to sync books and notes.',
+                                'ستحتاج لتأكيد بريدك الإلكتروني عند العودة.',
+                              ),
+                              confirmLabel:
+                                  Loc.pick('Keluar Akun', 'Sign Out', 'خروج'),
+                            );
+                            if (!confirmed || !mounted) return;
+                            await MaktabahApiService.instance.logout();
+                            if (!mounted) return;
+                            unawaited(
+                              nav.pushNamedAndRemoveUntil(
+                                AppRoutes.login,
+                                (_) => false,
+                              ),
+                            );
+                          },
+                          borderRadius: OTRadius.cardBorder,
+                          child: Padding(
+                            padding: const EdgeInsets.all(OTSpacing.base),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.logout_rounded,
+                                  size: 20,
                                   color: OTColors.destructive(dark),
                                 ),
-                              ),
+                                const SizedBox(width: OTSpacing.md),
+                                Expanded(
+                                  child: Text(
+                                    Loc.pick(
+                                      'Keluar dari akun',
+                                      'Sign out',
+                                      'تسجيل الخروج',
+                                    ),
+                                    style: OTTypography.bodyMedium(
+                                      color: OTColors.destructive(dark),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
-                      ),
+                        Divider(height: 1, color: OTColors.borderSubtle(dark)),
+                        InkWell(
+                          onTap: () async {
+                            final nav = Navigator.of(context);
+                            final confirmed = await showDestructiveConfirmDialog(
+                              context,
+                              title: Loc.pick(
+                                'Hapus Akun Secara Permanen?',
+                                'Delete Account Permanently?',
+                                'حذف الحساب نهائياً؟',
+                              ),
+                              message: LegalCopy.deleteAccountConfirmationBody,
+                              confirmLabel: LegalCopy.deleteAccountConfirmationConfirm,
+                            );
+                            if (!confirmed || !mounted) return;
+                            try {
+                              final email = _user?.email ?? '';
+                              await MaktabahApiService.instance.deleteAccount();
+                              await ReadingProgressService.clearLocalAccountData(
+                                email: email,
+                              );
+                              if (!mounted) return;
+                              unawaited(
+                                nav.pushNamedAndRemoveUntil(
+                                  AppRoutes.login,
+                                  (_) => false,
+                                ),
+                              );
+                            } catch (e) {
+                              if (context.mounted) {
+                                AppSnackBar.show(
+                                  context,
+                                  message: e.toString().replaceFirst('Exception: ', ''),
+                                );
+                              }
+                            }
+                          },
+                          borderRadius: OTRadius.cardBorder,
+                          child: Padding(
+                            padding: const EdgeInsets.all(OTSpacing.base),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.delete_forever_outlined,
+                                  size: 20,
+                                  color: OTColors.destructive(dark),
+                                ),
+                                const SizedBox(width: OTSpacing.md),
+                                Expanded(
+                                  child: Text(
+                                    Loc.pick(
+                                      'Hapus akun secara permanen',
+                                      'Delete account permanently',
+                                      'حذف الحساب نهائياً',
+                                    ),
+                                    style: OTTypography.bodyMedium(
+                                      color: OTColors.destructive(dark),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],

@@ -79,12 +79,25 @@ class _PinnedHttpClient extends http.BaseClient {
   _PinnedHttpClient({
     required this.pins,
     required this.targetHost,
-  }) : _io = IOClient(HttpClient());
+  })  : _io = IOClient(HttpClient()),
+        _pinnedClient = _buildPinnedRawClient(pins, targetHost);
 
   final List<String> pins;
   final String targetHost;
   final IOClient _io;
-  final HttpClient _rawHttp = HttpClient();
+  final HttpClient _pinnedClient;
+
+  static HttpClient _buildPinnedRawClient(List<String> pins, String targetHost) {
+    // withTrustedRoots: false memaksa badCertificateCallback dieksekusi SEBELUM handshake selesai
+    // dan SEBELUM header/body kredensial dikirim keluar lewat jaringan.
+    final ctx = SecurityContext(withTrustedRoots: false);
+    final c = HttpClient(context: ctx);
+    c.badCertificateCallback = (X509Certificate cert, String host, int port) {
+      if (host != targetHost) return false;
+      return TlsPinningConfig.matchesDerCertificate(cert.der, pins);
+    };
+    return c;
+  }
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
@@ -92,7 +105,7 @@ class _PinnedHttpClient extends http.BaseClient {
       return _io.send(request);
     }
 
-    final req = await _rawHttp.openUrl(request.method, request.url);
+    final req = await _pinnedClient.openUrl(request.method, request.url);
     request.headers.forEach((k, v) => req.headers.set(k, v));
     final bodyBytes = await request.finalize().toBytes();
     if (bodyBytes.isNotEmpty) {
@@ -124,6 +137,6 @@ class _PinnedHttpClient extends http.BaseClient {
   @override
   void close() {
     _io.close();
-    _rawHttp.close(force: true);
+    _pinnedClient.close(force: true);
   }
 }

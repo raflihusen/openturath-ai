@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' as crypto;
+
 import '../core/constants.dart';
 import '../models/maktabah_book.dart';
 import 'bundled_free_book_keys.dart';
@@ -73,14 +75,30 @@ class OfflineLicenseService {
         _deviceKeyService =
             deviceKeyService ?? DeviceKeyService(store: store);
 
-  static const _licensePrefix = 'ntw_book_license_v1_';
+  static const _licensePrefix = 'ntw_book_license_v2_';
+  static const _legacyLicensePrefix = 'ntw_book_license_v1_';
   static const _pubKeyStorageKey = 'ntw_vps_ed25519_pub_v1';
   static const _monotonicClockKey = 'ntw_monotonic_clock_ms_v1';
 
   final SecureKeyValueStore _store;
   final DeviceKeyService _deviceKeyService;
 
+  static String _emailScope(String email) {
+    final clean = email.trim().toLowerCase();
+    if (clean.isEmpty) return 'anon';
+    return crypto.sha256.convert(utf8.encode(clean)).toString().substring(0, 16);
+  }
+
+  String _scopedLicenseKey(String bookId, String? userEmail) {
+    final cleanEmail = (userEmail ?? '').trim().toLowerCase();
+    if (cleanEmail.isEmpty) return '$_legacyLicensePrefix$bookId';
+    return '$_licensePrefix${_emailScope(cleanEmail)}_$bookId';
+  }
+
   Future<void> saveServerPublicKey(String pubB64) async {
+    // Jangan izinkan jaringan menimpa kunci Ed25519 terkompilasi di produksi.
+    // Hanya store non-persisten/pengujian (InMemoryKeyValueStore) yang boleh menyimpan kunci uji.
+    if (_store is FlutterSecureKeyValueStore) return;
     final clean = pubB64.trim();
     if (clean.isNotEmpty) {
       await _store.write(_pubKeyStorageKey, clean);
@@ -88,8 +106,10 @@ class OfflineLicenseService {
   }
 
   Future<String> getServerPublicKeyB64() async {
-    final stored = await _store.read(_pubKeyStorageKey);
-    if (stored != null && stored.isNotEmpty) return stored;
+    if (_store is! FlutterSecureKeyValueStore) {
+      final stored = await _store.read(_pubKeyStorageKey);
+      if (stored != null && stored.isNotEmpty) return stored;
+    }
     return AppConstants.vpsLicenseEd25519PubB64;
   }
 
@@ -102,24 +122,46 @@ class OfflineLicenseService {
       await saveServerPublicKey(serverPubB64);
     }
     final bookId = (payload['book_id'] ?? '').toString();
+    final email = (payload['user_email'] ?? '').toString().trim().toLowerCase();
     final record = StoredBookLicense(payload: payload, signatureB64: signatureB64);
-    await _store.write('$_licensePrefix$bookId', jsonEncode(record.toJson()));
+    await _store.write(_scopedLicenseKey(bookId, email), jsonEncode(record.toJson()));
+    if (email.isNotEmpty) {
+      await _store.delete('$_legacyLicensePrefix$bookId');
+    }
     await _advanceMonotonicClock(DateTime.now().toUtc());
   }
 
-  Future<StoredBookLicense?> getStoredLicense(String bookId) async {
-    final raw = await _store.read('$_licensePrefix$bookId');
+  Future<StoredBookLicense?> getStoredLicense(
+    String bookId, {
+    String? activeUserEmail,
+  }) async {
+    final cleanEmail = (activeUserEmail ?? '').trim().toLowerCase();
+    String? raw;
+    if (cleanEmail.isNotEmpty) {
+      raw = await _store.read(_scopedLicenseKey(bookId, cleanEmail));
+    }
+    raw ??= await _store.read('$_legacyLicensePrefix$bookId');
     if (raw == null || raw.isEmpty) return null;
     try {
-      return StoredBookLicense.fromJson(
-          jsonDecode(raw) as Map<String, dynamic>);
+      final parsed = StoredBookLicense.fromJson(
+        jsonDecode(raw) as Map<String, dynamic>,
+      );
+      if (cleanEmail.isNotEmpty &&
+          parsed.userEmail.trim().toLowerCase() != cleanEmail) {
+        return null;
+      }
+      return parsed;
     } catch (_) {
       return null;
     }
   }
 
-  Future<void> deleteLicense(String bookId) =>
-      _store.delete('$_licensePrefix$bookId');
+  Future<void> deleteLicense(String bookId, {String? activeUserEmail}) async {
+    if (activeUserEmail != null && activeUserEmail.trim().isNotEmpty) {
+      await _store.delete(_scopedLicenseKey(bookId, activeUserEmail));
+    }
+    await _store.delete('$_legacyLicensePrefix$bookId');
+  }
 
   Future<bool> _checkAndAdvanceMonotonicClock(DateTime now) async {
     final nowMs = now.millisecondsSinceEpoch;
@@ -146,10 +188,11 @@ class OfflineLicenseService {
 
   Future<LicenseCheckResult> verifyAndUnwrapLicense({
     required String bookId,
+    String? activeUserEmail,
     String? overrideDeviceHash,
     DateTime? nowOverride,
   }) async {
-    final stored = await getStoredLicense(bookId);
+    final stored = await getStoredLicense(bookId, activeUserEmail: activeUserEmail);
     if (stored == null) {
       return const LicenseCheckResult(status: LicenseValidationStatus.missing);
     }
@@ -224,17 +267,20 @@ class OfflineLicenseService {
   /// 3) Kitab berbayar (`syarh_al_usus`) WAJIB lolos verifikasi server tanpa pengecualian.
   Future<LicenseCheckResult> resolveBookLicense({
     required MaktabahBook book,
+    String? activeUserEmail,
     String? overrideDeviceHash,
     DateTime? nowOverride,
   }) async {
+    final isCompiledFree = BundledFreeBookKeys.hasKey(book.bookId);
     final serverRes = await verifyAndUnwrapLicense(
       bookId: book.bookId,
+      activeUserEmail: activeUserEmail,
       overrideDeviceHash: overrideDeviceHash,
       nowOverride: nowOverride,
     );
     if (serverRes.isValid) return serverRes;
 
-    if (book.isFree) {
+    if (isCompiledFree) {
       final freeCek = BundledFreeBookKeys.unwrapFreeBookCek(
         book.bookId,
         bookVersion: book.bookVersion,

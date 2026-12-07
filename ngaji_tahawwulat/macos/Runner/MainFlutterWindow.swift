@@ -1,4 +1,5 @@
 import Cocoa
+import CoreGraphics
 import Darwin
 import FlutterMacOS
 import MachO
@@ -101,10 +102,31 @@ class MainFlutterWindow: NSWindow {
   }
 
   private static func hasActiveScreenRecordingProcess() -> Bool {
-    // Deteksi proses tangkap layar resmi macOS (screencapture / QuickTime recording aktif)
+    // Deteksi proses tangkap layar macOS (screencaptureui / CLI screencapture) & window overlay rekaman aktif
+    let captureBundles: Set<String> = [
+      "com.apple.screencaptureui",
+      "com.apple.screencapture",
+    ]
     for app in NSWorkspace.shared.runningApplications {
-      if app.bundleIdentifier == "com.apple.screencaptureui" {
+      if let bid = app.bundleIdentifier, captureBundles.contains(bid) {
         return true
+      }
+      if let execName = app.executableURL?.lastPathComponent.lowercased(),
+         execName == "screencapture" || execName == "screencaptureui" {
+        return true
+      }
+    }
+    if let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID)
+        as? [[String: Any]] {
+      for win in windows {
+        let owner = (win[kCGWindowOwnerName as String] as? String ?? "").lowercased()
+        if owner == "screencaptureui" || owner == "screencapture" {
+          return true
+        }
+        let title = (win[kCGWindowName as String] as? String ?? "").lowercased()
+        if title.contains("screen recording") && owner == "control center" {
+          return true
+        }
       }
     }
     return false

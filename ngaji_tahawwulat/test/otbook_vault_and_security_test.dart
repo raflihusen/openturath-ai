@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart' as crypto_hash;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:ngaji_tahawwulat/core/constants.dart';
 import 'package:ngaji_tahawwulat/core/reader_paper_theme.dart';
 import 'package:ngaji_tahawwulat/models/maktabah_book.dart';
 import 'package:ngaji_tahawwulat/models/user_model.dart';
@@ -97,6 +98,7 @@ void main() {
       // 1. Valid
       final ok = await licenseService.verifyAndUnwrapLicense(
         bookId: 'syarh_al_usus',
+        activeUserEmail: 'santri@example.com',
         overrideDeviceHash: 'dev123',
         nowOverride: DateTime.utc(2026, 12, 10),
       );
@@ -110,6 +112,7 @@ void main() {
       // 2. Device mismatch ditolak
       final mismatch = await licenseService.verifyAndUnwrapLicense(
         bookId: 'syarh_al_usus',
+        activeUserEmail: 'santri@example.com',
         overrideDeviceHash: 'other_device',
         nowOverride: DateTime.utc(2026, 12, 10),
       );
@@ -118,6 +121,7 @@ void main() {
       // 3. Expired ditolak
       final expired = await licenseService.verifyAndUnwrapLicense(
         bookId: 'syarh_al_usus',
+        activeUserEmail: 'santri@example.com',
         overrideDeviceHash: 'dev123',
         nowOverride: DateTime.utc(2028, 1, 1),
       );
@@ -126,6 +130,7 @@ void main() {
       // 4. Clock rollback ditolak
       final rollback = await licenseService.verifyAndUnwrapLicense(
         bookId: 'syarh_al_usus',
+        activeUserEmail: 'santri@example.com',
         overrideDeviceHash: 'dev123',
         nowOverride: DateTime.utc(2026, 11, 1),
       );
@@ -139,6 +144,7 @@ void main() {
       );
       final tampered = await licenseService.verifyAndUnwrapLicense(
         bookId: 'syarh_al_usus',
+        activeUserEmail: 'santri@example.com',
         overrideDeviceHash: 'dev123',
         nowOverride: DateTime.utc(2026, 12, 11),
       );
@@ -339,7 +345,9 @@ void main() {
 
     test('ReadingProgressService pulls and merges remote progress & bookmarks',
         () async {
-      SharedPreferences.setMockInitialValues({'ntw_session_token_v1': 'tok123'});
+      SharedPreferences.setMockInitialValues({});
+      final secureStore = InMemoryKeyValueStore();
+      await secureStore.write('ntw_session_token_v1', 'tok123');
       final mockClient = MockClient((req) async {
         if (req.url.path.endsWith('/sync') && req.method == 'GET') {
           return http.Response.bytes(
@@ -378,7 +386,7 @@ void main() {
       final api = MaktabahApiService(
         baseUrl: 'https://maktabah.openturath.id',
         httpClient: mockClient,
-        secureStore: InMemoryKeyValueStore(),
+        secureStore: secureStore,
       );
       final svc = ReadingProgressService();
       await svc.pullAndMergeFromServer(
@@ -596,21 +604,142 @@ void main() {
     });
 
     test(
-        'DeviceKeyService recovers symmetric SharedPreferences keypair if SecureStore fails',
+        'DeviceKeyService fails closed with DeviceKeyUnavailableException if SecureStore fails',
         () async {
       SharedPreferences.setMockInitialValues({});
       final throwingStore = _FailingSecureKeyValueStore();
-      final svc1 = DeviceKeyService(store: throwingStore);
-      final created = await svc1.getOrCreateDeviceKeyPair();
-      final createdPub = await created.extractPublicKey();
+      final svc = DeviceKeyService(store: throwingStore);
+      await expectLater(
+        svc.getOrCreateDeviceKeyPair(),
+        throwsA(isA<DeviceKeyUnavailableException>()),
+      );
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('ntw_device_x25519_seed_v1'), isNull);
+    });
 
-      // Secondary service with empty SecureStore (or throwing store) must recover backup from SharedPreferences
-      final svc2 = DeviceKeyService(store: InMemoryKeyValueStore());
-      final recovered = await svc2.getOrCreateDeviceKeyPair();
-      final recoveredPub = await recovered.extractPublicKey();
+    test(
+        'OfflineLicenseService enforces pinned Ed25519 key on FlutterSecureKeyValueStore and per-email license isolation',
+        () async {
+      final prodLic = OfflineLicenseService(store: FlutterSecureKeyValueStore());
+      expect(
+        await prodLic.getServerPublicKeyB64(),
+        equals(AppConstants.vpsLicenseEd25519PubB64),
+      );
 
-      expect(recoveredPub.bytes, equals(createdPub.bytes));
-      expect(recovered.bytes, equals(created.bytes));
+      final store = InMemoryKeyValueStore();
+      final keySvc = DeviceKeyService(store: store);
+      final licSvc = OfflineLicenseService(
+        store: store,
+        deviceKeyService: keySvc,
+      );
+      final deviceKp = await keySvc.getOrCreateDeviceKeyPair();
+      final serverEdKp = await Ed25519().newKeyPair();
+      final serverPubB64 = OtbookCrypto.b64uEncode(
+        (await serverEdKp.extractPublicKey()).bytes,
+      );
+      final ephKp = await X25519().newKeyPair();
+      final ephPubB64 = OtbookCrypto.b64uEncode(
+        (await ephKp.extractPublicKey()).bytes,
+      );
+      final devicePub = await deviceKp.extractPublicKey();
+      final cek = Uint8List.fromList(List<int>.generate(32, (i) => i + 11));
+      const userA = 'pembeli.a@openturath.id';
+      const userB = 'pembeli.b@openturath.id';
+      const bookId = 'syarh_al_usus';
+      const bookVer = 2;
+      const devHash = 'dev-iso-001';
+      const licId = 'lic-iso-001';
+
+      final shared = await X25519().sharedSecretKey(
+        keyPair: ephKp,
+        remotePublicKey: devicePub,
+      );
+      final wrapKey = await Hkdf(hmac: Hmac.sha256(), outputLength: 32)
+          .deriveKey(
+        secretKey: shared,
+        nonce: utf8.encode('otbook-wrap-v1'),
+        info: utf8.encode('$userA:$devHash:$bookId:$bookVer'),
+      );
+      final nonce = List<int>.filled(12, 3);
+      final aad = utf8.encode(licId);
+      final box = await AesGcm.with256bits().encrypt(
+        cek,
+        secretKey: wrapKey,
+        nonce: nonce,
+        aad: aad,
+      );
+      final payload = <String, dynamic>{
+        'license_id': licId,
+        'user_email': userA,
+        'device_hash': devHash,
+        'book_id': bookId,
+        'book_version': bookVer,
+        'issued_at': '2026-12-07T00:00:00Z',
+        'valid_until':
+            DateTime.now().toUtc().add(const Duration(days: 45)).toIso8601String(),
+        'max_devices': 2,
+        'eph_pub_b64': ephPubB64,
+        'wrap_nonce_b64': OtbookCrypto.b64uEncode(nonce),
+        'wrapped_cek_b64':
+            OtbookCrypto.b64uEncode([...box.cipherText, ...box.mac.bytes]),
+      };
+      final canonical = OtbookCrypto.canonicalJsonString(payload);
+      final sig = await Ed25519().sign(utf8.encode(canonical), keyPair: serverEdKp);
+
+      await licSvc.saveLicense(
+        payload: payload,
+        signatureB64: OtbookCrypto.b64uEncode(sig.bytes),
+        serverPubB64: serverPubB64,
+      );
+
+      final resA = await licSvc.verifyAndUnwrapLicense(
+        bookId: bookId,
+        activeUserEmail: userA,
+        overrideDeviceHash: devHash,
+      );
+      expect(resA.isValid, isTrue);
+      OtbookCrypto.zeroFill(resA.cekBytes);
+
+      final resB = await licSvc.verifyAndUnwrapLicense(
+        bookId: bookId,
+        activeUserEmail: userB,
+        overrideDeviceHash: devHash,
+      );
+      expect(resB.isValid, isFalse);
+      expect(resB.status, LicenseValidationStatus.missing);
+    });
+
+    test(
+        'ReadingProgressService isolates bookmarks per account and honors deletion tombstones',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      MaktabahApiService.instance.currentUserNotifier.value =
+          const MaktabahSessionUser(email: 'a@example.com', name: 'A');
+      final progSvc = ReadingProgressService();
+      await progSvc.toggleBookmark(
+        BookPageBookmark(
+          id: 'bm-a-1',
+          bookId: 'al_iqlid',
+          bookTitle: 'الإقليد',
+          pdfPage: 10,
+          printedPage: 8,
+          chapterTitle: 'Bab 1',
+          createdAt: DateTime.utc(2026, 12, 7),
+        ),
+      );
+      expect((await progSvc.loadBookmarks(bookId: 'al_iqlid')).length, equals(1));
+
+      // Switch to account B -> account A's bookmark must not leak
+      MaktabahApiService.instance.currentUserNotifier.value =
+          const MaktabahSessionUser(email: 'b@example.com', name: 'B');
+      expect((await progSvc.loadBookmarks(bookId: 'al_iqlid')).isEmpty, isTrue);
+
+      // Delete inside A & ensure tombstone tracks it
+      MaktabahApiService.instance.currentUserNotifier.value =
+          const MaktabahSessionUser(email: 'a@example.com', name: 'A');
+      await progSvc.deleteBookmarkById('bm-a-1');
+      expect((await progSvc.loadBookmarks(bookId: 'al_iqlid')).isEmpty, isTrue);
+      MaktabahApiService.instance.currentUserNotifier.value = null;
     });
 
     test(

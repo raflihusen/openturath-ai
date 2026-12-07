@@ -20,14 +20,6 @@ class PlatformRelease {
     'openturath.id',
     'www.openturath.id',
     'maktabah.openturath.id',
-    'openturath.ai',
-    'www.openturath.ai',
-    'openturath.web.app',
-    'open-turath.web.app',
-    'openturath-ai.web.app',
-    'openturath.firebaseapp.com',
-    'open-turath.firebaseapp.com',
-    'openturath-ai.firebaseapp.com',
   };
 
   /// [edition] memisahkan aliran rilis Android: edisi Guru hanya membaca

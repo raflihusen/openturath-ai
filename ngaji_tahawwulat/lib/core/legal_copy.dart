@@ -1,7 +1,6 @@
-/// LegalCopy: Sumber data dan teks kanonik hukum dan kebijakan OpenTurath.
-/// Mengintegrasikan naskah resmi dari OpenTurath_Identitas_dan_Kebijakan.md.
-/// Seluruh penanda placeholder [[...]] telah diselesaikan dengan nilai kanonik
-/// dan mematuhi etika "The Quiet Scholar" (tanpa tanda seru, jujur, dan bersahaja).
+/// LegalCopy: Sumber data kanonik syarat, kebijakan privasi, pembayaran, dan etika mutalaah
+/// untuk aplikasi Maktabah Fikih Tahawwulat (VPS mandiri maktabah.openturath.id).
+/// Mematuhi prinsip editorial "The Quiet Scholar" (tanpa tanda seru, jujur, dan bersahaja).
 library;
 
 class LegalSection {
@@ -18,8 +17,10 @@ class LegalSection {
 
 abstract final class LegalCopy {
   // ── Identitas & Versi Kebijakan ────────────────────────────────
-  static const documentVersion = '1.1';
-  static const effectiveDate = '23 Oktober 2026';
+  static const documentVersion = '2.0';
+  static const effectiveDate = '7 Desember 2026';
+  static const effectiveDateEn = '7 December 2026';
+  static const effectiveDateAr = '٧ ديسمبر ٢٠٢٦';
   static const managerName = 'Pengelola OpenTurath';
   static const managerAddress = 'Indonesia';
   static const contactSupportEmail = 'support@openturath.id';
@@ -29,21 +30,19 @@ abstract final class LegalCopy {
   static const supportSla = '2 (dua) hari kerja';
   static const refundSla = '7 (tujuh) hari kerja';
 
-  // ── Bab 1.2: Tentang OpenTurath untuk Aplikasi ─────────────────
-  static const aboutAppTitle = 'Tentang OpenTurath';
-  static const aboutAppTagline = 'AI for Islamic Scholarship';
+  // ── Tentang Aplikasi ──────────────────────────────────────────
+  static const aboutAppTitle = 'Tentang Maktabah Fikih Tahawwulat';
+  static const aboutAppTagline = 'Khazanah Kitab Fikih Tahawwulat Digital';
 
   static const aboutAppParagraph1 =
-      'OpenTurath membantu Anda menelusuri pembahasan dan rujukan dalam kitab-kitab Islam dengan bantuan AI. '
-      'Pilih bidang yang ingin dipelajari, ajukan pertanyaan, lalu baca kutipan dan keterangan kitab yang tersedia. '
-      'Simpan jawaban atau kutipan ke Catatan untuk dipelajari kembali.';
+      'Maktabah Fikih Tahawwulat menyajikan koleksi terpadu 44 kitab karya al-Habib Abu Bakr al-Adni bin Ali al-Masyhur beserta syarah, risalah, dan marsadnya dalam brankas digital terenkripsi. '
+      'Pembaca dapat menelusuri daftar isi terstruktur, melakukan pencarian frasa persis ala maktabah syamilah di seluruh kitab maupun per kitab, serta menyimpan penanda halaman dan catatan mutalaah.';
 
   static const aboutAppParagraph2 =
-      'Kami ingin membuat proses mencari rujukan lebih mudah, sambil menjaga kebiasaan membaca sumber dengan teliti. '
-      'Jawaban AI tetap perlu diperiksa pada kitab yang dirujuk, terutama sebelum digunakan untuk mengajar, menulis, atau mengambil kesimpulan. '
-      'Pemahaman agama dan penetapan hukum tetap memerlukan bimbingan guru serta ulama yang berkompeten.';
+      'Empat puluh tiga kitab tersedia gratis dan siap dibaca secara offline setelah terpasang, sementara kitab induk berbayar dilindungi lisensi perangkat dan enkripsi berkas. '
+      'Rujukan ilmiah dalam kitab tetap perlu dipelajari bersama guru dan ulama yang berkompeten untuk memahami konteks, sanad keilmuan, serta penerapannya secara tepat.';
 
-  // ── Bab 2: Ketentuan Layanan (Terms of Service) ───────────────
+  // ── Bab 1: Ketentuan Layanan (Terms of Service) — 23 Pasal ────
   static const termsTitle = 'Ketentuan Layanan';
 
   static const List<LegalSection> termsSections = [
@@ -51,513 +50,430 @@ abstract final class LegalCopy {
       id: 'terms_01',
       title: '1. Pengelola dan Cakupan Ketentuan',
       content:
-          'OpenTurath dikelola oleh $managerName, beralamat di $managerAddress, selanjutnya disebut "kami". '
-          'Pengguna aplikasi disebut "Anda". Kontak layanan tersedia melalui $contactSupportEmail.\n\n'
-          'Ketentuan ini mengatur penggunaan akun, AI, katalog rujukan, Catatan, dan fitur berbayar yang disediakan melalui OpenTurath. '
-          'Informasi paket yang ditampilkan sebelum pembelian, Kebijakan Pembayaran dan Pengembalian Dana, serta Panduan Penggunaan AI dan Pemeriksaan Rujukan menjadi bagian dari ketentuan penggunaan yang relevan.',
+          'Maktabah Fikih Tahawwulat dikelola oleh $managerName yang berkedudukan di $managerAddress, selanjutnya disebut "kami", sedangkan pengguna disebut "Anda". '
+          'Saluran layanan resmi tersedia melalui $contactSupportEmail.\n\n'
+          'Ketentuan ini mengatur pembuatan dan pengelolaan akun, pengunduhan kitab gratis maupun berbayar, pencarian teks, sinkronisasi penanda dan catatan mutalaah, serta lisensi baca offline pada perangkat Anda.',
     ),
     LegalSection(
       id: 'terms_02',
       title: '2. Persetujuan dan Persyaratan Pengguna',
       content:
-          'Sebelum membuat akun atau membeli paket, Anda diberi kesempatan membaca ketentuan yang berlaku. '
-          'Penggunaan mandiri OpenTurath ditujukan bagi pengguna berusia sekurang-kurangnya 18 tahun. '
-          'Anda juga harus memiliki kecakapan atau kewenangan yang diperlukan untuk membuat perjanjian dan melakukan pembayaran.\n\n'
-          'Akses bagi pengguna di bawah 18 tahun belum dibuka melalui pendaftaran mandiri. '
-          'Jika bertindak untuk lembaga, Anda harus berwenang mewakilinya. Pembelian individu tidak otomatis memberikan hak penggunaan bersama untuk seluruh anggota lembaga.',
+          'Sebelum masuk dengan akun atau melakukan pembelian kitab eksklusif, Anda diberi akses penuh untuk membaca Ketentuan Layanan, Kebijakan Privasi, dan Kebijakan Pembayaran.\n\n'
+          'Layanan akun dan pembelian mandiri ditujukan bagi pengguna berusia sekurang-kurangnya 18 tahun atau yang cakap bertindak menurut hukum yang berlaku. '
+          'Apabila bertindak atas nama lembaga atau majelis, Anda bertanggung jawab atas kewenangan perwakilan tersebut.',
     ),
     LegalSection(
       id: 'terms_03',
-      title: '3. Akun dan Keamanan Akses',
+      title: '3. Akun, OTP Email, dan Kata Sandi',
       content:
-          'Gunakan informasi akun yang benar dan akses masuk yang menjadi hak Anda. Akun bersifat pribadi, kecuali suatu paket secara tertulis menyediakan penggunaan untuk beberapa orang.\n\n'
-          'Jaga perangkat dan akses masuk Anda. Jangan memberikan kata sandi atau kode sekali pakai kepada pihak lain. '
-          'Laporkan dugaan penggunaan tanpa izin melalui $contactSupportEmail. '
-          'Laporan pengambilalihan akun akan diperiksa berdasarkan keadaan dan bukti yang tersedia.',
+          'Masuk akun menggunakan verifikasi kode sekali pakai (OTP) 6 digit yang dikirim ke alamat email Anda, dan opsional kata sandi pribadi yang dapat Anda atur di menu Pengaturan.\n\n'
+          'Akun bersifat pribadi. Jangan pernah membagikan kode OTP, kata sandi, atau token sesi kepada pihak lain. '
+          'Jika terjadi dugaan akses tanpa izin, Anda dapat mencabut sesi perangkat atau menghapus kata sandi dan segera menghubungi $contactSupportEmail.',
     ),
     LegalSection(
       id: 'terms_04',
-      title: '4. Fungsi Layanan dan Batas Jawaban AI',
+      title: '4. Sifat Koleksi Kitab dan Rujukan Ilmiah',
       content:
-          'OpenTurath membantu penelusuran literatur, pembacaan kutipan, dan penyusunan bahan belajar. '
-          'Jawaban dapat mengandung kesalahan pada penjelasan, atribusi, terjemahan, atau keterangan rujukan.\n\n'
-          'Periksa kutipan pada kitab dan edisi yang digunakan sebelum menjadikannya dasar tulisan, pengajaran, keputusan, atau penyampaian hukum kepada orang lain. '
-          'Nomor halaman pada satu edisi tidak selalu sama dengan edisi lain.\n\n'
-          'Jawaban AI bukan merupakan fatwa resmi, penetapan hukum yang mengikat, atau pengganti bimbingan guru dan ulama yang berkompeten. '
-          'Tidak ditemukannya rujukan dalam hasil pencarian berarti layanan belum menemukannya pada penelusuran tersebut, bukan bukti bahwa pembahasannya tidak ada.',
+          'Seluruh isi kitab yang disajikan bersumber dari naskah cetak dan arsip digital resmi seri Fikih Tahawwulat serta karya terkait. '
+          'Pencarian frasa persis bekerja berdasarkan teks Arab terindeks pada masing-masing berkas kitab.\n\n'
+          'Penomoran halaman cetakan mengikuti edisi naskah yang dimuat dalam aplikasi dan dapat berbeda dengan cetakan lain. '
+          'Ketentuan di dalam aplikasi bukan merupakan fatwa personal otomatis, dan pemahaman hukum syariat tetap memerlukan bimbingan ulama atau guru.',
     ),
     LegalSection(
       id: 'terms_05',
-      title: '5. Paket, Pembayaran, dan Masa Akses',
+      title: '5. Akses Gratis, Pembelian Eksklusif, dan Aktivasi',
       content:
-          'Harga, cakupan AI, masa akses, batas penggunaan, kebutuhan akun pihak ketiga, serta biaya yang berlaku ditampilkan sebelum Anda membayar.\n\n'
-          'Langganan diperpanjang secara manual. Kami tidak melakukan penagihan berulang otomatis (auto-debit) dari pembelian paket ini.\n\n'
-          'Masa akses dimulai ketika aktivasi berhasil dan tanggal berakhir ditampilkan pada akun. '
-          'Pembayaran diproses melalui Midtrans menurut metode yang tersedia pada saat transaksi. '
-          'Keberhasilan pembayaran dan aktivasi akses adalah dua status yang berbeda. Jika dana telah dibayarkan namun langganan belum aktif, hubungi bantuan dengan nomor transaksi.',
+          'Sebanyak 43 kitab dalam katalog tersedia secara gratis tanpa biaya langganan, sedangkan kitab induk eksklusif seperti Syarh al-Usus wa al-Munthalaqat memerlukan pembelian satu kali atau aktivasi kode akses resmi.\n\n'
+          'Tidak ada penagihan otomatis berulang (no auto-debit) pada pembelian kitab. Harga dan cakupan kitab ditampilkan secara transparan sebelum Anda melakukan pembayaran melalui Midtrans atau menukarkan kode akses.',
     ),
     LegalSection(
       id: 'terms_06',
-      title: '6. Layanan Pihak Ketiga (Infrastruktur Google)',
+      title: '6. Infrastruktur Mandiri dan Pengiriman Email',
       content:
-          'Fitur percakapan menggunakan teknologi komputasi riset dari Google. Aksesnya dapat bergantung pada akun, wilayah, batas penggunaan, dan ketentuan penyedia yang berlaku untuk Anda. '
-          'Pembelian OpenTurath tidak dengan sendirinya mengubah jenis langganan atau hak akses akun Google Anda.\n\n'
-          'Jika perubahan layanan pihak ketiga menyebabkan fitur berbayar tidak dapat diberikan sesuai yang ditawarkan, kami akan menilai pemulihan akses, penggantian layanan yang Anda setujui, atau pengembalian dana sesuai hak Anda.',
+          'Autentikasi, manajemen katalog, sinkronisasi catatan, penerbitan lisensi, serta pencarian penuh berjalan pada server mandiri kami (maktabah.openturath.id) tanpa ketergantungan akun pihak ketiga untuk membuka kitab.\n\n'
+          'Pengiriman email kode OTP verifikasi diproses menggunakan layanan pengiriman email transaksional (Resend), sedangkan transaksi pembayaran daring diproses oleh Midtrans sesuai ketentuan penyedia pembayaran tersebut.',
     ),
     LegalSection(
       id: 'terms_07',
-      title: '7. Penggunaan yang Diperbolehkan dan Dilarang',
+      title: '7. Penggunaan yang Diizinkan dan Larangan Teknis',
       content:
-          'Anda dapat menggunakan layanan untuk belajar, menyiapkan pengajaran, dan melakukan penelusuran sesuai paket yang dimiliki. '
-          'Penggunaan hasilnya tetap harus memperhatikan hak cipta, ketepatan atribusi, serta adab keilmuan.\n\n'
-          'Dilarang menggunakan OpenTurath untuk mengambil alih akun, menghindari pembatasan akses secara tidak sah, menyebarkan perangkat lunak berbahaya, atau menjual kembali akses berbayar kepada pihak lain.\n\n'
-          'Dilarang membuat atau menyebarkan kutipan yang sengaja dipalsukan dan diatasnamakan kepada ulama atau sumber tertentu. '
-          'Pembahasan ilmiah yang sah, termasuk perbedaan pendapat dan kritik terhadap suatu penafsiran, tidak dengan sendirinya merupakan pelanggaran.',
+          'Anda diberi hak pakai non-eksklusif untuk membaca kitab bagi kepentingan belajar pribadi, kajian majelis, atau penelitian ilmiah yang sah.\n\n'
+          'Anda dilarang melakukan ekstraksi massal isi kitab, membongkar enkripsi berkas .otbook, memodifikasi klien untuk menonaktifkan verifikasi lisensi atau perlindungan tangkap layar, maupun menyebarluaskan salinan kitab berbayar secara ilegal.',
     ),
     LegalSection(
       id: 'terms_08',
-      title: '8. Catatan dan Materi Pengguna',
+      title: '8. Hak Kekayaan Intelektual dan Edisi Forensik',
       content:
-          'Hak atas tulisan atau catatan yang Anda buat tetap berada pada Anda. Anda memberi izin terbatas kepada kami untuk memproses dan menyimpan materi tersebut semata-mata untuk menjalankan fitur yang Anda pilih. '
-          'Izin ini tidak memindahkan kepemilikan dan kami tidak menjual atau menerbitkan catatan pribadi Anda.\n\n'
-          'Catatan disimpan secara lokal pada perangkat Anda melalui penyimpanan aplikasi. Gunakan fitur salin atau berbagi yang tersedia untuk mencadangkan materi penting.',
+          'Seluruh hak cipta naskah, tata letak edisi digital, indeks pencarian, kode aplikasi, serta merek Maktabah Fikih Tahawwulat tetap dimiliki oleh pengelola dan pemegang hak terkait.\n\n'
+          'Untuk melindungi amanah kitab berbayar, berkas kitab eksklusif yang diunduh terikat secara kriptografis pada akun pembeli dan dilengkapi penanda edisi forensik per-pembeli.',
     ),
     LegalSection(
       id: 'terms_09',
-      title: '9. Hak atas Aplikasi dan Kitab',
+      title: '9. Batas Perangkat dan Lisensi Baca Offline',
       content:
-          'Hak atas perangkat lunak, tampilan, dan merek OpenTurath tetap berada pada pemegang haknya. '
-          'Materi kitab, terjemahan, dan tahkik mengikuti status hak masing-masing.\n\n'
-          'Akses berbayar tidak memindahkan hak cipta atas kitab atau memberi izin umum untuk menyebarluaskan seluruh isi kitab secara komersial. '
-          'Penggunaan kutipan harus memperhatikan batas penggunaan wajar dan kewajiban atribusi.',
+          'Setiap akun diizinkan mengaktifkan lisensi kitab berbayar pada hingga 2 perangkat secara bersamaan secara baku (atau sesuai kuota perangkat resmi pada akun).\n\n'
+          'Lisensi offline ditandatangani secara digital (Ed25519) dan diikat pada kunci perangkat keras/keychain (X25519) dengan masa berlaku offline 45 hari yang diperbarui secara senyap saat perangkat kembali terhubung ke internet.',
     ),
     LegalSection(
       id: 'terms_10',
-      title: '10. Ketersediaan dan Perubahan Fitur',
+      title: '10. Pencabutan Perangkat dan Jam Perangkat',
       content:
-          'Layanan dapat mengalami pemeliharaan berkala atau pembaruan teknis. Kami berupaya memberi pemberitahuan mengenai pemeliharaan terencana.\n\n'
-          'Perubahan yang secara material mengurangi manfaat paket berbayar akan disertai pilihan penyelesaian yang wajar. '
-          'Kami tidak menggunakan perubahan ketentuan untuk menghapus hak yang sudah timbul dari pembelian Anda.',
+          'Apabila mengganti perangkat atau mencapai batas perangkat, Anda dapat mencabut perangkat lama melalui menu Perangkat & Brankas Offline di Pengaturan.\n\n'
+          'Sistem lisensi offline memeriksa integritas jam perangkat secara monotonik; memundurkan tanggal perangkat ke masa lalu dapat menangguhkan akses baca kitab eksklusif hingga sinkronisasi waktu berhasil.',
     ),
     LegalSection(
       id: 'terms_11',
-      title: '11. Pembatasan dan Penutupan Akun',
+      title: '11. Sinkronisasi Penanda, Catatan, dan Kemajuan Baca',
       content:
-          'Kami dapat membatasi akses jika terdapat dasar yang wajar mengenai pelanggaran serius, risiko keamanan, atau penggunaan tanpa hak. '
-          'Tindakan disesuaikan dengan tingkat masalah, mulai dari peringatan, penghentian sementara, hingga penutupan akun.\n\n'
-          'Jika keadaan memungkinkan, kami menyampaikan alasan dan memberi kesempatan klarifikasi melalui $contactSupportEmail.',
+          'Halaman terakhir yang dibaca, tata letak kertas, penanda halaman, serta catatan mutalaah disimpan di perangkat dalam ruang terisolasi per akun dan disinkronkan ke server saat Anda masuk.\n\n'
+          'Penghapusan penanda atau catatan dicatat agar tidak muncul kembali ketika sinkronisasi lintas perangkat berlangsung.',
     ),
     LegalSection(
       id: 'terms_12',
-      title: '12. Tanggung Jawab dan Hak Pengguna',
+      title: '12. Keamanan Layar dan Batasan Platform Desktop',
       content:
-          'Kami bertanggung jawab menyediakan layanan sesuai perjanjian dan hukum yang berlaku. '
-          'Penjelasan mengenai keterbatasan AI tidak menghapus kewajiban kami untuk memberikan informasi yang benar, menangani keluhan, atau menyelesaikan layanan berbayar.\n\n'
-          'Anda bertanggung jawab menilai kesesuaian hasil untuk tujuan penggunaannya dan memeriksa sumber sebelum mengambil kesimpulan. '
-          'Tidak ada ketentuan yang meniadakan hak konsumen yang dilindungi undang-undang.',
+          'Pada perangkat Android dan iOS, perlindungan tangkap layar dan perekaman layar diaktifkan saat Anda membuka kitab eksklusif berbayar.\n\n'
+          'Pada sistem desktop macOS, pembatasan pengambilan tangkap layar (NSWindow.sharingType) dan deteksi perekam diterapkan secara best-effort sesuai batas kapabilitas sistem operasi; kitab gratis tidak dibebani pembatasan layar ini.',
     ),
     LegalSection(
       id: 'terms_13',
-      title: '13. Pengaduan dan Musyawarah',
+      title: '13. Pembaruan Aplikasi dan Integritas Paket',
       content:
-          'Hubungi $contactSupportEmail dengan penjelasan masalah dan informasi yang relevan. '
-          'Kami akan mencatat pengaduan, menyampaikan perkembangan penanganan dalam $supportSla, dan mengupayakan penyelesaian secara musyawarah.\n\n'
-          'Ketentuan ini tunduk pada hukum Republik Indonesia.',
+          'Aplikasi dapat memeriksa rilis pembaruan resmi dari maktabah.openturath.id beserta verifikasi checksum SHA-256 dan tanda tangan paket.\n\n'
+          'Pengelola dapat menghentikan dukungan terhadap versi klien yang terlalu usang apabila diperlukan demi menjaga kompatibilitas protokol keamanan dan kriptografi.',
     ),
     LegalSection(
       id: 'terms_14',
-      title: '14. Perubahan Ketentuan dan Kontak',
+      title: '14. Penghapusan Akun Mandiri dan Pengakhiran Akses',
       content:
-          'Versi dokumen: $documentVersion (Berlaku sejak $effectiveDate).\n\n'
-          'Perubahan penting akan diberitahukan sebelum berlaku dan tidak berlaku surut untuk menghilangkan hak yang telah timbul.\n\n'
-          'Pengelola: $managerName\n'
-          'Alamat: $managerAddress\n'
-          'Bantuan: $contactSupportEmail\n'
-          'Privasi: $contactPrivacyEmail\n'
-          'Hak Cipta: $contactCopyrightEmail',
+          'Anda dapat menghapus akun secara permanen kapan saja melalui menu Pengaturan (Hapus Akun) tanpa perlu mengirim permohonan manual.\n\n'
+          'Setelah akun dihapus, token sesi langsung dicabut, lisensi serta data sinkronisasi baca dibersihkan, sedangkan catatan transaksi pembayaran yang diwajibkan hukum tetap dijaga sesuai Kebijakan Privasi.',
     ),
     LegalSection(
       id: 'terms_15',
-      title: '15. Penafian dan Layanan Apa Adanya',
+      title: '15. Penangguhan atas Pelanggaran Keamanan',
       content:
-          'Layanan disediakan sebagaimana adanya dan sebagaimana tersedia. Sepanjang diizinkan hukum, kami tidak menjamin bahwa jawaban AI bebas dari kekeliruan, lengkap, selalu tersedia, atau cocok untuk tujuan tertentu.\n\nKeterangan tentang akurasi, pengujian, dan peninjauan ulama pada situs ini menggambarkan upaya kami, bukan jaminan hasil pada setiap jawaban.',
+          'Pengelola berhak membatasi atau menangguhkan akun maupun lisensi yang terbukti terlibat dalam penyebaran ilegal salinan kitab berbayar, serangan otomatis terhadap server, atau penyalahgunaan kode akses.',
     ),
     LegalSection(
       id: 'terms_16',
-      title: '16. Bukan Fatwa dan Bukan Nasihat Profesional',
+      title: '16. Ketersediaan Layanan Server',
       content:
-          'Isi layanan bukan fatwa, putusan hukum, nasihat hukum positif, nasihat kesehatan, nasihat keuangan, maupun nasihat profesional lain.\n\nUntuk perkara yang berakibat nyata, seperti waris, sengketa, talak, muamalah bernilai besar, atau keadaan darurat, Anda wajib bertanya kepada ulama atau ahli yang berkompeten dan berwenang.',
+          'Kami berupaya menjaga server maktabah.openturath.id tetap aktif dan stabil. Pemeliharaan berkala atau gangguan jaringan pihak ketiga dapat menimbulkan jeda akses server sementara.\n\n'
+          'Selama masa berlaku lisensi 45 hari masih aktif, kitab yang telah diunduh tetap dapat dibaca tanpa koneksi internet.',
     ),
     LegalSection(
       id: 'terms_17',
-      title: '17. Tanggung Jawab atas Penggunaan Hasil',
+      title: '17. Batasan Tanggung Jawab',
       content:
-          'Anda bertanggung jawab atas cara Anda memakai, menyalin, mengajarkan, menerbitkan, atau menyebarkan hasil layanan. Anda tidak boleh menyajikan hasil layanan sebagai fatwa resmi, sebagai pendapat OpenTurath yang mengikat, atau mengatasnamakan OpenTurath tanpa izin tertulis.\n\nAnda wajib memeriksa kutipan pada kitab dan edisi yang Anda pegang sebelum menjadikannya dasar tulisan, pengajaran, atau keputusan.',
+          'Aplikasi disediakan sebagaimana adanya dengan upaya ketelitian editorial dan keamanan yang wajar. Kami tidak bertanggung jawab atas kehilangan data lokal akibat kerusakan fisik perangkat pengguna yang belum disinkronkan.',
     ),
     LegalSection(
       id: 'terms_18',
-      title: '18. Pembatasan Tanggung Jawab',
+      title: '18. Koreksi Naskah dan Daftar Isi',
       content:
-          'Sepanjang diizinkan hukum yang berlaku, Pengelola tidak bertanggung jawab atas kerugian tidak langsung, kerugian yang tidak dapat diperkirakan, kehilangan keuntungan, kehilangan data di luar kendali wajar kami, maupun kerugian akibat keputusan yang Anda ambil hanya berdasarkan jawaban AI tanpa memeriksa sumber.\n\nUntuk kerugian langsung yang tetap menjadi tanggung jawab kami menurut hukum, jumlah ganti rugi dibatasi sebesar biaya yang telah Anda bayarkan untuk layanan berbayar dalam 12 (dua belas) bulan terakhir sebelum kejadian.\n\nKetentuan ini tidak membatasi tanggung jawab yang menurut hukum tidak dapat dikecualikan, dan tidak meniadakan hak Anda sebagai konsumen menurut peraturan perundang-undangan yang berlaku.',
+          'Apabila Anda menemukan salah ketik pada indeks pencarian, ketidaktepatan tautan daftar isi, atau kesalahan cetak halaman, silakan laporkan ke $contactSupportEmail agar dapat diperbaiki pada edisi paket kitab berikutnya.',
     ),
     LegalSection(
       id: 'terms_19',
-      title: '19. Ganti Rugi atas Pelanggaran oleh Pengguna',
+      title: '19. Komunikasi Resmi Pengelola',
       content:
-          'Apabila pelanggaran Anda terhadap ketentuan ini, termasuk penyalahgunaan layanan, pelanggaran hak pihak lain, atau penyebaran hasil layanan secara menyesatkan, menimbulkan tuntutan atau kerugian bagi Pengelola, Anda bersedia menanggung kerugian yang timbul sepanjang kerugian itu terbukti disebabkan oleh pelanggaran tersebut.',
+          'Email masuk yang berisi kode verifikasi OTP dikirim hanya untuk keperluan autentikasi yang Anda minta. Pengelola tidak pernah meminta Anda mengirimkan kode OTP atau kata sandi melalui WhatsApp maupun email balasan.',
     ),
     LegalSection(
       id: 'terms_20',
-      title: '20. Keadaan di Luar Kendali (Force Majeure)',
+      title: '20. Perubahan Ketentuan Layanan',
       content:
-          'Kami tidak bertanggung jawab atas keterlambatan atau kegagalan layanan yang disebabkan keadaan di luar kendali wajar kami, antara lain bencana alam, gangguan listrik atau jaringan, gangguan penyedia infrastruktur pihak ketiga, serangan siber, tindakan pemerintah, atau perubahan kebijakan platform distribusi aplikasi.\n\nDalam keadaan itu kami akan berupaya memulihkan layanan secepat yang wajar dan menyampaikan informasi melalui saluran resmi.',
+          'Ketentuan ini dapat diperbarui sewaktu-waktu menyesuaikan perkembangan fitur maupun regulasi. Versi dan tanggal berlaku terbaru selalu ditampilkan di bagian atas dokumen.',
     ),
     LegalSection(
       id: 'terms_21',
-      title: '21. Pemakaian dari Luar Indonesia',
+      title: '21. Bahasa Rujukan Resmi',
       content:
-          'Layanan dikelola dari Indonesia. Bila Anda mengakses dari wilayah lain, Anda bertanggung jawab mematuhi hukum setempat yang berlaku bagi Anda.',
+          'Naskah Ketentuan Layanan disusun dalam Bahasa Indonesia sebagai rujukan utama, disertai terjemahan Bahasa Inggris dan Bahasa Arab untuk memudahkan pemahaman pengguna lintas bahasa.',
     ),
     LegalSection(
       id: 'terms_22',
-      title: '22. Hukum yang Berlaku dan Penyelesaian Sengketa',
+      title: '22. Keterpisahan Klausul',
       content:
-          'Ketentuan ini tunduk pada hukum Republik Indonesia.\n\nPerbedaan pendapat diupayakan lebih dulu diselesaikan secara musyawarah melalui support@openturath.id selama 30 (tiga puluh) hari sejak pengaduan diterima. Bila tidak tercapai kesepakatan, sengketa diselesaikan melalui pengadilan negeri yang berwenang di wilayah domisili Pengelola di Bogor, tanpa mengurangi hak konsumen untuk menempuh jalur penyelesaian lain yang disediakan undang-undang.',
+          'Apabila salah satu ketentuan dinyatakan tidak berlaku oleh pengadilan yang berwenang, pasal-pasal lain tetap mengikat dan berlaku penuh.',
     ),
     LegalSection(
       id: 'terms_23',
-      title: '23. Ketentuan Penutup',
+      title: '23. Hukum yang Berlaku dan Penyelesaian Perselisihan',
       content:
-          'Bila suatu ketentuan dinyatakan tidak sah atau tidak dapat dilaksanakan, ketentuan lain tetap berlaku. Kelalaian kami menegakkan suatu ketentuan tidak berarti kami melepaskan hak itu.\n\nKetentuan ini beserta Kebijakan Privasi serta Pembayaran dan Pengembalian Dana merupakan keseluruhan kesepakatan antara Anda dan Pengelola mengenai layanan. Bila terjemahan berbeda dengan versi bahasa Indonesia, versi bahasa Indonesia yang berlaku.',
+          'Ketentuan Layanan ini tunduk pada hukum Republik Indonesia. Setiap perselisihan diupayakan penyelesaiannya secara musyawarah terlebih dahulu melalui $contactSupportEmail.',
     ),
   ];
 
-  // ── Bab 3: Kebijakan Privasi (Privacy Policy) ──────────────────
+  // ── Bab 2: Kebijakan Privasi (Privacy Policy) — 18 Pasal ────────
   static const privacyTitle = 'Kebijakan Privasi';
 
   static const List<LegalSection> privacySections = [
     LegalSection(
       id: 'privacy_01',
-      title: '1. Pengelola Data dan Ruang Lingkup',
+      title: '1. Ruang Lingkup Kebijakan Privasi',
       content:
-          'Kebijakan Privasi ini menjelaskan pemrosesan data pribadi saat Anda menggunakan aplikasi OpenTurath, pembayaran, dan bantuan layanan. '
-          '$managerName ($managerAddress) bertanggung jawab atas pemrosesan data yang tujuan dan caranya ditentukan oleh OpenTurath, sesuai UU Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi.\n\n'
-          'Untuk pertanyaan privasi, hubungi $contactPrivacyEmail.',
+          'Kebijakan Privasi ini menjelaskan data apa saja yang dikumpulkan, disimpan di perangkat maupun server maktabah.openturath.id, serta cara Anda mengontrol dan menghapus data Anda dalam Maktabah Fikih Tahawwulat.',
     ),
     LegalSection(
       id: 'privacy_02',
-      title: '2. Data yang Diproses',
-      content: 'Kami memproses data sesuai fitur yang Anda gunakan:\n'
-          '• Akun: Nama, alamat email, dan identitas profil publik dari akun Google untuk autentikasi dan personalisasi.\n'
-          '• Langganan: Paket yang dipilih, status, masa aktif, dan penggunaan voucher.\n'
-          '• Pembayaran: Nomor transaksi, jumlah pembayaran, metode, waktu, dan status dari penyedia Midtrans.\n'
-          '• Kontak Transaksi: Nomor WhatsApp/telepon yang Anda berikan saat pembayaran untuk pengiriman informasi aktivasi.\n'
-          '• Percakapan: Pertanyaan, jawaban, dan konteks percakapan yang diproses melalui sesi komputasi riset Google.\n'
-          '• Catatan: Catatan, kutipan, dan rujukan yang Anda simpan pada penyimpanan lokal perangkat.\n'
-          '• Bantuan: Alamat kontak, isi pengaduan, nomor transaksi, dan lampiran tangkapan layar untuk penanganan masalah.\n'
-          '• Sesi Teknis: Token sesi autentikasi yang aman untuk mempertahankan login di perangkat.',
+      title: '2. Data Identitas dan Autentikasi Akun',
+      content:
+          'Kami mengumpulkan alamat email dan nama tampilan (opsional) saat Anda masuk via OTP email, hash kata sandi (bila Anda memilih mengatur kata sandi), serta status kepemilikan kitab.\n\n'
+          'Kami tidak meminta izin kontak, lokasi GPS, kamera, mikrofon, maupun akses berkas umum di luar direktori brankas aplikasi.',
     ),
     LegalSection(
       id: 'privacy_03',
-      title: '3. Tujuan dan Dasar Pemrosesan',
+      title: '3. Data Perangkat dan Kunci Lisensi',
       content:
-          'Data akun dan transaksi diproses untuk menyediakan layanan yang Anda minta, mengelola langganan, dan melaksanakan perjanjian. '
-          'Pencatatan transaksi juga diperlukan untuk memenuhi kewajiban hukum administrasi perpajakan dan transaksi keuangan.\n\n'
-          'Kami tidak menjual data pribadi Anda kepada pihak ketiga manapun, dan tidak menggunakan percakapan Anda untuk iklan bertarget.',
+          'Untuk mengikat lisensi kitab berbayar secara offline, aplikasi menghasilkan pengenal instalasi ter-hash (device_hash), informasi model/platform perangkat (seperti merek, model, Android/iOS/macOS/Windows), serta kunci publik X25519 perangkat.\n\n'
+          'Kunci privat perangkat dan token sesi disimpan menggunakan Keychain/Keystore sistem operasi (FlutterSecureStorage) dan tidak pernah disimpan dalam preferensi teks biasa.',
     ),
     LegalSection(
       id: 'privacy_04',
-      title: '4. Percakapan AI dan Peran Google',
+      title: '4. Data Mutalaah dan Penyimpanan Lokal',
       content:
-          'Ketika Anda mengirim pertanyaan melalui fitur percakapan, teks dan konteks diproses melalui teknologi komputasi riset Google. '
-          'Kebijakan pemrosesan Google mengikuti Kebijakan Privasi Google dan ketentuan layanannya.\n\n'
-          'Aplikasi OpenTurath tidak menggunakan isi percakapan atau catatan pribadi pengguna untuk melatih model kecerdasan buatan publik. '
-          'Hindari memasukkan informasi pribadi sensitif atau rahasia ke dalam percakapan.',
+          'Progres halaman terakhir, preferensi kertas/font, penanda halaman, catatan pribadi, serta riwayat hapus dipisahkan per akun pada penyimpanan lokal perangkat dan disinkronkan ke server saat masuk.\n\n'
+          'Di perangkat Android, fitur pencadangan cloud otomatis Android dinonaktifkan pada berkas sensitif aplikasi agar token dan kunci brankas tidak ikut terekspor ke cadangan pihak ketiga.',
     ),
     LegalSection(
       id: 'privacy_05',
-      title: '5. Catatan dan Penyimpanan Perangkat',
+      title: '5. Tujuan Pemrosesan Data',
       content:
-          'Catatan, kutipan ibarah, dan penanda rujukan disimpan secara lokal di perangkat Anda menggunakan penyimpanan aplikasi. '
-          'Jika Anda membersihkan data aplikasi atau mencopot pemasangan aplikasi, catatan lokal dapat terhapus. '
-          'Gunakan fitur salin teks atau bagikan catatan untuk mencadangkan catatan penting Anda ke tempat penyimpanan lain.',
+          'Data digunakan semata-mata untuk mengautentikasi akun, memproses dan memverifikasi pembayaran Midtrans, menerbitkan lisensi offline yang sah, menjaga batas perangkat, menyinkronkan catatan mutalaah, serta melindungi hak cipta kitab eksklusif.',
     ),
     LegalSection(
       id: 'privacy_06',
-      title: '6. Penerima dan Penyedia Layanan',
+      title: '6. Tidak Ada Pelacakan Iklan atau Penjualan Data',
       content:
-          'Data dibagikan hanya sebatas yang diperlukan untuk menjalankan layanan:\n'
-          '• Google: Untuk proses masuk autentikasi dan pemrosesan sesi percakapan komputasi riset Google.\n'
-          '• Midtrans: Lembaga pembayaran resmi untuk memproses transaksi perbankan, dompet digital, atau QRIS.\n'
-          '• Firebase / Google Cloud: Pengelolaan database transaksi dan status hak akses akun yang aman.\n\n'
-          'Seluruh penyedia bekerja berdasarkan standar keamanan dan enkripsi industri.',
+          'Maktabah Fikih Tahawwulat tidak memuat SDK periklanan, tidak melakukan profiling perilaku lintas aplikasi, dan tidak pernah menjual atau menyewakan data pengguna kepada pihak mana pun.',
     ),
     LegalSection(
       id: 'privacy_07',
-      title: '7. Kebijakan Iklan, Analitik, dan Promosi',
+      title: '7. Pemrosesan Transaksi Pembayaran (Midtrans)',
       content:
-          'OpenTurath bebas dari iklan pihak ketiga dan tidak menjual data pribadi Anda. '
-          'Pemberitahuan transaksi dan pembaruan layanan dikirimkan semata-mata untuk keperluan operasional akun Anda.',
+          'Saat Anda membeli kitab berbayar, detail pesanan (nomor pesanan, nominal, dan email pembeli) dikirimkan ke Midtrans untuk menampilkan antarmuka pembayaran QRIS, Virtual Account, atau metode resmi lain. Kami tidak menyimpan nomor kartu pembayaran Anda.',
     ),
     LegalSection(
       id: 'privacy_08',
-      title: '8. Pemrosesan Data Lintas Wilayah',
+      title: '8. Pengiriman Email Transaksional (Resend)',
       content:
-          'Infrastruktur autentikasi Google dan basis data cloud dapat memproses sebagian data teknis di pusat data yang aman di dalam maupun luar wilayah Indonesia, dengan perlindungan enkripsi transit dan at-rest berstandar global.',
+          'Alamat email Anda dikirimkan ke penyedia pengiriman email transaksional (Resend) semata-mata untuk mengirimkan kode OTP verifikasi masuk yang Anda minta.',
     ),
     LegalSection(
       id: 'privacy_09',
-      title: '9. Masa Penyimpanan Data (Retensi)',
+      title: '9. Keamanan Transportasi dan Pinning Sertifikat',
       content:
-          '• Data Akun: Disimpan selama akun aktif, dan dihapus setelah permohonan penutupan akun disetujui.\n'
-          '• Data Transaksi: Disimpan selama batas waktu yang diwajibkan oleh ketentuan perpajakan dan hukum transaksi keuangan Republik Indonesia.\n'
-          '• Catatan Pengguna: Disimpan di perangkat Anda hingga Anda menghapusnya sendiri atau mencopot aplikasi.\n'
-          '• Pengaduan Bantuan: Disimpan selama proses penyelesaian masalah dan pengarsipan layanan.',
+          'Seluruh komunikasi jaringan antara aplikasi dan server maktabah.openturath.id maupun endpoint Midtrans wajib menggunakan HTTPS dengan TLS Certificate Pinning untuk mencegah penyadapan atau serangan man-in-the-middle.',
     ),
     LegalSection(
       id: 'privacy_10',
-      title: '10. Keamanan dan Perlindungan Data',
+      title: '10. Retensi Data Akun dan Catatan Audit',
       content:
-          'Kami menerapkan langkah-langkah pengamanan teknis, termasuk komunikasi terenkripsi SSL/TLS, pembatasan akses data, dan perlindungan token sesi. '
-          'Kata sandi akun Google Anda tidak pernah disimpan di server OpenTurath.',
+          'Data profil, penanda, catatan, dan ikatan perangkat aktif disimpan selama akun Anda aktif. Token sesi dibatasi hingga 180 hari atau dicabut lebih awal saat keluar.\n\n'
+          'Log pembangkitan OTP dibersihkan secara berkala, sementara log verifikasi lisensi dan transaksi pembayaran disimpan sesuai kebutuhan audit keamanan dan kewajiban akuntansi.',
     ),
     LegalSection(
       id: 'privacy_11',
-      title: '11. Hak Subjek Data Pengguna',
-      content: 'Sesuai UU Perlindungan Data Pribadi, Anda berhak:\n'
-          '• Mengakses dan memperoleh informasi mengenai data pribadi yang diproses.\n'
-          '• Memperbarui atau memperbaiki data profil yang keliru.\n'
-          '• Meminta penghapusan akun dan data pribadi Anda kapan saja melalui aplikasi.\n'
-          '• Menyampaikan keberatan atau pertanyaan seputar privasi ke $contactPrivacyEmail.',
+      title: '11. Hak Akses, Perbaikan, dan Penghapusan Akun',
+      content:
+          'Anda berhak menghapus akun dan seluruh data mutalaah pribadi Anda langsung dari menu Pengaturan -> Hapus Akun secara Permanen, atau menghubungi $contactPrivacyEmail.\n\n'
+          'Penghapusan akun melalui menu Pengaturan langsung mencabut seluruh sesi, memutus perangkat, menghapus profil serta data sinkronisasi baca, dan membersihkan data akun lokal pada perangkat.',
     ),
     LegalSection(
       id: 'privacy_12',
-      title: '12. Pengguna di Bawah Umur',
+      title: '12. Perlindungan Anak',
       content:
-          'Pendaftaran akun mandiri ditujukan bagi pengguna berusia 18 tahun ke atas. '
-          'Jika Anda orang tua atau wali dan mendapati akun dibuka tanpa izin yang diperlukan, hubungi $contactPrivacyEmail untuk penanganan dan penghapusan data.',
+          'Aplikasi tidak ditujukan untuk pendaftaran akun mandiri oleh anak di bawah 18 tahun tanpa pengawasan orang tua atau wali. Jika Anda mengetahui ada data anak yang dikirimkan tanpa izin wali, hubungi $contactPrivacyEmail untuk segera dihapus.',
     ),
     LegalSection(
       id: 'privacy_13',
-      title: '13. Kontak dan Pembaruan Kebijakan',
+      title: '13. Riwayat Pencarian Teks Kitab',
       content:
-          'Versi dokumen: $documentVersion (Berlaku sejak $effectiveDate).\n\n'
-          'Untuk pertanyaan atau permohonan hak privasi, hubungi:\n'
-          'Email: $contactPrivacyEmail\n'
-          'Pengelola: $managerName ($managerAddress)',
+          'Pencarian frasa persis untuk 43 kitab gratis dan kitab yang telah terunduh diproses secara lokal di perangkat Anda. Permintaan pencarian ke server tidak disimpan sebagai profil minat jangka panjang.',
     ),
     LegalSection(
       id: 'privacy_14',
-      title: '14. Dasar Hukum dan Peran Kami',
+      title: '14. Pengelolaan Cache dan Berkas Offline',
       content:
-          'Pengelola bertindak sebagai pengendali data pribadi untuk layanan OpenTurath dan memproses data sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi serta peraturan pelaksanaannya. Pemrosesan hanya dilakukan untuk tujuan yang kami jelaskan, berdasarkan persetujuan Anda, pelaksanaan perjanjian layanan, atau kewajiban hukum.',
+          'Anda dapat meninjau ukuran brankas dan membersihkan salinan berkas kitab offline kapan saja melalui menu Perangkat & Brankas Offline di Pengaturan.',
     ),
     LegalSection(
       id: 'privacy_15',
-      title: '15. Situs Web Ini',
+      title: '15. Pemberitahuan Insiden Keamanan',
       content:
-          'Situs openturath.id tidak memasang cookie pelacak dan tidak memakai layanan analitik atau iklan pihak ketiga. Peramban Anda hanya menyimpan pilihan tema dan bahasa di penyimpanan lokal perangkat Anda agar pilihan itu diingat, dan data itu tidak dikirim kepada kami.\n\nBila Anda menghubungi kami lewat surel, kami memproses alamat surel dan isi pesan semata-mata untuk menjawab Anda.',
+          'Apabila terjadi insiden keamanan data yang berdampak langsung terhadap akun Anda, pengelola akan mencabut sesi terdampak dan memberitahukan langkah mitigasi melalui saluran resmi.',
     ),
     LegalSection(
       id: 'privacy_16',
-      title: '16. Pemberitahuan Insiden Keamanan',
+      title: '16. Pembaruan Kebijakan Privasi',
       content:
-          'Bila terjadi kegagalan pelindungan data pribadi yang berisiko terhadap Anda, kami akan memberitahukan Anda dan pihak berwenang secara tertulis dalam waktu paling lama 3 x 24 jam setelah kami mengetahuinya, memuat data yang terungkap, waktu dan penyebab yang diketahui, serta langkah penanganan dan pemulihan.',
+          'Setiap perubahan substansial atas Kebijakan Privasi akan tercermin melalui nomor versi terbaru di dalam aplikasi.',
     ),
     LegalSection(
       id: 'privacy_17',
-      title: '17. Cara Menggunakan Hak Anda',
+      title: '17. Kontak Urusan Privasi',
       content:
-          'Anda dapat meminta akses, perbaikan, penghapusan, pembatasan, keberatan, atau penarikan persetujuan melalui support@openturath.id. Kami dapat meminta bukti kepemilikan akun untuk melindungi Anda dari permintaan palsu. Kami menanggapi dalam waktu paling lama 3 x 24 jam untuk konfirmasi penerimaan dan menyelesaikan permintaan dalam jangka waktu yang ditentukan peraturan.\n\nPenarikan persetujuan tidak memengaruhi pemrosesan yang sah sebelum penarikan itu, dan dapat membuat sebagian fitur tidak lagi dapat kami sediakan.',
+          'Pertanyaan mengenai pemrosesan data, penghapusan arsip, atau keamanan akun dapat disampaikan kepada Pengelola Privasi melalui $contactPrivacyEmail.',
     ),
     LegalSection(
       id: 'privacy_18',
-      title: '18. Batas Pelindungan',
+      title: '18. Pernyataan Persetujuan',
       content:
-          'Tidak ada sistem yang sepenuhnya kebal. Kami menerapkan langkah teknis dan organisasi yang wajar, namun tidak dapat menjamin keamanan mutlak. Anda turut menjaga kerahasiaan akun Google dan perangkat Anda, dan sebaiknya tidak memasukkan data pribadi sensitif, seperti nomor identitas, data kesehatan, atau rahasia pihak lain, ke dalam pertanyaan kepada AI.',
+          'Dengan masuk atau menggunakan layanan akun dan sinkronisasi Maktabah Fikih Tahawwulat, Anda menyatakan telah membaca dan memahami Kebijakan Privasi ini.',
     ),
   ];
 
-  // ── Bab 4: Langganan, Pembayaran, dan Pengembalian Dana ────────
+  // ── Bab 3: Kebijakan Pembayaran & Pengembalian Dana — 11 Pasal ─
   static const refundTitle = 'Pembayaran dan Pengembalian Dana';
 
   static const List<LegalSection> refundSections = [
     LegalSection(
       id: 'refund_01',
-      title: '1. Informasi Sebelum Pembelian',
+      title: '1. Model Pembelian Satu Kali',
       content:
-          'Sebelum melakukan pembayaran, rincian harga total, cakupan modul AI, durasi masa akses, dan metode pembayaran ditampilkan secara jelas pada halaman langganan.\n\n'
-          'Durasi paket 30 hari dihitung sebagai 30 hari kalender penuh sejak aktivasi berhasil. '
-          'Perubahan harga di masa mendatang tidak akan memengaruhi paket yang sedang berjalan.',
+          'Maktabah Fikih Tahawwulat menyediakan 43 kitab gratis sepenuhnya tanpa biaya. Pembelian hanya berlaku untuk kitab induk eksklusif berbayar (seperti Syarh al-Usus wa al-Munthalaqat).',
     ),
     LegalSection(
       id: 'refund_02',
-      title: '2. Pembayaran dan Aktivasi Akses',
+      title: '2. Metode Pembayaran dan Kode Akses',
       content:
-          'Pembayaran diproses melalui gerbang pembayaran resmi Midtrans dengan metode QRIS, transfer bank (virtual account), maupun dompet digital.\n\n'
-          'Bukti pembayaran resmi dikirimkan melalui notifikasi Midtrans dan email akun Anda. '
-          'Masa akses aktif seketika transaksi dinyatakan berhasil dan tersinkronisasi. '
-          'Jika dana telah terpotong namun status belum aktif, jangan melakukan pembayaran ulang; hubungi $contactSupportEmail dengan menyertakan nomor transaksi.',
+          'Pembelian daring di dalam aplikasi diproses resmi melalui Midtrans (QRIS, Transfer Bank/Virtual Account, dan dompet digital yang tersedia). Aktivasi pembelian dari majelis atau WhatsApp resmi juga dapat dilakukan melalui penukaran Kode Akses.',
     ),
     LegalSection(
       id: 'refund_03',
-      title: '3. Perpanjangan Manual (Tanpa Auto-Debit)',
+      title: '3. Tanpa Perpanjangan Otomatis (Manual)',
       content:
-          'Seluruh paket langganan OpenTurath diperpanjang secara manual tanpa penagihan berulang otomatis (tanpa auto-debit). '
-          'Setelah masa aktif berakhir, akses berbayar akan berhenti dengan sendirinya kecuali Anda memilih untuk memperpanjang secara sadar.',
+          'Pembelian akses kitab berlaku secara permanen untuk edisi tersebut melalui pembayaran satu kali atau aktivasi manual, tanpa penagihan otomatis berulang (no auto-debit).',
     ),
     LegalSection(
       id: 'refund_04',
-      title: '4. Ketentuan Voucher',
+      title: '4. Pemisahan Status Bayar dan Aktivasi Lisensi',
       content:
-          'Voucher promosi atau mitra mengikuti masa berlaku, cakupan AI, dan batas penukaran yang tercantum saat diterbitkan. '
-          'Voucher tidak dapat diuangkan dan berlaku untuk satu kali penukaran pada akun yang berhak.',
+          'Pembayaran berhasil dan aktivasi lisensi adalah dua tahap berurutan. Setelah Midtrans menyelesaikan notifikasi transaksi, hak milik langsung tercatat di akun dan perangkat Anda dapat langsung mengunduh berkas kitab terenkripsi.',
     ),
     LegalSection(
       id: 'refund_05',
-      title: '5. Dasar Pengajuan Pengembalian Dana (Refund)',
+      title: '5. Kendala Pembayaran Tidak Aktif Otomatis',
       content:
-          'Anda berhak mengajukan pemeriksaan dan pengembalian dana apabila terjadi:\n'
-          '• Pembayaran ganda akibat kendala teknis pada sistem transaksi.\n'
-          '• Dana telah terpotong namun hak akses tidak aktif setelah dilakukan verifikasi.\n'
-          '• Gangguan teknis berkepanjangan pada layanan inti berbayar yang tidak dapat dipulihkan.\n\n'
-          'Penyelesaian dapat berupa pemulihan akses, penyesuaian masa aktif yang Anda setujui, atau pengembalian dana penuh.',
+          'Jika Anda telah membayar melalui QRIS/VA namun status belum berubah setelah menekan tombol Cek Status di jendela checkout, mohon tunggu 1–2 menit lalu buka kembali menu Akun atau hubungi $contactSupportEmail dengan menyertakan email akun dan nomor pesanan.',
     ),
     LegalSection(
       id: 'refund_06',
-      title: '6. Alur dan Waktu Penanganan Refund',
-      content: 'Kirim permohonan ke $contactSupportEmail dengan menyertakan:\n'
-          '1. Alamat email akun OpenTurath.\n'
-          '2. Nomor transaksi / invoice pembayaran.\n'
-          '3. Bukti pembayaran resmi dari bank/e-wallet.\n'
-          '4. Penjelasan kendala yang dialami.\n\n'
-          'Konfirmasi penerimaan dikirimkan maksimal dalam $supportSla. '
-          'Pemeriksaan dan keputusan pengembalian dana diselesaikan dalam $refundSla. '
-          'Jika disetujui, pengembalian dana diproses ke rekening atau dompet asal sesuai ketentuan perbankan ($refundSla).',
+      title: '6. Kebijakan Pengembalian Dana (Refund)',
+      content:
+          'Karena akses produk digital terenkripsi langsung diberikan penuh setelah aktivasi, pembelian yang telah mengaktifkan dan mengunduh berkas kitab umumnya bersifat final.\n\n'
+          'Pengembalian dana diproses penuh paling lambat dalam $refundSla apabila terjadi:\n'
+          '• Penagihan ganda pada transaksi yang identik.\n'
+          '• Kegagalan aktivasi teknis permanen dari sisi sistem kami yang gagal ditangani dalam $supportSla.\n'
+          '• Kesalahan nominal akibat gangguan sistem.',
     ),
     LegalSection(
       id: 'refund_07',
-      title: '7. Saluran Bantuan Transaksi',
+      title: '7. Alur Pengajuan Refund',
       content:
-          'Kendala pembayaran dan transaksi dipantau setiap hari kerja ($serviceHours).\n'
-          'Email layanan transaksi: $contactSupportEmail',
+          'Kirim permohonan ke $contactSupportEmail dengan subjek Refund Maktabah beserta email akun terdaftar, nomor invoice/pesanan Midtrans, serta bukti transfer.',
     ),
     LegalSection(
       id: 'refund_08',
-      title: '8. Harga, Pajak, dan Mata Uang',
+      title: '8. Penolakan Refund yang Tidak Sah',
       content:
-          'Harga dan mata uang yang tampil pada halaman pembelian atau lembar pembayaran platform adalah harga yang berlaku saat transaksi. Pajak dan biaya platform, bila ada, mengikuti ketentuan penyedia pembayaran dan peraturan yang berlaku. Perubahan harga tidak berlaku surut untuk paket yang sudah Anda beli.',
+          'Pengajuan refund untuk akun yang terbukti melakukan pengisian ulang berulang tanpa alasan cacat sistem, penyalahgunaan chargeback, atau pelanggaran hak cipta dapat ditolak.',
     ),
     LegalSection(
       id: 'refund_09',
-      title: '9. Pembayaran Melalui Pihak Ketiga',
+      title: '9. Penyesuaian Harga Promo',
       content:
-          'Pembayaran diproses oleh penyedia pembayaran atau platform distribusi aplikasi. Kami tidak menyimpan nomor kartu atau kredensial pembayaran Anda. Sengketa mengenai penagihan oleh penyedia pembayaran tunduk juga pada ketentuan penyedia tersebut.',
+          'Harga promo yang berlaku sewaktu-waktu tidak berlaku surut untuk transaksi yang telah diselesaikan sebelum promo dimulai.',
     ),
     LegalSection(
       id: 'refund_10',
-      title: '10. Penyalahgunaan dan Transaksi Tidak Wajar',
+      title: '10. Hak Pembeli Berdasarkan Hukum Konsumen',
       content:
-          'Kami dapat menolak, menahan, atau membatalkan transaksi yang patut diduga curang, melanggar hukum, atau dilakukan dengan sarana pembayaran milik orang lain tanpa hak, dan menangguhkan akses yang diperoleh darinya, dengan pemberitahuan dan kesempatan klarifikasi bila keadaan memungkinkan.',
+          'Kebijakan ini tidak mengurangi hak perlindungan konsumen Anda yang dijamin oleh peraturan perundang-undangan yang berlaku di Indonesia.',
     ),
     LegalSection(
       id: 'refund_11',
-      title: '11. Hubungan dengan Ketentuan Lain',
+      title: '11. Layanan Pengaduan Transaksi',
       content:
-          'Bagian ini melengkapi bagian di atas. Bila terjadi perbedaan, berlaku ketentuan yang lebih melindungi konsumen menurut undang-undang yang berlaku.',
+          'Tim kami melayani verifikasi transaksi pada jam kerja ($serviceHours) dengan target tanggapan maksimal $supportSla.',
     ),
   ];
 
-  // ── Bab 7: Panduan Penggunaan AI dan Rujukan (Adab) ───────────
-  static const aiGuidelineTitle = 'Panduan Penggunaan AI & Rujukan';
+  // ── Bab 4: Panduan Etika Mutalaah & Verifikasi Rujukan — 11 Pasal
+  static const aiGuidelineTitle = 'Adab Mutalaah dan Verifikasi Rujukan';
 
   static const List<LegalSection> aiGuidelineSections = [
     LegalSection(
       id: 'guideline_01',
-      title: "Prinsip dan Adab Menuntut Ilmu",
+      title: '1. Adab Membaca Ilmu Fikih Tahawwulat',
       content:
-          "Teknologi kecerdasan buatan hadir sebagai sarana penunjang bacaan dan pemetaan pembahasan turats. "
-          "AI adalah alat bantu penelusuran teks, sedangkan pemahaman agama yang mendalam, ketersambungan sanad, "
-          "dan penyucian jiwa hanya diperoleh melalui tradisi talaqqi kepada guru dan ulama yang berkompeten.\n\n"
-          "Berikut adalah pedoman adab yang perlu dijaga oleh setiap penuntut ilmu saat menelaah naskah bersama OpenTurath.",
+          'Ilmu tanda-tanda akhir zaman dan perubahan tatanan kehidupan (Fikih Tahawwulat) dipelajari untuk menjaga ketenangan hati, memperkokoh keimanan, dan memandu sikap bijak di tengah fitnah zaman.',
     ),
     LegalSection(
       id: 'guideline_02',
-      title: "Adab 1 · AI adalah alat bantu, bukan guru",
+      title: 'Adab 1 · Niat tulus mempelajari manhaj nubuwwah',
       content:
-          "Gunakan AI untuk memperluas pembacaan, memetakan letak bab pembahasan, dan merumuskan pertanyaan sebelum diajukan kepada guru. "
-          "AI bukan syekh murabbi, tidak berwenang berfatwa, dan tidak menggantikan kehadiran di majelis ilmu.\n\n"
-          "Kesimpulan atau penjelasan dari AI adalah bahan kajian awal yang perlu diteliti kembali kepada ulama yang berkompeten.",
+          'Niatkan membaca kitab-kitab Maktabah Fikih Tahawwulat untuk memahami rukun keempat dalam manhaj tarbiyah Islamiyah (Islam, Iman, Ihsan, dan Fikih Tahawwulat) demi mendekatkan diri kepada Allah dan meneladani Rasulullah.',
     ),
     LegalSection(
       id: 'guideline_03',
-      title: "Adab 2 · Meneliti teks dan konteksnya",
+      title: 'Adab 2 · Memahami struktur dan sanad keilmuan kitab',
       content:
-          "Ketika menemukan suatu kutipan ibarah, bacalah bagian sebelum dan sesudahnya secara utuh untuk memahami konteks permasalahan (siyaq an-nash). "
-          "Perhatikan syarat, pengecualian, serta batasan hukum pada naskah aslinya.\n\n"
-          "Bedakan secara cermat antara tiga perkara: naskah asli kitab, terjemahan makna, dan kesimpulan bahasa mesin.",
+          'Pelajari kitab secara berurutan mulai dari pengantar al-Usus wa al-Munthalaqat, al-Iqlid, dan an-Nubdzah as-Sughra sebelum mendalami syarah serta risalah terapan agar kaidah ushulnya utuh.',
     ),
     LegalSection(
       id: 'guideline_04',
-      title: "Adab 3 · Menghormati mazhab dan para ahli",
+      title: 'Adab 3 · Mengutamakan verifikasi pada naskah utama',
       content:
-          "Jangan mempergunakan jawaban AI untuk memicu perdebatan (jidal), menyudutkan pihak lain, atau menghakimi pandangan ulama. "
-          "Penjelasan perbandingan pendapat yang ditampilkan AI tidak otomatis merangkum seluruh kekayaan khazanah fukaha.\n\n"
-          "Penetapan hukum dan penilaian derajat riwayat merupakan wewenang para pakar yang memiliki keahlian ilmiah mendalam.",
+          'Ketika mengutip hasil pencarian frasa dari kitab mana pun untuk keperluan karya tulis atau pengajaran, buka halaman PDF aslinya dan cantumkan judul kitab, penulis, serta nomor halaman cetakan dengan jujur.',
     ),
     LegalSection(
       id: 'guideline_05',
-      title: "Adab 4 · Kejujuran dan amanah ilmiah",
+      title: 'Adab 4 · Tidak tergesa menetapkan hukum atas peristiwa',
       content:
-          "Jangan memberi kesan telah membaca suatu kitab secara utuh apabila penelusuran baru dilakukan melalui ringkasan mesin pencari. "
-          "Nisbatkan dan kutip hanya naskah yang telah Anda periksa dan baca sendiri secara langsung.\n\n"
-          "Kejujuran ilmiah adalah mahkota bagi penuntut ilmu dan penjaga keberkahan belajar turats.",
+          'Konsep Fikih Tahawwulat mendidik pembaca agar berhati-hati dalam menafsirkan peristiwa kontemporer serta tidak terburu-buru mencocokkan fenomena sesaat dengan tanda kiamat tertentu tanpa otoritas ulama.',
     ),
     LegalSection(
       id: 'guideline_06',
-      title: "Adab 5 · Waspada terhadap kekeliruan mesin",
+      title: 'Adab 5 · Merujuk kepada guru dan ahli ilmu',
       content:
-          "Susunan kalimat yang terdengar fasih, rapi, dan meyakinkan tidak menjadi jaminan atas kebenaran hakiki. "
-          "Kehadiran judul kitab atau penomoran bab belum membuktikan bahwa seluruh uraian bebas dari kesalahan tafsir.\n\n"
-          "Timbang setiap jawaban dengan kaidah Al-Qur'an, sunnah, dan penjelasan para ulama; jangan tergesa-gesa mengambil kesimpulan hanya karena kecepatan mesin.",
+          'Naskah kitab digital adalah sarana belajar dan mudzakarah, bukan pengganti talaqqi atau bimbingan ulama yang berkompeten.',
     ),
     LegalSection(
       id: 'guideline_07',
-      title: "Adab 6 · Menjaga kemuliaan sanad dan talaqqi",
+      title: 'Adab 6 · Amanah menjaga hak pengarang dan penerbit',
       content:
-          "Ilmu agama diwariskan dari generasi ke generasi oleh para ulama yang terpercaya dan memiliki integritas moral. "
-          "Kecerdasan buatan mengolah data secara mekanis tanpa ruh: ia tidak memiliki sanad keilmuan, sifat adil ('adalah), maupun ijazah pengajaran.\n\n"
-          "Posisikan teknologi ini semata-mata sebagai sarana pembantu penelusuran di perpustakaan, bukan sebagai pemikul amanah agama.",
+          'Hindari membajak, memperjualbelikan ulang tangkapan layar, atau membongkar berkas terenkripsi kitab berbayar. Menjaga amanah keilmuan mendukung keberlangsungan penulisan dan digitalisasi khazanah.',
     ),
     LegalSection(
       id: 'guideline_08',
-      title: "Adab 7 · Menjaga lisan dan tangan",
+      title: 'Adab 7 · Memanfaatkan pencarian frasa persis secara teliti',
       content:
-          "Sesuai manhaj keselamatan (salamatus shadr wal lisan), jangan menggunakan kutipan untuk mencela ulama, merendahkan sesama muslim, menyebarkan prasangka, atau menyalakan permusuhan.\n\n"
-          "Jadikanlah ilmu sebagai sarana yang menyejukkan hati, menyatukan umat, dan menambah rasa takut kepada Allah.",
+          'Pencarian di Maktabah Fikih Tahawwulat menerapkan pencocokan frasa persis seperti Maktabah Syamilah tanpa manipulasi sinonim otomatis. Jika kata tidak ditemukan, coba ubah susunan frasa atau periksa variasi ejaan hamzah dan alif.',
     ),
     LegalSection(
       id: 'guideline_09',
-      title: "Adab 8 · Sikap santun dalam menyampaikan koreksi",
+      title: 'Adab 8 · Sikap santun dalam menyampaikan koreksi',
       content:
-          "Apabila Anda mendapati kekeliruan teks Arab, salah atribusi pengarang, atau ketidaktepatan informasi dalam naskah yang ditampilkan, sampaikan koreksi secara santun dan ilmiah.\n\n"
-          "Laporan perbaikan dapat dikirimkan melalui saluran resmi ($contactSupportEmail) agar khazanah kitab tetap terjaga keasliannya.",
+          'Apabila mendapati kekeliruan ketik pada teks indeks, halaman, atau metadata daftar isi kitab, sampaikan masukan secara santun ke $contactSupportEmail agar dapat disempurnakan pada rilis katalog selanjutnya.',
     ),
     LegalSection(
       id: 'guideline_10',
-      title: 'Batas Pemakaian yang Aman',
+      title: '10. Batas Pengambilan Keputusan Nyata',
       content:
-          'Jangan memakai Maktabah Fikih Tahawwulat sebagai satu-satunya dasar untuk perkara yang berakibat nyata bagi diri atau orang lain, seperti penetapan waris, talak, sengketa, atau keputusan hukum. Jadikan jawaban AI sebagai bahan awal, lalu bawa kepada guru atau ulama yang berkompeten.\n\nJangan memasukkan data pribadi sensitif milik Anda atau orang lain ke dalam pertanyaan.',
+          'Jangan menjadikan temuan potongan teks terpisah sebagai satu-satunya dasar penetapan hukum syariat yang berdampak bagi masyarakat luas sebelum memeriksa konteks penuh bab serta berkonsultasi dengan ulama.',
     ),
     LegalSection(
       id: 'guideline_11',
-      title: 'Bila Anda Menyebarkan Hasilnya',
+      title: '11. Amanah dalam Menyebarkan Kutipan',
       content:
-          'Menyebarkan hasil AI berarti ikut menanggung amanahnya. Periksa ibarah pada kitab, sebutkan sumber dan edisinya, dan jangan menyebutnya sebagai fatwa OpenTurath. Bila ditemukan kekeliruan, koreksi secara terbuka dan beri tahu kami.',
+          'Saat membagikan kutipan kitab atau catatan pribadi kepada murid atau jamaah, pertahankan keutuhan konteks kalimatnya serta sertakan rujukan kitab dan nomor halaman secara akurat.',
     ),
   ];
 
-  // ── Bab 9: Bantuan dan Kontak Resmi ───────────────────────────
+  // ── Bab 5: Bantuan dan Kontak Resmi — 3 Pasal ─────────────────
   static const contactTitle = 'Bantuan dan Kontak';
 
   static const List<LegalSection> contactSections = [
@@ -565,33 +481,32 @@ abstract final class LegalCopy {
       id: 'contact_01',
       title: '1. Layanan Bantuan dan Pengaduan',
       content:
-          'Tim OpenTurath siap membantu kendala akun, aktivasi langganan, pembayaran, penggunaan Catatan, serta laporan koreksi naskah kitab rujukan.',
+          'Tim Pengelola Maktabah Fikih Tahawwulat siap membantu kendala masuk akun, aktivasi kode akses, verifikasi pembayaran Midtrans, manajemen perangkat, serta laporan perbaikan indeks kitab.',
     ),
     LegalSection(
       id: 'contact_02',
       title: '2. Saluran Komunikasi Resmi',
       content: '• Bantuan & Transaksi: $contactSupportEmail\n'
-          '• Permintaan Privasi & Data: $contactPrivacyEmail\n'
-          '• Laporan Hak Cipta: $contactCopyrightEmail\n'
-          '• Alamat Usaha: $managerAddress\n'
-          '• Waktu Operasional: $serviceHours\n'
+          '• Permintaan Privasi & Hapus Data: $contactPrivacyEmail\n'
+          '• Laporan Hak Cipta & Koreksi Naskah: $contactCopyrightEmail\n'
+          '• Kedudukan Pengelola: $managerAddress\n'
+          '• Jam Operasional: $serviceHours\n'
           '• Target Tanggapan: Maksimal $supportSla',
     ),
     LegalSection(
       id: 'contact_03',
-      title: '3. Keamanan Informasi',
+      title: '3. Keamanan Akun dan Kode OTP',
       content:
-          'Jangan pernah mengirimkan kata sandi, kode OTP, atau informasi kartu pembayaran rahasia kepada siapapun, termasuk pihak yang mengaku sebagai tim OpenTurath. '
-          'Gunakan hanya saluran email resmi yang tercantum di atas.',
+          'Tim pengelola tidak pernah meminta Anda menyebutkan kode OTP email, kata sandi akun, maupun detail kartu pembayaran Anda. Selalu hubungi hanya alamat email resmi di atas.',
     ),
   ];
 
-  // ── Bab 6 & 10.5: Teks Konfirmasi Penghapusan Akun Kanonik ─────
+  // ── Teks Konfirmasi Penghapusan Akun Kanonik ──────────────────
   static const deleteAccountConfirmationBody =
-      'Akun OpenTurath akan dihapus dan akses akun berakhir. '
-      'Data yang masih perlu disimpan untuk kewajiban hukum mengikuti Kebijakan Privasi. '
-      'Simpan catatan penting sebelum melanjutkan.';
+      'Akun Maktabah Fikih Tahawwulat akan dihapus secara permanen beserta sesi, ikatan perangkat, lisensi lokal, dan sinkronisasi catatan mutalaah Anda. '
+      'Data transaksi akuntansi yang diwajibkan hukum tetap dijaga sesuai Kebijakan Privasi. '
+      'Ekspor catatan penting sebelum melanjutkan.';
 
   static const deleteAccountConfirmationCancel = 'Batal';
-  static const deleteAccountConfirmationConfirm = 'Hapus akun';
+  static const deleteAccountConfirmationConfirm = 'Hapus akun secara permanen';
 }

@@ -117,6 +117,7 @@ class OtbookCrypto {
   }
 
   static AesGcm _aesGcm() => _aesGcmCipher;
+  static final AesGcm _pureDartAesGcm = AesGcm.with256bits();
 
   static final Hkdf _hkdf = Hkdf(hmac: Hmac.sha256(), outputLength: 32);
   static final X25519 _x25519 = X25519();
@@ -150,10 +151,27 @@ class OtbookCrypto {
     );
   }
 
+  static Future<SecretKeyData> deriveDestructibleStreamKey({
+    required Uint8List cekBytes,
+    required String bookId,
+    required int bookVersion,
+    required String streamName,
+  }) async {
+    final derived = await _hkdf.deriveKey(
+      secretKey: SecretKey(cekBytes),
+      nonce: _otbookSalt,
+      info: utf8.encode('$bookId:$bookVersion:$streamName'),
+    );
+    final raw = await derived.extractBytes();
+    final keyBytes = Uint8List.fromList(raw);
+    return SecretKeyData(keyBytes, overwriteWhenDestroyed: true);
+  }
+
   static Future<Uint8List> decryptBlob({
     required SecretKey key,
     required Uint8List blob,
     required List<int> aad,
+    bool pureDartMemorySafe = false,
   }) async {
     if (blob.length < gcmNonceLen + gcmTagLen) {
       throw const FormatException('Blob terenkripsi korup.');
@@ -162,12 +180,19 @@ class OtbookCrypto {
     final macStart = blob.length - gcmTagLen;
     final cipherText = blob.sublist(gcmNonceLen, macStart);
     final macBytes = blob.sublist(macStart);
-    final clear = await _aesGcm().decrypt(
+    final cipher = pureDartMemorySafe ? _pureDartAesGcm : _aesGcm();
+    final clear = await cipher.decrypt(
       SecretBox(cipherText, nonce: nonce, mac: Mac(macBytes)),
       secretKey: key,
       aad: aad,
     );
-    return Uint8List.fromList(clear);
+    final out = Uint8List.fromList(clear);
+    if (clear is Uint8List) {
+      zeroFill(clear);
+    } else {
+      clear.fillRange(0, clear.length, 0);
+    }
+    return out;
   }
 
   static Future<Uint8List> unwrapCekOnDevice({

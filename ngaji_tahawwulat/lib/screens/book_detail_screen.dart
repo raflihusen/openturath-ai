@@ -66,6 +66,8 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
         if (hasReady) {
           final lic = await OfflineLicenseService().resolveBookLicense(
             book: _book,
+            activeUserEmail:
+                MaktabahApiService.instance.currentUserNotifier.value?.email,
           );
           if (lic.isValid && lic.cekBytes != null) {
             final otb = await _vault.ensureBookAvailable(_book);

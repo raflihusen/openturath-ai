@@ -211,13 +211,16 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
 
     // Cek kitab berbayar / lokal non-bundel yang sudah ada di perangkat (mis. syarh_al_usus)
     final vaultExtraFuture = () async {
+      final unlocked = <({MaktabahBook book, Uint8List cek})>[];
       try {
-        final unlocked = <({MaktabahBook book, Uint8List cek})>[];
         for (final b in _catalogBooks) {
           if (b.isFree || !_matchesScope(b.bookId)) continue;
           final f = await _vault.getOtbookFile(b.bookId, b.bookVersion);
           if (!await f.exists()) continue;
-          final lic = await _licenseService.resolveBookLicense(book: b);
+          final lic = await _licenseService.resolveBookLicense(
+            book: b,
+            activeUserEmail: MaktabahApiService.instance.currentUserNotifier.value?.email,
+          );
           if (lic.isValid && lic.cekBytes != null) {
             unlocked.add((book: b, cek: lic.cekBytes!));
           }
@@ -229,9 +232,6 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
             unlockedBooks: unlocked,
             limitPerBook: 15,
           );
-          for (final item in unlocked) {
-            item.cek.fillRange(0, item.cek.length, 0);
-          }
           if (extraHits.isNotEmpty) {
             usedOffline = true;
             for (final h in extraHits) {
@@ -239,7 +239,12 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
             }
           }
         }
-      } catch (_) {}
+      } catch (_) {
+      } finally {
+        for (final item in unlocked) {
+          item.cek.fillRange(0, item.cek.length, 0);
+        }
+      }
     }();
 
     final serverFuture = (_scope != _SearchScope.offlineOnly)

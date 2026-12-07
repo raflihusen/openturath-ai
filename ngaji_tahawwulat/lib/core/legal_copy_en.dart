@@ -1,408 +1,325 @@
-/// Faithful offline translations of the canonical Indonesian document sections.
+/// Faithful English translations of the canonical legal sections for Maktabah Fikih Tahawwulat.
 const legalEnglish = <String, List<(String, String)>>{
   'terms': [
     (
       '1. Operator and scope',
-      '''OpenTurath is operated by Pengelola OpenTurath, based in Indonesia, referred to as “we”. Application users are referred to as “you”. Support is available at support@openturath.id.
+      '''Maktabah Fikih Tahawwulat is operated by Pengelola OpenTurath in Indonesia (“we”). Application users are referred to as “you”. Official support is available at support@openturath.id.
 
-These terms govern accounts, AI, reference catalogs, Notes, and paid features provided through OpenTurath. Package information shown before purchase, the Payment and Refund Policy, and the AI Use and Reference Verification Guide form part of the relevant terms of use.'''
+These terms govern account registration, downloading free and paid books, phrase search, syncing bookmarks and reading notes, and device-bound offline reading licenses.'''
     ),
     (
       '2. Agreement and eligibility',
-      '''You have an opportunity to read the applicable terms before creating an account or purchasing a package. Independent use of OpenTurath is intended for users aged at least 18. You must also have the capacity or authority required to enter into agreements and make payments.
+      '''Before signing in or purchasing an exclusive book, you have full access to read these Terms of Service, Privacy Policy, and Payment & Refund Policy.
 
-Self-registration is not currently open to users under 18. If acting for an institution, you must be authorized to represent it. An individual purchase does not automatically grant shared use to all members of an institution.'''
+Self-service accounts and purchases are intended for users aged at least 18 or legally capable of entering into agreements. Institutional representatives must be authorized to act on behalf of their institution.'''
     ),
     (
-      '3. Accounts and access security',
-      '''Use accurate account information and sign-in access that belongs to you. Accounts are personal unless a package explicitly provides in writing for multiple users.
+      '3. Accounts, Email OTP, and Password',
+      '''Sign-in uses a 6-digit one-time verification code (OTP) sent to your email address, plus an optional account password configurable in Settings.
 
-Protect your device and sign-in access. Do not share passwords or one-time codes. Report suspected unauthorized use to support@openturath.id. Account takeover reports will be assessed in light of the circumstances and available evidence.'''
+Accounts are personal. Never share OTP codes, passwords, or session tokens. If unauthorized access is suspected, revoke your device sessions or reset your password and contact support@openturath.id.'''
     ),
     (
-      '4. Service purpose and AI limitations',
-      '''OpenTurath assists with literature searches, reading quotations, and preparing study materials. Answers may contain errors in explanations, attribution, translation, or reference details.
+      '4. Nature of the Corpus and Citations',
+      '''All texts come from print editions and official digital archives of the Fiqh al-Tahawwulat series. Exact phrase search matches indexed Arabic text inside each book file.
 
-Check quotations against the work and edition used before relying on them in writing, teaching, decisions, or communicating religious rulings. Page numbers may differ between editions.
-
-AI answers are not official fatwas, binding legal rulings, or substitutes for guidance from qualified teachers and scholars. A reference absent from a search means the service did not find it in that search; it does not prove that the discussion does not exist.'''
+Printed page numbering follows the loaded edition and may vary from other prints. The app is a scholarly library rather than an automated personal fatwa engine; legal rulings require guidance from qualified scholars.'''
     ),
     (
-      '5. Packages, payments, and access periods',
-      '''Prices, AI coverage, access duration, usage limits, third-party account requirements, and applicable charges are shown before payment.
+      '5. Free Library, Exclusive Works, and Activation',
+      '''Forty-three books in the catalog are permanently free without subscription fees. Exclusive flagship works such as Syarh al-Usus wa al-Munthalaqat require a one-time purchase or official access code redemption.
 
-Subscriptions are renewed manually. This package purchase does not authorize automatic recurring charges or direct debits.
-
-Access starts after successful activation, and its expiry is displayed in your account. Payments are processed through Midtrans using methods available at the time of the transaction. Successful payment and access activation are distinct statuses. If you have paid but the subscription is not active, contact support with the transaction number.'''
+There is no recurring billing or automatic debit. Pricing and book coverage are clearly displayed prior to Midtrans checkout or code redemption.'''
     ),
     (
-      '6. Third-party services: Google Infrastructure',
-      '''Conversation features use Google's research computing technology. Access may depend on your account, region, usage limits, and the provider's applicable terms. Purchasing OpenTurath does not itself change your Google subscription or account entitlements.
+      '6. Self-Hosted Infrastructure and Email Delivery',
+      '''Authentication, catalog delivery, reading sync, license issuance, and vault search run on our self-hosted backend (maktabah.openturath.id) without requiring third-party consumer accounts to unlock books.
 
-If changes to a third-party service prevent a paid feature from being provided as offered, we will assess restoration of access, a replacement service you approve, or a refund in accordance with your rights.'''
+Verification OTP emails are delivered via Resend transactional email, while online purchases are processed securely through Midtrans under their applicable payment terms.'''
     ),
     (
-      '7. Permitted and prohibited use',
-      '''You may use the service to study, prepare teaching, and conduct research within your package. Use of results must respect copyright, accurate attribution, and scholarly conduct.
+      '7. Permitted Use and Technical Prohibitions',
+      '''You receive a non-exclusive license to read books for personal study, classroom reference, and legitimate research.
 
-Using OpenTurath to take over accounts, unlawfully evade access restrictions, distribute malicious software, or resell paid access is prohibited.
-
-Creating or distributing deliberately fabricated quotations attributed to scholars or particular sources is prohibited. Legitimate scholarly discussion, including disagreement and criticism of interpretations, is not in itself a violation.'''
+You may not bulk-extract book streams, attempt to crack .otbook encryption, tamper with license verification or capture protections, or redistribute paid books illegally.'''
     ),
     (
-      '8. Notes and user materials',
-      '''You retain rights to writings and notes you create. You grant us limited permission to process and store those materials solely to operate the features you select. This permission does not transfer ownership; we do not sell or publish your private notes.
+      '8. Intellectual Property and Forensic Editions',
+      '''All copyrights in manuscripts, digital edition layouts, search indexes, application source code, and the Maktabah Fikih Tahawwulat name remain owned by the operator and rights holders.
 
-Notes are stored locally on your device through application storage. Use available copy or share features to back up important materials.'''
+Downloaded paid editions are cryptographically bound to the buyer account and carry a per-buyer invisible forensic identifier.'''
     ),
     (
-      '9. Rights to the application and works',
-      '''Rights to OpenTurath software, design, and branding remain with their respective holders. Works, translations, and critical editions retain their individual rights status.
+      '9. Device Quota and Offline Reading License',
+      '''Each account may authorize up to 2 active devices concurrently by default (or the account’s assigned quota).
 
-Paid access does not transfer copyright in works or grant general permission to commercially distribute their full contents. Quotations must respect fair-use limits and attribution requirements.'''
+Offline licenses are signed with Ed25519 and bound to your device hardware keychain key (X25519) for a 45-day offline lease, silently refreshed when online.'''
     ),
     (
-      '10. Availability and feature changes',
-      '''The service may undergo periodic maintenance or technical updates. We endeavor to notify you of planned maintenance.
+      '10. Device Revocation and Clock Integrity',
+      '''If you switch devices or reach your quota, you may revoke an existing device from Settings -> Devices & Offline Vault.
 
-Changes that materially reduce the benefits of a paid package will be accompanied by reasonable resolution options. We do not use changes to these terms to remove rights already arising from your purchase.'''
+The offline verifier performs monotonic clock checks; rolling back your system clock may temporarily pause offline access to paid books until clock verification succeeds.'''
     ),
     (
-      '11. Access restrictions and account closure',
-      '''We may restrict access when there is reasonable basis to suspect a serious violation, security risk, or unauthorized use. Measures are proportionate to the issue, ranging from warnings and temporary suspension to account closure.
+      '11. Reading Progress, Bookmarks, and Notes Sync',
+      '''Last-read page, paper settings, bookmarks, notes, and deletion records are stored in account-isolated local storage and synchronized with the server while signed in.
 
-Where circumstances permit, we explain the reasons and provide an opportunity for clarification through support@openturath.id.'''
+Deletions are tracked via tombstones so removed bookmarks and notes do not reappear on other synced devices.'''
     ),
     (
-      '12. Responsibilities and user rights',
-      '''We are responsible for providing the service in accordance with the agreement and applicable law. Explaining AI limitations does not remove our obligations to provide accurate information, handle complaints, or resolve issues with paid services.
+      '12. Screen Security and Desktop Capabilities',
+      '''On Android and iOS, screen capture and recording restrictions are enforced whenever paid exclusive editions are open.
 
-You are responsible for assessing whether results suit your purpose and checking sources before drawing conclusions. No provision removes consumer rights protected by law.'''
+On macOS desktop, window sharing restriction (NSWindow.sharingType) and recorder detection run on a best-effort basis within operating system limits; free books do not enable screen restrictions.'''
     ),
     (
-      '13. Complaints and consultation',
-      '''Contact support@openturath.id with a description of the problem and relevant information. We record complaints, provide an update on their handling within 2 (two) business days, and seek resolution through consultation.
+      '13. Application Updates and Package Integrity',
+      '''The app checks official updates from maktabah.openturath.id and verifies SHA-256 package digests and bundle signatures before installation.
 
-These terms are governed by the laws of the Republic of Indonesia.'''
+Support for outdated clients may be discontinued when required to maintain security and cryptographic compatibility.'''
     ),
     (
-      '14. Updates and contact details',
-      '''Document version: 1.0 (effective 13 September 2026).
+      '14. Self-Service Account Deletion and Termination',
+      '''You may permanently delete your account at any time directly inside Settings -> Delete Account without waiting for manual support tickets.
 
-Important changes will be communicated before taking effect and will not apply retroactively to remove rights already acquired.
-
-Operator: Pengelola OpenTurath
-Address: Indonesia
-Support: support@openturath.id
-Privacy: support@openturath.id
-Copyright: support@openturath.id'''
+Account deletion immediately revokes session tokens, removes device bindings, licenses, and reading sync data, while statutory accounting records remain retained per the Privacy Policy.'''
     ),
     (
-      '15. Disclaimer and Service As Is',
-      '''The service is provided as is and as available. To the extent the law allows, we do not guarantee that AI answers are free of error, complete, always available, or fit for a particular purpose.
-
-Statements on this site about accuracy, testing, and scholarly review describe our efforts, not a guarantee for every answer.''',
+      '15. Suspension for Security Violations',
+      '''The operator may restrict or suspend accounts or licenses involved in unauthorized piracy of paid books, automated server abuse, or access-code fraud.'''
     ),
     (
-      '16. Not a Fatwa and Not Professional Advice',
-      '''The content of the service is not a fatwa, a legal ruling, advice on positive law, health advice, financial advice, or any other professional advice.
+      '16. Service Availability',
+      '''We work to keep maktabah.openturath.id reliable, though scheduled maintenance or upstream outages may cause temporary server downtime.
 
-For matters with real consequences, such as inheritance, disputes, divorce, large transactions, or emergencies, you must ask a competent and authorised scholar or professional.''',
+Already downloaded books remain readable offline throughout your active 45-day license lease.'''
     ),
     (
-      '17. Responsibility for Using Results',
-      '''You are responsible for how you use, copy, teach, publish, or circulate the results. You may not present them as an official fatwa, as a binding opinion of OpenTurath, or speak in OpenTurath's name without written permission.
-
-You must check any quotation against the book and edition you hold before relying on it in writing, teaching, or decisions.''',
+      '17. Limitation of Liability',
+      '''The application is provided on an as-is basis with reasonable editorial and cryptographic care. We are not liable for unsynced local data loss caused by device hardware failure.'''
     ),
     (
-      '18. Limitation of Liability',
-      '''To the extent permitted by applicable law, the Operator is not liable for indirect or unforeseeable loss, loss of profit, loss of data beyond our reasonable control, or loss resulting from decisions made solely on an AI answer without checking the source.
-
-For direct loss for which we remain liable under the law, compensation is limited to the amount you paid for paid features in the 12 (twelve) months before the event.
-
-This clause does not limit liability that cannot lawfully be excluded, and does not remove your rights as a consumer under applicable law.''',
+      '18. Text and Table of Contents Corrections',
+      '''If you spot a typo in indexed text, a misplaced bookmark link, or page offset discrepancy, please report it to support@openturath.id for correction in upcoming book revisions.'''
     ),
     (
-      '19. Indemnity for User Breach',
-      '''If your breach of these terms, including misuse of the service, infringement of others' rights, or misleading circulation of results, causes a claim or loss to the Operator, you agree to bear the loss to the extent it is shown to have been caused by that breach.''',
+      '19. Official Communications',
+      '''OTP emails are sent solely when you initiate sign-in. Support will never ask you for your OTP code or account password over WhatsApp or email.'''
     ),
     (
-      '20. Events Beyond Our Control (Force Majeure)',
-      '''We are not liable for delay or failure caused by events beyond our reasonable control, such as natural disasters, power or network failure, failure of third-party infrastructure providers, cyberattacks, government action, or changes to app store policy.
-
-In such cases we will restore the service as quickly as is reasonable and share information through official channels.''',
+      '20. Changes to Terms',
+      '''We may update these terms as features and regulations evolve. The latest version and effective date appear at the top of the document.'''
     ),
     (
-      '21. Use from Outside Indonesia',
-      '''The service is operated from Indonesia. If you access it from elsewhere, you are responsible for complying with the local law that applies to you.''',
+      '21. Governing Language',
+      '''The Indonesian text serves as the canonical reference; English and Arabic translations are provided for international readability.'''
     ),
     (
-      '22. Governing Law and Disputes',
-      '''These terms are governed by the law of the Republic of Indonesia.
-
-Differences are first sought to be settled amicably through support@openturath.id within 30 (thirty) days of the complaint being received. If no agreement is reached, the dispute is settled in the competent district court at the Operator's domicile in Bogor, without prejudice to the consumer's right to use other dispute resolution routes provided by law.''',
+      '22. Severability',
+      '''If any clause is held unenforceable by a competent court, the remaining provisions continue in full effect.'''
     ),
     (
-      '23. Final Provisions',
-      '''If any provision is held invalid or unenforceable, the others remain in force. Our failure to enforce a provision is not a waiver of that right.
-
-These terms, together with the Privacy Policy and the Payments and Refunds terms, are the entire agreement between you and the Operator about the service. If a translation differs from the Indonesian version, the Indonesian version prevails.''',
+      '23. Governing Law and Dispute Resolution',
+      '''These terms are governed by the laws of the Republic of Indonesia. Disputes should first be addressed amicably through support@openturath.id.'''
     ),
   ],
   'privacy': [
     (
-      '1. Data controller and scope',
-      '''This Privacy Policy explains personal data processing when you use OpenTurath, payments, and support. Pengelola OpenTurath (Indonesia) is responsible for processing whose purposes and means are determined by OpenTurath, in accordance with Indonesia's Law No. 27 of 2022 on Personal Data Protection.
+      '1. Scope of this Privacy Policy',
+      '''This Privacy Policy explains what data Maktabah Fikih Tahawwulat collects, stores locally and on maktabah.openturath.id, and how you can inspect or erase your account data.'''
+    ),
+    (
+      '2. Identity and Authentication Data',
+      '''We process your email address, optional display name, optional password hash, and book ownership status when signing in.
 
-For privacy questions, contact support@openturath.id.'''
+We never request contacts, GPS location, camera, microphone, or broad external storage permissions.'''
     ),
     (
-      '2. Data processed',
-      '''We process data according to the features you use:
-• Account: name, email address, and public Google profile identity for authentication and personalization.
-• Subscription: selected package, status, validity period, and voucher use.
-• Payment: transaction number, amount, method, time, and status from Midtrans.
-• Transaction contact: WhatsApp/telephone number supplied at checkout to send activation information.
-• Conversation: questions, answers, and study context processed through Google research computing sessions.
-• Notes: notes, quotations, and references saved in local device storage.
-• Support: contact details, complaint contents, transaction numbers, and screenshot attachments for resolving problems.
-• Technical sessions: secure authentication session tokens to maintain device sign-in.'''
-    ),
-    (
-      '3. Purposes and grounds for processing',
-      '''Account and transaction data are processed to provide the requested service, manage subscriptions, and perform the agreement. Transaction records are also required to meet legal tax-administration and financial-transaction obligations.
+      '3. Device Identifiers and License Keys',
+      '''To issue device-bound offline licenses for paid works, the client generates a hashed installation identifier (device_hash), basic platform/model labels, and an X25519 device public key.
 
-We do not sell your personal data to any third party and do not use your conversations for targeted advertising.'''
+Private device keys and session tokens are stored exclusively in OS Keychain/Keystore via FlutterSecureStorage and are never saved in plaintext preferences.'''
     ),
     (
-      "4. AI conversations and Google's role",
-      '''When you send a question through the conversation feature, its text and context are processed through Google research computing technology. Google's processing follows its Privacy Policy and service terms.
+      '4. Reading State and Local Storage Isolation',
+      '''Reading position, paper presets, bookmarks, notes, and deletion tombstones are isolated per signed-in account and synced to the server when authenticated.
 
-OpenTurath does not use conversation contents or users' private notes to train public AI models. Avoid entering sensitive personal or confidential information into conversations.'''
+On Android, automatic cloud backup of sensitive preferences and vaults is disabled.'''
     ),
     (
-      '5. Notes and device storage',
-      '''Notes, source quotations, and reference bookmarks are stored locally on your device using application storage. Clearing application data or uninstalling may delete local notes. Use text-copying or note-sharing features to back up important notes to another location.'''
+      '5. Purpose of Processing',
+      '''Data is used strictly for authentication, Midtrans payment verification, issuing valid offline licenses, enforcing device quotas, syncing study notes, and protecting exclusive copyrights.'''
     ),
     (
-      '6. Recipients and service providers',
-      '''Data is shared only to the extent needed to operate the service:
-• Google: sign-in authentication and Google research computing conversation sessions.
-• Midtrans: the official payment provider for bank transactions, digital wallets, or QRIS.
-• Firebase / Google Cloud: secure transaction databases and account entitlement management.
+      '6. No Advertising Trackers or Data Sales',
+      '''Maktabah Fikih Tahawwulat contains no ad SDKs, performs no cross-app behavioral profiling, and never sells or rents user information.'''
+    ),
+    (
+      '7. Payment Processing (Midtrans)',
+      '''During checkout, order ID, amount, and buyer email are transmitted to Midtrans to process QRIS, Virtual Account, or supported payment channels. Card credentials are never stored by us.'''
+    ),
+    (
+      '8. Transactional Email Delivery (Resend)',
+      '''Your email address is passed to Resend strictly to deliver one-time verification codes requested by you.'''
+    ),
+    (
+      '9. Transport Security and TLS Pinning',
+      '''All API traffic between the client and maktabah.openturath.id or Midtrans uses HTTPS with TLS certificate pinning to block man-in-the-middle interception.'''
+    ),
+    (
+      '10. Retention of Account and Audit Data',
+      '''Profile, study sync data, and active device links remain while your account is active. Session tokens expire within 180 days or upon sign-out.
 
-All providers operate under industry security and encryption standards.'''
+OTP challenges expire rapidly, while licensing audit logs and completed payment ledgers are retained for security auditing and statutory accounting.'''
     ),
     (
-      '7. Advertising, analytics, and promotion',
-      '''OpenTurath is free of third-party advertising and does not sell your personal data. Transaction notifications and service updates are sent solely for account operations.'''
-    ),
-    (
-      '8. Cross-border processing',
-      '''Google authentication infrastructure and cloud databases may process some technical data in secure data centers inside or outside Indonesia, protected by global-standard encryption in transit and at rest.'''
-    ),
-    (
-      '9. Data retention',
-      '''• Account data: retained while the account is active and deleted after an account-closure request is approved.
-• Transaction data: retained for the period required by Indonesian tax and financial-transaction laws.
-• User notes: kept on your device until you delete them or uninstall the application.
-• Support complaints: retained during problem resolution and service archiving.'''
-    ),
-    (
-      '10. Data security',
-      '''We apply technical safeguards including encrypted SSL/TLS communications, restricted data access, and session-token protection. Your Google account password is never stored on OpenTurath servers.'''
-    ),
-    (
-      '11. Data subject rights',
-      '''Under personal data protection law, you have the right to:
-• Access and obtain information about personal data processed.
-• Update or correct inaccurate profile data.
-• Request deletion of your account and personal data at any time through the application.
-• Raise privacy objections or questions at support@openturath.id.'''
-    ),
-    (
-      '12. Users under 18',
-      '''Independent account registration is intended for users aged 18 and above. If you are a parent or guardian and find an account opened without the required authorization, contact support@openturath.id for handling and data deletion.'''
-    ),
-    (
-      '13. Contact and policy updates',
-      '''Document version: 1.0 (effective 13 September 2026).
+      '11. Access, Correction, and Account Deletion',
+      '''You can permanently delete your account inside Settings -> Delete Account Permanently, or contact support@openturath.id.
 
-For privacy questions or rights requests, contact:
-Email: support@openturath.id
-Operator: Pengelola OpenTurath (Indonesia)'''
+Deleting your account revokes tokens, clears devices, licenses, and reading sync data on both server and device immediately.'''
     ),
     (
-      '14. Legal Basis and Our Role',
-      '''The Operator acts as the personal data controller for OpenTurath and processes data in line with Indonesian Law No. 27 of 2022 on Personal Data Protection and its implementing regulations. Processing is done only for the purposes we describe, on the basis of your consent, performance of the service agreement, or legal obligation.''',
+      '12. Children’s Privacy',
+      '''Self-service registration is not intended for children under 18 without parental/guardian oversight. Contact support@openturath.id to remove any unauthorized minor account data.'''
     ),
     (
-      '15. This Website',
-      '''The openturath.id site sets no tracking cookies and uses no third-party analytics or advertising. Your browser stores only your theme and language choice in the device's local storage so that it is remembered; this data is not sent to us.
-
-If you contact us by email, we process your email address and message solely to reply to you.''',
+      '13. Search Queries',
+      '''Exact phrase search across the 43 bundled free books and downloaded works runs locally on your device. Server vault search queries are not used to build long-term user profiles.'''
     ),
     (
-      '16. Security Incident Notice',
-      '''If a failure of personal data protection puts you at risk, we will notify you and the authorities in writing within 3 x 24 hours at the latest after we become aware of it, stating the data exposed, the time and cause known, and the steps taken to handle and recover.''',
+      '14. Vault Cache Management',
+      '''You can review storage consumption and clear cached offline book files anytime via Settings -> Devices & Offline Vault.'''
     ),
     (
-      '17. How to Use Your Rights',
-      '''You may request access, correction, deletion, restriction, objection, or withdrawal of consent through support@openturath.id. We may ask for proof of account ownership to protect you from false requests. We acknowledge a request within 3 x 24 hours at the latest and complete it within the period set by regulation.
-
-Withdrawing consent does not affect processing that was lawful before the withdrawal, and may mean we can no longer provide some features.''',
+      '15. Security Incident Notification',
+      '''In the event of a data security incident affecting your account, impacted tokens will be revoked and mitigation guidance communicated promptly.'''
     ),
     (
-      '18. Limits of Protection',
-      '''No system is entirely immune. We apply reasonable technical and organisational measures but cannot guarantee absolute security. Please also protect your Google account and device, and avoid entering sensitive personal data, such as identity numbers, health data, or other people's secrets, into questions to the AI.''',
+      '16. Policy Updates',
+      '''Material updates to this policy are reflected with an updated version number inside the application.'''
+    ),
+    (
+      '17. Privacy Contact',
+      '''Questions about data processing, deletion requests, or account security may be directed to support@openturath.id.'''
+    ),
+    (
+      '18. Acknowledgment',
+      '''By signing in and using account sync or paid licenses, you confirm that you have read and understood this Privacy Policy.'''
     ),
   ],
   'refund': [
     (
-      '1. Information before purchase',
-      '''The total price, AI module coverage, access duration, and payment methods are clearly displayed on the subscription page before payment.
-
-A 30-day package lasts 30 full calendar days from successful activation. Future price changes do not affect a package already in progress.'''
+      '1. One-Time Purchase Model',
+      '''Forty-three books are completely free. Purchases apply only to exclusive flagship works such as Syarh al-Usus wa al-Munthalaqat.'''
     ),
     (
-      '2. Payment and access activation',
-      '''Payments are processed through the official Midtrans gateway by QRIS, bank transfer (virtual account), or digital wallet.
-
-Official payment evidence is sent through Midtrans notifications and your account email. Access becomes active once the transaction is confirmed successful and synchronized. If funds are deducted but access is not active, do not pay again; contact support@openturath.id with the transaction number.'''
+      '2. Payment Methods and Access Codes',
+      '''In-app online purchases use Midtrans (QRIS, Virtual Account, and available digital wallets). Official access codes issued through gatherings or WhatsApp can also be redeemed.'''
     ),
     (
-      '3. Manual renewal without direct debit',
-      '''All OpenTurath subscriptions are renewed manually, without automatic recurring charges or direct debit. Paid access ends automatically when its validity expires unless you intentionally choose to renew.'''
+      '3. Manual Activation Without Auto-Debit',
+      '''Book access is granted permanently for the purchased edition via one-time payment or manual code redemption, without recurring automatic charges.'''
     ),
     (
-      '4. Vouchers',
-      '''Promotional or partner vouchers follow the expiry, AI coverage, and redemption limits stated when issued. Vouchers cannot be exchanged for cash and are valid for one redemption by an eligible account.'''
+      '4. Payment vs License Activation',
+      '''Successful settlement and offline license download occur sequentially. Once Midtrans confirms payment, ownership is recorded and your device downloads the encrypted edition.'''
     ),
     (
-      '5. Grounds for refund requests',
-      '''You may request review and a refund in cases of:
-• Duplicate payment caused by a technical transaction-system problem.
-• Funds deducted but access not activated after verification.
-• Prolonged technical disruption to the core paid service that cannot be restored.
-
-Resolution may include access restoration, a validity-period adjustment you approve, or a full refund.'''
+      '5. Delayed Settlement Handling',
+      '''If payment has cleared via QRIS/VA and ownership does not update after pressing Check Status, wait 1–2 minutes, refresh your profile, or email support@openturath.id with your invoice number.'''
     ),
     (
-      '6. Refund process and timeframes',
-      '''Send your request to support@openturath.id with:
-1. Your OpenTurath account email.
-2. The transaction number / payment invoice.
-3. Official bank or digital-wallet payment evidence.
-4. A description of the problem.
-
-Receipt is acknowledged within at most 2 (two) business days. Review and the refund decision are completed within 7 (seven) business days. If approved, refunds are processed to the originating bank account or wallet according to banking rules (7 business days).'''
+      '6. Refund Eligibility',
+      '''Because encrypted digital access is fulfilled upon activation, completed purchases are generally final. Full refunds are processed within 7 working days in cases of:
+• Duplicate billing on an identical order.
+• Persistent server-side activation failure unresolved within 2 working days.
+• System pricing errors.'''
     ),
     (
-      '7. Transaction support',
-      '''Payment and transaction problems are monitored on business days, Monday–Friday, 09:00–17:00 WIB.
-Transaction support email: support@openturath.id'''
+      '7. How to Request a Refund',
+      '''Send a request to support@openturath.id with your registered email, Midtrans order/invoice ID, and proof of payment.'''
     ),
     (
-      '8. Prices, Tax, and Currency',
-      '''The price and currency shown on the purchase page or the platform's payment sheet are those in force at the time of the transaction. Taxes and platform fees, if any, follow the payment provider's terms and applicable regulation. A price change does not apply retroactively to a plan you have already bought.''',
+      '8. Ineligible Refund Claims',
+      '''Repeated claims lacking technical defects, abusive chargebacks, or copyright infringement attempts may be declined.'''
     ),
     (
-      '9. Payment Through Third Parties',
-      '''Payments are processed by a payment provider or an app distribution platform. We do not store your card number or payment credentials. Billing disputes with the payment provider are also subject to that provider's terms.''',
+      '9. Promotional Pricing',
+      '''Promotional prices are not applied retroactively to purchases finalized before the promotion began.'''
     ),
     (
-      '10. Misuse and Unusual Transactions',
-      '''We may refuse, hold, or cancel a transaction reasonably suspected to be fraudulent, unlawful, or made with another person's payment method without right, and suspend access obtained from it, with notice and a chance to clarify where circumstances allow.''',
+      '10. Statutory Consumer Rights',
+      '''Nothing in this policy restricts mandatory consumer rights guaranteed under Indonesian law.'''
     ),
     (
-      '11. Relationship with Other Terms',
-      '''This part supplements the parts above. If they differ, the term more favourable to the consumer under applicable law applies.''',
+      '11. Billing Support Hours',
+      '''Transaction support operates Monday – Friday, 09:00 – 17:00 WIB with a maximum initial response target of 2 working days.'''
     ),
   ],
   'guideline': [
     (
-      'Principles and conduct in seeking knowledge',
-      '''AI technology supports reading and mapping discussions in classical Islamic works. AI assists text searches; deep religious understanding, continuity of scholarly transmission, and spiritual purification are obtained through direct learning from qualified teachers and scholars.
-
-The following guidelines describe the conduct students should maintain when studying texts with OpenTurath.'''
+      '1. Ethos of Studying Fiqh al-Tahawwulat',
+      '''Studying the signs of the end times and civilizational shifts brings steadiness of heart, strengthens faith, and fosters measured wisdom amidst tribulations.'''
     ),
     (
-      'Conduct 1 · AI assists; it is not a teacher',
-      '''Use AI to broaden reading, locate discussions, and formulate questions before presenting them to a teacher. AI is not a spiritual guide, has no authority to issue fatwas, and does not replace attendance at gatherings of knowledge.
-
-AI conclusions and explanations are preliminary study materials that require further examination with qualified scholars.'''
+      'Adab 1 · Sincere Intention in Studying Prophetic Methodology',
+      '''Read Maktabah Fikih Tahawwulat sincerely to understand the fourth pillar of Islamic educational methodology alongside Islam, Iman, and Ihsan.'''
     ),
     (
-      'Conduct 2 · Examine text and context',
-      '''When finding a source quotation, read the preceding and following passages in full to understand its context. Observe conditions, exceptions, and legal limitations in the original text.
-
-Carefully distinguish the original work, a translation of its meaning, and machine-generated conclusions.'''
+      'Adab 2 · Follow Scholarly Progression and Chains',
+      '''Begin with foundational primers such as al-Usus wa al-Munthalaqat, al-Iqlid, and an-Nubdzah as-Sughra before delving into longer commentaries and treatises.'''
     ),
     (
-      'Conduct 3 · Respect schools and specialists',
-      '''Do not use study results to provoke disputes, attack others, or pass judgment on scholars' views. AI comparisons do not automatically cover the full richness of juristic scholarship.
-
-Determining legal rulings and assessing the grading of transmitted reports are the responsibility of specialists with deep scholarly expertise.'''
+      'Adab 3 · Verify Quotes Against Original Pages',
+      '''When citing exact search results in teaching or writing, verify them on the full book page and state the book title, author, and printed page faithfully.'''
     ),
     (
-      'Conduct 4 · Honesty and scholarly trust',
-      '''Do not imply that you have read an entire work when your study has only used search-engine summaries. Attribute and quote only texts that you have personally examined and read directly.
-
-Scholarly honesty is the student's crown and preserves the blessing of studying classical works.'''
+      'Adab 4 · Avoid Hasty Real-World Projection',
+      '''Fiqh al-Tahawwulat trains restraint against rushing to pin passing headlines onto specific eschatological signs without qualified scholarly authority.'''
     ),
     (
-      'Conduct 5 · Beware of machine errors',
-      '''Fluent, polished, convincing language is no guarantee of actual correctness. A work title or chapter number does not establish that an explanation is free from interpretive errors.
-
-Weigh every answer against the Qur'an, Sunnah, and scholars' explanations. Do not rush to conclusions simply because the machine responds quickly.'''
+      'Adab 5 · Consult Qualified Teachers',
+      '''Digital libraries assist study and review, never replacing live instruction (talaqqi) with reliable scholars.'''
     ),
     (
-      'Conduct 6 · Honor transmission and direct learning',
-      '''Religious knowledge is passed between generations by trustworthy scholars with moral integrity. AI processes data mechanically, without a soul: it has no scholarly chain of transmission, moral probity, or teaching authorization.
-
-Treat this technology solely as a library-search aid, not as a bearer of religious responsibility.'''
+      'Adab 6 · Respect Authors’ and Publishers’ Trust',
+      '''Never pirate, resell screenshots of, or strip encryption from paid editions. Respecting scholarly rights sustains preservation efforts.'''
     ),
     (
-      'Conduct 7 · Guard speech and action',
-      '''In accordance with the approach of preserving a sound heart and tongue, do not use quotations to insult scholars, demean fellow Muslims, spread suspicion, or inflame hostility.
-
-Let knowledge bring calm, unite the community, and increase reverence for Allah.'''
+      'Adab 7 · Use Exact Phrase Search Carefully',
+      '''Search in Maktabah Fikih Tahawwulat uses strict Syamilah-style exact phrase matching without silent synonym expansion. Try shorter phrases or alternate hamza/alif spellings when needed.'''
     ),
     (
-      'Conduct 8 · Offer corrections courteously',
-      '''If you find an Arabic text error, incorrect author attribution, or inaccurate information in a displayed text, offer corrections courteously and with scholarly evidence.
-
-Corrections can be submitted through the official channel, support@openturath.id, to preserve the authenticity of the classical library.'''
+      'Adab 8 · Report Corrections Courteously',
+      '''Report any OCR typo, broken index link, or page numbering variance politely to support@openturath.id so future book builds improve.'''
     ),
     (
-      'Limits of Safe Use',
-      '''Do not use Maktabah Fikih Tahawwulat as the only basis for matters with real consequences for you or others, such as inheritance, divorce, disputes, or legal decisions. Treat the AI's answer as a starting point, then take it to a competent teacher or scholar.
-
-Do not enter sensitive personal data of your own or others into your questions.''',
+      '10. Limits on Practical Rulings',
+      '''Do not rely on isolated excerpts as the sole basis for community rulings without reviewing full chapter context and consulting qualified scholars.'''
     ),
     (
-      'When You Share the Results',
-      '''Sharing AI results means sharing the trust that comes with them. Check the passage in the book, state the source and edition, and do not call it an OpenTurath fatwa. If you find an error, correct it openly and tell us.''',
+      '11. Integrity When Sharing Notes',
+      '''When sharing study notes or citations with students, preserve full sentence context and cite exact titles and printed pages.'''
     ),
   ],
   'contact': [
     (
-      '1. Support and complaints',
-      '''The OpenTurath team assists with account problems, subscription activation, payments, Notes, and corrections to reference-work texts.'''
+      '1. Support and Assistance',
+      '''Our team assists with OTP/password sign-in, access code redemption, Midtrans payments, device quota revocation, and corpus typo reports.'''
     ),
     (
-      '2. Official communication channels',
-      '''• Support and transactions: support@openturath.id
-• Privacy and data requests: support@openturath.id
-• Copyright reports: support@openturath.id
-• Business address: Indonesia
-• Operating hours: Monday–Friday, 09:00–17:00 WIB
-• Response target: at most 2 (two) business days'''
+      '2. Official Channels',
+      '''• Support & Transactions: support@openturath.id
+• Privacy & Account Deletion Requests: support@openturath.id
+• Copyright & Text Corrections: support@openturath.id
+• Operator Location: Indonesia
+• Operating Hours: Monday – Friday, 09:00 – 17:00 WIB
+• Response Target: Within 2 working days'''
     ),
     (
-      '3. Information security',
-      '''Never send passwords, OTP codes, or confidential payment-card information to anyone, including people claiming to be OpenTurath staff. Use only the official email channels listed above.'''
+      '3. Account & OTP Safety',
+      '''Our team will never request your email OTP code, password, or card details. Communicate exclusively through the official email addresses listed above.'''
     ),
   ],
 };

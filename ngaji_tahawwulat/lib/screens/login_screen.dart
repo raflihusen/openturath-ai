@@ -13,6 +13,7 @@ import '../core/localization.dart';
 import '../core/routes.dart';
 import '../services/maktabah_api_service.dart';
 import '../widgets/language_switcher.dart';
+import '../widgets/legal_document_sheet.dart';
 import '../widgets/openturath_brand.dart';
 import '../widgets/ot_motion_widgets.dart';
 import '../widgets/redeem_code_sheet.dart';
@@ -779,18 +780,50 @@ class _LoginScreenState extends State<LoginScreen> {
         const SizedBox(height: OTSpacing.xs),
         OTReveal(
           delayMs: OTMotion.loginLegalMs,
-          child: Align(
-            alignment: AlignmentDirectional.center,
-            child: TextButton(
-              onPressed: _openRedeemHint,
-              child: Text(
-                Loc.pick(
-                  'Punya Kode Akses?',
-                  'Have an Access Code?',
-                  'هل لديك رمز تفعيل؟',
+          child: Column(
+            children: [
+              Align(
+                alignment: AlignmentDirectional.center,
+                child: TextButton(
+                  onPressed: _openRedeemHint,
+                  child: Text(
+                    Loc.pick(
+                      'Punya Kode Akses?',
+                      'Have an Access Code?',
+                      'هل لديك رمز تفعيل؟',
+                    ),
+                  ),
                 ),
               ),
-            ),
+              const SizedBox(height: OTSpacing.xs),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: OTSpacing.xs,
+                children: [
+                  TextButton(
+                    onPressed: () => LegalDocumentSheet.showTermsOfService(context),
+                    child: Text(
+                      Loc.pick('Ketentuan', 'Terms', 'الشروط'),
+                      style: OTTypography.caption(color: secondary),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => LegalDocumentSheet.showPrivacyPolicy(context),
+                    child: Text(
+                      Loc.pick('Privasi', 'Privacy', 'الخصوصية'),
+                      style: OTTypography.caption(color: secondary),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => LegalDocumentSheet.showContactSupport(context),
+                    child: Text(
+                      Loc.pick('Bantuan', 'Support', 'الدعم'),
+                      style: OTTypography.caption(color: secondary),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ],
