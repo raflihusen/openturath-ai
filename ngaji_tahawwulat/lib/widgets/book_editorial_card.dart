@@ -49,11 +49,21 @@ class _BookEditorialCardState extends State<BookEditorialCard> {
 
     String statusLabel() {
       if (widget.isOfflineReady && widget.lastReadPage != null) {
-        return 'Hal. ${widget.lastReadPage} / ${book.pageCount}';
+        return Loc.isArabic
+            ? 'ص ${widget.lastReadPage} / ${book.pageCount}'
+            : '${Loc.pick('Hal.', 'P.', 'ص')} ${widget.lastReadPage} / ${book.pageCount}';
       }
-      if (widget.isOfflineReady) return 'Tersedia Offline';
-      if (widget.isOwned) return 'Milik Anda';
-      if (book.isFree) return 'Gratis';
+      if (widget.isOfflineReady) {
+        return Loc.pick('Tersedia Offline', 'Available Offline', 'متاح أوفلاين');
+      }
+      if (widget.isOwned) {
+        return Loc.pick('Milik Anda', 'Owned', 'مملوك');
+      }
+      if (book.isFree) {
+        return Loc.isArabic
+            ? '${book.pageCount} ص'
+            : '${book.pageCount} ${Loc.pick('hal', 'pp', 'ص')}';
+      }
       return ProductPricing.formatLocalPrice(book.priceIdr);
     }
 
@@ -255,11 +265,13 @@ class _BookCoverGridTileState extends State<BookCoverGridTile> {
               else
                 Text(
                   widget.isOfflineReady
-                      ? 'Offline'
+                      ? Loc.pick('Offline', 'Offline', 'أوفلاين')
                       : widget.isOwned
-                          ? 'Milik Anda'
+                          ? Loc.pick('Milik Anda', 'Owned', 'مملوك')
                           : book.isFree
-                              ? 'Gratis'
+                              ? (Loc.isArabic
+                                  ? '${book.pageCount} ص'
+                                  : '${book.pageCount} ${Loc.pick('hal', 'pp', 'ص')}')
                               : ProductPricing.formatLocalPrice(book.priceIdr),
                   style: OTTypography.caption(color: secondary),
                 ),

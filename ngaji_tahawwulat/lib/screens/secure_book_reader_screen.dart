@@ -1588,13 +1588,11 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
     bool isWide,
     bool isPhone,
   ) {
-    final barBg = paperStyle.background.withValues(alpha: 0.96);
-    final ink = paperStyle.ink;
-    final muted = paperStyle.secondaryInk;
-    final shortBook = widget.book.displayShortTitleId.trim();
-    final sameAsTitle = chapterTitle.trim() == widget.book.titleAr.trim() ||
-        chapterTitle.trim().isEmpty;
-    final showBookSubtitle = !isPhone || sameAsTitle;
+    final uiDark = Theme.of(context).brightness == Brightness.dark;
+    final barBg = OTColors.surface(uiDark).withValues(alpha: 0.96);
+    final barBorder = OTColors.border(uiDark);
+    final ink = OTColors.textPrimary(uiDark);
+    final muted = OTColors.textSecondary(uiDark);
 
     final nextLayout = switch (_prefs.layoutMode) {
       ReaderLayoutMode.rtlSinglePage => ReaderLayoutMode.verticalScroll,
@@ -1607,9 +1605,21 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
       ReaderLayoutMode.rtlTwoPageSpread => Icons.auto_stories_outlined,
     };
     final layoutTip = switch (_prefs.layoutMode) {
-      ReaderLayoutMode.rtlSinglePage => 'Mode: Halaman Tunggal (klik ganti)',
-      ReaderLayoutMode.verticalScroll => 'Mode: Gulir Vertikal (klik ganti)',
-      ReaderLayoutMode.rtlTwoPageSpread => 'Mode: 2 Halaman (klik ganti)',
+      ReaderLayoutMode.rtlSinglePage => Loc.pick(
+          'Mode: Halaman Tunggal (klik ganti)',
+          'Mode: Single Page (tap to switch)',
+          'الوضع: صفحة واحدة (انقر للتبديل)',
+        ),
+      ReaderLayoutMode.verticalScroll => Loc.pick(
+          'Mode: Gulir Vertikal (klik ganti)',
+          'Mode: Vertical Scroll (tap to switch)',
+          'الوضع: تمرير عمودي (انقر للتبديل)',
+        ),
+      ReaderLayoutMode.rtlTwoPageSpread => Loc.pick(
+          'Mode: 2 Halaman (klik ganti)',
+          'Mode: 2-Page Spread (tap to switch)',
+          'الوضع: صفحتان (انقر للتبديل)',
+        ),
     };
 
     final inner = ClipRRect(
@@ -1619,9 +1629,9 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
           color: barBg,
           borderRadius: isWide ? OTRadius.cardBorder : null,
           border: isWide
-              ? Border.all(color: muted.withValues(alpha: 0.20))
+              ? Border.all(color: barBorder)
               : Border(
-                  bottom: BorderSide(color: muted.withValues(alpha: 0.18)),
+                  bottom: BorderSide(color: barBorder),
                 ),
         ),
         child: SafeArea(
@@ -1646,36 +1656,20 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: OTSpacing.xs,
-                        vertical: OTSpacing.xxs,
+                        vertical: OTSpacing.xs,
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(
-                            width: double.infinity,
-                            child: Directionality(
-                              textDirection: TextDirection.rtl,
-                              child: Text(
-                                chapterTitle.isNotEmpty
-                                    ? chapterTitle
-                                    : widget.book.titleAr,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.start,
-                                style: OTTypography.arabicCardTitle(color: ink)
-                                    .copyWith(height: 1.35),
-                              ),
-                            ),
-                          ),
-                          if (showBookSubtitle && shortBook.isNotEmpty)
-                            Text(
-                              shortBook,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: OTTypography.caption(color: muted),
-                            ),
-                        ],
+                      child: Directionality(
+                        textDirection: TextDirection.rtl,
+                        child: Text(
+                          chapterTitle.isNotEmpty
+                              ? chapterTitle
+                              : widget.book.titleAr,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.start,
+                          style: OTTypography.arabicCardTitle(color: ink)
+                              .copyWith(fontSize: OTFontSize.s18, height: 1.35),
+                        ),
                       ),
                     ),
                   ),
@@ -1686,21 +1680,21 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                     ReaderPaperPreset.pureWhite,
                     ReaderPaperTheme.pureWhite.background,
                     ink,
-                    'Kertas Putih Asli',
+                    Loc.pick('Kertas Putih Asli', 'Pure White Paper', 'أبيض ناصع'),
                   ),
                   const SizedBox(width: OTSpacing.xs),
                   _buildPaperSwatchDot(
                     ReaderPaperPreset.warmSepia,
                     ReaderPaperTheme.warmSepia.background,
                     ink,
-                    'Kertas Sepia',
+                    Loc.pick('Kertas Shamwa', 'Warm Shamwa Paper', 'ورق شموا'),
                   ),
                   const SizedBox(width: OTSpacing.xs),
                   _buildPaperSwatchDot(
                     ReaderPaperPreset.smartDark,
                     ReaderPaperTheme.smartDark.background,
                     ink,
-                    'Malam Cerdas',
+                    Loc.pick('Malam Cerdas', 'Night Paper', 'ورق ليلي'),
                   ),
                   const SizedBox(width: OTSpacing.xs),
                   IconButton(
@@ -1716,10 +1710,10 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                     height: 18,
                     margin:
                         const EdgeInsets.symmetric(horizontal: OTSpacing.xs),
-                    color: muted.withValues(alpha: 0.22),
+                    color: muted.withValues(alpha: 0.28),
                   ),
                   IconButton(
-                    tooltip: 'Perkecil (-)',
+                    tooltip: Loc.pick('Perkecil (-)', 'Zoom out (-)', 'تصغير (-)'),
                     visualDensity: VisualDensity.compact,
                     onPressed: () => _adjustZoom(-0.25),
                     icon: Icon(Icons.remove_rounded, size: 18, color: ink),
@@ -1739,13 +1733,15 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Perbesar (+)',
+                    tooltip: Loc.pick('Perbesar (+)', 'Zoom in (+)', 'تكبير (+)'),
                     visualDensity: VisualDensity.compact,
                     onPressed: () => _adjustZoom(0.25),
                     icon: Icon(Icons.add_rounded, size: 18, color: ink),
                   ),
                   IconButton(
-                    tooltip: _fitWidth ? 'Pas Halaman' : 'Pas Lebar',
+                    tooltip: _fitWidth
+                        ? Loc.pick('Pas Halaman', 'Fit Page', 'ملاءمة الصفحة')
+                        : Loc.pick('Pas Lebar', 'Fit Width', 'ملاءمة العرض'),
                     visualDensity: VisualDensity.compact,
                     onPressed: () {
                       setState(() => _fitWidth = !_fitWidth);
@@ -1900,9 +1896,11 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
     bool? isWideCanvas,
   }) {
     final isWide = isWideCanvas ?? _isWideDesktop;
-    final barBg = paperStyle.background.withValues(alpha: 0.96);
-    final ink = paperStyle.ink;
-    final muted = paperStyle.secondaryInk;
+    final uiDark = Theme.of(context).brightness == Brightness.dark;
+    final barBg = OTColors.surface(uiDark).withValues(alpha: 0.96);
+    final barBorder = OTColors.border(uiDark);
+    final ink = OTColors.textPrimary(uiDark);
+    final muted = OTColors.textSecondary(uiDark);
     final pct = totalPages > 0
         ? ((shownPdfPage / totalPages) * 100).round()
         : 0;
@@ -1914,9 +1912,9 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
           color: barBg,
           borderRadius: isWide ? OTRadius.cardBorder : null,
           border: isWide
-              ? Border.all(color: muted.withValues(alpha: 0.20))
+              ? Border.all(color: barBorder)
               : Border(
-                  top: BorderSide(color: muted.withValues(alpha: 0.18)),
+                  top: BorderSide(color: barBorder),
                 ),
         ),
         child: SafeArea(
@@ -1944,8 +1942,8 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                         ),
                         child: Text(
                           Loc.isArabic
-                              ? 'ص ${toArabicIndicDigits(printedPage)} · ${toArabicIndicDigits(shownPdfPage)} / ${toArabicIndicDigits(totalPages)} (${toArabicIndicDigits(pct)}%)'
-                              : 'Hal. $printedPage · $shownPdfPage / $totalPages ($pct%)',
+                              ? 'ص ${toArabicIndicDigits(printedPage)} · ${toArabicIndicDigits(shownPdfPage)} / ${toArabicIndicDigits(totalPages)} (${toArabicIndicDigits(pct)}٪)'
+                              : '${Loc.pick('Hal.', 'P.', 'ص')} $printedPage · $shownPdfPage / $totalPages ($pct%)',
                           style: OTTypography.captionMedium(color: ink),
                         ),
                       ),
@@ -1953,7 +1951,11 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                     if (chapterProg != null) ...[
                       const SizedBox(width: OTSpacing.sm),
                       Text(
-                        'Bab ${chapterProg.current}/${chapterProg.total}',
+                        Loc.pick(
+                          'Bab ${chapterProg.current}/${chapterProg.total}',
+                          'Ch. ${chapterProg.current}/${chapterProg.total}',
+                          'الباب ${toArabicIndicDigits(chapterProg.current)}/${toArabicIndicDigits(chapterProg.total)}',
+                        ),
                         style: OTTypography.caption(color: muted),
                       ),
                     ],
@@ -1966,21 +1968,34 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                           _jumpToPdfPage(back);
                         },
                         icon: const Icon(Icons.undo_rounded, size: 16),
-                        label: Text('Kembali Hal. $_jumpBackPdfPage'),
+                        label: Text(
+                          Loc.isArabic
+                              ? 'رجوع ص ${toArabicIndicDigits(_jumpBackPdfPage!)}'
+                              : '${Loc.pick('Kembali Hal.', 'Back P.', 'رجوع ص')} $_jumpBackPdfPage',
+                        ),
                       ),
                   ],
                 ),
                 if (totalPages > 1)
                   Directionality(
                     textDirection: TextDirection.rtl,
-                    child: Slider(
-                      value: shownPdfPage
-                          .toDouble()
-                          .clamp(1, totalPages.toDouble()),
-                      min: 1,
-                      max: totalPages.toDouble(),
-                      onChanged: (v) =>
-                          setState(() => _scrubPage = v.round()),
+                    child: SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        activeTrackColor: OTColors.accent(uiDark),
+                        inactiveTrackColor: OTColors.borderSubtle(uiDark),
+                        thumbColor: OTColors.accent(uiDark),
+                        overlayColor:
+                            OTColors.accent(uiDark).withValues(alpha: 0.14),
+                        trackHeight: 3.5,
+                      ),
+                      child: Slider(
+                        value: shownPdfPage
+                            .toDouble()
+                            .clamp(1, totalPages.toDouble()),
+                        min: 1,
+                        max: totalPages.toDouble(),
+                        onChanged: (v) =>
+                            setState(() => _scrubPage = v.round()),
                         onChangeEnd: (v) {
                           final target = v.round();
                           setState(() => _scrubPage = null);
@@ -1988,6 +2003,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                         },
                       ),
                     ),
+                  ),
                 if (isPhone) ...[
                   Divider(height: 1, color: muted.withValues(alpha: 0.16)),
                   const SizedBox(height: OTSpacing.xs),

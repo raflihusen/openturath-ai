@@ -664,14 +664,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final subtle = OTColors.surfaceSubtle(dark);
 
     final badgeText = _user == null
-        ? 'FREE'
+        ? ''
         : _user!.isAdmin
             ? 'ADMIN'
             : _user!.isVip
                 ? 'VIP'
-                : _user!.ownedBookIds.contains('syarh_al_usus')
-                    ? 'PRO'
-                    : '${_user!.ownedBookIds.length}';
+                : '';
 
     final displayName = _user == null
         ? Loc.pick('Mode Tamu', 'Guest Reader', 'زائر')

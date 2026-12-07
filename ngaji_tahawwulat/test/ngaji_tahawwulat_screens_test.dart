@@ -49,7 +49,7 @@ void main() {
     expect(find.text('Daftar Sekarang'), findsOneWidget);
   });
 
-  testWidgets('BookCatalogScreen renders centered short titles & 4 filters',
+  testWidgets('BookCatalogScreen renders centered short titles & 4 filters without store promo pills',
       (tester) async {
     await tester.pumpWidget(wrap(const BookCatalogScreen()));
     await tester.pumpAndSettle();
@@ -61,11 +61,11 @@ void main() {
     expect(find.text('Offline'), findsOneWidget);
     expect(find.text('Eksklusif'), findsOneWidget);
     expect(find.text('Terjemahan'), findsOneWidget);
-    expect(find.text('◆ EKSKLUSIF'), findsAtLeastNWidgets(1));
+    expect(find.text('◆ EKSKLUSIF'), findsNothing);
     expect(find.text('EKSKLUSIF · ٣٩ درسًا'), findsNothing);
   });
 
-  testWidgets('BookDetailScreen shows specs, publisher, sample 30p, and strictly RTL Arabic alignment',
+  testWidgets('BookDetailScreen shows OpenTurath AI stat strip, structured facts card, aligned titles & sample 30p',
       (tester) async {
     tester.view.physicalSize = const Size(1280, 860);
     tester.view.devicePixelRatio = 1.0;
@@ -78,14 +78,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('◆ Eksklusif'), findsOneWidget);
+    expect(find.text('◆ Eksklusif'), findsNothing);
     final arTitleFinder = find.text('شرح الأسس والمنطلقات');
     expect(arTitleFinder, findsOneWidget);
     final arTitleWidget = tester.widget<Text>(arTitleFinder);
-    expect(arTitleWidget.textAlign, equals(TextAlign.right));
+    expect(arTitleWidget.textAlign, equals(TextAlign.left));
 
-    expect(find.text('1207 halaman'), findsOneWidget);
-    expect(find.text('Penerbit & Cetakan'), findsOneWidget);
+    expect(find.text('1207'), findsOneWidget);
+    expect(find.text('Data Kitab & Cetakan'), findsOneWidget);
+    expect(find.text('Penerbit'), findsOneWidget);
     final verticalScroll = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(
       find.text('Sampel (30 Hal.)'),

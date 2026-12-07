@@ -19,6 +19,7 @@ import '../services/otbook_search_service.dart';
 import '../services/otbook_vault_service.dart';
 import '../services/payment_service.dart';
 import '../widgets/book_cover_frame.dart';
+import '../widgets/book_detail_parts.dart';
 import '../widgets/bookstore_surfaces.dart';
 import '../widgets/payment_checkout_sheet.dart';
 import '../widgets/payment_success_dialog.dart';
@@ -410,8 +411,12 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
               icon: const Icon(Icons.menu_book_outlined, size: 16),
               label: Text(
                 _downloadingSample
-                    ? 'Mengunduh…'
-                    : 'Sampel (${_book.samplePages} Hal.)',
+                    ? Loc.pick('Mengunduh…', 'Downloading…', 'جارٍ التنزيل…')
+                    : Loc.pick(
+                        'Sampel (${_book.samplePages} Hal.)',
+                        'Sample (${_book.samplePages} pp)',
+                        'عينة (${toArabicIndicDigits(_book.samplePages)} ص)',
+                      ),
               ),
             ),
           ),
@@ -426,8 +431,60 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     Color secondary, {
     bool centered = false,
   }) {
-    final hasDiscount =
-        !_hasAccess && _book.regularPriceIdr > _book.priceIdr;
+    if (_hasAccess) {
+      return Column(
+        crossAxisAlignment:
+            centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+        children: [
+          if (_downloading) ...[
+            Text(
+              Loc.pick(
+                'Mengunduh ${(_downloadProgress * 100).round()}%',
+                'Downloading ${(_downloadProgress * 100).round()}%',
+                'جارٍ التنزيل ${toArabicIndicDigits((_downloadProgress * 100).round())}٪',
+              ),
+              style: OTTypography.numeric(
+                OTTypography.captionMedium(color: primary),
+              ),
+            ),
+            const SizedBox(height: OTSpacing.xs),
+            ClipRRect(
+              borderRadius: OTRadius.xsBorder,
+              child: LinearProgressIndicator(
+                value: _downloadProgress > 0 ? _downloadProgress : null,
+                minHeight: 4,
+                backgroundColor: OTColors.borderSubtle(dark),
+                color: OTColors.accent(dark),
+              ),
+            ),
+            const SizedBox(height: OTSpacing.md),
+          ],
+          Wrap(
+            spacing: OTSpacing.sm,
+            runSpacing: OTSpacing.sm,
+            alignment: centered ? WrapAlignment.center : WrapAlignment.start,
+            children: [
+              FilledButton.icon(
+                onPressed: _downloading ? null : _downloadAndRead,
+                icon: Icon(
+                  _isDownloaded
+                      ? Icons.auto_stories_outlined
+                      : Icons.download_outlined,
+                  size: 18,
+                ),
+                label: Text(
+                  _isDownloaded
+                      ? Loc.pick('Baca Kitab', 'Read Book', 'قراءة الكتاب')
+                      : Loc.pick('Unduh & Baca', 'Download & Read', 'تنزيل وقراءة'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+
+    final hasDiscount = _book.regularPriceIdr > _book.priceIdr;
     final savingPct = hasDiscount
         ? (((_book.regularPriceIdr - _book.priceIdr) * 100) /
                 _book.regularPriceIdr)
@@ -440,98 +497,79 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
         crossAxisAlignment:
             centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
         children: [
-          if (!_hasAccess) ...[
-            Wrap(
-              spacing: OTSpacing.md,
-              runSpacing: OTSpacing.xs,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              alignment: centered ? WrapAlignment.center : WrapAlignment.start,
-              children: [
-                Text(
-                  ProductPricing.formatLocalPrice(_book.priceIdr),
-                  style: OTTypography.price(color: primary),
-                ),
-                if (hasDiscount) ...[
-                  Text(
-                    ProductPricing.formatLocalPrice(_book.regularPriceIdr),
-                    style: OTTypography.numeric(
-                      OTTypography.body(color: secondary),
-                    ).copyWith(decoration: TextDecoration.lineThrough),
-                  ),
-                  Text(
-                    'Hemat $savingPct%',
-                    style: OTTypography.numeric(
-                      OTTypography.captionMedium(color: OTColors.rubric(dark)),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            const SizedBox(height: OTSpacing.xs),
-            Text(
-              'Akses offline terenkripsi selamanya di hingga 2 perangkat.',
-              textAlign: centered ? TextAlign.center : TextAlign.start,
-              style: OTTypography.caption(color: secondary),
-            ),
-            const SizedBox(height: OTSpacing.base),
-            Wrap(
-              spacing: OTSpacing.sm,
-              runSpacing: OTSpacing.sm,
-              alignment: centered ? WrapAlignment.center : WrapAlignment.start,
-              children: [
-                FilledButton(
-                  onPressed: _purchasing ? null : _buyBook,
-                  child: _purchasing
-                      ? SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: OTColors.onAccent(dark),
-                          ),
-                        )
-                      : Text(
-                          'Beli · ${ProductPricing.formatLocalPrice(_book.priceIdr)}',
-                        ),
-                ),
-                OutlinedButton(
-                  onPressed: _openRedeemCode,
-                  child: const Text('Punya Kode Akses? Aktifkan'),
-                ),
-              ],
-            ),
-          ] else ...[
-            if (_downloading) ...[
+          Wrap(
+            spacing: OTSpacing.md,
+            runSpacing: OTSpacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: centered ? WrapAlignment.center : WrapAlignment.start,
+            children: [
               Text(
-                'Mengunduh ${(_downloadProgress * 100).round()}%',
-                style: OTTypography.numeric(
-                  OTTypography.captionMedium(color: primary),
-                ),
+                ProductPricing.formatLocalPrice(_book.priceIdr),
+                style: OTTypography.price(color: primary),
               ),
-              const SizedBox(height: OTSpacing.xs),
-              ClipRRect(
-                borderRadius: OTRadius.xsBorder,
-                child: LinearProgressIndicator(
-                  value: _downloadProgress > 0 ? _downloadProgress : null,
-                  minHeight: 4,
-                  backgroundColor: OTColors.borderSubtle(dark),
-                  color: OTColors.accent(dark),
+              if (hasDiscount) ...[
+                Text(
+                  ProductPricing.formatLocalPrice(_book.regularPriceIdr),
+                  style: OTTypography.numeric(
+                    OTTypography.body(color: secondary),
+                  ).copyWith(decoration: TextDecoration.lineThrough),
                 ),
-              ),
-              const SizedBox(height: OTSpacing.md),
-            ],
-            Wrap(
-              spacing: OTSpacing.sm,
-              runSpacing: OTSpacing.sm,
-              alignment: centered ? WrapAlignment.center : WrapAlignment.start,
-              children: [
-                FilledButton(
-                  onPressed: _downloading ? null : _downloadAndRead,
-                  child: Text(_isDownloaded ? 'Baca Kitab' : 'Unduh & Baca'),
+                Text(
+                  Loc.pick(
+                    'Hemat $savingPct%',
+                    'Save $savingPct%',
+                    'وفر ${toArabicIndicDigits(savingPct)}٪',
+                  ),
+                  style: OTTypography.numeric(
+                    OTTypography.captionMedium(color: OTColors.rubric(dark)),
+                  ),
                 ),
               ],
+            ],
+          ),
+          const SizedBox(height: OTSpacing.xs),
+          Text(
+            Loc.pick(
+              'Akses offline terenkripsi selamanya di hingga 3 perangkat.',
+              'Lifetime encrypted offline access on up to 3 devices.',
+              'وصول مشفّر أوفلاين مدى الحياة عبر ما يصل إلى ٣ أجهزة.',
             ),
-          ],
+            textAlign: centered ? TextAlign.center : TextAlign.start,
+            style: OTTypography.caption(color: secondary),
+          ),
+          const SizedBox(height: OTSpacing.base),
+          Wrap(
+            spacing: OTSpacing.sm,
+            runSpacing: OTSpacing.sm,
+            alignment: centered ? WrapAlignment.center : WrapAlignment.start,
+            children: [
+              FilledButton(
+                onPressed: _purchasing ? null : _buyBook,
+                child: _purchasing
+                    ? SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: OTColors.onAccent(dark),
+                        ),
+                      )
+                    : Text(
+                        '${Loc.pick('Beli', 'Acquire', 'اقتناء')} · ${ProductPricing.formatLocalPrice(_book.priceIdr)}',
+                      ),
+              ),
+              OutlinedButton(
+                onPressed: _openRedeemCode,
+                child: Text(
+                  Loc.pick(
+                    'Punya Kode Akses?',
+                    'Redeem Code',
+                    'تفعيل رمز وصول',
+                  ),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -556,81 +594,68 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     Color secondary, {
     bool centered = false,
   }) {
-    final isExclusive = _book.isExclusiveEdition;
+    final seriesLabel = Loc.isArabic && _book.seriesTitleAr.isNotEmpty
+        ? _book.seriesTitleAr
+        : _book.seriesTitleId;
+    final authorPrimary = Loc.isArabic && _book.authorAr.isNotEmpty
+        ? (_book.editorAr.isNotEmpty
+            ? '${_book.authorAr} · اعتنى به: ${_book.editorAr}'
+            : _book.authorAr)
+        : (_book.authorId.isNotEmpty ? _book.authorId : _book.authorAr);
+    final authorSecondary = Loc.isArabic ? _book.authorId : _book.authorAr;
+    final align = centered
+        ? TextAlign.center
+        : (Loc.isArabic ? TextAlign.right : TextAlign.left);
+
     return Column(
       crossAxisAlignment:
           centered ? CrossAxisAlignment.center : CrossAxisAlignment.stretch,
       children: [
-        if (isExclusive) ...[
-          Wrap(
-            alignment: centered ? WrapAlignment.center : WrapAlignment.start,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: OTSpacing.sm,
-            runSpacing: OTSpacing.xs,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: OTSpacing.md,
-                  vertical: OTSpacing.xs,
-                ),
-                decoration: BoxDecoration(
-                  color: OTColors.accent(dark),
-                  borderRadius: OTRadius.chipBorder,
-                  border: Border.all(color: OTColors.borderStrong(dark)),
-                ),
-                child: Text(
-                  Loc.pick(
-                    '◆ Eksklusif',
-                    '◆ Exclusive',
-                    '◆ خاص',
-                  ),
-                  style: OTTypography.metadataTag(
-                    color: OTColors.onAccent(dark),
-                  ),
-                ),
-              ),
-            ],
+        if (seriesLabel.isNotEmpty) ...[
+          Text(
+            seriesLabel,
+            textAlign: align,
+            style: OTTypography.metadataTag(color: secondary),
           ),
-          const SizedBox(height: OTSpacing.sm),
+          const SizedBox(height: OTSpacing.xs),
         ],
-        SizedBox(
-          width: double.infinity,
-          child: Directionality(
-            textDirection: TextDirection.rtl,
-            child: Text(
-              _book.titleAr,
-              textAlign: centered ? TextAlign.center : TextAlign.right,
-              style: OTTypography.arabicDisplay(color: primary),
-            ),
+        Directionality(
+          textDirection: TextDirection.rtl,
+          child: Text(
+            _book.titleAr,
+            textAlign: align,
+            style: OTTypography.arabicDisplay(color: primary),
           ),
         ),
         const SizedBox(height: OTSpacing.xs),
-        Text(
-          _book.titleId,
-          textAlign: centered ? TextAlign.center : TextAlign.left,
-          style: OTTypography.editorialHero(color: primary),
-        ),
-        if (_book.authorId.isNotEmpty) ...[
+        if (_book.titleId.trim().isNotEmpty)
+          Text(
+            _book.titleId,
+            textAlign: align,
+            style: OTTypography.editorialHero(color: primary),
+          ),
+        if (authorPrimary.trim().isNotEmpty) ...[
           const SizedBox(height: OTSpacing.sm),
           Text(
-            _book.authorId,
-            textAlign: centered ? TextAlign.center : TextAlign.left,
-            style: OTTypography.body(color: secondary),
+            authorPrimary,
+            textAlign: align,
+            style: Loc.isArabic
+                ? OTTypography.arabicCardTitle(color: secondary)
+                : OTTypography.bodyMedium(color: secondary),
           ),
         ],
-        if (_book.authorAr.isNotEmpty) ...[
-          const SizedBox(height: OTSpacing.xs),
-          SizedBox(
-            width: double.infinity,
-            child: Directionality(
-              textDirection: TextDirection.rtl,
-              child: Text(
-                _book.editorAr.isNotEmpty
-                    ? '${_book.authorAr} · اعتنى به: ${_book.editorAr}'
-                    : _book.authorAr,
-                textAlign: centered ? TextAlign.center : TextAlign.right,
-                style: OTTypography.caption(color: secondary),
-              ),
+        if (!Loc.isArabic &&
+            authorSecondary.trim().isNotEmpty &&
+            authorSecondary.trim() != authorPrimary.trim()) ...[
+          const SizedBox(height: OTSpacing.xxs),
+          Directionality(
+            textDirection: TextDirection.rtl,
+            child: Text(
+              _book.editorAr.isNotEmpty
+                  ? '${_book.authorAr} · اعتنى به: ${_book.editorAr}'
+                  : _book.authorAr,
+              textAlign: align,
+              style: OTTypography.arabicQuote(color: secondary),
             ),
           ),
         ],
@@ -640,22 +665,91 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
 
   Widget _buildSynopsis(bool dark, Color primary, Color secondary) {
     final hasAr = _book.synopsisAr.trim().isNotEmpty;
-    final specItems = <({String label, String value})>[
-      (label: 'Tebal Kitab', value: '${_book.pageCount} halaman'),
+    final stats = <BookStat>[
+      BookStat(
+        Icons.description_outlined,
+        Loc.pick('Halaman', 'Pages', 'الصفحات'),
+        Loc.isArabic
+            ? toArabicIndicDigits(_book.pageCount)
+            : '${_book.pageCount}',
+      ),
       if (_book.lessonsCount > 0)
-        (label: 'Struktur Kajian', value: '${_book.lessonsCount} pelajaran'),
+        BookStat(
+          Icons.auto_stories_outlined,
+          Loc.pick('Pelajaran', 'Lessons', 'الدروس'),
+          Loc.isArabic
+              ? toArabicIndicDigits(_book.lessonsCount)
+              : '${_book.lessonsCount}',
+        )
+      else
+        BookStat(
+          Icons.format_list_bulleted_rounded,
+          Loc.pick('Daftar Isi', 'Contents', 'الفهرس'),
+          Loc.isArabic
+              ? toArabicIndicDigits(_tocEntries.isNotEmpty ? _tocEntries.length : _book.tocCount)
+              : '${_tocEntries.isNotEmpty ? _tocEntries.length : _book.tocCount}',
+        ),
       if (_book.footnotesCount > 0)
-        (label: 'Catatan Kaki', value: '${_book.footnotesCount} hasyiyah'),
-      if (_book.dimensionsCm.isNotEmpty)
-        (label: 'Format Cetak', value: _book.dimensionsCm),
+        BookStat(
+          Icons.history_edu_outlined,
+          Loc.pick('Catatan Kaki', 'Footnotes', 'الحواشي'),
+          Loc.isArabic
+              ? toArabicIndicDigits(_book.footnotesCount)
+              : '${_book.footnotesCount}',
+        ),
+    ];
+
+    final facts = <BookFact>[
+      if (_book.authorAr.isNotEmpty)
+        BookFact(
+          Icons.person_outline_rounded,
+          Loc.pick('Penulis', 'Author', 'المؤلف'),
+          _book.authorAr,
+          isArabic: true,
+        ),
+      if (_book.editorAr.isNotEmpty)
+        BookFact(
+          Icons.edit_note_rounded,
+          Loc.pick('Pentahqiq', 'Editor', 'المحقق'),
+          _book.editorAr,
+          isArabic: true,
+        ),
       if (_book.publisherAr.isNotEmpty)
-        (label: 'Penerbit & Cetakan', value: _book.publisherAr),
+        BookFact(
+          Icons.apartment_rounded,
+          Loc.pick('Penerbit', 'Publisher', 'الناشر'),
+          _book.publisherAr,
+          isArabic: true,
+        ),
+      if (_book.seriesTitleAr.isNotEmpty || _book.seriesTitleId.isNotEmpty)
+        BookFact(
+          Icons.category_outlined,
+          Loc.pick('Seri Ilmu', 'Series', 'السلسلة'),
+          Loc.isArabic && _book.seriesTitleAr.isNotEmpty
+              ? _book.seriesTitleAr
+              : _book.seriesTitleId,
+          isArabic: Loc.isArabic && _book.seriesTitleAr.isNotEmpty,
+        ),
+      if (_book.dimensionsCm.isNotEmpty)
+        BookFact(
+          Icons.straighten_rounded,
+          Loc.pick('Format Cetak', 'Dimensions', 'المقاس'),
+          _book.dimensionsCm,
+        ),
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        EditorialSpecStrip(items: specItems),
+        BookStatStrip(items: stats),
+        BookFactsCard(
+          title: Loc.pick(
+            'Data Kitab & Cetakan',
+            'Book & Edition Details',
+            'بيانات الطبعة والكتاب',
+          ),
+          rows: facts,
+        ),
         const SizedBox(height: OTSpacing.lg),
         if (hasAr) ...[
           Container(
@@ -667,8 +761,11 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
             child: EditorialUnderlineTabs<_SynopsisLang>(
               selected: _lang,
               onSelected: (v) => setState(() => _lang = v),
-              items: const [
-                (value: _SynopsisLang.id, label: 'Ringkasan'),
+              items: [
+                (
+                  value: _SynopsisLang.id,
+                  label: Loc.pick('Ringkasan', 'Summary', 'نبذة'),
+                ),
                 (value: _SynopsisLang.ar, label: 'نبذة بالعربية'),
               ],
             ),
@@ -691,9 +788,22 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
           Text(
             _book.synopsisId.isNotEmpty
                 ? _book.synopsisId
-                : 'Naskah kitab edisi digital resmi.',
+                : Loc.pick(
+                    'Naskah kitab edisi digital resmi.',
+                    'Official digital edition.',
+                    'النسخة الرقمية المعتمدة للكتاب.',
+                  ),
             style: OTTypography.body(color: primary),
           ),
+        const SizedBox(height: OTSpacing.md),
+        Text(
+          Loc.pick(
+            'Data kitab diambil dari katalog resmi Maktabah Fikih Tahawwulat dan naskah sumber tercetaknya.',
+            'Catalog details follow the official Maktabah Fikih Tahawwulat edition.',
+            'بيانات الطبعة منقولة من بطاقة الكتاب المعتمدة في مكتبة فقه التحوّلات.',
+          ),
+          style: OTTypography.caption(color: secondary),
+        ),
         const SizedBox(height: OTSpacing.xl),
         _buildTocPreviewSection(dark, primary, secondary),
       ],
@@ -896,14 +1006,17 @@ class _CoverLightboxScreen extends StatelessWidget {
                   child: SafeArea(
                     child: FadeTransition(
                       opacity: fade,
-                      child: IconButton.filled(
-                        style: IconButton.styleFrom(
-                          backgroundColor: OTColors.brandHeroElevated,
-                          foregroundColor: OTColors.onHero,
+                      child: DecoratedBox(
+                        decoration: const BoxDecoration(
+                          color: OTColors.brandHeroElevated,
+                          shape: BoxShape.circle,
                         ),
-                        tooltip: Loc.pick('Tutup', 'Close', 'إغلاق'),
-                        onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(Icons.close_rounded),
+                        child: IconButton(
+                          tooltip: Loc.pick('Tutup', 'Close', 'إغلاق'),
+                          color: OTColors.onHero,
+                          onPressed: () => Navigator.of(context).pop(),
+                          icon: const Icon(Icons.close_rounded),
+                        ),
                       ),
                     ),
                   ),

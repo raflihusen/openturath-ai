@@ -186,59 +186,7 @@ class _CenteredBookGridCardState extends State<_CenteredBookGridCard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  if (isExclusive) ...[
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Expanded(
-                          child: Container(
-                            height: 1,
-                            color: OTColors.borderStrong(dark),
-                          ),
-                        ),
-                        const SizedBox(width: OTSpacing.xs),
-                        Flexible(
-                          flex: 8,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: OTSpacing.sm,
-                                vertical: OTSpacing.xxs,
-                              ),
-                              decoration: BoxDecoration(
-                                color: OTColors.accent(dark),
-                                borderRadius: OTRadius.chipBorder,
-                              ),
-                              child: Text(
-                                Loc.pick(
-                                  '◆ EKSKLUSIF',
-                                  '◆ EXCLUSIVE',
-                                  '◆ خاص',
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.center,
-                                style: OTTypography.metadataTag(
-                                  color: OTColors.onAccent(dark),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: OTSpacing.xs),
-                        Expanded(
-                          child: Container(
-                            height: 1,
-                            color: OTColors.borderStrong(dark),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: OTSpacing.sm),
-                  ],
-
-                // Sampul kitab besar & tajam (BookCoverFrame memprioritaskan .webp lokal)
+                  // Sampul kitab besar & tajam (BookCoverFrame memprioritaskan .webp lokal)
                 Expanded(
                   child: Center(
                     child: FittedBox(
@@ -297,7 +245,11 @@ class _CenteredBookGridCardState extends State<_CenteredBookGridCard> {
                               'Owned · Ready',
                               'مملوك · جاهز',
                             )
-                          : '${ProductPricing.formatLocalPrice(book.priceIdr)} · ${book.pageCount} hal',
+                          : Loc.pick(
+                              '${ProductPricing.formatLocalPrice(book.priceIdr)} · ${book.pageCount} hal',
+                              '${ProductPricing.formatLocalPrice(book.priceIdr)} · ${book.pageCount} pp',
+                              '${ProductPricing.formatLocalPrice(book.priceIdr)} · ${toArabicIndicDigits(book.pageCount)} ص',
+                            ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
@@ -321,8 +273,12 @@ class _CenteredBookGridCardState extends State<_CenteredBookGridCard> {
                       Flexible(
                         child: Text(
                           widget.lastReadPage != null
-                              ? '${Loc.pick('Hal.', 'P.', 'ص')} ${widget.lastReadPage} / ${book.pageCount}'
-                              : '${book.pageCount} ${Loc.pick('hal', 'pp', 'ص')}',
+                              ? (Loc.isArabic
+                                  ? 'ص ${toArabicIndicDigits(widget.lastReadPage!)} / ${toArabicIndicDigits(book.pageCount)}'
+                                  : '${Loc.pick('Hal.', 'P.', 'ص')} ${widget.lastReadPage} / ${book.pageCount}')
+                              : (Loc.isArabic
+                                  ? '${toArabicIndicDigits(book.pageCount)} ص'
+                                  : '${book.pageCount} ${Loc.pick('hal', 'pp', 'ص')}'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
