@@ -1,17 +1,24 @@
 package com.openturath.ai
 
 import android.app.Activity
+import android.app.PendingIntent
 import android.content.Intent
+import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import androidx.core.content.FileProvider
 import java.io.File
+import java.io.FileInputStream
 
-/** Installs only a newer, same-package APK signed by the existing publisher. */
+/** Installs only a newer, same-package APK signed by the existing publisher via PackageInstaller.Session. */
 class AndroidUpdateInstaller(private val activity: Activity) {
-    companion object { const val INSTALL = 8092; const val PERMISSION = 8093 }
+    companion object {
+        const val INSTALL = 8092
+        const val PERMISSION = 8093
+        private const val ACTION_INSTALL_RESULT = "com.openturath.ai.INSTALL_RESULT"
+    }
+
     private val prefs get() = activity.getSharedPreferences("openturath_updater", 0)
 
     @Suppress("DEPRECATION")
@@ -48,40 +55,68 @@ class AndroidUpdateInstaller(private val activity: Activity) {
 
     fun install(path: String, expected: Long): String {
         val file = validate(path, expected)
-        prefs.edit().putString("path", file.path).putLong("build", expected).putString("status", "waiting").commit()
+        prefs.edit()
+            .putString("path", file.path)
+            .putLong("build", expected)
+            .putString("status", "waiting")
+            .putBoolean("pending_permission", false)
+            .commit()
+
         if (Build.VERSION.SDK_INT >= 26 && !activity.packageManager.canRequestPackageInstalls()) {
-            activity.startActivityForResult(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                Uri.parse("package:${activity.packageName}")), PERMISSION)
+            prefs.edit().putBoolean("pending_permission", true).apply()
+            activity.startActivity(
+                Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:${activity.packageName}"),
+                ),
+            )
             return "permission_required"
         }
-        val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", file)
-        val mime = "application/vnd.android.package-archive"
-        val installIntent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
-            setDataAndType(uri, mime)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            putExtra(Intent.EXTRA_RETURN_RESULT, true)
+
+        val packageInstaller = activity.packageManager.packageInstaller
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+            setAppPackageName(activity.packageName)
+            setSize(file.length())
+            if (Build.VERSION.SDK_INT >= 31) {
+                setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+            }
         }
-        if (installIntent.resolveActivity(activity.packageManager) != null) {
-            activity.startActivityForResult(installIntent, INSTALL)
-            return "started"
+        val sessionId = packageInstaller.createSession(params)
+        packageInstaller.openSession(sessionId).use { session ->
+            FileInputStream(file).use { input ->
+                session.openWrite("base.apk", 0, file.length()).use { output ->
+                    input.copyTo(output)
+                    session.fsync(output)
+                }
+            }
+            val callbackIntent = Intent(activity, InstallResultReceiver::class.java).apply {
+                action = ACTION_INSTALL_RESULT
+            }
+            val piFlags = PendingIntent.FLAG_UPDATE_CURRENT or
+                (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+            val statusIntent = PendingIntent.getBroadcast(activity, sessionId, callbackIntent, piFlags)
+            session.commit(statusIntent.intentSender)
         }
-        val viewIntent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, mime)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        return "started"
+    }
+
+    fun onResumeCheckPendingPermission() {
+        if (!prefs.getBoolean("pending_permission", false)) return
+        if (Build.VERSION.SDK_INT >= 26 && !activity.packageManager.canRequestPackageInstalls()) return
+        prefs.edit().putBoolean("pending_permission", false).apply()
+        val path = prefs.getString("path", null) ?: return
+        val build = prefs.getLong("build", 0)
+        if (build <= 0) return
+        try {
+            install(path, build)
+        } catch (_: Exception) {
+            prefs.edit().putString("status", "failed").apply()
         }
-        if (viewIntent.resolveActivity(activity.packageManager) != null) {
-            activity.startActivity(viewIntent)
-            return "started"
-        }
-        throw IllegalStateException("ERR_NO_INSTALLER:Pemasang paket Android tidak ditemukan di perangkat ini.")
     }
 
     fun onResult(request: Int, result: Int) {
         if (request == PERMISSION) {
-            if (Build.VERSION.SDK_INT < 26 || activity.packageManager.canRequestPackageInstalls()) {
-                try { install(requireNotNull(prefs.getString("path", null)), prefs.getLong("build", 0)) }
-                catch (_: Exception) { prefs.edit().putString("status", "failed").apply() }
-            } else prefs.edit().putString("status", "permission_denied").apply()
+            onResumeCheckPendingPermission()
         } else if (request == INSTALL) {
             prefs.edit().putString("status", if (result == Activity.RESULT_OK) "installed" else "cancelled").apply()
         }

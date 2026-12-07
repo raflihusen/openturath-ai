@@ -61,7 +61,11 @@ class DesktopUpdateInstaller {
     final target = plan['target'] as String;
     if (!p.isWithin(target, File(executable).absolute.path)) return;
     final stage = Directory(plan['stage'] as String);
-    if (!p.equals(p.dirname(stage.path), p.dirname(target)) ||
+    final allowedLocalStage =
+        p.join((await updateDirectory()).path, 'stage');
+    final inParent = p.equals(p.dirname(stage.path), p.dirname(target));
+    final inLocalStage = p.equals(p.dirname(stage.path), allowedLocalStage);
+    if ((!inParent && !inLocalStage) ||
         !p.basename(stage.path).startsWith('.ot-update')) {
       return;
     }
@@ -112,6 +116,130 @@ class DesktopUpdateInstaller {
     }
   }
 
+  /// Stages an update on disk and returns the detached command payload
+  /// so native C++/Swift can invoke it with `-NoRelaunch` on window close.
+  Future<Map<String, Object>> prepareCloseInstall({
+    required File package,
+    required String hash,
+    required int build,
+    required int installerProtocol,
+  }) async {
+    final normalizedHash = hash.toLowerCase();
+    final windows = Platform.isWindows;
+    if (!windows && !Platform.isMacOS) {
+      throw UnsupportedError('Desktop updater');
+    }
+    if (kReleaseMode && allowAdhocForTesting) {
+      throw StateError('Test signing bypass is forbidden in release builds');
+    }
+    if (windows && installerProtocol != 1) {
+      throw const FormatException(
+          'This Windows installer does not support automatic updating');
+    }
+    final target = windows
+        ? p.dirname(Platform.resolvedExecutable)
+        : p.dirname(p.dirname(p.dirname(Platform.resolvedExecutable)));
+    if (target.contains('\n') ||
+        target.contains('\r') ||
+        (Platform.isMacOS &&
+            (!target.endsWith('.app') ||
+                target.startsWith('/Volumes/') ||
+                target.contains('/AppTranslocation/')))) {
+      throw const OtaInstallException(
+        'app_location',
+        'Run the installed application from Applications before updating',
+        canOpenPackage: true,
+      );
+    }
+    final dir = await updateDirectory();
+    await dir.create(recursive: true);
+    final asset = windows ? 'windows_update.ps1' : 'macos_update.sh';
+    final helper = File(p.join(dir.path, asset));
+    await helper.writeAsString(
+        await rootBundle.loadString('assets/updater/$asset'),
+        flush: true);
+
+    String stage;
+    if (windows) {
+      try {
+        stage =
+            (await Directory(p.dirname(target)).createTemp('.ot-update-')).path;
+      } on FileSystemException {
+        final fallbackParent = Directory(p.join(dir.path, 'stage'));
+        await fallbackParent.create(recursive: true);
+        stage = (await fallbackParent.createTemp('.ot-update-')).path;
+      }
+    } else {
+      final result = await Process.run('/bin/sh', [
+        helper.path,
+        'prepare',
+        package.path,
+        target,
+        '$build',
+        normalizedHash,
+        allowAdhocForTesting ? '1' : '0'
+      ]).timeout(const Duration(minutes: 3));
+      if (result.exitCode != 0) {
+        final stderrText = (result.stderr as String? ?? '').trim();
+        throw _mapPrepareError(stderrText);
+      }
+      stage = (result.stdout as String).trim();
+    }
+
+    final plan = {
+      'target': target,
+      'stage': stage,
+      'build': build,
+      'package': package.path,
+      'sha256': normalizedHash,
+      'parentPid': pid,
+      'allowAdhocTest': allowAdhocForTesting,
+      'noRelaunch': true,
+    };
+    final receipt = File(p.join(dir.path, 'pending_install.json'));
+    final temporary = File('${receipt.path}.tmp');
+    await temporary.writeAsString(jsonEncode(plan), flush: true);
+    if (windows && await receipt.exists()) {
+      await receipt.delete();
+    }
+    await temporary.rename(receipt.path);
+
+    if (windows) {
+      final planFile = File(p.join(stage, 'plan.json'));
+      await planFile.writeAsString(jsonEncode(plan), flush: true);
+      return {
+        'executable': 'powershell.exe',
+        'arguments': [
+          '-NoLogo',
+          '-NoProfile',
+          '-NonInteractive',
+          '-ExecutionPolicy',
+          'Bypass',
+          '-File',
+          helper.path,
+          '-Plan',
+          planFile.path,
+          '-NoRelaunch',
+        ],
+        'stage': stage,
+      };
+    }
+
+    return {
+      'executable': '/bin/sh',
+      'arguments': [
+        helper.path,
+        'install',
+        stage,
+        target,
+        '$pid',
+        '$build',
+        'norelaunch',
+      ],
+      'stage': stage,
+    };
+  }
+
   Future<String> handoff(
       {required File package,
       required String hash,
@@ -156,12 +284,10 @@ class DesktopUpdateInstaller {
       try {
         stage =
             (await Directory(p.dirname(target)).createTemp('.ot-update-')).path;
-      } on FileSystemException catch (e) {
-        throw OtaInstallException(
-          'not_writable',
-          'Destination folder is not writable: ${e.message}',
-          canOpenPackage: true,
-        );
+      } on FileSystemException {
+        final fallbackParent = Directory(p.join(dir.path, 'stage'));
+        await fallbackParent.create(recursive: true);
+        stage = (await fallbackParent.createTemp('.ot-update-')).path;
       }
     } else {
       final result = await Process.run('/bin/sh', [
@@ -218,10 +344,9 @@ class DesktopUpdateInstaller {
         await Process.start(
             'powershell.exe',
             [
+              '-NoLogo',
               '-NoProfile',
               '-NonInteractive',
-              '-WindowStyle',
-              'Hidden',
               '-ExecutionPolicy',
               'Bypass',
               '-File',

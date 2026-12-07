@@ -2,9 +2,52 @@
 
 #include <optional>
 #include <algorithm>
+#include <string>
+#include <vector>
 #include <flutter_windows.h>
 
 #include "flutter/generated_plugin_registrant.h"
+
+namespace {
+
+std::wstring Utf16FromUtf8Str(const std::string& utf8) {
+  if (utf8.empty()) return std::wstring();
+  int len = ::MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), -1, nullptr, 0);
+  if (len <= 0) return std::wstring();
+  std::wstring out(static_cast<size_t>(len), L'\0');
+  ::MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), -1, &out[0], len);
+  if (!out.empty() && out.back() == L'\0') out.pop_back();
+  return out;
+}
+
+std::wstring QuoteWinArg(const std::wstring& arg) {
+  if (arg.empty()) return L"\"\"";
+  if (arg.find_first_of(L" \t\n\v\"") == std::wstring::npos) {
+    return arg;
+  }
+  std::wstring quoted = L"\"";
+  for (auto it = arg.begin();; ++it) {
+    unsigned backslashes = 0;
+    while (it != arg.end() && *it == L'\\') {
+      ++it;
+      ++backslashes;
+    }
+    if (it == arg.end()) {
+      quoted.append(backslashes * 2, L'\\');
+      break;
+    } else if (*it == L'"') {
+      quoted.append(backslashes * 2 + 1, L'\\');
+      quoted.push_back(L'"');
+    } else {
+      quoted.append(backslashes, L'\\');
+      quoted.push_back(*it);
+    }
+  }
+  quoted.push_back(L'"');
+  return quoted;
+}
+
+}  // namespace
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -33,8 +76,45 @@ bool FlutterWindow::OnCreate() {
       &flutter::StandardMethodCodec::GetInstance());
   updater_channel_->SetMethodCallHandler([this](const auto& call, auto result) {
     if (call.method_name() == "quitForUpdate") {
+      close_install_armed_ = false;
+      close_install_exe_.clear();
+      close_install_args_.clear();
+      quit_for_update_in_progress_ = true;
       result->Success(flutter::EncodableValue(true));
       PostMessage(GetHandle(), WM_CLOSE, 0, 0);
+    } else if (call.method_name() == "armCloseInstall") {
+      const auto* map = std::get_if<flutter::EncodableMap>(call.arguments());
+      if (!map) {
+        result->Success(flutter::EncodableValue(false));
+        return;
+      }
+      auto exe_it = map->find(flutter::EncodableValue("executable"));
+      auto args_it = map->find(flutter::EncodableValue("arguments"));
+      if (exe_it == map->end() || args_it == map->end()) {
+        result->Success(flutter::EncodableValue(false));
+        return;
+      }
+      const auto* exe = std::get_if<std::string>(&exe_it->second);
+      const auto* args = std::get_if<flutter::EncodableList>(&args_it->second);
+      if (!exe || exe->empty() || !args) {
+        result->Success(flutter::EncodableValue(false));
+        return;
+      }
+      std::vector<std::string> parsed_args;
+      for (const auto& item : *args) {
+        if (const auto* s = std::get_if<std::string>(&item)) {
+          parsed_args.push_back(*s);
+        }
+      }
+      close_install_exe_ = *exe;
+      close_install_args_ = std::move(parsed_args);
+      close_install_armed_ = true;
+      result->Success(flutter::EncodableValue(true));
+    } else if (call.method_name() == "disarmCloseInstall") {
+      close_install_armed_ = false;
+      close_install_exe_.clear();
+      close_install_args_.clear();
+      result->Success(flutter::EncodableValue(true));
     } else {
       result->NotImplemented();
     }
@@ -52,7 +132,32 @@ bool FlutterWindow::OnCreate() {
   return true;
 }
 
+void FlutterWindow::LaunchCloseInstallIfArmed() {
+  if (!close_install_armed_ || quit_for_update_in_progress_ ||
+      close_install_exe_.empty()) {
+    return;
+  }
+  close_install_armed_ = false;
+  std::wstring cmdline = QuoteWinArg(Utf16FromUtf8Str(close_install_exe_));
+  for (const auto& arg : close_install_args_) {
+    cmdline.push_back(L' ');
+    cmdline.append(QuoteWinArg(Utf16FromUtf8Str(arg)));
+  }
+  STARTUPINFOW si{};
+  si.cb = sizeof(si);
+  PROCESS_INFORMATION pi{};
+  std::vector<wchar_t> mutable_cmd(cmdline.begin(), cmdline.end());
+  mutable_cmd.push_back(L'\0');
+  if (::CreateProcessW(nullptr, mutable_cmd.data(), nullptr, nullptr, FALSE,
+                       CREATE_NO_WINDOW | DETACHED_PROCESS, nullptr, nullptr,
+                       &si, &pi)) {
+    ::CloseHandle(pi.hProcess);
+    ::CloseHandle(pi.hThread);
+  }
+}
+
 void FlutterWindow::OnDestroy() {
+  LaunchCloseInstallIfArmed();
   updater_channel_.reset();
   if (flutter_controller_) {
     flutter_controller_ = nullptr;

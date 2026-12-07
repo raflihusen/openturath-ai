@@ -4,12 +4,18 @@ import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Uri
+import android.webkit.WebSettings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private val updater by lazy { AndroidUpdateInstaller(this) }
+
+    override fun onResume() {
+        super.onResume()
+        updater.onResumeCheckPendingPermission()
+    }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
@@ -91,6 +97,15 @@ class MainActivity : FlutterActivity() {
                         result.success(true)
                     } catch (e: Exception) {
                         result.error("SHARE_FAILED", e.message, null)
+                    }
+                }
+                "getRuntimeUserAgent" -> {
+                    try {
+                        val raw = WebSettings.getDefaultUserAgent(this)
+                        val cleaned = raw.replace(Regex(";\\s*wv\\b", RegexOption.IGNORE_CASE), "")
+                        result.success(cleaned)
+                    } catch (_: Exception) {
+                        result.success("")
                     }
                 }
                 else -> result.notImplemented()

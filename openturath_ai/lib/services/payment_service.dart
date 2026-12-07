@@ -1,7 +1,6 @@
 import 'dart:convert';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:http/http.dart' as http;
+import 'auth_service.dart';
 import 'callable_gateway.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import '../core/constants.dart';
@@ -31,14 +30,7 @@ class PaymentService {
   }) async {
     // 1. Buat sesi checkout via endpoint mandiri VPS (otoritas utama produksi)
     if (!_hasCustomFunctions) {
-      String? idToken;
-      try {
-        if (Firebase.apps.isNotEmpty) {
-          idToken = await FirebaseAuth.instance.currentUser
-              ?.getIdToken()
-              .timeout(const Duration(seconds: 3), onTimeout: () => null);
-        }
-      } catch (_) {}
+      final idToken = await AuthService.readAuthoritativeBearerToken();
 
       // Otoritas pembayaran adalah VPS mandiri (maktabah.openturath.id).
       // Jangan pernah diam-diam jatuh ke Cloud Function legacy saat VPS sibuk/timeout.
@@ -235,10 +227,14 @@ class PaymentService {
     // 1. Cek langsung ke backend resmi VPS (maktabah.openturath.id)
     if (!_hasCustomFunctions) {
       try {
+        final idToken = await AuthService.readAuthoritativeBearerToken();
         final vpsUrl = Uri.parse(
             'https://maktabah.openturath.id/api/v1/payment/status?invoiceNumber=${Uri.encodeQueryComponent(cleanInvoice)}');
         final resp = await http.get(vpsUrl, headers: {
           'Accept': 'application/json',
+          'User-Agent': 'OpenTurathApp/1.0',
+          if (idToken != null && idToken.isNotEmpty)
+            'Authorization': 'Bearer $idToken',
         }).timeout(const Duration(seconds: 8));
 
         if (resp.statusCode == 200) {

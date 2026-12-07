@@ -209,7 +209,32 @@ class UpdateReadyDialog extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
 
-                    // Tombol Nanti Saja
+                    // Tombol Pasang saat ditutup / Nanti saja
+                    if (isDesktop && !updateService.isForcedUpdateRequired) ...[
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(
+                            minWidth: double.infinity, minHeight: 40),
+                        child: OutlinedButton(
+                          onPressed: updateService.isInstalling
+                              ? null
+                              : () async {
+                                  await updateService.armInstallOnClose(
+                                      silent: false);
+                                  if (context.mounted) {
+                                    Navigator.of(context).pop();
+                                  }
+                                },
+                          child: Text(
+                            Loc.tr('updateInstallOnCloseAction'),
+                            style: ScholarlyFonts.outfit(
+                              fontSize: OTFontSize.s14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                    ],
                     ConstrainedBox(
                       constraints: const BoxConstraints(
                           minWidth: double.infinity, minHeight: 40),

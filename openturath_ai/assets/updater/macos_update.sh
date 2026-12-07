@@ -49,7 +49,7 @@ if [ "$mode" = prepare ]; then
   complete=1
   printf '%s\n' "$stage"
 elif [ "$mode" = install ]; then
-  stage=$2; target=$3; oldpid=$4; build=$5
+  stage=$2; target=$3; oldpid=$4; build=$5; norelaunch=${6:-0}
   trap 'rc=$?; if [ "$rc" != 0 ]; then echo failed > "$stage/handoff_failed"; fi' EXIT
   case "$oldpid:$build" in *[!0-9:]*|:*) fail 'Invalid install request';; esac
   [ "$(cat "$stage/target")" = "$target" ] || fail 'Install target changed'
@@ -91,7 +91,9 @@ elif [ "$mode" = install ]; then
         /bin/mv "$stage/previous.app" "$target"
       fi
       echo rolled_back > "$stage/status"
-      /usr/bin/open -n "$target" || true
+      if [ "$norelaunch" != "1" ] && [ "$norelaunch" != "norelaunch" ]; then
+        /usr/bin/open -n "$target" || true
+      fi
     fi
     if [ "$result" != 0 ]; then echo failed > "$stage/handoff_failed"; fi
   }
@@ -100,6 +102,11 @@ elif [ "$mode" = install ]; then
   replaced=1
   /bin/mv "$stage/next.app" "$target"
   echo installed > "$stage/status"
+  if [ "$norelaunch" = "1" ] || [ "$norelaunch" = "norelaunch" ]; then
+    replaced=0
+    # Deferred confirmation runs at the user's next launch via confirmStartup().
+    exit 0
+  fi
   /usr/bin/open -n "$target"
   n=0
   while [ ! -f "$stage/confirmed" ]; do

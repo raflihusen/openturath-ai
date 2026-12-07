@@ -6,11 +6,13 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
 import '../core/app_config.dart';
 import '../core/firestore_public_doc.dart';
 import '../core/platform_release.dart';
 import '../core/localization.dart';
 import 'desktop_update_installer.dart';
+import 'signed_payload_verifier.dart';
 import 'telemetry_service.dart';
 import 'update_package_store.dart';
 
@@ -33,6 +35,10 @@ class UpdateInfo {
   final bool isDownloaded;
   final String? localFilePath;
   final int installerProtocol;
+  final int minSupportedVersionCode;
+  final int rolloutPercent;
+  final bool killSwitch;
+  final String channel;
 
   /// Null until the server supplies a total size; shows indeterminate progress.
   final double? downloadProgress;
@@ -47,6 +53,10 @@ class UpdateInfo {
     this.isDownloaded = false,
     this.localFilePath,
     this.downloadProgress,
+    this.minSupportedVersionCode = 0,
+    this.rolloutPercent = 100,
+    this.killSwitch = false,
+    this.channel = 'production',
   });
 
   UpdateInfo copyWith({
@@ -58,6 +68,10 @@ class UpdateInfo {
     bool? isDownloaded,
     String? localFilePath,
     double? downloadProgress,
+    int? minSupportedVersionCode,
+    int? rolloutPercent,
+    bool? killSwitch,
+    String? channel,
   }) {
     return UpdateInfo(
       installerProtocol: installerProtocol,
@@ -69,6 +83,11 @@ class UpdateInfo {
       isDownloaded: isDownloaded ?? this.isDownloaded,
       localFilePath: localFilePath ?? this.localFilePath,
       downloadProgress: downloadProgress ?? this.downloadProgress,
+      minSupportedVersionCode:
+          minSupportedVersionCode ?? this.minSupportedVersionCode,
+      rolloutPercent: rolloutPercent ?? this.rolloutPercent,
+      killSwitch: killSwitch ?? this.killSwitch,
+      channel: channel ?? this.channel,
     );
   }
 }
@@ -86,13 +105,17 @@ class UpdateService extends ChangeNotifier {
       required Future<Map<String, dynamic>?> Function() manifestLoader,
       required UpdatePackageStore store,
       Future<void> Function(UpdateInfo)? installer,
-      Future<bool> Function()? meteredCheck})
+      Future<bool> Function()? meteredCheck,
+      bool requireSignedManifest = false,
+      String stableRolloutId = 'test-device'})
       : _platformOverride = platform,
         _buildLoader = buildLoader,
         _manifestLoader = manifestLoader,
         _store = store,
         _installer = installer,
-        _meteredCheck = meteredCheck;
+        _meteredCheck = meteredCheck,
+        _requireSignedManifest = requireSignedManifest,
+        _stableRolloutIdOverride = stableRolloutId;
 
   TargetPlatform? _platformOverride;
   TargetPlatform get platform => _platformOverride ?? defaultTargetPlatform;
@@ -102,6 +125,8 @@ class UpdateService extends ChangeNotifier {
   Future<Map<String, dynamic>?> Function()? _manifestLoader;
   Future<void> Function(UpdateInfo)? _installer;
   Future<bool> Function()? _meteredCheck;
+  bool _requireSignedManifest = false;
+  String? _stableRolloutIdOverride;
   UpdatePackageStore? _store;
   bool _meteredApproved = false;
   UpdateStatus _status = UpdateStatus.idle;
@@ -112,6 +137,10 @@ class UpdateService extends ChangeNotifier {
   String? get lastError => _lastError;
   bool _canOpenPackageManually = false;
   bool get canOpenPackageManually => _canOpenPackageManually;
+  bool _isForcedUpdateRequired = false;
+  bool get isForcedUpdateRequired => _isForcedUpdateRequired;
+  bool _hasPendingCloseInstall = false;
+  bool get hasPendingCloseInstall => _hasPendingCloseInstall;
   bool get isInstalling => _status == UpdateStatus.installing;
   bool get isUpdateReady =>
       _status == UpdateStatus.readyToInstall &&
@@ -119,6 +148,8 @@ class UpdateService extends ChangeNotifier {
       _updateInfo?.localFilePath != null;
   bool _isChecking = false;
   DateTime? _lastCheckedAt;
+  static const _pendingCloseInstallKey = 'ot_pending_close_install_v1';
+  static const _rolloutSaltKey = 'ot_rollout_device_id_v1';
   static const recheckInterval = Duration(minutes: 30);
   @visibleForTesting
   static bool shouldRecheck(
@@ -158,7 +189,23 @@ class UpdateService extends ChangeNotifier {
     await retry();
   }
 
+  static Future<String> _resolveRolloutDeviceId(String? override) async {
+    if (override != null && override.isNotEmpty) return override;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final existing = prefs.getString(_rolloutSaltKey);
+      if (existing != null && existing.isNotEmpty) return existing;
+      final generated =
+          '${DateTime.now().microsecondsSinceEpoch}-${Platform.operatingSystem}';
+      await prefs.setString(_rolloutSaltKey, generated);
+      return generated;
+    } catch (_) {
+      return 'default-device';
+    }
+  }
+
   static Future<Map<String, dynamic>?> _fetchUpdateManifest() async {
+    var signatureRejected = false;
     try {
       final resp = await http.get(
         Uri.parse('https://maktabah.openturath.id/api/v1/config/update'),
@@ -168,18 +215,94 @@ class UpdateService extends ChangeNotifier {
         final decoded = jsonDecode(resp.body);
         if (decoded is Map) {
           final map = Map<String, dynamic>.from(decoded);
+          final hasSig = (map['signature'] ?? '').toString().trim().isNotEmpty;
+          if (hasSig) {
+            final verified = await SignedPayloadVerifier.verifyEnvelope(map);
+            if (!verified) {
+              signatureRejected = true;
+              unawaited(TelemetryService.instance.reportError(
+                'Ed25519 manifest signature rejected',
+                StackTrace.current,
+                context: 'ota_manifest_signature_rejected',
+                severity: 'critical',
+              ));
+              throw const FormatException('signature_rejected');
+            }
+          } else {
+            signatureRejected = true;
+            unawaited(TelemetryService.instance.reportError(
+              'Update manifest missing Ed25519 signature',
+              StackTrace.current,
+              context: 'ota_manifest_signature_rejected',
+              severity: 'critical',
+            ));
+            throw const FormatException('signature_missing');
+          }
           if (map['data'] is Map) {
             return Map<String, dynamic>.from(map['data'] as Map);
           }
           return map;
         }
       }
-    } catch (_) {}
+    } catch (e) {
+      if (signatureRejected || e is FormatException) rethrow;
+    }
     return FirestorePublicDoc.fetch(
       'app_config',
       'version',
       timeout: const Duration(seconds: 12),
     );
+  }
+
+  /// Arms silent background installation when the desktop app closes (`WM_CLOSE` / Cmd+Q).
+  Future<bool> armInstallOnClose({bool silent = true}) async {
+    if (!isUpdateReady || !_desktop) return false;
+    final info = _updateInfo!;
+    final path = info.localFilePath;
+    if (path == null || path.isEmpty) return false;
+    try {
+      final file = File(path);
+      if (!await file.exists()) return false;
+      if (_installer != null) {
+        _hasPendingCloseInstall = true;
+        if (!silent) notifyListeners();
+        return true;
+      }
+      final plan = await const DesktopUpdateInstaller().prepareCloseInstall(
+        package: file,
+        hash: info.sha256Hash!,
+        build: info.latestVersionCode,
+        installerProtocol: info.installerProtocol,
+      );
+      final armed = await const MethodChannel('com.openturath.ai/updater')
+          .invokeMethod<bool>('armCloseInstall', plan)
+          .timeout(const Duration(seconds: 3));
+      _hasPendingCloseInstall = armed == true;
+      if (_hasPendingCloseInstall) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setInt(_pendingCloseInstallKey, info.latestVersionCode);
+      }
+      if (!silent) notifyListeners();
+      return _hasPendingCloseInstall;
+    } catch (error) {
+      debugPrint('[Updater] armInstallOnClose skipped: ${error.runtimeType}');
+      return false;
+    }
+  }
+
+  Future<void> disarmInstallOnClose() async {
+    _hasPendingCloseInstall = false;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_pendingCloseInstallKey);
+    } catch (_) {}
+    if (_desktop && _installer == null) {
+      try {
+        await const MethodChannel('com.openturath.ai/updater')
+            .invokeMethod<void>('disarmCloseInstall')
+            .timeout(const Duration(seconds: 2));
+      } catch (_) {}
+    }
   }
 
   Future<void> retry() async {
@@ -208,14 +331,44 @@ class UpdateService extends ChangeNotifier {
           .timeout(const Duration(seconds: 15));
       final data = await (_manifestLoader?.call() ?? _fetchUpdateManifest())
           .timeout(const Duration(seconds: 20));
-      final release = data == null
+      if (data != null &&
+          (_requireSignedManifest ||
+              (data['signature'] ?? '').toString().trim().isNotEmpty)) {
+        final ok = await SignedPayloadVerifier.verifyEnvelope(data);
+        if (!ok) {
+          unawaited(TelemetryService.instance.reportError(
+            'Ed25519 manifest signature rejected',
+            StackTrace.current,
+            context: 'ota_manifest_signature_rejected',
+            severity: 'critical',
+          ));
+          throw const FormatException('signature_rejected');
+        }
+      }
+      final effectiveData =
+          (data != null && data['data'] is Map && data['platforms'] == null)
+              ? Map<String, dynamic>.from(data['data'] as Map)
+              : data;
+      final release = effectiveData == null
           ? null
-          : PlatformRelease.parse(data, platform,
+          : PlatformRelease.parse(effectiveData, platform,
               edition: AppConfig.isGuruEdition ? 'guru' : 'standard');
       if (release == null || release.build <= current) {
+        _isForcedUpdateRequired = release?.killSwitch == true;
         _updateInfo = null;
         _status = UpdateStatus.idle;
       } else {
+        final forced = release.killSwitch ||
+            (release.minSupportedBuild > 0 &&
+                current < release.minSupportedBuild);
+        _isForcedUpdateRequired = forced;
+        final rolloutId = await _resolveRolloutDeviceId(_stableRolloutIdOverride);
+        if (!forced && !release.isWithinRollout(rolloutId)) {
+          _updateInfo = null;
+          _status = UpdateStatus.idle;
+          _lastCheckedAt = DateTime.now();
+          return;
+        }
         foundNewerRelease = true;
         if (release.sha256 == null ||
             (platform == TargetPlatform.windows &&
@@ -238,7 +391,11 @@ class UpdateService extends ChangeNotifier {
             apkUrl: release.url.toString(),
             releaseNotes: release.notes,
             sha256Hash: release.sha256,
-            installerProtocol: release.installerProtocol);
+            installerProtocol: release.installerProtocol,
+            minSupportedVersionCode: release.minSupportedBuild,
+            rolloutPercent: release.rolloutPercent,
+            killSwitch: release.killSwitch,
+            channel: release.channel);
         if (!_meteredApproved && await _onMeteredNetwork()) {
           _status = UpdateStatus.awaitingDownload;
           _lastCheckedAt = DateTime.now();
@@ -259,13 +416,22 @@ class UpdateService extends ChangeNotifier {
         _updateInfo = _updateInfo!.copyWith(
             isDownloaded: true, localFilePath: file.path, downloadProgress: 1);
         _status = UpdateStatus.readyToInstall;
+        if (_desktop && !isForcedUpdateRequired) {
+          unawaited(armInstallOnClose(silent: true));
+        }
       }
       _lastCheckedAt = DateTime.now();
-    } catch (error) {
+    } catch (error, stack) {
       debugPrint('[Updater] Check/download failed: ${error.runtimeType}');
       if (foundNewerRelease) {
         _status = UpdateStatus.error;
         _lastError = Loc.tr('updateDownloadFailed');
+        unawaited(TelemetryService.instance.reportError(
+          error,
+          stack,
+          context: 'ota_download_failed',
+          extra: {'code': 'download_failed', 'platform': platform.name},
+        ));
       } else {
         // Kegagalan cek manifes senyap saat offline tidak boleh memunculkan
         // banner galat di Beranda.
@@ -304,6 +470,7 @@ class UpdateService extends ChangeNotifier {
       if (_installer != null) {
         await _installer!(info);
       } else if (_desktop) {
+        await disarmInstallOnClose();
         final stage = await const DesktopUpdateInstaller().handoff(
             package: file,
             hash: info.sha256Hash!,

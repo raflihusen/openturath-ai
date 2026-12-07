@@ -121,7 +121,9 @@ class UpdateReadyBanner extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       isDesktop
-                          ? Loc.tr('updateBannerDescDesktop')
+                          ? (updateService.hasPendingCloseInstall
+                              ? Loc.tr('updateAutoCloseArmed')
+                              : Loc.tr('updateBannerDescDesktop'))
                           : Loc.tr('updateBannerDescMobile'),
                       style: ScholarlyFonts.outfit(
                         fontSize: OTFontSize.s12,

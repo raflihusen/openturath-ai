@@ -3458,4 +3458,44 @@ const copyCatalog = <String, List<String>>{
     "Daily conversation quota is temporarily paused. Earlier answers remain readable and copyable.",
     "تم إيقاف المحادثة مؤقتًا بعد بلوغ الحدّ اليومي. يمكنك متابعة قراءة الإجابات السابقة ونسخها."
   ],
+  "updateAutoCloseArmed": [
+    "Siap terpasang otomatis saat aplikasi ditutup — atau perbarui sekarang.",
+    "Ready to install automatically when the app closes — or update now.",
+    "جاهز للتثبيت تلقائيًا عند إغلاق التطبيق — أو حدّث الآن."
+  ],
+  "updateInstallOnCloseAction": [
+    "Pasang saat ditutup",
+    "Install on close",
+    "التثبيت عند الإغلاق"
+  ],
+  "updateForceTitle": [
+    "Pembaruan wajib tersedia",
+    "Required Update Available",
+    "يتوفّر تحديث إلزامي"
+  ],
+  "updateForceBody": [
+    "Versi aplikasi ini perlu diperbarui demi keamanan dan kestabilan koneksi AI.",
+    "This app version must be updated for security and AI connection stability.",
+    "يجب تحديث هذا الإصدار حفاظًا على الأمان واستقرار الاتصال بالذكاء الاصطناعي."
+  ],
+  "roomStageSlotAllocation": [
+    "Menyiapkan ruang kitab pribadi Anda",
+    "Allocating your personal study notebook",
+    "جارٍ تخصيص مساحة كتابك الخاصة"
+  ],
+  "roomStageInviteQueued": [
+    "Mengirim izin akses ke akun Google Anda",
+    "Sending access permission to your Google account",
+    "جارٍ إرسال إذن الوصول إلى حسابك في Google"
+  ],
+  "roomStageSyncWait": [
+    "Menunggu sinkronisasi akses dari Google",
+    "Waiting for Google access sync",
+    "بانتظار مزامنة الإذن من Google"
+  ],
+  "roomProvisionCountdown": [
+    "mencoba ulang otomatis dalam {0} detik.",
+    "retrying automatically in {0}s.",
+    "إعادة المحاولة تلقائيًا خلال {0} ثانية."
+  ],
 };

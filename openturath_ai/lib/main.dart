@@ -38,8 +38,12 @@ import 'core/app_transition.dart';
 import 'core/app_copy.dart';
 import 'core/localization.dart';
 import 'services/auth_failure_reporter.dart';
+import 'services/dynamic_config_service.dart';
 import 'services/telemetry_service.dart';
+import 'services/update_service.dart';
 import 'widgets/app_error_state.dart';
+import 'core/design/ot_colors.dart';
+import 'core/design/ot_typography.dart';
 
 // The browser workspace remains available only as an explicit development
 // experiment. The shipped entry keeps OpenTurath's native application shell.
@@ -62,6 +66,12 @@ void _configureAfterFirebaseInit() {
   }
   TelemetryService.instance.init();
   unawaited(AuthFailureReporter.loadAppVersion());
+  unawaited(
+    DynamicConfigService.instance.initFromCache().then(
+          (_) => DynamicConfigService.instance.refresh(),
+        ),
+  );
+  unawaited(UpdateService().checkForUpdatesSilently());
   if (kReleaseMode) {
     ErrorWidget.builder = (_) => const ReleaseErrorSurface();
   }
@@ -88,24 +98,28 @@ Future<void> main() async {
       DeviceOrientation.portraitDown,
     ]);
   }
-  // Persiapan WebView tidak boleh menahan frame pertama tanpa batas: bila
-  // platform menggantung, aplikasi tetap terbuka dan ruang web melaporkan
-  // masalahnya sendiri.
-  try {
-    await DesktopWebViewRuntime.prepare().timeout(const Duration(seconds: 25));
-  } catch (_) {
-    DesktopWebViewRuntime.problem ??=
-        'Ruang web belum siap pada waktunya. Tutup dan buka kembali aplikasi.';
-  }
-
-  // Load configuration
-  try {
-    await AppConfig.init().timeout(const Duration(seconds: 10));
-    final prefs = await SharedPreferences.getInstance()
-        .timeout(const Duration(seconds: 10));
-    AgentSessionTab.defaultFontScale =
-        (prefs.getDouble('turath_font_zoom_level') ?? 1.0).clamp(0.85, 1.6);
-  } catch (_) {}
+  // Jalankan persiapan WebView, konfigurasi lokal, dan preferensi secara paralel
+  // dengan batas waktu tegas agar startup tetap cepat (REL-10).
+  await Future.wait([
+    () async {
+      try {
+        await DesktopWebViewRuntime.prepare()
+            .timeout(const Duration(seconds: 15));
+      } catch (_) {
+        DesktopWebViewRuntime.problem ??=
+            'Ruang web belum siap pada waktunya. Tutup dan buka kembali aplikasi.';
+      }
+    }(),
+    () async {
+      try {
+        await AppConfig.init().timeout(const Duration(seconds: 8));
+        final prefs = await SharedPreferences.getInstance()
+            .timeout(const Duration(seconds: 6));
+        AgentSessionTab.defaultFontScale =
+            (prefs.getDouble('turath_font_zoom_level') ?? 1.0).clamp(0.85, 1.6);
+      } catch (_) {}
+    }(),
+  ]);
 
   // ── Status bar transparan awal ──
   SystemChrome.setSystemUIOverlayStyle(
@@ -274,14 +288,27 @@ class OpenTurathApp extends StatelessWidget {
                 locale: Locale(currentLocale),
                 supportedLocales: Loc.supportedLocales,
                 localizationsDelegates: GlobalMaterialLocalizations.delegates,
-                builder: (context, child) => LocaleScope(
+                builder: (context, child) {
+                  final wrapped = LocaleScope(
                     child: Directionality(
-                  textDirection: currentLocale == 'ar'
-                      ? TextDirection.rtl
-                      : TextDirection.ltr,
-                  child: AppTransitionHost(
-                      child: child ?? const SizedBox.shrink()),
-                )),
+                      textDirection: currentLocale == 'ar'
+                          ? TextDirection.rtl
+                          : TextDirection.ltr,
+                      child: AppTransitionHost(
+                        child: child ?? const SizedBox.shrink(),
+                      ),
+                    ),
+                  );
+                  return ListenableBuilder(
+                    listenable: UpdateService(),
+                    builder: (ctx, _) {
+                      if (UpdateService().isForcedUpdateRequired) {
+                        return ForcedUpdateScreen(isDark: isDark);
+                      }
+                      return wrapped;
+                    },
+                  );
+                },
 
                 // ── Initial Route ──
                 initialRoute: AppRoutes.splash,
@@ -417,6 +444,82 @@ class OpenTurathApp extends StatelessWidget {
           },
         );
       },
+    );
+  }
+}
+
+/// Blocking full-screen monochrome gate when `kill_switch` is true or
+/// `currentBuild < min_supported_version_code` (OTA-08).
+class ForcedUpdateScreen extends StatelessWidget {
+  const ForcedUpdateScreen({super.key, required this.isDark});
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final update = UpdateService();
+    final ink = OTColors.textPrimary(isDark);
+    final muted = OTColors.textSecondary(isDark);
+    return Scaffold(
+      backgroundColor: OTColors.canvas(isDark),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.system_update_rounded, size: 48, color: ink),
+                  const SizedBox(height: 16),
+                  Text(
+                    Loc.tr('updateForceTitle'),
+                    textAlign: TextAlign.center,
+                    style: OTTypography.screenTitle(color: ink),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    Loc.tr('updateForceBody'),
+                    textAlign: TextAlign.center,
+                    style: OTTypography.body(color: muted),
+                  ),
+                  const SizedBox(height: 20),
+                  if (update.status == UpdateStatus.downloading ||
+                      update.isInstalling)
+                    LinearProgressIndicator(
+                      value: update.isInstalling
+                          ? null
+                          : update.updateInfo?.downloadProgress,
+                      color: ink,
+                    )
+                  else
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: () {
+                          if (update.isUpdateReady) {
+                            update.installNow();
+                          } else {
+                            update.retry();
+                          }
+                        },
+                        style: FilledButton.styleFrom(
+                          backgroundColor: OTColors.accent(isDark),
+                          foregroundColor: OTColors.onAccent(isDark),
+                        ),
+                        child: Text(
+                          update.isUpdateReady
+                              ? Loc.tr('updateBannerActionMobile')
+                              : Loc.tr('updateRetry'),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/app_config.dart';
@@ -222,7 +221,32 @@ class AgentService {
   );
 
   static const _assignedUrlCachePrefix = 'ot_assigned_notebook_v1_';
-  static final Map<String, String> _assignedUrlMemoryCache = {};
+  static final Map<String, _AssignedUrlCacheEntry> _assignedUrlMemoryCache = {};
+
+  static DateTime? _resolveEntitlementExpiry(UserModel? user, String agentId) {
+    if (user == null) return null;
+    final rawLower = agentId.trim().toLowerCase();
+    final mappedKey =
+        entitlementKeys[agentId] ?? entitlementKeys[rawLower] ?? rawLower;
+    final candidates = <ModuleEntitlement?>[
+      user.entitlements[mappedKey],
+      user.entitlements[agentId],
+      user.entitlements[rawLower],
+      user.entitlements['all_access'],
+      user.entitlements['all_ai'],
+      user.entitlements['all_specialists'],
+      user.entitlements['all_disciplines'],
+    ];
+    DateTime? latest;
+    for (final ent in candidates) {
+      if (ent != null && ent.isActive && ent.expiry != null) {
+        if (latest == null || ent.expiry!.isAfter(latest)) {
+          latest = ent.expiry;
+        }
+      }
+    }
+    return latest ?? user.subscriptionExpiry;
+  }
 
   /// Satukan alias agen yang merujuk entitas notebook yang sama (mis. `fiqh_syafii`
   /// dan `fiqh_syafii_muhaqqiq`) ke satu kunci sticky cache, sambil menjaga kelima
@@ -242,31 +266,113 @@ class AgentService {
   static String _assignedCacheKey(String email, String agentId) =>
       '$_assignedUrlCachePrefix${email.trim().toLowerCase()}|${_canonicalCacheScope(agentId)}';
 
+  static _AssignedUrlCacheEntry? _decodeCacheEntry(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    if (trimmed.startsWith('{')) {
+      try {
+        final decoded = jsonDecode(trimmed);
+        if (decoded is Map) {
+          final url = (decoded['url'] ?? '').toString().trim();
+          if (url.isEmpty) return null;
+          final expRaw = decoded['expiresAtMs'];
+          final expMs = expRaw is num
+              ? expRaw.toInt()
+              : int.tryParse('${expRaw ?? ''}');
+          final rev = decoded['rev']?.toString();
+          return _AssignedUrlCacheEntry(
+            url: url,
+            expiresAtMs: expMs,
+            rev: rev,
+          );
+        }
+      } catch (_) {
+        return null;
+      }
+    }
+    if (trimmed.startsWith('https://')) {
+      return _AssignedUrlCacheEntry(url: trimmed);
+    }
+    return null;
+  }
+
+  @visibleForTesting
+  static Future<String?> readAssignedUrlCache(
+    String email,
+    String agentId, {
+    int? nowMs,
+  }) =>
+      _readAssignedUrlCache(email, agentId, nowMs: nowMs);
+
+  @visibleForTesting
+  static Future<void> saveAssignedUrlCache(
+    String email,
+    String agentId,
+    String url, {
+    int? expiresAtMs,
+    String? rev,
+  }) =>
+      _saveAssignedUrlCache(
+        email,
+        agentId,
+        url,
+        expiresAtMs: expiresAtMs,
+        rev: rev,
+      );
+
   static Future<String?> _readAssignedUrlCache(
-      String email, String agentId) async {
+    String email,
+    String agentId, {
+    int? nowMs,
+  }) async {
     if (email.isEmpty) return null;
+    final currentMs = nowMs ?? DateTime.now().millisecondsSinceEpoch;
     final key = _assignedCacheKey(email, agentId);
     final mem = _assignedUrlMemoryCache[key];
-    if (mem != null && mem.isNotEmpty) return mem;
+    if (mem != null) {
+      if (mem.isExpiredAt(currentMs)) {
+        _assignedUrlMemoryCache.remove(key);
+      } else if (mem.url.isNotEmpty) {
+        return mem.url;
+      }
+    }
     try {
       final prefs = await SharedPreferences.getInstance();
       final stored = prefs.getString(key);
       if (stored != null && stored.isNotEmpty) {
-        _assignedUrlMemoryCache[key] = stored;
-        return stored;
+        final entry = _decodeCacheEntry(stored);
+        if (entry == null || entry.isExpiredAt(currentMs)) {
+          _assignedUrlMemoryCache.remove(key);
+          await prefs.remove(key);
+          return null;
+        }
+        _assignedUrlMemoryCache[key] = entry;
+        return entry.url;
       }
     } catch (_) {}
     return null;
   }
 
   static Future<void> _saveAssignedUrlCache(
-      String email, String agentId, String url) async {
+    String email,
+    String agentId,
+    String url, {
+    int? expiresAtMs,
+    String? rev,
+  }) async {
     if (email.isEmpty || url.isEmpty) return;
+    final defaultTtlMs =
+        DateTime.now().add(const Duration(hours: 6)).millisecondsSinceEpoch;
+    final entry = _AssignedUrlCacheEntry(
+      url: url,
+      expiresAtMs: expiresAtMs ?? defaultTtlMs,
+      rev: rev,
+    );
     final key = _assignedCacheKey(email, agentId);
-    _assignedUrlMemoryCache[key] = url;
+    _assignedUrlMemoryCache[key] = entry;
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(key, url);
+      await prefs.setString(key, jsonEncode(entry.toJson()));
     } catch (_) {}
   }
 
@@ -312,14 +418,7 @@ class AgentService {
         return null;
       }
     }
-    try {
-      if (Firebase.apps.isNotEmpty) {
-        return await FirebaseAuth.instance.currentUser
-            ?.getIdToken(forceRefresh)
-            .timeout(const Duration(seconds: 5));
-      }
-    } catch (_) {}
-    return null;
+    return AuthService.readAuthoritativeBearerToken(forceRefresh: forceRefresh);
   }
 
   Future<http.Response> _postGetAgentUrl(
@@ -369,6 +468,7 @@ class AgentService {
     String agentId,
     String email, {
     required bool forceRefresh,
+    int? entitlementExpiryMs,
   }) async {
     var idToken = await _readAuthToken(forceRefresh: false);
     var res = await _postGetAgentUrl(
@@ -378,8 +478,8 @@ class AgentService {
       idToken: idToken,
     );
 
-    // Bila token 1-jam Firebase kedaluwarsa (401/403 unauthenticated),
-    // segarkan token sekali secara paksa lalu ulangi permintaan ke VPS.
+    // Bila token 1-jam Firebase kedaluwarsa (401/403 unauthenticated/invalid_credential),
+    // segarkan token sekali secara paksa lalu ulangi permintaan ke VPS (REL-01).
     if (res.statusCode == 401 || res.statusCode == 403) {
       dynamic decoded;
       try {
@@ -387,7 +487,12 @@ class AgentService {
       } catch (_) {}
       final errMap = _extractErrorMap(decoded);
       final errCode = (errMap['code'] ?? '').toString().trim().toLowerCase();
-      final isUnauth = res.statusCode == 401 || errCode == 'unauthenticated';
+      final errReason =
+          (errMap['reason'] ?? '').toString().trim().toLowerCase();
+      final isUnauth = res.statusCode == 401 ||
+          errCode == 'unauthenticated' ||
+          errCode == 'invalid_credential' ||
+          errReason == 'invalid_credential';
       if (isUnauth) {
         final refreshedToken = await _readAuthToken(forceRefresh: true);
         if (refreshedToken != null &&
@@ -408,6 +513,7 @@ class AgentService {
     try {
       decodedBody = jsonDecode(res.body);
     } catch (_) {}
+    final reqId = res.headers['x-request-id']?.trim();
 
     if (res.statusCode == 202 ||
         res.statusCode == 200 ||
@@ -433,15 +539,39 @@ class AgentService {
             .toLowerCase();
 
         // Jika akses sedang disiapkan/relokasi di antrean worker (provisioning),
-        // hapus sticky lama & JANGAN fallback ke Master ID agar user kloning tidak terkena Minta Akses.
+        // hapus sticky lama & teruskan stage + retryAfter ke UI (REL-07).
         if (res.statusCode == 202 ||
             status == 'provisioning' ||
             reason == 'access_provisioning') {
           await removeAssignedUrlCache(email, agentId);
-          throw const AgentAccessException(
+          final stage = (resultObj['stage'] ??
+                  detailObj['stage'] ??
+                  decodedBody['stage'] ??
+                  '')
+              .toString()
+              .trim();
+          final rawRetry = resultObj['retry_after_seconds'] ??
+              detailObj['retry_after_seconds'] ??
+              decodedBody['retry_after_seconds'] ??
+              res.headers['retry-after'];
+          final retryAfter = rawRetry is num
+              ? rawRetry.toInt()
+              : int.tryParse('${rawRetry ?? ''}');
+          final rawQueue = resultObj['queue_position'] ??
+              detailObj['queue_position'] ??
+              decodedBody['queue_position'];
+          final queuePos = rawQueue is num
+              ? rawQueue.toInt()
+              : int.tryParse('${rawQueue ?? ''}');
+          throw AgentAccessException(
             'failed-precondition',
-            'Akses AI sedang disiapkan oleh server. Mohon tunggu beberapa detik lalu coba lagi.',
+            (resultObj['message'] ?? detailObj['message'])?.toString() ??
+                'Akses AI sedang disiapkan oleh server. Mohon tunggu beberapa detik lalu coba lagi.',
             reason: 'access_provisioning',
+            requestId: reqId,
+            stage: stage.isNotEmpty ? stage : null,
+            retryAfterSeconds: retryAfter,
+            queuePosition: queuePos,
           );
         }
 
@@ -457,14 +587,30 @@ class AgentService {
             final normalized = uri
                 .replace(host: NotebookNavigation.canonicalHost)
                 .toString();
-            await _saveAssignedUrlCache(email, agentId, normalized);
+            final rev = res.headers['x-ot-assignment-rev']?.trim() ??
+                resultObj['assignment_rev']?.toString();
+            final sixHoursMs = DateTime.now()
+                .add(const Duration(hours: 6))
+                .millisecondsSinceEpoch;
+            final expMs = entitlementExpiryMs != null &&
+                    entitlementExpiryMs < sixHoursMs
+                ? entitlementExpiryMs
+                : sixHoursMs;
+            await _saveAssignedUrlCache(
+              email,
+              agentId,
+              normalized,
+              expiresAtMs: expMs,
+              rev: rev,
+            );
             return normalized;
           }
         }
       }
-      throw const AgentAccessException(
+      throw AgentAccessException(
         'invalid-response',
         'Respons alamat AI dari server tidak valid.',
+        requestId: reqId,
       );
     }
 
@@ -473,11 +619,15 @@ class AgentService {
     final errReason = (errMap['reason'] ?? '').toString().trim().toLowerCase();
 
     if (res.statusCode == 401 ||
-        (res.statusCode == 403 && errCode == 'unauthenticated')) {
-      throw const AgentAccessException(
+        (res.statusCode == 403 &&
+            (errCode == 'unauthenticated' ||
+                errCode == 'invalid_credential' ||
+                errReason == 'invalid_credential'))) {
+      throw AgentAccessException(
         'unauthenticated',
         'Sesi autentikasi perlu diperbarui. Silakan masuk kembali untuk membuka AI.',
-        reason: 'unauthenticated',
+        reason: errReason.isNotEmpty ? errReason : 'unauthenticated',
+        requestId: reqId,
       );
     }
 
@@ -487,20 +637,44 @@ class AgentService {
         'permission-denied',
         'Akses ke modul AI ini memerlukan paket langganan atau voucher aktif.',
         reason: errReason.isNotEmpty ? errReason : 'entitlement_required',
+        requestId: reqId,
       );
     }
 
     if (res.statusCode == 429) {
-      throw const AgentAccessException(
+      throw AgentAccessException(
         'resource-exhausted',
         'Permintaan sedang padat. Mohon tunggu beberapa detik lalu coba lagi.',
         reason: 'request_rate_limited',
+        requestId: reqId,
+      );
+    }
+
+    if (res.statusCode == 503 &&
+        (errReason == 'master_unavailable' ||
+            errReason == 'notebook_unavailable')) {
+      throw AgentAccessException(
+        'failed-precondition',
+        Loc.tr('roomNotebookUnavailable'),
+        reason: errReason,
+        requestId: reqId,
+      );
+    }
+
+    if (res.statusCode == 504) {
+      throw AgentAccessException(
+        'deadline-exceeded',
+        Loc.tr('errServerTimeout'),
+        reason: 'server_timeout',
+        requestId: reqId,
       );
     }
 
     throw AgentAccessException(
       'unavailable',
       Loc.tr('errServiceUnavailable'),
+      reason: errReason.isNotEmpty ? errReason : 'http_${res.statusCode}',
+      requestId: reqId,
     );
   }
 
@@ -563,18 +737,25 @@ class AgentService {
       }
 
       if (email.isNotEmpty) {
+        final entitlementExpiryMs =
+            _resolveEntitlementExpiry(effectiveUser, agentId)
+                ?.millisecondsSinceEpoch;
         final previousSticky = await _readAssignedUrlCache(email, agentId);
 
         // Stale-while-revalidate: bila URL kloning untuk (email, entity) sudah ada
-        // di sticky cache dan tidak sedang forceRefresh, langsung kembalikan dalam 0 ms
-        // agar WebView segera memuat, sambil menyegarkan penugasan VPS di latar belakang.
+        // di sticky cache, belum kedaluwarsa (REL-06), dan tidak sedang forceRefresh,
+        // langsung kembalikan dalam 0 ms agar WebView segera memuat sambil menyegarkan di latar belakang.
         if (!forceRefresh &&
             previousSticky != null &&
             previousSticky.isNotEmpty) {
           Future<void>(() async {
             try {
-              final fresh = await _fetchVpsAssignedUrl(agentId, email,
-                  forceRefresh: false);
+              final fresh = await _fetchVpsAssignedUrl(
+                agentId,
+                email,
+                forceRefresh: false,
+                entitlementExpiryMs: entitlementExpiryMs,
+              );
               if (fresh.isNotEmpty && fresh != previousSticky) {
                 onBackgroundRefresh?.call(fresh);
               }
@@ -590,10 +771,14 @@ class AgentService {
           return previousSticky;
         }
 
-        // Cold cache atau forceRefresh: tanyakan penugasan notebook/kloning ke VPS.
+        // Cold cache, kedaluwarsa, atau forceRefresh: tanyakan penugasan notebook/kloning ke VPS.
         try {
-          return await _fetchVpsAssignedUrl(agentId, email,
-              forceRefresh: forceRefresh);
+          return await _fetchVpsAssignedUrl(
+            agentId,
+            email,
+            forceRefresh: forceRefresh,
+            entitlementExpiryMs: entitlementExpiryMs,
+          );
         } on AgentAccessException catch (e) {
           // Provisioning dan pencabutan hak akses TIDAK BOLEH pernah ditutup fallback.
           if (e.reason == 'access_provisioning' ||
@@ -768,13 +953,43 @@ class TrialUsage {
   final int? questionsRemaining;
 }
 
+class _AssignedUrlCacheEntry {
+  const _AssignedUrlCacheEntry({
+    required this.url,
+    this.expiresAtMs,
+    this.rev,
+  });
+
+  final String url;
+  final int? expiresAtMs;
+  final String? rev;
+
+  bool isExpiredAt(int nowMs) => expiresAtMs != null && nowMs >= expiresAtMs!;
+
+  Map<String, dynamic> toJson() => {
+        'url': url,
+        if (expiresAtMs != null) 'expiresAtMs': expiresAtMs,
+        if (rev != null && rev!.isNotEmpty) 'rev': rev,
+      };
+}
+
 class AgentAccessException implements Exception {
-  const AgentAccessException(this.code, this.message,
-      {this.reason, this.requestId});
+  const AgentAccessException(
+    this.code,
+    this.message, {
+    this.reason,
+    this.requestId,
+    this.stage,
+    this.retryAfterSeconds,
+    this.queuePosition,
+  });
   final String code;
   final String message;
   final String? reason;
   final String? requestId;
+  final String? stage;
+  final int? retryAfterSeconds;
+  final int? queuePosition;
 
   @override
   String toString() => 'AgentAccessException($code): $message';

@@ -8,13 +8,33 @@ class PlatformRelease {
       required this.url,
       required this.notes,
       this.sha256,
-      this.installerProtocol = 0});
+      this.installerProtocol = 0,
+      this.minSupportedBuild = 0,
+      this.rolloutPercent = 100,
+      this.killSwitch = false,
+      this.channel = 'production'});
   final int build;
   final String version;
   final Uri url;
   final String notes;
   final String? sha256;
   final int installerProtocol;
+  final int minSupportedBuild;
+  final int rolloutPercent;
+  final bool killSwitch;
+  final String channel;
+
+  /// Deterministic FNV-1a bucket check for staged rollouts (`0..100`).
+  bool isWithinRollout(String stableId) {
+    if (killSwitch || rolloutPercent >= 100) return true;
+    if (rolloutPercent <= 0) return false;
+    var hash = 0x811c9dc5;
+    for (final unit in stableId.codeUnits) {
+      hash ^= unit;
+      hash = (hash * 0x01000193) & 0xffffffff;
+    }
+    return (hash % 100) < rolloutPercent;
+  }
 
   static const allowedHosts = {
     'openturath.id',
@@ -95,10 +115,29 @@ class PlatformRelease {
     };
     if (!extensions.any(path.endsWith)) return null;
     final hash = release['sha256'];
+    int parseInt(Object? raw, int fallback) => raw is num
+        ? raw.toInt()
+        : int.tryParse('${raw ?? ''}') ?? fallback;
+
+    final minSupported = parseInt(
+        release['min_supported_version_code'] ??
+            release['minSupportedBuild'] ??
+            data['min_supported_version_code'],
+        0);
+    final rollout = parseInt(
+            release['rollout_percent'] ??
+                release['rolloutPercent'] ??
+                data['rollout_percent'],
+            100)
+        .clamp(0, 100);
+    final killSwitch = release['kill_switch'] == true ||
+        release['killSwitch'] == true ||
+        data['kill_switch'] == true;
+    final channelRaw =
+        (release['channel'] ?? data['channel'] ?? 'production').toString().trim();
+
     return PlatformRelease(
-      installerProtocol: release['installer_protocol'] is num
-          ? (release['installer_protocol'] as num).toInt()
-          : int.tryParse('${release['installer_protocol'] ?? ''}') ?? 0,
+      installerProtocol: parseInt(release['installer_protocol'], 0),
       build: build,
       version: version,
       url: uri,
@@ -108,6 +147,10 @@ class PlatformRelease {
       sha256: hash is String && RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(hash)
           ? hash
           : null,
+      minSupportedBuild: minSupported,
+      rolloutPercent: rollout,
+      killSwitch: killSwitch,
+      channel: channelRaw.isNotEmpty ? channelRaw : 'production',
     );
   }
 }

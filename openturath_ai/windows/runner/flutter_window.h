@@ -7,6 +7,8 @@
 #include <flutter/flutter_view_controller.h>
 
 #include <memory>
+#include <string>
+#include <vector>
 
 #include "win32_window.h"
 
@@ -29,6 +31,12 @@ class FlutterWindow : public Win32Window {
   flutter::DartProject project_;
 
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> updater_channel_;
+  bool close_install_armed_ = false;
+  bool quit_for_update_in_progress_ = false;
+  std::string close_install_exe_;
+  std::vector<std::string> close_install_args_;
+
+  void LaunchCloseInstallIfArmed();
 
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;

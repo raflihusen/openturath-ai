@@ -1,7 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -159,14 +157,7 @@ class SubscriptionService {
       });
 
       // 1. Tembak endpoint resmi VPS Maktabah OpenTurath (FastAPI / Caddy / Cloudflare)
-      String? idToken;
-      try {
-        if (Firebase.apps.isNotEmpty) {
-          idToken = await FirebaseAuth.instance.currentUser
-              ?.getIdToken()
-              .timeout(const Duration(seconds: 3), onTimeout: () => null);
-        }
-      } catch (_) {}
+      final idToken = await AuthService.readAuthoritativeBearerToken();
       final headers = <String, String>{
         'Content-Type': 'application/json',
         'Accept': 'application/json',

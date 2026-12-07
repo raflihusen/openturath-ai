@@ -21,6 +21,7 @@ import '../models/turath_chat_message.dart';
 import '../models/room_failure.dart';
 import '../services/telemetry_service.dart';
 import '../services/diagnostic_report_service.dart';
+import '../services/dynamic_config_service.dart';
 
 import '../core/app_copy.dart';
 import '../core/constants.dart';
@@ -1197,6 +1198,7 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
   bool? _lastIsDark;
   DateTime? _lastCopiedToastAt;
   String? _lastCopiedText;
+  Timer? _provisionRetryTimer;
 
   @override
   void initState() {
@@ -1290,6 +1292,8 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
     _stopReadinessTimers();
     _googleSignInDebounceTimer?.cancel();
     _googleSignInDebounceTimer = null;
+    _provisionRetryTimer?.cancel();
+    _provisionRetryTimer = null;
     if (mounted) {
       AppSnackBar.clear(context);
     }
@@ -1858,6 +1862,7 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
                 '');
         if (!mounted) return;
         _accessDeniedRetryCount = 0;
+        unawaited(DynamicConfigService.instance.recordRoomReady());
         setState(() {
           widget.session.isWebLoading = false;
           widget.session.isSessionReady = true;
@@ -1929,6 +1934,8 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
 
   Future<void> _fetchUrl({bool forceRefresh = false}) async {
     final session = widget.session;
+    _provisionRetryTimer?.cancel();
+    _provisionRetryTimer = null;
     setState(() {
       session.isUrlLoading = true;
       session.errorMessage = null;
@@ -2073,6 +2080,7 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
       TelemetryService.instance.leaveBreadcrumb(
           'agent_url_failed:${session.failure!.code}',
           category: 'room');
+      unawaited(DynamicConfigService.instance.recordRoomFailure());
 
       final user = _authService.cachedCurrentUser;
       final isVip = user?.isVip == true;
@@ -2091,10 +2099,39 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
 
       final isAuthError =
           e is AgentAccessException && e.code == 'unauthenticated';
+      final isProvisioning =
+          e is AgentAccessException && e.reason == 'access_provisioning';
+      final retrySecs = (e is AgentAccessException &&
+              (e.retryAfterSeconds ?? 0) > 0)
+          ? e.retryAfterSeconds!.clamp(4, 30)
+          : 6;
+      if (isProvisioning && mounted) {
+        _provisionRetryTimer?.cancel();
+        _provisionRetryTimer = Timer(Duration(seconds: retrySecs), () {
+          if (mounted) unawaited(_fetchUrl(forceRefresh: true));
+        });
+      }
+
+      String? provisionDetail;
+      if (isProvisioning) {
+        final stageLabel = switch (e.stage) {
+          'slot_allocation' => Loc.tr('roomStageSlotAllocation'),
+          'invite_queued' || 'sharing' => Loc.tr('roomStageInviteQueued'),
+          'sync_wait' => Loc.tr('roomStageSyncWait'),
+          _ => Loc.tr('roomPreparing'),
+        };
+        final queueHint = (e.queuePosition ?? 0) > 0
+            ? ' (#${e.queuePosition})'
+            : '';
+        provisionDetail =
+            '$stageLabel$queueHint — ${Loc.tr('roomProvisionCountdown', ['$retrySecs'])}';
+      }
+
       final reasonKey = e is AgentAccessException
           ? const {
               'access_provisioning': 'roomPreparing',
               'legacy_review': 'roomLegacyReview',
+              'master_unavailable': 'roomNotebookUnavailable',
               'notebook_unavailable': 'roomNotebookUnavailable',
               'identity_mismatch': 'roomVerifiedEmailRequired',
               'app_update_required': 'roomAppUpdateRequired',
@@ -2109,17 +2146,19 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
             ? Loc.tr('roomPaywallBody', [Loc.text(session.agent.title)])
             : isAuthError
                 ? Loc.tr('roomAuthDisconnected')
-                : reasonKey != null
-                    ? Loc.tr(reasonKey)
-                    : e is AgentAccessException &&
-                            const {
-                              'failed-precondition',
-                              'resource-exhausted',
-                              'unavailable',
-                              'deadline-exceeded',
-                            }.contains(e.code)
-                        ? e.message
-                        : '${Loc.tr('roomConnectFailed')}${e is AgentAccessException && RegExp(r'^[a-z-]{3,30}$').hasMatch(e.code) ? ' (${e.code})' : ''}';
+                : provisionDetail ??
+                    (reasonKey != null
+                        ? Loc.tr(reasonKey)
+                        : e is AgentAccessException &&
+                                const {
+                                  'failed-precondition',
+                                  'resource-exhausted',
+                                  'unavailable',
+                                  'deadline-exceeded',
+                                  'invalid-response',
+                                }.contains(e.code)
+                            ? e.message
+                            : '${Loc.tr('roomConnectFailed')}${e is AgentAccessException && RegExp(r'^[a-z-]{3,30}$').hasMatch(e.code) ? ' (${e.code})' : ''}');
       });
     }
   }

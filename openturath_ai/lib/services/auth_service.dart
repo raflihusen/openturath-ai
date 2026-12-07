@@ -17,6 +17,8 @@ import 'browser_companion_chat_service.dart';
 import 'persistent_google_session.dart';
 import 'auth_failure_reporter.dart';
 import 'desktop_auth_gateway.dart';
+import 'telemetry_service.dart';
+import 'vps_session_store.dart';
 
 class AuthService {
   AuthService({
@@ -55,6 +57,55 @@ class AuthService {
       StreamController<UserModel>.broadcast();
   static UserModel? _activeWebUser;
   static String? _activeWebUserEmail;
+  /// Returns the strongest available Bearer token for VPS APIs:
+  /// prefers the signed 30-day VPS session token (bypassing Windows/desktop
+  /// 1-hour Firebase refresh failures, REL-01) and falls back to Firebase ID token.
+  static Future<String?> readAuthoritativeBearerToken({
+    bool forceRefresh = false,
+  }) async {
+    String? expectedEmail = _activeWebUserEmail;
+    try {
+      if ((expectedEmail == null || expectedEmail.isEmpty) &&
+          Firebase.apps.isNotEmpty) {
+        expectedEmail = FirebaseAuth.instance.currentUser?.email;
+      }
+    } catch (_) {}
+
+    if (!forceRefresh) {
+      try {
+        final vpsToken = await VpsSessionStore.instance
+            .getValidToken(expectedEmail: expectedEmail);
+        if (vpsToken != null && vpsToken.isNotEmpty) {
+          return vpsToken;
+        }
+      } catch (e) {
+        TelemetryService.instance
+            .leaveBreadcrumb('vps_token_read_failed:$e', category: 'auth');
+      }
+    }
+
+    try {
+      if (Firebase.apps.isNotEmpty) {
+        final fbToken = await FirebaseAuth.instance.currentUser
+            ?.getIdToken(forceRefresh)
+            .timeout(const Duration(seconds: 6));
+        if (fbToken != null && fbToken.isNotEmpty) {
+          return fbToken;
+        }
+      }
+    } catch (e) {
+      TelemetryService.instance
+          .leaveBreadcrumb('firebase_token_read_failed:$e', category: 'auth');
+    }
+
+    try {
+      return await VpsSessionStore.instance
+          .getValidToken(expectedEmail: expectedEmail);
+    } catch (_) {
+      return null;
+    }
+  }
+
   static void setActiveWebEmail(String email) {
     final clean = email.trim().toLowerCase();
     if (clean.isEmpty) return;
@@ -360,23 +411,30 @@ class AuthService {
         if (!active()) return null;
         final googleUser = await _googleSignIn
             .signInSilently()
-            .timeout(const Duration(seconds: 4));
+            .timeout(const Duration(seconds: 10));
         if (!active()) return null;
         if (googleUser != null) {
           final googleAuth = await googleUser.authentication
-              .timeout(const Duration(seconds: 4));
+              .timeout(const Duration(seconds: 10));
           if (!active()) return null;
+          final rawIdToken = googleAuth.idToken;
+          if (rawIdToken != null && rawIdToken.isNotEmpty) {
+            unawaited(VpsSessionStore.instance.exchangeGoogleIdToken(rawIdToken));
+          }
           final credential = GoogleAuthProvider.credential(
             accessToken: googleAuth.accessToken,
-            idToken: googleAuth.idToken,
+            idToken: rawIdToken,
           );
           final result = await _queueAuthMutation<UserCredential>(
             () => _auth.signInWithCredential(credential),
             isCurrent: active,
-          ).timeout(const Duration(seconds: 5));
+          ).timeout(const Duration(seconds: 10));
           firebaseUser = result?.user;
         }
-      } catch (_) {}
+      } catch (e) {
+        TelemetryService.instance
+            .leaveBreadcrumb('silent_google_restore_skipped:$e', category: 'auth');
+      }
     }
     if (!active()) return null;
     firebaseUser ??= _auth.currentUser;
@@ -420,9 +478,16 @@ class AuthService {
             await googleUser.authentication.timeout(_authenticationTimeout);
         if (!current()) return null;
 
+        final rawIdToken = googleAuth.idToken;
+        if (rawIdToken != null && rawIdToken.isNotEmpty) {
+          await VpsSessionStore.instance
+              .exchangeGoogleIdToken(rawIdToken)
+              .timeout(const Duration(seconds: 4), onTimeout: () => false);
+        }
+
         final credential = GoogleAuthProvider.credential(
           accessToken: googleAuth.accessToken,
-          idToken: googleAuth.idToken,
+          idToken: rawIdToken,
         );
 
         try {
@@ -458,9 +523,15 @@ class AuthService {
         }
 
         stage = 'firebase-credential';
+        final rawDesktopIdToken = desktopAuth.idToken;
+        if (rawDesktopIdToken != null && rawDesktopIdToken.isNotEmpty) {
+          await VpsSessionStore.instance
+              .exchangeGoogleIdToken(rawDesktopIdToken)
+              .timeout(const Duration(seconds: 4), onTimeout: () => false);
+        }
         final credential = GoogleAuthProvider.credential(
           accessToken: desktopAuth.accessToken,
-          idToken: desktopAuth.idToken,
+          idToken: rawDesktopIdToken,
         );
 
         final userCredential = await _queueAuthMutation<UserCredential>(
@@ -1051,14 +1122,7 @@ class AuthService {
     if (cleanEmail.isEmpty) return;
     final generation = _authActionGeneration;
     try {
-      String? idToken;
-      try {
-        if (Firebase.apps.isNotEmpty) {
-          idToken = await FirebaseAuth.instance.currentUser
-              ?.getIdToken()
-              .timeout(const Duration(seconds: 3), onTimeout: () => null);
-        }
-      } catch (_) {}
+      final idToken = await readAuthoritativeBearerToken();
       final headers = <String, String>{
         'Accept': 'application/json',
         'User-Agent': 'OpenTurathApp/1.0',
@@ -1086,7 +1150,10 @@ class AuthService {
           );
         }
       }
-    } catch (_) {}
+    } catch (e) {
+      TelemetryService.instance
+          .leaveBreadcrumb('vps_user_status_sync_failed:$e', category: 'auth');
+    }
   }
 
   /// Menerapkan respons otoritatif `/api/user-status` dari VPS ke state & cache lokal.
@@ -1310,6 +1377,10 @@ class AuthService {
     } catch (_) {}
 
     try {
+      await VpsSessionStore.instance.revokeAndClear();
+    } catch (_) {}
+
+    try {
       await AgentService.clearAssignedUrlCache();
     } catch (_) {}
 
@@ -1455,6 +1526,10 @@ class AuthService {
     AgentSessionManager.instance.closeAll();
     try {
       await PersistentGoogleSession.instance.clearOnSignOut();
+    } catch (_) {}
+
+    try {
+      await VpsSessionStore.instance.revokeAndClear();
     } catch (_) {}
 
     try {

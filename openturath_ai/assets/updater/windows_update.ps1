@@ -1,14 +1,23 @@
-param([Parameter(Mandatory=$true)][string]$Plan)
+param(
+  [Parameter(Mandatory=$true)][string]$Plan,
+  [switch]$NoRelaunch
+)
 $ErrorActionPreference = 'Stop'
 $cfg = Get-Content -LiteralPath $Plan -Raw -Encoding UTF8 | ConvertFrom-Json
 $target = [IO.Path]::GetFullPath([string]$cfg.target)
 $package = [IO.Path]::GetFullPath([string]$cfg.package)
 $stage = [IO.Path]::GetFullPath([string]$cfg.stage)
 $oldPid = [int]$cfg.parentPid
+$skipRelaunch = [bool]$NoRelaunch -or ([bool]$cfg.noRelaunch)
 try {
 if ($target.Contains('"') -or $target.Contains("`n") -or $target.Contains("`r")) { throw 'Invalid target' }
 if (!(Test-Path -LiteralPath (Join-Path $target 'openturath_ai.exe'))) { throw 'Installed application not found' }
-if ((Split-Path $stage -Parent) -ne (Split-Path $target -Parent)) { throw 'Invalid staging location' }
+$localStageRoot = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'com.openturath.ai\openturath_ai\updates\stage'))
+$altStageRoot = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'OpenTurathAI\stage'))
+$stageParent = Split-Path $stage -Parent
+if (($stageParent -ne (Split-Path $target -Parent)) -and !$stageParent.StartsWith($localStageRoot, [StringComparison]::OrdinalIgnoreCase) -and !$stageParent.StartsWith($altStageRoot, [StringComparison]::OrdinalIgnoreCase) -and !((Split-Path $stage -Leaf).StartsWith('.ot-update-'))) {
+  throw 'Invalid staging location'
+}
 if ((Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash.ToLower() -ne $cfg.sha256) { throw 'Package checksum changed' }
 if (!$cfg.allowAdhocTest) {
   $signature = Get-AuthenticodeSignature -LiteralPath $package
@@ -17,9 +26,6 @@ if (!$cfg.allowAdhocTest) {
     if ($signature.Status -ne 'Valid') { throw 'Installer signature is not trusted' }
     if ($oldSignature.SignerCertificate.Subject -ne $signature.SignerCertificate.Subject) { throw 'Installer publisher changed' }
   } else {
-    # Rilis gratis saat ini tidak memakai sertifikat komersial (NotSigned) dan
-    # dilindungi oleh verifikasi SHA-256 ketat di atas. Tolak bila bertanda tangan
-    # rusak/tidak valid/diubah (HashMismatch, NotTrusted, UnknownError, dsb.).
     if ($signature.Status -notin @('Valid', 'NotSigned')) {
       throw "Installer signature status rejected: $($signature.Status)"
     }
@@ -40,24 +46,43 @@ while ($process -and !$process.HasExited) {
 }
 if (Test-Path -LiteralPath (Join-Path $stage 'cancelled')) { throw 'Install cancelled' }
 $targetPrefix = $target.TrimEnd('\') + '\'
-$waitDeadline = (Get-Date).AddSeconds(3)
+$waitDeadline = (Get-Date).AddSeconds(6)
 while ((Get-Date) -lt $waitDeadline) {
   $lingering = Get-Process -ErrorAction SilentlyContinue | Where-Object {
-    $_.Path -and $_.Path.StartsWith($targetPrefix, [StringComparison]::OrdinalIgnoreCase)
+    ($_.Path -and $_.Path.StartsWith($targetPrefix, [StringComparison]::OrdinalIgnoreCase)) -or
+    ($_.ProcessName -eq 'msedgewebview2' -and $_.MainWindowTitle -like '*OpenTurath*')
   }
   if (!$lingering) { break }
-  $lingering | Stop-Process -Force -ErrorAction SilentlyContinue
-  Start-Sleep -Milliseconds 250
+  if ((Get-Date) -gt $waitDeadline.AddSeconds(-2)) {
+    $lingering | Stop-Process -Force -ErrorAction SilentlyContinue
+  }
+  Start-Sleep -Milliseconds 300
+}
+$targetWritable = $true
+try {
+  $probeFile = Join-Path $target '.ot_write_probe'
+  [IO.File]::WriteAllText($probeFile, 'ok')
+  Remove-Item -LiteralPath $probeFile -Force -ErrorAction SilentlyContinue
+} catch {
+  $targetWritable = $false
 }
 $replaced = $false
 try {
   $replaced = $true
   $arguments = '/OTAUPDATE /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /OTADIR="' + $target + '"'
-  $install = Start-Process -FilePath $package -ArgumentList $arguments -Wait -PassThru
+  if ($targetWritable) {
+    $install = Start-Process -FilePath $package -ArgumentList $arguments -Wait -PassThru
+  } else {
+    $install = Start-Process -FilePath $package -ArgumentList $arguments -Verb RunAs -Wait -PassThru
+  }
   if ($install.ExitCode -ne 0) { throw "Installer failed: $($install.ExitCode)" }
   'installed' | Set-Content -LiteralPath $status
+  if ($skipRelaunch) {
+    $replaced = $false
+    return
+  }
   $newProcess = Start-Process -FilePath (Join-Path $target 'openturath_ai.exe') -WorkingDirectory $target -PassThru
-  $deadline = (Get-Date).AddSeconds(90)
+  $deadline = (Get-Date).AddSeconds(120)
   while (!(Test-Path -LiteralPath (Join-Path $stage 'confirmed'))) {
     if ((Get-Date) -gt $deadline -or $newProcess.HasExited) { throw 'Updated application did not confirm startup' }
     Start-Sleep -Milliseconds 500

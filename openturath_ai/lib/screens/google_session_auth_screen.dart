@@ -555,18 +555,11 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
         if (match && isValidEmail(match[0])) return match[0].toLowerCase();
       }
     }
-    // 2. Cek variabel global Google WIZ (utamakan oPEP7c yang memang field email akun Google)
-    if (window.WIZ_global_data) {
-      if (typeof window.WIZ_global_data.oPEP7c === 'string' && isValidEmail(window.WIZ_global_data.oPEP7c)) {
-        return window.WIZ_global_data.oPEP7c.trim().toLowerCase();
-      }
-      for (var k in window.WIZ_global_data) {
-        var val = window.WIZ_global_data[k];
-        if (typeof val === 'string' && val.indexOf('@') !== -1) {
-          var m = val.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}/);
-          if (m && isValidEmail(m[0])) return m[0].toLowerCase();
-        }
-      }
+    // 2. Cek variabel global Google WIZ (khusus field otoritatif oPEP7c)
+    if (window.WIZ_global_data &&
+        typeof window.WIZ_global_data.oPEP7c === 'string' &&
+        isValidEmail(window.WIZ_global_data.oPEP7c)) {
+      return window.WIZ_global_data.oPEP7c.trim().toLowerCase();
     }
     // 3. Cek text di header / navbar
     var header = document.querySelector('header') || document.querySelector('nav');
@@ -580,18 +573,6 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
     if (emailAttr) {
       var val = emailAttr.getAttribute('data-email') || emailAttr.getAttribute('data-profile-email');
       if (val && isValidEmail(val)) return val.trim().toLowerCase();
-    }
-    // 5. Cek seluruh teks pada halaman (sangat efektif untuk myaccount.google.com)
-    if (document.body) {
-      var bodyText = document.body.innerText || '';
-      var matches = bodyText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}/g);
-      if (matches && matches.length > 0) {
-        for (var b = 0; b < matches.length; b++) {
-          if (isValidEmail(matches[b])) {
-            return matches[b].toLowerCase();
-          }
-        }
-      }
     }
     return null;
   } catch(e) {
