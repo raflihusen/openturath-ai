@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import json
 import secrets
 from typing import Any
 
@@ -44,6 +45,7 @@ async def create_checkout_session(
     item_id: str,
     item_title: str,
     amount_idr: int,
+    book_ids_snapshot: list[str] | None = None,
 ) -> dict[str, Any]:
     if amount_idr <= 0:
         raise ValueError("Nominal pembayaran harus lebih dari Rp 0.")
@@ -95,15 +97,19 @@ async def create_checkout_session(
         snap_token = f"dev-snap-{mid_order_id}"
         redirect_url = f"{settings.base_url}/maktabah/dev-checkout/{mid_order_id}"
 
+    snap_json = json.dumps(
+        book_ids_snapshot or ([item_id] if item_type == "book" else []),
+        ensure_ascii=False,
+    )
     with db.connect() as conn:
         conn.execute(
             """
             INSERT INTO orders (
                 order_id, midtrans_order_id, user_email, item_type, item_id,
-                amount_idr, status, snap_token, redirect_url, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)
+                book_ids_snapshot_json, amount_idr, status, snap_token, redirect_url, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)
             """,
-            (order_id, mid_order_id, user_email, item_type, item_id, int(amount_idr), snap_token, redirect_url, now),
+            (order_id, mid_order_id, user_email, item_type, item_id, snap_json, int(amount_idr), snap_token, redirect_url, now),
         )
 
     return {
@@ -149,6 +155,22 @@ def fulfill_paid_order(db: Database, midtrans_order_id: str, midtrans_tx_id: str
                     return {"status": "duplicate_tx", "order_id": dup["order_id"]}
 
             now = utc_now_iso()
+            user_email = str(row["user_email"])
+            item_type = str(row["item_type"])
+            item_id = str(row["item_id"])
+            snap_raw = row["book_ids_snapshot_json"] if "book_ids_snapshot_json" in row.keys() else "[]"
+            snap_ids = [str(x) for x in json.loads(snap_raw or "[]")]
+            if item_type == "bundle":
+                if snap_ids:
+                    for bid in snap_ids:
+                        Database.grant_book_in_conn(conn, user_email, bid, "midtrans", midtrans_order_id)
+                    granted = snap_ids
+                else:
+                    granted = Database.grant_bundle_in_conn(conn, user_email, item_id, "midtrans", midtrans_order_id)
+            else:
+                Database.grant_book_in_conn(conn, user_email, item_id, "midtrans", midtrans_order_id)
+                granted = [item_id]
+
             conn.execute(
                 """
                 UPDATE orders
@@ -161,14 +183,5 @@ def fulfill_paid_order(db: Database, midtrans_order_id: str, midtrans_tx_id: str
         except Exception:
             conn.execute("ROLLBACK;")
             raise
-
-    user_email = str(row["user_email"])
-    item_type = str(row["item_type"])
-    item_id = str(row["item_id"])
-    if item_type == "bundle":
-        granted = db.grant_bundle(user_email, item_id, "midtrans", midtrans_order_id)
-    else:
-        db.grant_book(user_email, item_id, "midtrans", midtrans_order_id)
-        granted = [item_id]
 
     return {"status": "paid", "order_id": row["order_id"], "granted_books": granted}

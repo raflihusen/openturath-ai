@@ -150,15 +150,29 @@ def verify_otp_challenge(db: Database, settings: Settings, email: str, code: str
     clean_code = normalize_otp_code(code)
     if len(clean_code) != 6 or not clean_code.isdigit():
         return False
-    now_iso = utc_now_iso()
+    now = datetime.now(timezone.utc)
+    now_iso = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    recent_cutoff = (now - timedelta(minutes=15)).strftime("%Y-%m-%dT%H:%M:%SZ")
     expected_hash = _hash_otp(clean, clean_code, settings.signing_secret)
     with db.connect() as conn:
-        # Terima hingga 3 kode OTP aktif terbaru (anti gagal akibat jeda/balapan kirim ulang email)
+        # Hitung kumulatif kegagalan OTP 15 menit terakhir agar resend tidak menambah kuota tebakan brute-force
+        fail_row = conn.execute(
+            """
+            SELECT COALESCE(SUM(attempts), 0) AS total_attempts
+            FROM otp_challenges
+            WHERE email = ? AND created_at >= ?
+            """,
+            (clean, recent_cutoff),
+        ).fetchone()
+        if fail_row and int(fail_row["total_attempts"]) >= 8:
+            return False
+
+        # Terima hingga 2 kode OTP aktif terbaru dalam jendela pendek (anti balapan kirim ulang email)
         rows = conn.execute(
             """
             SELECT * FROM otp_challenges
             WHERE email = ? AND consumed_at IS NULL AND expires_at >= ? AND attempts < 5
-            ORDER BY id DESC LIMIT 3
+            ORDER BY id DESC LIMIT 2
             """,
             (clean, now_iso),
         ).fetchall()
@@ -213,10 +227,24 @@ def verify_password(password: str, stored: str) -> bool:
     return hmac.compare_digest(actual, expected)
 
 
-def issue_session_token(settings: Settings, email: str, ttl_days: int = 90) -> str:
+def verify_dummy_password_work(password: str = "dummy-timing-pad") -> None:
+    """Menyamakan biaya komputasi PBKDF2 ketika email tidak ditemukan agar tidak ada timing oracle."""
+    hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), b"0123456789abcdef", _PASSWORD_ITERATIONS)
+
+
+def issue_session_token(
+    settings: Settings,
+    email: str,
+    ttl_days: int = 90,
+    token_version: int = 1,
+    initial_iat: int | None = None,
+) -> str:
+    now = int(time.time())
     payload = {
         "email": email.strip().lower(),
-        "exp": int(time.time()) + ttl_days * 86400,
+        "exp": now + ttl_days * 86400,
+        "iat0": initial_iat or now,
+        "tv": int(token_version),
         "jti": secrets.token_hex(8),
     }
     raw = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
@@ -225,14 +253,24 @@ def issue_session_token(settings: Settings, email: str, ttl_days: int = 90) -> s
     return f"{b64}.{b64u_encode(sig)}"
 
 
-def maybe_refresh_token(settings: Settings, payload: dict[str, Any]) -> str | None:
-    """Memperpanjang token sesi secara diam-diam saat sisa masa berlaku < 30 hari."""
+def maybe_refresh_token(settings: Settings, payload: dict[str, Any], token_version: int = 1) -> str | None:
+    """Memperpanjang token sesi secara diam-diam saat sisa masa berlaku < 30 hari (maks absolut 180 hari dari login awal)."""
     email = str(payload.get("email") or "").strip().lower()
     exp = int(payload.get("exp") or 0)
+    now = int(time.time())
+    iat0 = int(payload.get("iat0") or (exp - 90 * 86400))
     if not email or exp <= 0:
         return None
-    if exp - int(time.time()) < 30 * 86400:
-        return issue_session_token(settings, email, ttl_days=90)
+    if now - iat0 >= 150 * 86400:
+        return None
+    if exp - now < 30 * 86400:
+        return issue_session_token(
+            settings,
+            email,
+            ttl_days=90,
+            token_version=token_version,
+            initial_iat=iat0,
+        )
     return None
 
 

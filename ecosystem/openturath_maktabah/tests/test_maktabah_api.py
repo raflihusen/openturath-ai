@@ -229,13 +229,28 @@ def test_end_to_end_api_auth_redeem_device_limit_and_license(tmp_path: Path) -> 
         book_version=1,
         license_id=lic_payload["license_id"],
     )
-    assert cek_unwrapped == b64u_decode(manifest["cek_b64"])
+    from app.otbook_crypto import compute_buyer_forensic_hex32
+
+    assert cek_unwrapped != b64u_decode(manifest["cek_b64"])
 
     # Download URL protected works, public URL rejects .otbook
     dl_path = lic_body["download_url"].replace("http://testserver", "")
     dl_res = client.get(dl_path)
     assert dl_res.status_code == 200
-    assert OtbookReader(dl_res.content, cek_unwrapped).read_all_pdf_bytes() == orig_pdf
+    dec_pdf = OtbookReader(dl_res.content, cek_unwrapped).read_all_pdf_bytes()
+    assert dec_pdf.startswith(orig_pdf[:64])
+    expected_tag = compute_buyer_forensic_hex32(settings.signing_secret, "santri@example.com", "usul_test", 1)
+    assert expected_tag.encode("ascii") in dec_pdf
+
+    # Changing device_pub_key on an active device_hash MUST return 409 device_key_changed
+    other_pub = b64u_encode(x25519.X25519PrivateKey.generate().public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw))
+    tamper_key_res = client.post(
+        "/api/v1/maktabah/license",
+        headers=auth_headers,
+        json={"book_id": "usul_test", "device_hash": "dev_hash_0001", "device_pub_key": other_pub, "model": "Pixel 8"},
+    )
+    assert tamper_key_res.status_code == 409
+    assert tamper_key_res.json()["detail"]["reason"] == "device_key_changed"
 
     pub_blocked = client.get(f"/api/v1/maktabah/files/public?key=usul_test/{manifest['otbook_filename']}")
     assert pub_blocked.status_code == 403
@@ -259,17 +274,31 @@ def test_end_to_end_api_auth_redeem_device_limit_and_license(tmp_path: Path) -> 
     assert limit_res.status_code == 403
     assert limit_res.json()["detail"]["reason"] == "device_limit_reached"
 
-    # Revoke device 1 -> device 3 succeeds
+    # Revoke device 1 -> old token immediately invalidated (401); fresh login can activate device 3
     assert client.post(
         "/api/v1/maktabah/devices/revoke",
         headers=auth_headers,
         json={"device_hash": "dev_hash_0001"},
     ).status_code == 200
+    assert client.get("/api/v1/maktabah/me", headers=auth_headers).status_code == 401
+
+    otp_relogin = client.post("/api/v1/maktabah/auth/request-otp", json={"email": "santri@example.com"}).json()["dev_otp"]
+    tok2 = client.post("/api/v1/maktabah/auth/verify-otp", json={"email": "santri@example.com", "code": otp_relogin}).json()["token"]
+    auth_headers2 = {"Authorization": f"Bearer {tok2}"}
     assert client.post(
         "/api/v1/maktabah/license",
-        headers=auth_headers,
+        headers=auth_headers2,
         json={"book_id": "usul_test", "device_hash": "dev_hash_0003", "device_pub_key": pub3_b64, "model": "iPad"},
     ).status_code == 200
+
+    # Logout invalidates token and DELETE /me deletes user account cleanly
+    assert client.post("/api/v1/maktabah/auth/logout", headers=auth_headers2).status_code == 200
+    assert client.get("/api/v1/maktabah/me", headers=auth_headers2).status_code == 401
+
+    otp_del = client.post("/api/v1/maktabah/auth/request-otp", json={"email": "santri@example.com"}).json()["dev_otp"]
+    tok3 = client.post("/api/v1/maktabah/auth/verify-otp", json={"email": "santri@example.com", "code": otp_del}).json()["token"]
+    assert client.delete("/api/v1/maktabah/me", headers={"Authorization": f"Bearer {tok3}"}).status_code == 200
+    assert client.get("/api/v1/maktabah/me", headers={"Authorization": f"Bearer {tok3}"}).status_code == 401
 
 
 def test_checkout_midtrans_idempotency_and_zero_amount_rejection(tmp_path: Path) -> None:
@@ -412,7 +441,7 @@ def test_vip_admin_panel_ota_audio_and_bundles(tmp_path: Path) -> None:
     assert client.get("/api/v1/maktabah/config/update").json()["latest_version"] == "1.0.0"
     assert client.get("/api/v1/maktabah/admin/dashboard", headers={"X-Admin-Token": settings.admin_token}).status_code == 200
     assert "user_email,book_id" in client.get("/api/v1/maktabah/admin/preorders.csv", headers={"X-Admin-Token": settings.admin_token}).text
-    assert "Ngaji Tahawwulat" in client.get("/api/v1/maktabah/admin/panel").text
+    assert "Maktabah Fikih Tahawwulat" in client.get("/api/v1/maktabah/admin/panel").text
 
 
 def test_mailer_smtp_and_resend_paths(monkeypatch, tmp_path: Path) -> None:
@@ -869,4 +898,25 @@ def test_server_fts_exact_syamilah_phrase_only(tmp_path: Path) -> None:
     hits = vault.search(query="فقه التحولات", allowed_book_ids=["book_a"], limit=10)
     assert [h["pdf_page"] for h in hits] == [12]
     assert "التحولات" in hits[0]["snippet"] or "التَّحَوُّلَاتِ" in hits[0]["snippet"]
+
+
+def test_admin_panel_csp_escaped_and_storage_traversal_guard(tmp_path: Path) -> None:
+    settings = _make_settings(tmp_path)
+    app = create_app(settings)
+    client = TestClient(app)
+
+    panel = client.get("/api/v1/maktabah/admin/panel")
+    assert panel.status_code == 200
+    assert "Content-Security-Policy" in panel.headers
+    assert "script-src 'self'" in panel.headers["Content-Security-Policy"]
+
+    panel_js = client.get("/api/v1/maktabah/admin/panel.js")
+    assert panel_js.status_code == 200
+    assert "${esc(p.full_name)}" in panel_js.text
+
+    # Reject sibling-prefix traversal & disallowed extensions on /files/public
+    trav = client.get("/api/v1/maktabah/files/public?key=../books_raw/secret.pdf")
+    assert trav.status_code in (400, 403)
+    priv_ext = client.get("/api/v1/maktabah/files/public?key=foo/bar.otbook")
+    assert priv_ext.status_code == 403
 

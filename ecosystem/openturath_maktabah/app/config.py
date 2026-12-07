@@ -105,11 +105,27 @@ def load_settings() -> Settings:
     pkg_root = Path(__file__).resolve().parent.parent
     data_dir = Path(os.getenv("MAKTABAH_DATA_DIR", str(pkg_root / "data")))
     storage_dir = Path(os.getenv("MAKTABAH_STORAGE_DIR", str(pkg_root / "storage")))
-    env = os.getenv("MAKTABAH_ENV", "development").strip().lower()
+    env = os.getenv("MAKTABAH_ENV", "production").strip().lower()
     signing_secret = os.getenv(
         "MAKTABAH_SIGNING_SECRET",
         "dev-insecure-maktabah-secret-change-in-prod",
     )
+    admin_token = os.getenv("MAKTABAH_ADMIN_TOKEN", "dev-admin-token-change-in-prod").strip()
+    mail_provider = os.getenv("MAIL_PROVIDER", "console").strip().lower()
+    midtrans_server_key = os.getenv("MIDTRANS_SERVER_KEY", "").strip()
+
+    if env == "production":
+        bad: list[str] = []
+        if signing_secret == "dev-insecure-maktabah-secret-change-in-prod" or len(signing_secret) < 32:
+            bad.append("MAKTABAH_SIGNING_SECRET")
+        if admin_token == "dev-admin-token-change-in-prod" or len(admin_token) < 32:
+            bad.append("MAKTABAH_ADMIN_TOKEN")
+        if not midtrans_server_key and os.getenv("MAKTABAH_ALLOW_NO_MIDTRANS", "0") != "1":
+            bad.append("MIDTRANS_SERVER_KEY")
+        if mail_provider == "console" and os.getenv("MAKTABAH_ALLOW_CONSOLE_MAIL", "0") != "1":
+            bad.append("MAIL_PROVIDER")
+        if bad:
+            raise RuntimeError("Konfigurasi produksi tidak aman (fail-closed): " + ", ".join(bad))
 
     kek_raw = os.getenv("MAKTABAH_KEK_B64", "").strip()
     ed_raw = os.getenv("MAKTABAH_ED25519_PRIVATE_KEY_B64", "").strip()
@@ -138,23 +154,23 @@ def load_settings() -> Settings:
         ed25519_priv_seed=ed_seed,
         ed25519_pub_bytes=ed25519_public_from_seed(ed_seed),
         signing_secret=signing_secret,
-        admin_token=os.getenv("MAKTABAH_ADMIN_TOKEN", "dev-admin-token-change-in-prod").strip(),
+        admin_token=admin_token,
         storage_backend=os.getenv("MAKTABAH_STORAGE_BACKEND", "local").strip().lower(),
         r2_endpoint_url=os.getenv("R2_ENDPOINT_URL", "").strip(),
         r2_bucket=os.getenv("R2_BUCKET", "ngaji-tahawwulat-vault").strip(),
         r2_access_key_id=os.getenv("R2_ACCESS_KEY_ID", "").strip(),
         r2_secret_access_key=os.getenv("R2_SECRET_ACCESS_KEY", "").strip(),
         default_max_devices=int(os.getenv("MAKTABAH_DEFAULT_MAX_DEVICES", "2")),
-        license_grace_days=int(os.getenv("MAKTABAH_LICENSE_GRACE_DAYS", "180")),
+        license_grace_days=int(os.getenv("MAKTABAH_LICENSE_GRACE_DAYS", "45")),
         midtrans_is_production=_bool("MIDTRANS_IS_PRODUCTION", False),
-        midtrans_server_key=os.getenv("MIDTRANS_SERVER_KEY", "").strip(),
+        midtrans_server_key=midtrans_server_key,
         midtrans_client_key=os.getenv("MIDTRANS_CLIENT_KEY", "").strip(),
         midtrans_webhook_override_url=os.getenv(
             "MIDTRANS_WEBHOOK_OVERRIDE_URL",
             "https://maktabah.openturath.id/api/v1/maktabah/midtrans/webhook",
         ).strip(),
-        mail_provider=os.getenv("MAIL_PROVIDER", "console").strip().lower(),
-        mail_from=os.getenv("MAIL_FROM", "Ngaji Tahawwulat <maktabah@openturath.id>").strip(),
+        mail_provider=mail_provider,
+        mail_from=os.getenv("MAIL_FROM", "Maktabah Fikih Tahawwulat <maktabah@openturath.id>").strip(),
         resend_api_key=os.getenv("RESEND_API_KEY", "").strip(),
         smtp_host=os.getenv("SMTP_HOST", "").strip(),
         smtp_port=int(os.getenv("SMTP_PORT", "587")),

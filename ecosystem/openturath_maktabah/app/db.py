@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS users (
     is_vip INTEGER NOT NULL DEFAULT 0,
     max_devices INTEGER NOT NULL DEFAULT 2,
     password_hash TEXT NOT NULL DEFAULT '',
+    token_version INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
@@ -147,6 +148,7 @@ CREATE TABLE IF NOT EXISTS orders (
     user_email TEXT NOT NULL,
     item_type TEXT NOT NULL, -- 'book' | 'bundle'
     item_id TEXT NOT NULL,
+    book_ids_snapshot_json TEXT NOT NULL DEFAULT '[]',
     amount_idr INTEGER NOT NULL,
     status TEXT NOT NULL DEFAULT 'pending', -- 'pending' | 'paid' | 'failed' | 'expired'
     snap_token TEXT NOT NULL DEFAULT '',
@@ -154,6 +156,29 @@ CREATE TABLE IF NOT EXISTS orders (
     midtrans_tx_id TEXT UNIQUE,
     created_at TEXT NOT NULL,
     paid_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS user_forensic_editions (
+    user_email TEXT NOT NULL,
+    book_id TEXT NOT NULL,
+    book_version INTEGER NOT NULL,
+    forensic_tag TEXT NOT NULL,
+    otbook_object_key TEXT NOT NULL,
+    otbook_sha256 TEXT NOT NULL,
+    otbook_size INTEGER NOT NULL,
+    wrapped_cek_b64 TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (user_email, book_id, book_version)
+);
+
+CREATE TABLE IF NOT EXISTS license_audit_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_email TEXT NOT NULL,
+    book_id TEXT NOT NULL,
+    device_hash TEXT NOT NULL,
+    pub_key_fpr TEXT NOT NULL,
+    action TEXT NOT NULL DEFAULT 'issued',
+    created_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS reading_sync (
@@ -361,6 +386,18 @@ class Database:
                 conn.execute(
                     "ALTER TABLE users ADD COLUMN password_hash TEXT NOT NULL DEFAULT ''"
                 )
+            if "token_version" not in user_cols:
+                conn.execute(
+                    "ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 1"
+                )
+            order_cols = {
+                str(r["name"])
+                for r in conn.execute("PRAGMA table_info(orders)").fetchall()
+            }
+            if "book_ids_snapshot_json" not in order_cols:
+                conn.execute(
+                    "ALTER TABLE orders ADD COLUMN book_ids_snapshot_json TEXT NOT NULL DEFAULT '[]'"
+                )
             cols = {
                 str(r["name"])
                 for r in conn.execute("PRAGMA table_info(books)").fetchall()
@@ -439,14 +476,52 @@ class Database:
             row = conn.execute("SELECT * FROM users WHERE email = ?", (clean,)).fetchone()
             return dict(row) if row else None
 
-    def set_user_password(self, email: str, password_hash: str) -> None:
+    def set_user_password(self, email: str, password_hash: str, *, bump_token_version: bool = False) -> int:
+        clean = email.strip().lower()
+        now = utc_now_iso()
+        with self.connect() as conn:
+            if bump_token_version:
+                conn.execute(
+                    "UPDATE users SET password_hash = ?, token_version = COALESCE(token_version, 1) + 1, updated_at = ? WHERE email = ?",
+                    (password_hash, now, clean),
+                )
+            else:
+                conn.execute(
+                    "UPDATE users SET password_hash = ?, updated_at = ? WHERE email = ?",
+                    (password_hash, now, clean),
+                )
+            row = conn.execute("SELECT token_version FROM users WHERE email = ?", (clean,)).fetchone()
+            return int(row["token_version"]) if row else 1
+
+    def bump_token_version(self, email: str) -> int:
         clean = email.strip().lower()
         now = utc_now_iso()
         with self.connect() as conn:
             conn.execute(
-                "UPDATE users SET password_hash = ?, updated_at = ? WHERE email = ?",
-                (password_hash, now, clean),
+                "UPDATE users SET token_version = COALESCE(token_version, 1) + 1, updated_at = ? WHERE email = ?",
+                (now, clean),
             )
+            row = conn.execute("SELECT token_version FROM users WHERE email = ?", (clean,)).fetchone()
+            return int(row["token_version"]) if row else 1
+
+    def delete_user_account(self, email: str) -> None:
+        clean = email.strip().lower()
+        with self.connect() as conn:
+            conn.execute("BEGIN IMMEDIATE;")
+            try:
+                conn.execute("DELETE FROM reading_sync WHERE user_email = ?", (clean,))
+                conn.execute("DELETE FROM devices WHERE user_email = ?", (clean,))
+                conn.execute("DELETE FROM otp_challenges WHERE email = ?", (clean,))
+                conn.execute("DELETE FROM entitlements WHERE user_email = ?", (clean,))
+                conn.execute("DELETE FROM redeem_redemptions WHERE user_email = ?", (clean,))
+                conn.execute("DELETE FROM preorder_leads WHERE user_email = ?", (clean,))
+                conn.execute("DELETE FROM user_forensic_editions WHERE user_email = ?", (clean,))
+                conn.execute("UPDATE orders SET user_email = ? WHERE user_email = ?", (f"deleted:{hash(clean) & 0xffffffff:x}", clean))
+                conn.execute("DELETE FROM users WHERE email = ?", (clean,))
+                conn.execute("COMMIT;")
+            except Exception:
+                conn.execute("ROLLBACK;")
+                raise
 
     def user_owns_book(self, email: str, book_id: str) -> bool:
         clean = email.strip().lower()
@@ -502,28 +577,36 @@ class Database:
             owned.update(str(r["book_id"]) for r in free_rows)
             return sorted(owned)
 
-    def grant_book(self, email: str, book_id: str, source: str, source_ref: str = "") -> None:
+    @staticmethod
+    def grant_book_in_conn(conn: sqlite3.Connection, email: str, book_id: str, source: str, source_ref: str = "") -> None:
         clean = email.strip().lower()
         now = utc_now_iso()
+        conn.execute(
+            """
+            INSERT INTO entitlements (user_email, book_id, source, source_ref, granted_at, status)
+            VALUES (?, ?, ?, ?, ?, 'active')
+            ON CONFLICT(user_email, book_id) DO UPDATE SET
+                status = 'active',
+                source = excluded.source,
+                source_ref = excluded.source_ref
+            """,
+            (clean, book_id, source, source_ref, now),
+        )
+
+    @staticmethod
+    def grant_bundle_in_conn(conn: sqlite3.Connection, email: str, bundle_id: str, source: str, source_ref: str = "") -> list[str]:
+        b = conn.execute("SELECT book_ids_json FROM bundles WHERE bundle_id = ?", (bundle_id,)).fetchone()
+        if not b:
+            raise KeyError(f"Bundel {bundle_id} tidak ditemukan.")
+        book_ids = [str(x) for x in json.loads(b["book_ids_json"])]
+        for bid in book_ids:
+            Database.grant_book_in_conn(conn, email, bid, source, source_ref)
+        return book_ids
+
+    def grant_book(self, email: str, book_id: str, source: str, source_ref: str = "") -> None:
         with self.connect() as conn:
-            conn.execute(
-                """
-                INSERT INTO entitlements (user_email, book_id, source, source_ref, granted_at, status)
-                VALUES (?, ?, ?, ?, ?, 'active')
-                ON CONFLICT(user_email, book_id) DO UPDATE SET
-                    status = 'active',
-                    source = excluded.source,
-                    source_ref = excluded.source_ref
-                """,
-                (clean, book_id, source, source_ref, now),
-            )
+            self.grant_book_in_conn(conn, email, book_id, source, source_ref)
 
     def grant_bundle(self, email: str, bundle_id: str, source: str, source_ref: str = "") -> list[str]:
         with self.connect() as conn:
-            b = conn.execute("SELECT book_ids_json FROM bundles WHERE bundle_id = ?", (bundle_id,)).fetchone()
-            if not b:
-                raise KeyError(f"Bundel {bundle_id} tidak ditemukan.")
-            book_ids = [str(x) for x in json.loads(b["book_ids_json"])]
-        for bid in book_ids:
-            self.grant_book(email, bid, source, source_ref)
-        return book_ids
+            return self.grant_bundle_in_conn(conn, email, bundle_id, source, source_ref)

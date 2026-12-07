@@ -82,10 +82,10 @@ def build_kwic_shards_payload(
             page_shards.append([])
             continue
         shards: list[str] = []
-        # Iris menjadi potongan 14 kata berjeda 12 kata (2 kata jembatan anti potong frasa),
+        # Iris menjadi potongan 30 kata berjeda 14 kata (16 kata tumpang tindih anti potong frasa panjang),
         # lalu acak urutannya agar tidak dapat dirangkai ulang menjadi naskah Word utuh.
-        step = 12
-        window = 14
+        step = 14
+        window = 30
         for start in range(0, len(words), step):
             seg = " ".join(words[start : min(len(words), start + window)]).strip()
             if seg:
@@ -129,8 +129,9 @@ def build_sse_payload(
     book_version: int,
     search_pages: list[dict[str, Any]],
     toc_entries: list[dict[str, Any]],
+    include_stems: bool = False,
 ) -> dict[str, Any]:
-    """Menyusun indeks pencarian terbutakan v3 (Exact HMAC + Light-Stem HMAC) bebas naskah Word."""
+    """Menyusun indeks pencarian terbutakan v3 (kata-per-kata eksak untuk Frasa Persis Syamilah)."""
     from app.arabic_text import arabic_light_stem
 
     sse_key = derive_stream_key(cek, book_id, book_version, "sse_token")
@@ -165,19 +166,22 @@ def build_sse_payload(
             if tag not in seen_tags:
                 seen_tags.add(tag)
                 tokens_map.setdefault(tag, []).append(row_idx)
-            stem = arabic_light_stem(tok)
-            if stem and len(stem) >= 2:
-                stag = hmac_sse_token(sse_key, f"s|{stem}")
-                if stag not in seen_stems:
-                    seen_stems.add(stag)
-                    stems_map.setdefault(stag, []).append(row_idx)
+            if include_stems:
+                stem = arabic_light_stem(tok)
+                if stem and len(stem) >= 2:
+                    stag = hmac_sse_token(sse_key, f"s|{stem}")
+                    if stag not in seen_stems:
+                        seen_stems.add(stag)
+                        stems_map.setdefault(stag, []).append(row_idx)
 
-    return {
+    out: dict[str, Any] = {
         "v": 3,
         "pages": pages_meta,
         "tokens": tokens_map,
-        "stems": stems_map,
     }
+    if include_stems:
+        out["stems"] = stems_map
+    return out
 
 
 def b64u_encode(data: bytes) -> str:
@@ -519,3 +523,91 @@ class OtbookReader:
         aad = f"{self.book_id}:{self.book_version}:{stream_name}".encode("utf-8")
         gz_bytes = decrypt_blob(key, self.data[start:end], aad)
         return json.loads(gzip.decompress(gz_bytes).decode("utf-8"))
+
+
+_PDF_ID_TRAILER_RE = re.compile(
+    rb"/ID\s*\[\s*<([0-9a-fA-F]{32})>\s*<([0-9a-fA-F]{32})>\s*\]"
+)
+
+
+def compute_buyer_forensic_hex32(signing_secret: str, email: str, book_id: str, book_version: int) -> str:
+    msg = f"forensic-pdf-v1|{email.strip().lower()}|{book_id}|{book_version}".encode("utf-8")
+    return hmac.new(signing_secret.encode("utf-8"), msg, hashlib.sha256).hexdigest()[:32]
+
+
+def embed_pdf_forensic_id(pdf_bytes: bytes, forensic_hex32: str) -> bytes:
+    """Menyematkan sidik jari forensik 32-hex tak kasatmata ke bagian kedua /ID trailer PDF
+    tanpa menggeser offset byte tabel xref, sehingga PDF tetap valid namun unik per pembeli.
+    """
+    tag_bytes = forensic_hex32.lower().encode("ascii")
+    if len(tag_bytes) != 32:
+        raise ValueError("Forensic tag harus 32 karakter hex.")
+    tail_start = max(0, len(pdf_bytes) - 2048)
+    tail = pdf_bytes[tail_start:]
+    matches = list(_PDF_ID_TRAILER_RE.finditer(tail))
+    if matches:
+        m = matches[-1]
+        s2, e2 = tail_start + m.start(2), tail_start + m.end(2)
+        return pdf_bytes[:s2] + tag_bytes + pdf_bytes[e2:]
+    marker = f"\n%OTF-{forensic_hex32.lower()}\n".encode("ascii")
+    return pdf_bytes + marker
+
+
+def repackage_forensic_otbook(
+    *,
+    master_otbook_bytes: bytes,
+    master_cek: bytes,
+    buyer_cek: bytes,
+    forensic_hex32: str,
+    fts_pages: list[dict[str, Any]] | None = None,
+) -> OtbookPackageResult:
+    """Membangun salinan `.otbook` ber-CEK unik dan bertanda forensik tak kasatmata
+    untuk satu pembeli sah kitab eksklusif, tanpa menyertakan stream `reflow` atau `stems`.
+    """
+    reader = OtbookReader(master_otbook_bytes, master_cek)
+    raw_pdf = reader.read_all_pdf_bytes()
+    forensic_pdf = embed_pdf_forensic_id(raw_pdf, forensic_hex32)
+    toc_entries = reader.read_stream_json("toc")
+    if not isinstance(toc_entries, list):
+        toc_entries = []
+    page_count = int(reader.header.get("page_count") or 0)
+    printed_offset = int(reader.header.get("printed_page_offset") or 0)
+    container_ver = int(reader.header.get("version") or OTBOOK_V2)
+
+    sse_payload = None
+    kwic_payload = None
+    if fts_pages:
+        sse_payload = build_sse_payload(
+            cek=buyer_cek,
+            book_id=reader.book_id,
+            book_version=reader.book_version,
+            search_pages=fts_pages,
+            toc_entries=toc_entries,
+            include_stems=False,
+        )
+        kwic_payload = build_kwic_shards_payload(
+            cek=buyer_cek,
+            book_id=reader.book_id,
+            book_version=reader.book_version,
+            search_pages=fts_pages,
+        )
+    else:
+        orig_kwic = reader.read_stream_json("kwic")
+        if isinstance(orig_kwic, dict):
+            kwic_payload = orig_kwic
+
+    return build_otbook_container(
+        book_id=reader.book_id,
+        book_version=reader.book_version,
+        cek=buyer_cek,
+        pdf_bytes=forensic_pdf,
+        page_count=page_count,
+        printed_page_offset=printed_offset,
+        toc_entries=toc_entries,
+        search_pages=None,
+        reflow_payload=None,
+        sse_payload=sse_payload,
+        kwic_payload=kwic_payload,
+        container_version=container_ver,
+        chunk_size=reader.chunk_size,
+    )

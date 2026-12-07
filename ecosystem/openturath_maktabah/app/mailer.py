@@ -18,7 +18,7 @@ class MailNotConfiguredError(RuntimeError):
 
 def _otp_bodies(code: str) -> tuple[str, str, str]:
     spaced = " ".join(list(code.strip()))
-    subject = f"Kode Masuk Maktabah Fikih Tahawwulat: {code}"
+    subject = "Kode Masuk Maktabah Fikih Tahawwulat"
     text_body = (
         "Assalamu'alaikum warahmatullah,\n\n"
         "Berikut kode verifikasi 6 digit Anda untuk masuk ke Maktabah Fikih Tahawwulat:\n\n"

@@ -1,15 +1,21 @@
 """FastAPI Backend Microservice untuk Ngaji Tahawwulat (/api/v1/maktabah/*)."""
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
+import logging
+import os
+import re
 import secrets
+import sys
 import time
 from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
@@ -19,8 +25,11 @@ from app.db import Database, utc_now_iso
 from app.mailer import MailNotConfiguredError, send_otp_email
 from app.midtrans import create_checkout_session, fulfill_paid_order, verify_midtrans_signature
 from app.otbook_crypto import (
+    b64u_decode,
+    compute_buyer_forensic_hex32,
     decrypt_kek_secret,
     encrypt_kek_secret,
+    repackage_forensic_otbook,
     sign_license_payload,
     wrap_cek_for_device,
 )
@@ -33,6 +42,7 @@ from app.security import (
     mask_watermark_label,
     maybe_refresh_token,
     normalize_email,
+    verify_dummy_password_work,
     verify_otp_challenge,
     verify_password,
     verify_session_token,
@@ -58,6 +68,11 @@ class PasswordLoginIn(BaseModel):
 
 class SetPasswordIn(BaseModel):
     password: str = Field(..., min_length=6, max_length=128)
+    current_password: str = Field(default="", max_length=128)
+
+
+class LogoutIn(BaseModel):
+    all_devices: bool = True
 
 
 class RedeemCodeIn(BaseModel):
@@ -86,23 +101,23 @@ class CheckoutIn(BaseModel):
 
 
 class PreorderIn(BaseModel):
-    book_id: str
-    full_name: str = ""
-    whatsapp: str = ""
-    city: str = ""
+    book_id: str = Field(..., min_length=1, max_length=64)
+    full_name: str = Field(default="", max_length=80)
+    whatsapp: str = Field(default="", max_length=32)
+    city: str = Field(default="", max_length=80)
     quantity: int = Field(default=1, ge=1, le=500)
 
 
 class SyncStateIn(BaseModel):
-    book_id: str
+    book_id: str = Field(..., min_length=1, max_length=64)
     last_pdf_page: int = Field(default=1, ge=1)
     last_printed_page: int = Field(default=1, ge=1)
     last_scroll_ratio: float = Field(default=0.0, ge=0.0, le=1.0)
     reader_layout: str = Field(default="rtlSinglePage", max_length=40)
     zoom_scale: float = Field(default=1.0, ge=0.5, le=5.0)
     fit_width: bool = True
-    bookmarks: list[dict[str, Any]] = Field(default_factory=list)
-    notes: list[dict[str, Any]] = Field(default_factory=list)
+    bookmarks: list[dict[str, Any]] = Field(default_factory=list, max_length=500)
+    notes: list[dict[str, Any]] = Field(default_factory=list, max_length=500)
 
 
 class AdminBannerIn(BaseModel):
@@ -206,9 +221,45 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     cfg = settings or load_settings()
     db = Database(cfg.db_path)
     storage = BookStorage(cfg)
+    logger = logging.getLogger("openturath_maktabah.api")
     fts_vault = ServerFtsVault(cfg.data_dir / "fts_vault.db")
     search_rate_buckets: dict[str, deque[float]] = defaultdict(deque)
     login_rate_buckets: dict[str, deque[float]] = defaultdict(deque)
+    otp_rate_buckets: dict[str, deque[float]] = defaultdict(deque)
+    redeem_rate_buckets: dict[str, deque[float]] = defaultdict(deque)
+
+    def _client_ip(request: Request) -> str:
+        peer = (request.client.host if request.client else "") or "unknown"
+        if peer in {"127.0.0.1", "::1"}:
+            xff = request.headers.get("x-forwarded-for", "").strip()
+            if xff:
+                return xff.split(",")[0].strip()[:64] or peer
+            xri = request.headers.get("x-real-ip", "").strip()
+            if xri:
+                return xri[:64]
+        return peer
+
+    def _check_rate_limit(
+        buckets: dict[str, deque[float]],
+        key: str,
+        max_hits: int,
+        window_seconds: float,
+        message: str,
+    ) -> None:
+        now_ts = time.monotonic()
+        if len(buckets) > 4096:
+            stale = [k for k, dq in buckets.items() if not dq or now_ts - dq[-1] > window_seconds]
+            for k in stale[:2048]:
+                buckets.pop(k, None)
+        bucket = buckets[key]
+        while bucket and now_ts - bucket[0] > window_seconds:
+            bucket.popleft()
+        if len(bucket) >= max_hits:
+            raise HTTPException(
+                status_code=429,
+                detail={"reason": "rate_limited", "message": message},
+            )
+        bucket.append(now_ts)
 
     def _serialize_user(user: dict[str, Any], owned: list[str]) -> dict[str, Any]:
         return {
@@ -222,17 +273,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "owned_book_ids": owned,
         }
 
-    def _extract_refreshed_token(authorization: str | None) -> str | None:
+    def _extract_refreshed_token(authorization: str | None, token_version: int = 1) -> str | None:
         if not authorization or not authorization.lower().startswith("bearer "):
             return None
         payload = verify_session_token(cfg, authorization.split(" ", 1)[1].strip())
         if not payload:
             return None
-        return maybe_refresh_token(cfg, payload)
+        return maybe_refresh_token(cfg, payload, token_version=token_version)
 
     app = FastAPI(
-        title="Ngaji Tahawwulat Maktabah API",
-        version="1.0.0",
+        title="Maktabah Fikih Tahawwulat API",
+        version="1.1.0",
         docs_url="/api/v1/maktabah/docs" if cfg.env != "production" else None,
         redoc_url=None,
     )
@@ -248,10 +299,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not payload or not payload.get("email"):
             raise HTTPException(status_code=401, detail={"reason": "session_expired", "message": "Sesi akun telah kedaluwarsa."})
         email = str(payload["email"])
-        return db.ensure_user(email, is_vip=is_vip_email(email), is_admin=is_admin_email(email))
+        user = db.ensure_user(email, is_vip=is_vip_email(email), is_admin=is_admin_email(email))
+        token_tv = int(payload.get("tv") or 1)
+        db_tv = int(user.get("token_version") or 1)
+        if token_tv != db_tv:
+            raise HTTPException(status_code=401, detail={"reason": "session_expired", "message": "Sesi akun telah diakhiri. Silakan masuk kembali."})
+        return user
 
     def require_admin(x_admin_token: str | None = Header(default=None)) -> None:
-        if not x_admin_token or x_admin_token != cfg.admin_token:
+        if not x_admin_token or not hmac.compare_digest(x_admin_token, cfg.admin_token):
             raise HTTPException(status_code=403, detail="Admin token tidak valid.")
 
     @app.get("/api/v1/maktabah/health")
@@ -260,18 +316,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {
             "ok": True,
             "service": "openturath-maktabah",
-            "env": cfg.env,
-            "mail_provider": cfg.mail_provider,
             "mail_ready": mail_ready,
             "ed25519_pub_b64": cfg.ed25519_pub_b64,
         }
 
     @app.post("/api/v1/maktabah/auth/request-otp")
-    def request_otp(body: RequestOtpIn) -> dict[str, Any]:
+    def request_otp(body: RequestOtpIn, request: Request) -> dict[str, Any]:
         try:
             clean = normalize_email(body.email)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail={"reason": "invalid_email", "message": str(exc)}) from exc
+
+        ip = _client_ip(request)
+        if cfg.env == "production":
+            _check_rate_limit(
+                otp_rate_buckets,
+                f"email:{clean}",
+                max_hits=5,
+                window_seconds=3600.0,
+                message="Terlalu banyak permintaan kode OTP untuk email ini. Tunggu sebentar sebelum meminta ulang.",
+            )
+            _check_rate_limit(
+                otp_rate_buckets,
+                f"ip:{ip}",
+                max_hits=12,
+                window_seconds=600.0,
+                message="Terlalu banyak permintaan kode OTP dari jaringan Anda.",
+            )
+
         code = create_otp_challenge(db, cfg, clean)
         try:
             send_otp_email(cfg, clean, code)
@@ -289,6 +361,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 },
             ) from exc
         except Exception as exc:
+            logger.exception("Gagal mengirim email OTP ke %s: %s", clean, exc)
             with db.connect() as conn:
                 conn.execute(
                     "DELETE FROM otp_challenges WHERE id = (SELECT MAX(id) FROM otp_challenges WHERE email = ? AND consumed_at IS NULL)",
@@ -298,7 +371,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 status_code=502,
                 detail={
                     "reason": "mail_delivery_failed",
-                    "message": f"Gagal mengirim email OTP: {exc}",
+                    "message": "Gagal mengirim email OTP. Silakan coba sesaat lagi.",
                 },
             ) from exc
         resp: dict[str, Any] = {"success": True, "email": clean, "expires_in_seconds": 900}
@@ -316,7 +389,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not verify_otp_challenge(db, cfg, clean, body.code):
             raise HTTPException(status_code=401, detail={"reason": "invalid_otp", "message": "Kode OTP salah atau telah kedaluwarsa."})
         user = db.ensure_user(clean, name=body.name, is_vip=is_vip_email(clean), is_admin=is_admin_email(clean))
-        token = issue_session_token(cfg, clean)
+        token = issue_session_token(cfg, clean, token_version=int(user.get("token_version") or 1))
         owned = db.list_owned_book_ids(clean)
         return {
             "success": True,
@@ -332,38 +405,31 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except ValueError as exc:
             raise HTTPException(status_code=400, detail={"reason": "invalid_email", "message": str(exc)}) from exc
 
-        client_ip = (request.client.host if request.client else "") or "unknown"
-        bucket_key = f"{client_ip}:{clean}"
-        now_ts = time.monotonic()
-        bucket = login_rate_buckets[bucket_key]
-        while bucket and now_ts - bucket[0] > 300.0:
-            bucket.popleft()
-        if len(bucket) >= 12:
-            raise HTTPException(
-                status_code=429,
-                detail={
-                    "reason": "rate_limited",
-                    "message": "Terlalu banyak percobaan masuk. Coba lagi dalam beberapa menit atau gunakan Kode OTP.",
-                },
-            )
-        bucket.append(now_ts)
+        client_ip = _client_ip(request)
+        _check_rate_limit(
+            login_rate_buckets,
+            f"ip:{client_ip}",
+            max_hits=20,
+            window_seconds=300.0,
+            message="Terlalu banyak percobaan masuk dari perangkat ini. Coba lagi nanti atau gunakan Kode OTP.",
+        )
+        _check_rate_limit(
+            login_rate_buckets,
+            f"{client_ip}:{clean}",
+            max_hits=10,
+            window_seconds=300.0,
+            message="Terlalu banyak percobaan masuk. Coba lagi dalam beberapa menit atau gunakan Kode OTP.",
+        )
 
         existing = db.get_user(clean)
-        if not existing:
+        stored_hash = str(existing.get("password_hash") or "").strip() if existing else ""
+        if not existing or not stored_hash:
+            verify_dummy_password_work(body.password)
             raise HTTPException(
                 status_code=401,
                 detail={
                     "reason": "invalid_credentials",
-                    "message": "Email belum terdaftar atau kata sandi belum diatur. Masuk dengan Kode Email OTP.",
-                },
-            )
-        stored_hash = str(existing.get("password_hash") or "").strip()
-        if not stored_hash:
-            raise HTTPException(
-                status_code=401,
-                detail={
-                    "reason": "password_not_set",
-                    "message": "Akun ini belum mengatur kata sandi. Silakan masuk lewat Kode Email OTP lalu atur kata sandi.",
+                    "message": "Email atau kata sandi salah. Jika belum mengatur sandi, masuk dengan Kode Email OTP.",
                 },
             )
         if not verify_password(body.password, stored_hash):
@@ -371,12 +437,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 status_code=401,
                 detail={
                     "reason": "invalid_credentials",
-                    "message": "Email atau kata sandi salah.",
+                    "message": "Email atau kata sandi salah. Jika belum mengatur sandi, masuk dengan Kode Email OTP.",
                 },
             )
 
         user = db.ensure_user(clean, is_vip=is_vip_email(clean), is_admin=is_admin_email(clean))
-        token = issue_session_token(cfg, clean)
+        token = issue_session_token(cfg, clean, token_version=int(user.get("token_version") or 1))
         owned = db.list_owned_book_ids(clean)
         return {
             "success": True,
@@ -390,18 +456,39 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         body: SetPasswordIn,
         user: dict[str, Any] = Depends(get_current_user),
     ) -> dict[str, Any]:
+        existing_hash = str(user.get("password_hash") or "").strip()
+        if existing_hash:
+            if not body.current_password or not verify_password(body.current_password, existing_hash):
+                raise HTTPException(
+                    status_code=401,
+                    detail={
+                        "reason": "current_password_required",
+                        "message": "Masukkan kata sandi lama yang benar untuk mengubah kata sandi.",
+                    },
+                )
         try:
             pw_hash = hash_password(body.password)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail={"reason": "weak_password", "message": str(exc)}) from exc
-        db.set_user_password(user["email"], pw_hash)
+        new_tv = db.set_user_password(user["email"], pw_hash, bump_token_version=bool(existing_hash))
         updated = db.get_user(user["email"]) or user
         owned = db.list_owned_book_ids(user["email"])
+        fresh_token = issue_session_token(cfg, user["email"], token_version=new_tv)
         return {
             "success": True,
             "has_password": True,
+            "token": fresh_token,
             "user": _serialize_user(updated, owned),
         }
+
+    @app.post("/api/v1/maktabah/auth/logout")
+    def logout_session(
+        body: LogoutIn | None = None,
+        user: dict[str, Any] = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        if body is None or body.all_devices:
+            db.bump_token_version(user["email"])
+        return {"success": True}
 
     @app.get("/api/v1/maktabah/me")
     def me(
@@ -414,10 +501,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "ed25519_pub_b64": cfg.ed25519_pub_b64,
             "user": _serialize_user(user, owned),
         }
-        refreshed = _extract_refreshed_token(authorization)
+        refreshed = _extract_refreshed_token(authorization, token_version=int(user.get("token_version") or 1))
         if refreshed:
             resp["refreshed_token"] = refreshed
         return resp
+
+    @app.delete("/api/v1/maktabah/me")
+    def delete_me(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+        db.delete_user_account(user["email"])
+        return {"success": True, "deleted": True}
 
     @app.get("/api/v1/maktabah/catalog")
     def catalog(authorization: str | None = Header(default=None)) -> dict[str, Any]:
@@ -521,7 +613,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return resp
 
     @app.post("/api/v1/maktabah/redeem-code")
-    def redeem_code(body: RedeemCodeIn, user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+    def redeem_code(
+        body: RedeemCodeIn,
+        request: Request,
+        user: dict[str, Any] = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        _check_rate_limit(
+            redeem_rate_buckets,
+            f"redeem:{_client_ip(request)}:{user['email']}",
+            max_hits=10,
+            window_seconds=600.0,
+            message="Terlalu banyak percobaan klaim kode akses. Coba lagi dalam beberapa menit.",
+        )
         norm_code = body.code.strip().upper().replace(" ", "")
         if not norm_code:
             raise HTTPException(status_code=400, detail={"reason": "invalid_code", "message": "Masukkan kode akses yang valid."})
@@ -531,15 +634,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             conn.execute("BEGIN IMMEDIATE;")
             try:
                 rc = conn.execute("SELECT * FROM redeem_codes WHERE code = ?", (norm_code,)).fetchone()
-                if not rc:
+                if (
+                    not rc
+                    or int(rc["is_active"]) != 1
+                    or (rc["expires_at"] and rc["expires_at"] < now)
+                    or int(rc["used_count"]) >= int(rc["max_uses"])
+                ):
                     conn.execute("ROLLBACK;")
-                    raise HTTPException(status_code=404, detail={"reason": "not_found", "message": "Kode akses tidak ditemukan."})
-                if int(rc["is_active"]) != 1:
-                    conn.execute("ROLLBACK;")
-                    raise HTTPException(status_code=400, detail={"reason": "inactive", "message": "Kode akses tidak aktif."})
-                if rc["expires_at"] and rc["expires_at"] < now:
-                    conn.execute("ROLLBACK;")
-                    raise HTTPException(status_code=400, detail={"reason": "expired", "message": "Kode akses telah kedaluwarsa."})
+                    raise HTTPException(
+                        status_code=400,
+                        detail={"reason": "invalid_code", "message": "Kode akses tidak valid, tidak aktif, atau kuota telah habis."},
+                    )
 
                 already = conn.execute(
                     "SELECT id FROM redeem_redemptions WHERE code = ? AND user_email = ?",
@@ -547,11 +652,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 ).fetchone()
                 if already:
                     conn.execute("ROLLBACK;")
-                    raise HTTPException(status_code=409, detail={"reason": "already_redeemed", "message": "Kode akses ini sudah pernah Anda klaim."})
+                    raise HTTPException(
+                        status_code=409,
+                        detail={"reason": "already_redeemed", "message": "Kode akses ini sudah pernah Anda klaim."},
+                    )
 
-                if int(rc["used_count"]) >= int(rc["max_uses"]):
-                    conn.execute("ROLLBACK;")
-                    raise HTTPException(status_code=409, detail={"reason": "quota", "message": "Kuota kode akses ini sudah habis."})
+                target_type = str(rc["target_type"])
+                target_id = str(rc["target_id"])
+                if target_type == "bundle":
+                    granted = Database.grant_bundle_in_conn(conn, user["email"], target_id, "redeem_code", norm_code)
+                elif target_type == "all_books":
+                    Database.grant_book_in_conn(conn, user["email"], "all_books", "redeem_code", norm_code)
+                    granted = ["all_books"]
+                else:
+                    Database.grant_book_in_conn(conn, user["email"], target_id, "redeem_code", norm_code)
+                    granted = [target_id]
 
                 conn.execute(
                     "UPDATE redeem_codes SET used_count = used_count + 1 WHERE code = ?",
@@ -564,20 +679,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 conn.execute("COMMIT;")
             except HTTPException:
                 raise
+            except KeyError as exc:
+                conn.execute("ROLLBACK;")
+                raise HTTPException(status_code=400, detail={"reason": "invalid_target", "message": str(exc)}) from exc
             except Exception:
                 conn.execute("ROLLBACK;")
                 raise
-
-        target_type = str(rc["target_type"])
-        target_id = str(rc["target_id"])
-        if target_type == "bundle":
-            granted = db.grant_bundle(user["email"], target_id, "redeem_code", norm_code)
-        elif target_type == "all_books":
-            db.grant_book(user["email"], "all_books", "redeem_code", norm_code)
-            granted = db.list_owned_book_ids(user["email"])
-        else:
-            db.grant_book(user["email"], target_id, "redeem_code", norm_code)
-            granted = [target_id]
 
         return {"success": True, "granted_books": granted, "owned_book_ids": db.list_owned_book_ids(user["email"])}
 
@@ -604,13 +711,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     (email, body.device_hash),
                 ).fetchone()
                 if existing and existing["status"] == "active":
+                    if str(existing["device_pub_key"]) != body.device_pub_key:
+                        conn.execute("ROLLBACK;")
+                        raise HTTPException(
+                            status_code=409,
+                            detail={
+                                "reason": "device_key_changed",
+                                "message": "Kunci keamanan perangkat tidak cocok dengan registrasi awal. Lepas perangkat di Pengaturan lalu aktifkan ulang.",
+                            },
+                        )
                     conn.execute(
                         """
                         UPDATE devices
-                        SET device_pub_key = ?, brand = ?, model = ?, platform = ?, last_seen_at = ?
+                        SET brand = ?, model = ?, platform = ?, last_seen_at = ?
                         WHERE id = ?
                         """,
-                        (body.device_pub_key, body.brand, body.model, body.platform, now, existing["id"]),
+                        (body.brand, body.model, body.platform, now, existing["id"]),
                     )
                 else:
                     active_count_row = conn.execute(
@@ -646,6 +762,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         """,
                         (email, body.device_hash, body.device_pub_key, body.brand, body.model, body.platform, now, now),
                     )
+                pub_fpr = hashlib.sha256(body.device_pub_key.encode("utf-8")).hexdigest()[:16]
+                conn.execute(
+                    """
+                    INSERT INTO license_audit_log (user_email, book_id, device_hash, pub_key_fpr, action, created_at)
+                    VALUES (?, ?, ?, ?, 'issued', ?)
+                    """,
+                    (email, str(book["book_id"]), body.device_hash, pub_fpr, now),
+                )
+                cutoff_30d = (now_dt - timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+                distinct_keys = conn.execute(
+                    "SELECT COUNT(DISTINCT pub_key_fpr) AS cnt FROM license_audit_log WHERE user_email = ? AND created_at >= ?",
+                    (email, cutoff_30d),
+                ).fetchone()
+                if distinct_keys and int(distinct_keys["cnt"]) > 3:
+                    logger.warning(
+                        "Anomali rotasi kunci perangkat >3 dalam 30 hari: user=%s count=%s",
+                        email,
+                        int(distinct_keys["cnt"]),
+                    )
                 conn.execute("COMMIT;")
             except HTTPException:
                 raise
@@ -653,35 +788,139 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 conn.execute("ROLLBACK;")
                 raise
 
-        cek = decrypt_kek_secret(cfg.kek, str(book["wrapped_cek_b64"]), str(book["book_id"]), int(book["book_version"]))
+        book_id_str = str(book["book_id"])
+        book_ver = int(book["book_version"])
+        master_cek = decrypt_kek_secret(cfg.kek, str(book["wrapped_cek_b64"]), book_id_str, book_ver)
+        cek = master_cek
+        served_object_key = str(book["otbook_object_key"])
+        served_sha256 = str(book["otbook_sha256"])
+        served_size = int(book["otbook_size"])
+
+        # Untuk kitab berbayar (!is_free), bangun salinan `.otbook` ber-CEK unik + sidik jari forensik PDF per pembeli
+        if not bool(book["is_free"]) and cfg.storage_backend == "local":
+            with db.connect() as conn:
+                cached_forensic = conn.execute(
+                    """
+                    SELECT * FROM user_forensic_editions
+                    WHERE user_email = ? AND book_id = ? AND book_version = ?
+                    """,
+                    (email, book_id_str, book_ver),
+                ).fetchone()
+            forensic_ready = False
+            if cached_forensic:
+                try:
+                    f_path = storage.resolve_local_path(str(cached_forensic["otbook_object_key"]))
+                    if f_path.exists() and f_path.is_file():
+                        cek = decrypt_kek_secret(
+                            cfg.kek,
+                            str(cached_forensic["wrapped_cek_b64"]),
+                            book_id_str,
+                            book_ver,
+                        )
+                        served_object_key = str(cached_forensic["otbook_object_key"])
+                        served_sha256 = str(cached_forensic["otbook_sha256"])
+                        served_size = int(cached_forensic["otbook_size"])
+                        forensic_ready = True
+                except Exception as exc:
+                    logger.warning("Cache forensik gagal dimuat (%s): %s", book_id_str, exc)
+
+            if not forensic_ready:
+                try:
+                    master_path = storage.resolve_local_path(served_object_key)
+                    if master_path.exists() and master_path.is_file():
+                        buyer_cek = secrets.token_bytes(32)
+                        forensic_tag = compute_buyer_forensic_hex32(cfg.signing_secret, email, book_id_str, book_ver)
+                        fts_pages: list[dict[str, Any]] = []
+                        try:
+                            with fts_vault._connect() as fconn:
+                                frows = fconn.execute(
+                                    """
+                                    SELECT pdf_page, printed_page, chapter, display_text, norm_text
+                                    FROM pages_fts WHERE book_id = ? ORDER BY pdf_page ASC
+                                    """,
+                                    (book_id_str,),
+                                ).fetchall()
+                                fts_pages = [dict(fr) for fr in frows]
+                        except Exception:
+                            fts_pages = []
+
+                        pkg = repackage_forensic_otbook(
+                            master_otbook_bytes=master_path.read_bytes(),
+                            master_cek=master_cek,
+                            buyer_cek=buyer_cek,
+                            forensic_hex32=forensic_tag,
+                            fts_pages=fts_pages or None,
+                        )
+                        forensic_key = f"forensic/{book_id_str}/{forensic_tag}_v{book_ver}.otbook"
+                        forensic_path = storage.resolve_local_path(forensic_key)
+                        forensic_path.parent.mkdir(parents=True, exist_ok=True)
+                        tmp_f = forensic_path.with_suffix(".otbook.tmp")
+                        tmp_f.write_bytes(pkg.otbook_bytes)
+                        tmp_f.replace(forensic_path)
+
+                        wrapped_buyer_cek = encrypt_kek_secret(cfg.kek, buyer_cek, book_id_str, book_ver)
+                        with db.connect() as conn:
+                            conn.execute(
+                                """
+                                INSERT INTO user_forensic_editions (
+                                    user_email, book_id, book_version, forensic_tag,
+                                    otbook_object_key, otbook_sha256, otbook_size, wrapped_cek_b64, created_at
+                                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                ON CONFLICT(user_email, book_id, book_version) DO UPDATE SET
+                                    forensic_tag = excluded.forensic_tag,
+                                    otbook_object_key = excluded.otbook_object_key,
+                                    otbook_sha256 = excluded.otbook_sha256,
+                                    otbook_size = excluded.otbook_size,
+                                    wrapped_cek_b64 = excluded.wrapped_cek_b64,
+                                    created_at = excluded.created_at
+                                """,
+                                (
+                                    email,
+                                    book_id_str,
+                                    book_ver,
+                                    forensic_tag,
+                                    forensic_key,
+                                    pkg.sha256_hex,
+                                    pkg.file_size,
+                                    wrapped_buyer_cek,
+                                    now,
+                                ),
+                            )
+                        cek = buyer_cek
+                        served_object_key = forensic_key
+                        served_sha256 = pkg.sha256_hex
+                        served_size = pkg.file_size
+                except Exception as exc:
+                    logger.warning("Pembuatan salinan forensik gagal (%s/%s): %s", email, book_id_str, exc)
+
         license_id = f"LIC-{secrets.token_hex(8).upper()}"
         eph_pub_b64, wrap_nonce_b64, wrapped_cek_b64 = wrap_cek_for_device(
             cek=cek,
             device_pub_key_b64=body.device_pub_key,
             user_id=email,
             device_hash=body.device_hash,
-            book_id=str(book["book_id"]),
-            book_version=int(book["book_version"]),
+            book_id=book_id_str,
+            book_version=book_ver,
             license_id=license_id,
         )
         valid_until = (now_dt + timedelta(days=cfg.license_grace_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
         payload = {
             "license_id": license_id,
             "user_email": email,
-            "book_id": str(book["book_id"]),
-            "book_version": int(book["book_version"]),
+            "book_id": book_id_str,
+            "book_version": book_ver,
             "device_hash": body.device_hash,
             "eph_pub_b64": eph_pub_b64,
             "wrap_nonce_b64": wrap_nonce_b64,
             "wrapped_cek_b64": wrapped_cek_b64,
             "watermark_label": mask_watermark_label(str(user["name"]), email),
-            "otbook_sha256": str(book["otbook_sha256"]),
-            "otbook_size": int(book["otbook_size"]),
+            "otbook_sha256": served_sha256,
+            "otbook_size": served_size,
             "issued_at": now,
             "valid_until": valid_until,
         }
         signature_b64 = sign_license_payload(cfg.ed25519_priv_seed, payload)
-        download_url = storage.build_download_url(str(book["otbook_object_key"]), email)
+        download_url = storage.build_download_url(served_object_key, email)
 
         return {
             "success": True,
@@ -720,11 +959,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
             if cur.rowcount == 0:
                 raise HTTPException(status_code=404, detail={"reason": "device_not_found", "message": "Perangkat tidak ditemukan."})
+        db.bump_token_version(user["email"])
         return {"success": True}
 
     @app.post("/api/v1/maktabah/checkout")
     async def checkout(body: CheckoutIn, user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
         email = str(user["email"])
+        snapshot_ids: list[str] = [body.item_id]
         with db.connect() as conn:
             if body.item_type == "book":
                 item = conn.execute("SELECT * FROM books WHERE book_id = ? AND is_published = 1", (body.item_id,)).fetchone()
@@ -739,10 +980,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 if not bundle:
                     raise HTTPException(status_code=404, detail="Bundel tidak ditemukan.")
                 b_ids = [str(x) for x in json.loads(bundle["book_ids_json"])]
+                snapshot_ids = b_ids
                 owned = set(db.list_owned_book_ids(email))
                 remaining = [x for x in b_ids if x not in owned]
                 if not remaining:
-                    raise HTTPException(status_code=409, detail={"reason": "already_owned", "message": "Seluruh kitab dalam bundel sudah Anda miliki."})
+                    raise HTTPException(status_code=409, detail={"reason": "already_owned", "message": "Seluruh kitab dalam paket sudah Anda miliki."})
                 amount_idr = int(bundle["price_idr"])
                 if len(remaining) < len(b_ids):
                     rows = conn.execute("SELECT book_id, price_idr FROM books WHERE book_id IN ({})".format(",".join("?" * len(b_ids))), b_ids).fetchall()
@@ -763,6 +1005,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             item_id=body.item_id,
             item_title=item_title,
             amount_idr=amount_idr,
+            book_ids_snapshot=snapshot_ids,
         )
         return {"success": True, **session}
 
@@ -788,7 +1031,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         fraud_status = str(body.get("fraud_status") or "accept").lower()
         tx_id = str(body.get("transaction_id") or "")
 
-        if cfg.midtrans_server_key:
+        if not cfg.midtrans_server_key:
+            if cfg.env == "production":
+                raise HTTPException(status_code=503, detail="MIDTRANS_SERVER_KEY belum dikonfigurasi.")
+        else:
             if not verify_midtrans_signature(order_id, status_code, gross_amount, cfg.midtrans_server_key, sig):
                 raise HTTPException(status_code=403, detail="Invalid Midtrans signature.")
 
@@ -812,7 +1058,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/api/v1/maktabah/sync")
     def sync_reading_state(body: SyncStateIn, user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
         now = utc_now_iso()
+        if not re.fullmatch(r"[a-z0-9_]{2,64}", body.book_id):
+            raise HTTPException(status_code=400, detail={"reason": "invalid_book_id", "message": "Format book_id tidak valid."})
         with db.connect() as conn:
+            total_books = int(conn.execute("SELECT COUNT(*) FROM books").fetchone()[0])
+            if total_books > 0:
+                exists = conn.execute(
+                    "SELECT 1 FROM books WHERE book_id = ? AND is_published = 1",
+                    (body.book_id,),
+                ).fetchone()
+                if not exists:
+                    raise HTTPException(status_code=404, detail={"reason": "book_not_found", "message": "Kitab tidak valid untuk sinkronisasi."})
+            synced_cnt = int(
+                conn.execute("SELECT COUNT(*) FROM reading_sync WHERE user_email = ?", (user["email"],)).fetchone()[0]
+            )
+            if synced_cnt >= 200:
+                raise HTTPException(status_code=400, detail={"reason": "sync_limit_reached", "message": "Batas jumlah kitab sinkronisasi tercapai."})
             conn.execute(
                 """
                 INSERT INTO reading_sync (
@@ -973,13 +1234,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/api/v1/maktabah/files/public")
     def serve_public_file(key: str = Query(...)) -> FileResponse:
-        if key.endswith(".otbook") or key.endswith(".secret.json"):
-            raise HTTPException(status_code=403, detail="Akses berkas terenkripsi wajib menggunakan URL bertanda tangan.")
+        clean_key = key.strip()
+        lower = clean_key.lower()
+        allowed_public = (
+            lower.endswith("_sample.pdf")
+            or lower.endswith(".webp")
+            or lower.endswith(".png")
+            or lower.endswith(".jpg")
+            or lower.endswith(".jpeg")
+        )
+        if not allowed_public or lower.endswith(".otbook") or lower.endswith(".secret.json"):
+            raise HTTPException(status_code=403, detail="Hanya aset publik (sampul & sampel PDF) yang dapat diakses melalui jalur ini.")
         try:
-            path = storage.resolve_local_path(key)
+            path = storage.resolve_local_path(clean_key)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-        if not path.exists():
+        if not path.exists() or not path.is_file():
             raise HTTPException(status_code=404, detail="Berkas tidak ditemukan.")
         return FileResponse(path)
 
@@ -1020,20 +1290,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(book_id) DO UPDATE SET
                     book_version = excluded.book_version,
+                    series_id = excluded.series_id,
+                    series_title_id = excluded.series_title_id,
+                    series_title_ar = excluded.series_title_ar,
                     title_ar = excluded.title_ar,
                     title_id = excluded.title_id,
+                    title_en = excluded.title_en,
+                    author_ar = excluded.author_ar,
+                    author_id = excluded.author_id,
+                    editor_ar = excluded.editor_ar,
+                    publisher_ar = excluded.publisher_ar,
+                    synopsis_ar = excluded.synopsis_ar,
+                    synopsis_id = excluded.synopsis_id,
                     page_count = excluded.page_count,
                     printed_page_offset = excluded.printed_page_offset,
+                    sample_pages = excluded.sample_pages,
                     toc_count = excluded.toc_count,
                     has_reflow = excluded.has_reflow,
+                    is_free = excluded.is_free,
                     price_idr = excluded.price_idr,
                     regular_price_idr = excluded.regular_price_idr,
+                    price_usd = excluded.price_usd,
                     otbook_object_key = excluded.otbook_object_key,
                     otbook_size = excluded.otbook_size,
                     otbook_sha256 = excluded.otbook_sha256,
                     sample_object_key = excluded.sample_object_key,
                     cover_object_key = excluded.cover_object_key,
                     wrapped_cek_b64 = excluded.wrapped_cek_b64,
+                    sort_order = excluded.sort_order,
                     updated_at = excluded.updated_at
                 """,
                 (
@@ -1105,15 +1389,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         request: Request,
         authorization: str | None = Header(default=None),
     ) -> dict[str, Any]:
-        caller_key = f"ip:{request.client.host if request.client else 'unknown'}"
+        caller_key = f"ip:{_client_ip(request)}"
         allowed_ids: list[str]
         if authorization and authorization.lower().startswith("bearer "):
             payload = verify_session_token(cfg, authorization.split(" ", 1)[1].strip())
             if payload and payload.get("email"):
                 email = str(payload["email"])
-                db.ensure_user(email, is_vip=is_vip_email(email), is_admin=is_admin_email(email))
-                caller_key = f"user:{email}"
-                allowed_ids = db.list_owned_book_ids(email)
+                user = db.ensure_user(email, is_vip=is_vip_email(email), is_admin=is_admin_email(email))
+                if int(payload.get("tv") or 1) == int(user.get("token_version") or 1):
+                    caller_key = f"user:{email}"
+                    allowed_ids = db.list_owned_book_ids(email)
+                else:
+                    with db.connect() as conn:
+                        rows = conn.execute("SELECT book_id FROM books WHERE is_free = 1 AND is_published = 1").fetchall()
+                    allowed_ids = [str(r["book_id"]) for r in rows]
             else:
                 with db.connect() as conn:
                     rows = conn.execute("SELECT book_id FROM books WHERE is_free = 1 AND is_published = 1").fetchall()
@@ -1123,16 +1412,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 rows = conn.execute("SELECT book_id FROM books WHERE is_free = 1 AND is_published = 1").fetchall()
             allowed_ids = [str(r["book_id"]) for r in rows]
 
-        now_ts = time.monotonic()
-        bucket = search_rate_buckets[caller_key]
-        while bucket and now_ts - bucket[0] > 60.0:
-            bucket.popleft()
-        if len(bucket) >= 30:
-            raise HTTPException(
-                status_code=429,
-                detail={"reason": "rate_limited", "message": "Terlalu banyak permintaan pencarian. Coba lagi beberapa detik."},
-            )
-        bucket.append(now_ts)
+        _check_rate_limit(
+            search_rate_buckets,
+            caller_key,
+            max_hits=30,
+            window_seconds=60.0,
+            message="Terlalu banyak permintaan pencarian. Coba lagi beberapa detik.",
+        )
 
         hits = fts_vault.search(
             query=body.query,
@@ -1253,13 +1539,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             headers={"Content-Disposition": "attachment; filename=preorders_ngaji_tahawwulat.csv"},
         )
 
-    @app.get("/api/v1/maktabah/admin/panel", response_class=HTMLResponse)
-    def admin_panel_html() -> str:
-        return """<!doctype html>
+    @app.get("/api/v1/maktabah/admin/panel")
+    def admin_panel_html() -> HTMLResponse:
+        html = """<!doctype html>
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Studio Admin · Ngaji Tahawwulat</title>
+<title>Studio Admin · Maktabah Fikih Tahawwulat</title>
 <style>
   :root{--bg:#ffffff;--subtle:#f6f6f4;--ink:#111214;--muted:#4b4f55;--line:#e5e5e1;--accent:#1e3a5f}
   *{box-sizing:border-box} body{font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;background:var(--bg);color:var(--ink);margin:0;padding:32px 24px;max-width:1040px;margin-inline:auto;line-height:1.55}
@@ -1285,91 +1571,52 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 </head>
 <body>
   <div class="top">
-    <div style="flex:1"><h1>Studio Admin · Ngaji Tahawwulat</h1><div style="font-size:13px;color:var(--muted)">Kelola Artikel Komunitas, Modul PDF+TOC, Kode Akses & Penjualan</div></div>
+    <div style="flex:1"><h1>Studio Admin · Maktabah Fikih Tahawwulat</h1><div style="font-size:13px;color:var(--muted)">Kelola Kode Akses, Penjualan &amp; Katalog</div></div>
     <input id="tok" type="password" placeholder="X-Admin-Token" style="width:240px">
-    <button class="btn" onclick="loadAll()">Muat Data</button>
+    <button id="btnLoad" class="btn">Muat Data</button>
   </div>
   <div class="tabs">
-    <button class="tab active" onclick="showTab('overview',this)">01 · Ringkasan</button>
-    <button class="tab" onclick="showTab('articles',this)">02 · Artikel Komunitas</button>
-    <button class="tab" onclick="showTab('courses',this)">03 · Modul & Upload PDF</button>
-    <button class="tab" onclick="showTab('codes',this)">04 · Kode & Penjualan</button>
+    <button class="tab active" data-tab="overview">01 · Ringkasan</button>
+    <button class="tab" data-tab="articles">02 · Artikel Komunitas</button>
+    <button class="tab" data-tab="courses">03 · Modul &amp; Upload PDF</button>
+    <button class="tab" data-tab="codes">04 · Kode &amp; Penjualan</button>
   </div>
-
-  <div id="tab-overview" class="panel active">
-    <div class="grid" id="metrics"></div>
-    <div class="box"><h2>Artikel Terbaru</h2><div id="ovPosts">Klik Muat Data.</div></div>
-  </div>
-
-  <div id="tab-articles" class="panel">
-    <div class="box">
-      <h2>Tulis / Terbitkan Artikel Komunitas</h2>
-      <div class="row" style="margin-bottom:10px">
-        <select id="pType" style="width:160px"><option value="article">Artikel</option><option value="note">Catatan Singkat</option></select>
-        <input id="pTopic" value="Fikih Tahawwulat" placeholder="Topik" style="width:220px">
-        <input id="pBook" placeholder="Tautan book_id (opsional)" style="width:180px">
-        <label style="font-size:13px"><input id="pPin" type="checkbox" style="width:auto"> Sematkan</label>
-        <label style="font-size:13px"><input id="pPub" type="checkbox" checked style="width:auto"> Langsung Terbit</label>
-      </div>
-      <input id="pTitle" placeholder="Judul Artikel" style="margin-bottom:10px">
-      <textarea id="pBody" placeholder="Tulis isi artikel (mendukung paragraf Arab & > kutipan)…"></textarea>
-      <div class="row" style="margin-top:12px">
-        <button class="btn" onclick="createPost()">Terbitkan</button>
-        <span id="pMsg" class="msg"></span>
-      </div>
-    </div>
-    <div class="box"><h2>Daftar Tulisan (Terbit & Draf)</h2><div id="postsTable">-</div></div>
-  </div>
-
-  <div id="tab-courses" class="panel">
-    <div class="box">
-      <h2>1 · Buat Modul Baru</h2>
-      <div class="row" style="margin-bottom:10px">
-        <input id="cTitle" placeholder="Judul Modul (mis. Modul 01: Dasar Fikih Tahawwulat)" style="flex:2">
-        <input id="cTitleAr" placeholder="Judul Arab (opsional)" style="flex:1" dir="rtl">
-        <label style="font-size:13px"><input id="cFree" type="checkbox" checked style="width:auto"> Gratis</label>
-      </div>
-      <input id="cSub" placeholder="Ringkasan singkat modul" style="margin-bottom:10px">
-      <button class="btn" onclick="createCourse()">Simpan Modul</button>
-      <span id="cMsg" class="msg"></span>
-    </div>
-    <div class="box">
-      <h2>2 · Tambah Bab, Pelajaran & Unggah PDF (Ekstrak TOC Otomatis)</h2>
-      <div class="row" style="margin-bottom:10px">
-        <input id="lCourseId" placeholder="course_id" style="width:180px">
-        <input id="lSecTitle" placeholder="Nama Bab (mis. Bab 1: Muqaddimah)" style="flex:1">
-        <input id="lTitle" placeholder="Judul Pelajaran" style="flex:1">
-      </div>
-      <textarea id="lSum" placeholder="Ringkasan pelajaran (opsional)" style="min-height:80px;margin-bottom:10px"></textarea>
-      <div class="row">
-        <input id="lPdf" type="file" accept="application/pdf" style="width:320px">
-        <button class="btn" onclick="addLessonAndUpload()">Buat Pelajaran & Unggah PDF</button>
-        <span id="lMsg" class="msg"></span>
-      </div>
-    </div>
-    <div class="box"><h2>Daftar Modul Aktif</h2><div id="coursesTable">-</div></div>
-  </div>
-
+  <div id="tab-overview" class="panel active"><div class="grid" id="metrics"></div><div class="box"><h2>Artikel Terbaru</h2><div id="ovPosts">Klik Muat Data.</div></div></div>
+  <div id="tab-articles" class="panel"><div class="box"><h2>Tulis Artikel</h2><div class="row" style="margin-bottom:10px"><select id="pType" style="width:160px"><option value="article">Artikel</option><option value="note">Catatan</option></select><input id="pTopic" value="Fikih Tahawwulat" style="width:220px"><input id="pBook" placeholder="book_id" style="width:180px"><label style="font-size:13px"><input id="pPin" type="checkbox" style="width:auto"> Sematkan</label><label style="font-size:13px"><input id="pPub" type="checkbox" checked style="width:auto"> Terbit</label></div><input id="pTitle" placeholder="Judul Artikel" style="margin-bottom:10px"><textarea id="pBody"></textarea><div class="row" style="margin-top:12px"><button id="btnCreatePost" class="btn">Terbitkan</button><span id="pMsg" class="msg"></span></div></div><div class="box"><h2>Daftar Tulisan</h2><div id="postsTable">-</div></div></div>
+  <div id="tab-courses" class="panel"><div class="box"><h2>Modul Baru</h2><div class="row" style="margin-bottom:10px"><input id="cTitle" style="flex:2"><input id="cTitleAr" dir="rtl" style="flex:1"><label style="font-size:13px"><input id="cFree" type="checkbox" checked style="width:auto"> Gratis</label></div><input id="cSub" style="margin-bottom:10px"><button id="btnCreateCourse" class="btn">Simpan Modul</button><span id="cMsg" class="msg"></span></div><div class="box"><h2>Tambah Pelajaran &amp; PDF</h2><div class="row" style="margin-bottom:10px"><input id="lCourseId" style="width:180px"><input id="lSecTitle" style="flex:1"><input id="lTitle" style="flex:1"></div><textarea id="lSum" style="min-height:80px;margin-bottom:10px"></textarea><div class="row"><input id="lPdf" type="file" accept="application/pdf" style="width:320px"><button id="btnAddLesson" class="btn">Buat Pelajaran &amp; Unggah PDF</button><span id="lMsg" class="msg"></span></div></div><div class="box"><h2>Daftar Modul</h2><div id="coursesTable">-</div></div></div>
   <div id="tab-codes" class="panel">
     <div class="box">
       <h2>Buat Batch Kode Akses</h2>
       <div class="row">
-        <select id="tType" style="width:160px"><option value="book">Kitab Satuan</option><option value="bundle">Bundel</option><option value="all_books">Semua Kitab</option></select>
+        <select id="tType" style="width:160px"><option value="book">Kitab Satuan</option><option value="bundle">Paket Koleksi</option><option value="all_books">Semua Kitab</option></select>
         <input id="tId" value="syarh_al_usus" placeholder="book_id / bundle_id" style="width:180px">
         <input id="cnt" type="number" value="10" style="width:80px">
         <input id="uses" type="number" value="1" style="width:80px">
         <input id="pfx" value="USUS" style="width:90px">
         <input id="note" placeholder="Catatan pesantren/majelis" style="flex:1">
-        <button class="btn" onclick="genCodes()">Buat Kode</button>
-        <button class="btn ghost" onclick="dlCsv()">Unduh CSV PO</button>
+        <button id="btnGenCodes" class="btn">Buat Kode</button>
+        <button id="btnDlCsv" class="btn ghost">Unduh CSV PO</button>
       </div>
       <pre id="outCodes" style="background:var(--subtle);padding:12px;border-radius:6px;display:none"></pre>
     </div>
     <div class="box"><h2>Penjualan Lunas</h2><div id="sales">-</div></div>
     <div class="box"><h2>Pre-Order Cetak Fisik</h2><div id="preorders">-</div></div>
   </div>
+<script src="/api/v1/maktabah/admin/panel.js"></script>
+</body>
+</html>"""
+        return HTMLResponse(
+            html,
+            headers={
+                "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'",
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
 
-<script>
+    @app.get("/api/v1/maktabah/admin/panel.js")
+    def admin_panel_js() -> Response:
+        js = r"""
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const h = () => ({'Content-Type':'application/json','X-Admin-Token':document.getElementById('tok').value});
 const hAuth = () => ({'X-Admin-Token':document.getElementById('tok').value});
 function showTab(id, el){
@@ -1379,74 +1626,39 @@ function showTab(id, el){
   el.classList.add('active');
 }
 async function loadAll(){
-  const [ovR, postsR, cR, dashR] = await Promise.all([
-    fetch('/api/v1/maktabah/admin/overview',{headers:h()}),
-    fetch('/api/v1/maktabah/admin/community/posts',{headers:h()}),
-    fetch('/api/v1/maktabah/courses',{headers:h()}),
-    fetch('/api/v1/maktabah/admin/dashboard',{headers:h()})
-  ]);
-  if(!ovR.ok){alert('Admin Token tidak valid.');return;}
-  const ov = await ovR.json();
-  document.getElementById('metrics').innerHTML = [
-    ['Anggota', ov.users_count], ['Artikel Terbit', ov.published_posts], ['Draf', ov.draft_posts],
-    ['Total Suka', ov.total_likes], ['Komentar', ov.total_comments], ['Modul', ov.courses_count], ['Pelajaran Selesai', ov.completed_lessons]
-  ].map(([k,v])=>`<div class="stat"><span>${k}</span><b>${v}</b></div>`).join('');
-  const posts = (await postsR.json()).posts || [];
-  const tbl = '<table><tr><th>ID</th><th>Judul</th><th>Topik</th><th>Status</th><th>Suka</th><th>Komen</th><th>Aksi</th></tr>' +
-    posts.map(p=>`<tr><td>${p.id}</td><td>${p.title||'(Catatan)'}</td><td>${p.topic}</td><td>${p.is_published?'Terbit':'Draf'}</td><td>${p.likes_count}</td><td>${p.comments_count}</td><td><button class="btn ghost" onclick="delPost(${p.id})">Hapus</button></td></tr>`).join('') + '</table>';
-  document.getElementById('postsTable').innerHTML = tbl;
-  document.getElementById('ovPosts').innerHTML = tbl;
-  const courses = (await cR.json()).courses || [];
-  document.getElementById('coursesTable').innerHTML = '<table><tr><th>ID</th><th>Judul</th><th>Bab</th><th>Materi</th><th>Akses</th></tr>' +
-    courses.map(c=>`<tr><td><code>${c.course_id}</code></td><td>${c.title}</td><td>${c.sections_count}</td><td>${c.lessons_count}</td><td>${c.is_free?'Gratis':'Berbayar'}</td></tr>`).join('') + '</table>';
+  const dashR = await fetch('/api/v1/maktabah/admin/dashboard',{headers:h()});
+  if(!dashR.ok){alert('Admin Token tidak valid.');return;}
   const d = await dashR.json();
   document.getElementById('sales').innerHTML = '<table><tr><th>Jenis</th><th>ID</th><th>Pesanan</th><th>Total IDR</th></tr>' +
-    d.sales.map(s=>`<tr><td>${s.item_type}</td><td>${s.item_id}</td><td>${s.orders_count}</td><td>Rp ${s.revenue_idr.toLocaleString('id-ID')}</td></tr>`).join('') + '</table>';
+    (d.sales||[]).map(s=>`<tr><td>${esc(s.item_type)}</td><td>${esc(s.item_id)}</td><td>${esc(s.orders_count)}</td><td>Rp ${Number(s.revenue_idr||0).toLocaleString('id-ID')}</td></tr>`).join('') + '</table>';
   document.getElementById('preorders').innerHTML = '<table><tr><th>Kitab</th><th>Nama</th><th>WA</th><th>Kota</th><th>Jml</th></tr>' +
-    d.preorders.map(p=>`<tr><td>${p.book_id}</td><td>${p.full_name}</td><td>${p.whatsapp}</td><td>${p.city}</td><td>${p.quantity}</td></tr>`).join('') + '</table>';
-}
-async function createPost(){
-  const r = await fetch('/api/v1/maktabah/community/posts',{method:'POST',headers:h(),body:JSON.stringify({
-    post_type:document.getElementById('pType').value, title:document.getElementById('pTitle').value,
-    topic:document.getElementById('pTopic').value, linked_book_id:document.getElementById('pBook').value,
-    body_md:document.getElementById('pBody').value, is_pinned:document.getElementById('pPin').checked,
-    is_published:document.getElementById('pPub').checked
-  })});
-  document.getElementById('pMsg').textContent = r.ok ? 'Tersimpan!' : 'Gagal menyimpan';
-  if(r.ok){document.getElementById('pTitle').value='';document.getElementById('pBody').value='';loadAll();}
-}
-async function delPost(id){
-  if(!confirm('Hapus tulisan #'+id+'?')) return;
-  await fetch('/api/v1/maktabah/community/posts/'+id,{method:'DELETE',headers:h()}); loadAll();
-}
-async function createCourse(){
-  const r = await fetch('/api/v1/maktabah/admin/courses',{method:'POST',headers:h(),body:JSON.stringify({
-    title:document.getElementById('cTitle').value, title_ar:document.getElementById('cTitleAr').value,
-    subtitle:document.getElementById('cSub').value, is_free:document.getElementById('cFree').checked
-  })});
-  const d = await r.json();
-  document.getElementById('cMsg').textContent = r.ok ? 'Modul dibuat: '+d.course_id : 'Gagal';
-  if(r.ok){document.getElementById('lCourseId').value=d.course_id;loadAll();}
-}
-async function addLessonAndUpload(){
-  const cid = document.getElementById('lCourseId').value.trim();
-  const sR = await fetch(`/api/v1/maktabah/admin/courses/${cid}/sections`,{method:'POST',headers:h(),body:JSON.stringify({title:document.getElementById('lSecTitle').value||'Bab 1'})});
-  const sD = await sR.json();
-  const lR = await fetch(`/api/v1/maktabah/admin/courses/${cid}/lessons`,{method:'POST',headers:h(),body:JSON.stringify({
-    section_id:sD.section_id, title:document.getElementById('lTitle').value, lesson_type:'pdf',
-    summary_md:document.getElementById('lSum').value, is_preview:true
-  })});
-  const lD = await lR.json();
-  const fileEl = document.getElementById('lPdf');
-  if(fileEl.files.length){
-    const fd = new FormData(); fd.append('file', fileEl.files[0]);
-    const uR = await fetch(`/api/v1/maktabah/admin/courses/${cid}/lessons/${lD.lesson_id}/upload-pdf`,{method:'POST',headers:hAuth(),body:fd});
-    const uD = await uR.json();
-    document.getElementById('lMsg').textContent = uR.ok ? `PDF terunggah (${uD.pdf_page_count} hal, ${uD.toc_count} TOC)` : 'Gagal unggah PDF';
-  } else {
-    document.getElementById('lMsg').textContent = 'Pelajaran dibuat tanpa PDF.';
-  }
-  loadAll();
+    (d.preorders||[]).map(p=>`<tr><td>${esc(p.book_id)}</td><td>${esc(p.full_name)}</td><td>${esc(p.whatsapp)}</td><td>${esc(p.city)}</td><td>${esc(p.quantity)}</td></tr>`).join('') + '</table>';
+  try {
+    const [ovR, postsR, cR] = await Promise.all([
+      fetch('/api/v1/maktabah/admin/overview',{headers:h()}),
+      fetch('/api/v1/maktabah/admin/community/posts',{headers:h()}),
+      fetch('/api/v1/maktabah/courses',{headers:h()})
+    ]);
+    if (ovR.ok) {
+      const ov = await ovR.json();
+      document.getElementById('metrics').innerHTML = [
+        ['Anggota', ov.users_count], ['Artikel Terbit', ov.published_posts], ['Draf', ov.draft_posts],
+        ['Total Suka', ov.total_likes], ['Komentar', ov.total_comments], ['Modul', ov.courses_count], ['Pelajaran Selesai', ov.completed_lessons]
+      ].map(([k,v])=>`<div class="stat"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
+    }
+    if (postsR.ok) {
+      const posts = (await postsR.json()).posts || [];
+      const tbl = '<table><tr><th>ID</th><th>Judul</th><th>Topik</th><th>Status</th><th>Suka</th><th>Komen</th></tr>' +
+        posts.map(p=>`<tr><td>${esc(p.id)}</td><td>${esc(p.title||'(Catatan)')}</td><td>${esc(p.topic)}</td><td>${p.is_published?'Terbit':'Draf'}</td><td>${esc(p.likes_count)}</td><td>${esc(p.comments_count)}</td></tr>`).join('') + '</table>';
+      document.getElementById('postsTable').innerHTML = tbl;
+      document.getElementById('ovPosts').innerHTML = tbl;
+    }
+    if (cR.ok) {
+      const courses = (await cR.json()).courses || [];
+      document.getElementById('coursesTable').innerHTML = '<table><tr><th>ID</th><th>Judul</th><th>Bab</th><th>Materi</th><th>Akses</th></tr>' +
+        courses.map(c=>`<tr><td><code>${esc(c.course_id)}</code></td><td>${esc(c.title)}</td><td>${esc(c.sections_count)}</td><td>${esc(c.lessons_count)}</td><td>${c.is_free?'Gratis':'Berbayar'}</td></tr>`).join('') + '</table>';
+    }
+  } catch(_) {}
 }
 async function genCodes(){
   const r = await fetch('/api/v1/maktabah/admin/codes',{method:'POST',headers:h(),body:JSON.stringify({
@@ -1455,21 +1667,31 @@ async function genCodes(){
     prefix:document.getElementById('pfx').value, note:document.getElementById('note').value
   })});
   const d = await r.json();
-  const el = document.getElementById('outCodes'); el.style.display='block'; el.textContent = (d.codes||[]).join('\\n');
+  const el = document.getElementById('outCodes'); el.style.display='block'; el.textContent = (d.codes||[]).join('\n');
 }
 async function dlCsv(){
-  const r = await fetch('/api/v1/maktabah/admin/preorders.csv',{headers:h()});
+  const r = await fetch('/api/v1/maktabah/admin/preorders.csv',{headers:hAuth()});
   const blob = await r.blob(); const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = 'preorders_ngaji_tahawwulat.csv'; a.click();
+  a.href = URL.createObjectURL(blob); a.download = 'preorders_maktabah.csv'; a.click();
 }
-</script>
-</body>
-</html>"""
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('btnLoad')?.addEventListener('click', loadAll);
+  document.getElementById('btnGenCodes')?.addEventListener('click', genCodes);
+  document.getElementById('btnDlCsv')?.addEventListener('click', dlCsv);
+  document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => showTab(btn.dataset.tab, btn)));
+});
+"""
+        return Response(content=js, media_type="application/javascript; charset=utf-8", headers={"X-Content-Type-Options": "nosniff"})
 
-    app.include_router(
-        build_community_courses_router(cfg=cfg, db=db, get_current_user=get_current_user)
-    )
+    enable_community = os.getenv(
+        "MAKTABAH_ENABLE_COMMUNITY_COURSES",
+        "1" if cfg.env != "production" else "0",
+    ).strip() == "1"
+    if enable_community:
+        app.include_router(
+            build_community_courses_router(cfg=cfg, db=db, get_current_user=get_current_user)
+        )
     return app
 
 
-app = create_app()
+app = create_app() if "pytest" not in sys.modules else None

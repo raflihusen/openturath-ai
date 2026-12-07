@@ -28,9 +28,11 @@ class BookStorage:
 
     def resolve_local_path(self, object_key: str) -> Path:
         clean = object_key.lstrip("/")
+        if ".." in Path(clean).parts:
+            raise ValueError("Object key tidak valid.")
         target = (self.settings.books_storage_dir / clean).resolve()
         base = self.settings.books_storage_dir.resolve()
-        if not str(target).startswith(str(base)):
+        if not target.is_relative_to(base):
             raise ValueError("Object key di luar direktori storage.")
         return target
 
