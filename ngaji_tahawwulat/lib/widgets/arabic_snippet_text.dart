@@ -45,8 +45,8 @@ class ArabicSnippetText extends StatelessWidget {
     );
   }
 
-  /// Membangun [TextSpan] dengan sorotan monokrom editorial untuk penanda `«...»`
-  /// atau token Arab yang ternormalisasi tanpa ketergantungan harakat.
+  /// Membangun [TextSpan] dengan sorotan monokrom editorial untuk penanda
+  /// terisolasi `\uE000...\uE001` (atau `«...»` warisan) serta fallback batas kata penuh.
   static TextSpan buildHighlightedSpan({
     required String snippet,
     required String query,
@@ -59,11 +59,24 @@ class ArabicSnippetText extends StatelessWidget {
       color: OTColors.textPrimary(dark),
     );
 
-    if (snippet.contains('«') && snippet.contains('»')) {
+    final String? markerOpen;
+    final String? markerClose;
+    if (snippet.contains('\uE000') && snippet.contains('\uE001')) {
+      markerOpen = '\uE000';
+      markerClose = '\uE001';
+    } else if (snippet.contains('«') && snippet.contains('»')) {
+      markerOpen = '«';
+      markerClose = '»';
+    } else {
+      markerOpen = null;
+      markerClose = null;
+    }
+
+    if (markerOpen != null && markerClose != null) {
       final spans = <InlineSpan>[];
       int cursor = 0;
       while (cursor < snippet.length) {
-        final open = snippet.indexOf('«', cursor);
+        final open = snippet.indexOf(markerOpen, cursor);
         if (open < 0) {
           spans.add(TextSpan(text: snippet.substring(cursor), style: baseStyle));
           break;
@@ -73,7 +86,7 @@ class ArabicSnippetText extends StatelessWidget {
             TextSpan(text: snippet.substring(cursor, open), style: baseStyle),
           );
         }
-        final close = snippet.indexOf('»', open + 1);
+        final close = snippet.indexOf(markerClose, open + 1);
         if (close < 0) {
           spans.add(TextSpan(text: snippet.substring(open + 1), style: baseStyle));
           break;
@@ -95,37 +108,62 @@ class ArabicSnippetText extends StatelessWidget {
       return TextSpan(text: snippet, style: baseStyle);
     }
 
+    // Pertahankan spasi kata dalam normStr agar pencocokan menghormati batas kata
     final normChars = <String>[];
     final origIndex = <int>[];
+    var prevWasSpace = true;
     for (int i = 0; i < snippet.length; i++) {
-      final norm = OtbookSearchService.normalizeArabicSearch(snippet[i]);
+      final ch = snippet[i];
+      if (RegExp(r'\s').hasMatch(ch)) {
+        if (!prevWasSpace) {
+          normChars.add(' ');
+          origIndex.add(-1);
+          prevWasSpace = true;
+        }
+        continue;
+      }
+      final norm = OtbookSearchService.normalizeArabicSearch(ch);
       if (norm.isNotEmpty) {
         for (int j = 0; j < norm.length; j++) {
           normChars.add(norm[j]);
-          origIndex.add(i);
+          origIndex.add(norm[j] == ' ' ? -1 : i);
         }
+        prevWasSpace = false;
       }
     }
     final normStr = normChars.join();
     final highlighted = List<bool>.filled(snippet.length, false);
 
-    for (final tok in tokens) {
+    final phrase = tokens.join(' ');
+    final targets = tokens.length > 1 ? [phrase] : tokens;
+    for (final tok in targets) {
       int start = 0;
       while (true) {
         final pos = normStr.indexOf(tok, start);
         if (pos < 0) break;
         final endPos = pos + tok.length - 1;
-        if (endPos < origIndex.length) {
-          final rawStart = origIndex[pos];
-          int rawEnd = origIndex[endPos] + 1;
-          while (rawEnd < snippet.length &&
-              OtbookSearchService.normalizeArabicSearch(snippet[rawEnd])
-                  .isEmpty &&
-              !RegExp(r'\s').hasMatch(snippet[rawEnd])) {
-            rawEnd++;
+        final leftOk = pos == 0 || normStr[pos - 1] == ' ';
+        final rightOk = endPos + 1 >= normStr.length || normStr[endPos + 1] == ' ';
+        if (leftOk && rightOk && endPos < origIndex.length) {
+          int firstIdx = -1;
+          int lastIdx = -1;
+          for (var p = pos; p <= endPos; p++) {
+            if (origIndex[p] >= 0) {
+              if (firstIdx < 0) firstIdx = origIndex[p];
+              lastIdx = origIndex[p];
+            }
           }
-          for (int k = rawStart; k < rawEnd && k < snippet.length; k++) {
-            highlighted[k] = true;
+          if (firstIdx >= 0 && lastIdx >= firstIdx) {
+            int rawEnd = lastIdx + 1;
+            while (rawEnd < snippet.length &&
+                OtbookSearchService.normalizeArabicSearch(snippet[rawEnd])
+                    .isEmpty &&
+                !RegExp(r'\s').hasMatch(snippet[rawEnd])) {
+              rawEnd++;
+            }
+            for (int k = firstIdx; k < rawEnd && k < snippet.length; k++) {
+              highlighted[k] = true;
+            }
           }
         }
         start = pos + tok.length;

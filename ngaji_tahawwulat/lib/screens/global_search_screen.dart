@@ -258,14 +258,17 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
             usedServer = true;
             for (final h in serverHits) {
               if (!_matchesScope(h.bookId)) continue;
-              combined['${h.bookId}:${h.pdfPage}'] = BookSearchHit(
-                bookId: h.bookId,
-                bookTitle: h.bookTitle,
-                pdfPage: h.pdfPage,
-                printedPage: h.printedPage,
-                chapter: h.chapter,
-                snippet: h.snippet,
-                relevanceScore: h.relevanceScore + 120,
+              combined.putIfAbsent(
+                '${h.bookId}:${h.pdfPage}',
+                () => BookSearchHit(
+                  bookId: h.bookId,
+                  bookTitle: h.bookTitle,
+                  pdfPage: h.pdfPage,
+                  printedPage: h.printedPage,
+                  chapter: h.chapter,
+                  snippet: h.snippet,
+                  relevanceScore: h.relevanceScore + 120,
+                ),
               );
             }
           }).catchError((Object e) {
@@ -277,6 +280,14 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
 
     await Future.wait([bundledFuture, vaultExtraFuture, serverFuture]);
     if (!mounted || gen != _searchGen) return;
+
+    if (OtbookSearchService.isSingleLetterOnlyQuery(q) && combined.isEmpty) {
+      errMsg ??= Loc.pick(
+        'Kata satu huruf tidak diindeks; tambahkan kata sesudahnya.',
+        'Single-letter words are not indexed; add following words.',
+        'الكلمات المكوّنة من حرف واحد غير مفهرسة؛ أضف الكلمة التالية.',
+      );
+    }
 
     final merged = combined.values.toList()
       ..sort((a, b) {

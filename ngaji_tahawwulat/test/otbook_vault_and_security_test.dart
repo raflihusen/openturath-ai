@@ -542,8 +542,8 @@ void main() {
         final localHits = search.search('الايمان');
         expect(localHits, isNotEmpty);
         expect(localHits.first.snippet, isNot(contains('Cocok terindeks')));
-        expect(localHits.first.snippet, contains('«'));
-        expect(localHits.first.snippet, contains('»'));
+        expect(localHits.first.snippet, contains('\uE000'));
+        expect(localHits.first.snippet, contains('\uE001'));
         search.dispose();
 
         final acrossHits = await OtbookSearchService.searchAcrossBooks(
@@ -553,8 +553,8 @@ void main() {
         );
         expect(acrossHits, isNotEmpty);
         expect(acrossHits.first.snippet, isNot(contains('Cocok terindeks')));
-        expect(acrossHits.first.snippet, contains('«'));
-        expect(acrossHits.first.snippet, contains('»'));
+        expect(acrossHits.first.snippet, contains('\uE000'));
+        expect(acrossHits.first.snippet, contains('\uE001'));
         OtbookCrypto.zeroFill(freeCheck.cekBytes);
       } finally {
         await tmpDir.delete(recursive: true);

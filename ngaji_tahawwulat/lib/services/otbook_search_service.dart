@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show rootBundle;
@@ -45,6 +46,8 @@ class _FreeSearchBundleCache {
 
   Future<void>? _loadFuture;
   final Map<String, _CachedSseBookIndex> _books = {};
+  final List<String> _kwicLruOrder = <String>[];
+  static const int _maxCachedKwicBooks = 8;
 
   bool get isLoaded => _books.isNotEmpty;
   Iterable<_CachedSseBookIndex> get entries => _books.values;
@@ -54,86 +57,104 @@ class _FreeSearchBundleCache {
     return _loadFuture ??= _loadInternal();
   }
 
+  static Future<List<_CachedSseBookIndex>> _decodeBundleInIsolate(
+    Uint8List raw,
+  ) async {
+    if (raw.length < 8 ||
+        raw[0] != 0x4F || // O
+        raw[1] != 0x54 || // T
+        raw[2] != 0x53 || // S
+        raw[3] != 0x33) { // 3
+      return const [];
+    }
+    final bd = ByteData.sublistView(raw);
+    final headerLen = bd.getUint32(4, Endian.little);
+    final payloadStart = 8 + headerLen;
+    if (payloadStart > raw.length) return const [];
+
+    final headerJson = utf8.decode(raw.sublist(8, payloadStart));
+    final metaList = (jsonDecode(headerJson) as List).whereType<Map>().toList();
+    final out = <_CachedSseBookIndex>[];
+
+    const batchSize = 8;
+    for (var i = 0; i < metaList.length; i += batchSize) {
+      final slice = metaList.sublist(i, (i + batchSize).clamp(0, metaList.length));
+      final batch = await Future.wait(slice.map((entry) async {
+        final bookId = (entry['book_id'] ?? '').toString();
+        final bookVersion = (entry['book_version'] as num?)?.toInt() ?? 2;
+        final cek = BundledFreeBookKeys.unwrapFreeBookCek(
+          bookId,
+          bookVersion: bookVersion,
+        );
+        if (cek == null) return null;
+
+        final sseOff = payloadStart + ((entry['sse_offset'] as num?)?.toInt() ?? 0);
+        final sseLen = (entry['sse_length'] as num?)?.toInt() ?? 0;
+        final kwicOff = payloadStart + ((entry['kwic_offset'] as num?)?.toInt() ?? 0);
+        final kwicLen = (entry['kwic_length'] as num?)?.toInt() ?? 0;
+        if (sseOff + sseLen > raw.length || kwicOff + kwicLen > raw.length) {
+          OtbookCrypto.zeroFill(cek);
+          return null;
+        }
+
+        try {
+          final sseKey = await OtbookCrypto.deriveStreamKey(
+            cekBytes: cek,
+            bookId: bookId,
+            bookVersion: bookVersion,
+            streamName: 'sse',
+          );
+          final ssePlainGz = await OtbookCrypto.decryptBlob(
+            key: sseKey,
+            blob: Uint8List.sublistView(raw, sseOff, sseOff + sseLen),
+            aad: utf8.encode('$bookId:$bookVersion:sse'),
+          );
+          final ssePayload = jsonDecode(utf8.decode(gzip.decode(ssePlainGz)))
+              as Map<String, dynamic>;
+          OtbookCrypto.zeroFill(ssePlainGz);
+
+          final tokenSecret = await OtbookCrypto.deriveStreamKey(
+            cekBytes: cek,
+            bookId: bookId,
+            bookVersion: bookVersion,
+            streamName: 'sse_token',
+          );
+          final sseTokenKey = Uint8List.fromList(await tokenSecret.extractBytes());
+          final parsed = OtbookSearchService.parseSsePayloadMaps(ssePayload);
+
+          return _CachedSseBookIndex(
+            bookId: bookId,
+            bookVersion: bookVersion,
+            sseKeyBytes: sseTokenKey,
+            pages: parsed.pages,
+            tokens: parsed.tokens,
+            stems: parsed.stems,
+            kwicEncBlob: Uint8List.fromList(
+              Uint8List.sublistView(raw, kwicOff, kwicOff + kwicLen),
+            ),
+            cekBytes: cek,
+          );
+        } catch (_) {
+          OtbookCrypto.zeroFill(cek);
+          return null;
+        }
+      }));
+      for (final item in batch) {
+        if (item != null) out.add(item);
+      }
+    }
+    return out;
+  }
+
   Future<void> _loadInternal() async {
     try {
       final byteData = await rootBundle.load('assets/data/free_search_v3.otidx');
-      final raw = byteData.buffer
-          .asUint8List(byteData.offsetInBytes, byteData.lengthInBytes);
-      if (raw.length < 8 ||
-          raw[0] != 0x4F || // O
-          raw[1] != 0x54 || // T
-          raw[2] != 0x53 || // S
-          raw[3] != 0x33) { // 3
-        return;
-      }
-      final bd = ByteData.sublistView(raw);
-      final headerLen = bd.getUint32(4, Endian.little);
-      final payloadStart = 8 + headerLen;
-      if (payloadStart > raw.length) return;
-
-      final headerJson = utf8.decode(raw.sublist(8, payloadStart));
-      final metaList = (jsonDecode(headerJson) as List).whereType<Map>().toList();
-
-      // Dekripsi 43 indeks SSE terbutakan secara paralel per 8 kitab agar ringan di frame awal
-      const batchSize = 8;
-      for (var i = 0; i < metaList.length; i += batchSize) {
-        final slice = metaList.sublist(i, (i + batchSize).clamp(0, metaList.length));
-        await Future.wait(slice.map((entry) async {
-          final bookId = (entry['book_id'] ?? '').toString();
-          final bookVersion = (entry['book_version'] as num?)?.toInt() ?? 2;
-          final cek = BundledFreeBookKeys.unwrapFreeBookCek(
-            bookId,
-            bookVersion: bookVersion,
-          );
-          if (cek == null) return;
-
-          final sseOff = payloadStart + ((entry['sse_offset'] as num?)?.toInt() ?? 0);
-          final sseLen = (entry['sse_length'] as num?)?.toInt() ?? 0;
-          final kwicOff = payloadStart + ((entry['kwic_offset'] as num?)?.toInt() ?? 0);
-          final kwicLen = (entry['kwic_length'] as num?)?.toInt() ?? 0;
-          if (sseOff + sseLen > raw.length || kwicOff + kwicLen > raw.length) return;
-
-          try {
-            final sseKey = await OtbookCrypto.deriveStreamKey(
-              cekBytes: cek,
-              bookId: bookId,
-              bookVersion: bookVersion,
-              streamName: 'sse',
-            );
-            final ssePlainGz = await OtbookCrypto.decryptBlob(
-              key: sseKey,
-              blob: Uint8List.sublistView(raw, sseOff, sseOff + sseLen),
-              aad: utf8.encode('$bookId:$bookVersion:sse'),
-            );
-            final ssePayload = jsonDecode(utf8.decode(gzip.decode(ssePlainGz)))
-                as Map<String, dynamic>;
-            OtbookCrypto.zeroFill(ssePlainGz);
-
-            final tokenSecret = await OtbookCrypto.deriveStreamKey(
-              cekBytes: cek,
-              bookId: bookId,
-              bookVersion: bookVersion,
-              streamName: 'sse_token',
-            );
-            final sseTokenKey = Uint8List.fromList(await tokenSecret.extractBytes());
-            final parsed = OtbookSearchService.parseSsePayloadMaps(ssePayload);
-
-            _books[bookId] = _CachedSseBookIndex(
-              bookId: bookId,
-              bookVersion: bookVersion,
-              sseKeyBytes: sseTokenKey,
-              pages: parsed.pages,
-              tokens: parsed.tokens,
-              stems: parsed.stems,
-              kwicEncBlob: Uint8List.fromList(
-                Uint8List.sublistView(raw, kwicOff, kwicOff + kwicLen),
-              ),
-              cekBytes: cek,
-            );
-          } catch (_) {
-            OtbookCrypto.zeroFill(cek);
-          }
-        }));
+      final raw = Uint8List.fromList(
+        byteData.buffer.asUint8List(byteData.offsetInBytes, byteData.lengthInBytes),
+      );
+      final decoded = await Isolate.run(() => _decodeBundleInIsolate(raw));
+      for (final item in decoded) {
+        _books[item.bookId] = item;
       }
     } catch (_) {
       _loadFuture = null;
@@ -156,7 +177,12 @@ class _FreeSearchBundleCache {
         idx.chapterTitles = const {};
       }
     }
-    if (idx.kwicPages == null && idx.kwicEncBlob.isNotEmpty) {
+    if (idx.kwicPages != null) {
+      _kwicLruOrder.remove(idx.bookId);
+      _kwicLruOrder.add(idx.bookId);
+      return;
+    }
+    if (idx.kwicEncBlob.isNotEmpty) {
       try {
         final kwicKey = await OtbookCrypto.deriveStreamKey(
           cekBytes: idx.cekBytes,
@@ -172,6 +198,14 @@ class _FreeSearchBundleCache {
         final decoded = jsonDecode(utf8.decode(gzip.decode(gz))) as Map<String, dynamic>;
         OtbookCrypto.zeroFill(gz);
         idx.kwicPages = OtbookSearchService.parseKwicPages(decoded);
+        _kwicLruOrder.remove(idx.bookId);
+        _kwicLruOrder.add(idx.bookId);
+        while (_kwicLruOrder.length > _maxCachedKwicBooks) {
+          final oldestId = _kwicLruOrder.removeAt(0);
+          if (oldestId != idx.bookId) {
+            _books[oldestId]?.kwicPages = null;
+          }
+        }
       } catch (_) {
         idx.kwicPages = const [];
       }
@@ -186,6 +220,14 @@ class _FreeSearchBundleCache {
 class OtbookSearchService {
   static String normalizeArabicSearch(String input) =>
       ArabicSearchOntology.normalizeArabicSearch(input);
+
+  static bool isSingleLetterOnlyQuery(String input) {
+    final norm = normalizeArabicSearch(input);
+    if (norm.isEmpty) return false;
+    final words =
+        norm.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList(growable: false);
+    return words.isNotEmpty && words.every((w) => w.length < 2);
+  }
 
   Database? _db;
   String? _loadedBookId;
@@ -361,9 +403,9 @@ class OtbookSearchService {
 
     for (var i = sliceStart; i < sliceEnd; i++) {
       if (i > sliceStart) out.write(' ');
-      if (i == bestWinStart) out.write('«');
+      if (i == bestWinStart) out.write('\uE000');
       out.write(bestWords[i]);
-      if (i == bestWinEnd) out.write('»');
+      if (i == bestWinEnd) out.write('\uE001');
     }
     if (needsSuffixDots) out.write(' …');
     return (
@@ -660,7 +702,7 @@ class OtbookSearchService {
     final rows = db.select(
       '''
       SELECT book_id, book_title, pdf_page, printed_page, chapter,
-             snippet(pages_fts, 5, '«', '»', ' … ', 18) AS snip
+             snippet(pages_fts, 5, '\uE000', '\uE001', ' … ', 18) AS snip
       FROM pages_fts
       WHERE norm_text MATCH ?
       ORDER BY pdf_page ASC
@@ -893,7 +935,7 @@ class OtbookSearchService {
       final rows = db.select(
         '''
         SELECT book_id, book_title, pdf_page, printed_page, chapter,
-               snippet(pages_fts, 5, '«', '»', ' … ', 18) AS snip
+               snippet(pages_fts, 5, '\uE000', '\uE001', ' … ', 18) AS snip
         FROM pages_fts
         WHERE norm_text MATCH ?
         LIMIT ?;

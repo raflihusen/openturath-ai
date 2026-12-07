@@ -890,14 +890,22 @@ def test_server_fts_exact_syamilah_phrase_only(tmp_path: Path) -> None:
                 "pdf_page": 12,
                 "printed_page": 11,
                 "chapter": "الباب الثاني",
-                "display_text": "إن أصل فِقْهُ التَّحَوُّلَاتِ من الركن الرابع",
-                "norm_text": normalize_arabic_search("إن أصل فِقْهُ التَّحَوُّلَاتِ من الركن الرابع"),
+                "display_text": "إن أصل «فِقْهُ التَّحَوُّلَاتِ،» من الركن الرابع؛ عند ﷲ",
+                "norm_text": normalize_arabic_search("إن أصل «فِقْهُ التَّحَوُّلَاتِ،» من الركن الرابع؛ عند ﷲ"),
             },
         ],
     )
     hits = vault.search(query="فقه التحولات", allowed_book_ids=["book_a"], limit=10)
     assert [h["pdf_page"] for h in hits] == [12]
-    assert "التحولات" in hits[0]["snippet"] or "التَّحَوُّلَاتِ" in hits[0]["snippet"]
+    assert "\uE000" in hits[0]["snippet"] and "\uE001" in hits[0]["snippet"]
+    assert "التَّحَوُّلَاتِ" in hits[0]["snippet"]
+
+    punct_hits = vault.search(query="الرابع عند الله", allowed_book_ids=["book_a"], limit=10)
+    assert [h["pdf_page"] for h in punct_hits] == [12]
+
+    # Pastikan "تحول" TIDAK melebarkan ke "تغير"
+    assert normalize_arabic_search("الصالح؛ والتحولات،") == "الصالح والتحولات"
+    assert normalize_arabic_search("ﷲ ﻻ") == "الله لا"
 
 
 def test_admin_panel_csp_escaped_and_storage_traversal_guard(tmp_path: Path) -> None:

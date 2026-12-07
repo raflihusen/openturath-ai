@@ -7,47 +7,47 @@ import 'package:ngaji_tahawwulat/services/otbook_crypto.dart';
 import 'package:ngaji_tahawwulat/services/otbook_search_service.dart';
 
 void main() {
-  group('ArabicSearchOntology & SSE v3 Semantic Search', () {
-    test('arabicLightStem matches conservative Arabic morphology identically to backend', () {
-      expect(ArabicSearchOntology.arabicLightStem('التحولات'), 'تحول');
-      expect(ArabicSearchOntology.arabicLightStem('تحولاته'), 'تحول');
-      expect(ArabicSearchOntology.arabicLightStem('والفتنه'), 'فتن');
-      expect(ArabicSearchOntology.arabicLightStem('الدجال'), 'دجال');
-      expect(ArabicSearchOntology.arabicLightStem('الله'), 'الله');
-      expect(ArabicSearchOntology.arabicLightStem('فقه'), 'فقه');
+  group('Exact Phrase Syamilah Search & Unicode Normalization', () {
+    test('normalizes NFKC ligatures, hamzah/alif, and strips Arabic punctuation identically to backend', () {
+      expect(
+        ArabicSearchOntology.normalizeArabicSearch('الصالح؛ والتحولات، وما هي؟'),
+        equals('الصالح والتحولات وما هي'),
+      );
+      expect(
+        ArabicSearchOntology.normalizeArabicSearch('بِسْمِ ﷲِ الرَّحْمَنِ ﻻ شَرِيكَ'),
+        equals('بسم الله الرحمن لا شريك'),
+      );
+      expect(
+        ArabicSearchOntology.normalizeArabicSearch('«الْمَرْءُ مَعَ مَنْ أَحَبَّ»'),
+        equals('المرء مع من احب'),
+      );
     });
 
-    test('bilingual & conceptual expansion resolves Indonesian/Latin terms to Arabic concepts', () {
-      final expDajjal = ArabicSearchOntology.expandQuery('dajjal akhir zaman');
-      expect(expDajjal.concepts, contains('الدجال'));
-      expect(expDajjal.concepts, contains('الساعه'));
-
-      final expGhutsa = ArabicSearchOntology.expandQuery('ghutsa');
-      expect(expGhutsa.concepts, contains('غثاء'));
-    });
-
-    test('SSE v3 exact phrase Syamilah matches only contiguous normalized phrases and rejects scattered or stem-only pages', () {
+    test('SSE v3 exact phrase Syamilah matches only contiguous normalized phrases and rejects synonyms/stems/scattered', () {
       final sseKey = Uint8List.fromList(List<int>.generate(32, (i) => i + 1));
-
       String exactTag(String tok) => OtbookCrypto.hmacSseToken(sseKey, tok);
-      String stemTag(String tok) =>
-          OtbookCrypto.hmacSseToken(sseKey, 's|${ArabicSearchOntology.arabicLightStem(tok)}');
 
       final ssePayload = <String, dynamic>{
         'v': 3,
         'pages': [
-          [10, 9, 1], // page 10: stem-only ("تحول" + "فقه") -> must NOT match
-          [20, 19, 1], // page 20: non-adjacent words ("فقه ... التحولات") -> must NOT match
-          [30, 29, 1], // page 30: exact adjacent phrase ("فقه التحولات") -> MUST match
+          [10, 9, 1], // page 10: "تغير" (synonym, must NOT match "تحول")
+          [20, 19, 1], // page 20: scattered words ("فقه ... التحولات") -> must NOT match
+          [30, 29, 1], // page 30: exact phrase ("فقه التحولات") + Arabic punctuation & guillemets
+          [40, 39, 1], // page 40: >6 words contiguous phrase across window=30 shard
         ],
         'tokens': {
-          exactTag('فقه'): [0, 1, 2],
-          exactTag('التحولات'): [1, 2],
+          exactTag('تغير'): [0],
+          exactTag('فقه'): [1, 2, 3],
+          exactTag('التحولات'): [1, 2, 3],
           exactTag('غثاء'): [0],
-        },
-        'stems': {
-          stemTag('فقه'): [0, 1, 2],
-          stemTag('تحولات'): [0, 1, 2],
+          exactTag('تحول'): [2],
+          exactTag('الركن'): [3],
+          exactTag('الرابع'): [3],
+          exactTag('من'): [3],
+          exactTag('اركان'): [3],
+          exactTag('الدين'): [3],
+          exactTag('وميزان'): [3],
+          exactTag('العلم'): [3],
         },
       };
 
@@ -63,25 +63,37 @@ void main() {
         kwicPayload: {
           'v': 1,
           'pages': [
-            ['هذا باب فقه في تحول الزمن مع غثاء عام'],
+            ['هذا باب تغير الزمن مع غثاء؛ عام'],
             ['علم فقه كثير في مسائل شتى تتعلق بباب التحولات العصرية'],
-            ['إن علم فقه التحولات من أصول الدين المتممة للأركان'],
+            ['قال المصنف «إن أصل فِقْهُ التَّحَوُّلَاتِ، وميزان تحول الزمن»'],
+            ['إن علم فقه التحولات الركن الرابع من أركان الدين وميزان العلم الصحيح'],
           ],
         },
       );
 
       final hits = svc.search('فقه التحولات');
-      expect(hits.length, 1);
-      expect(hits[0].pdfPage, 30);
-      expect(hits[0].snippet, contains('«فقه التحولات»'));
+      expect(hits.map((h) => h.pdfPage).toList(), [30, 40]);
+      expect(hits[0].snippet, contains('\uE000فِقْهُ التَّحَوُّلَاتِ،\uE001'));
+      expect(hits[0].snippet, contains('«إن'));
 
-      // Single-word exact match ignores diacritics
+      // "تحول" must NOT match "تغير"
+      final tahawulHits = svc.search('تحول');
+      expect(tahawulHits.map((h) => h.pdfPage).toList(), [30]);
+
+      // Long >6 word exact phrase must match cleanly inside 30-word KWIC shard
+      final longHits = svc.search('فقه التحولات الركن الرابع من أركان الدين وميزان العلم');
+      expect(longHits.map((h) => h.pdfPage).toList(), [40]);
+
+      // Single-word exact match strips punctuation & diacritics
       final singleHits = svc.search('غُثَاءٌ');
       expect(singleHits.map((h) => h.pdfPage), [10]);
 
-      // Unrelated Latin concept query does NOT return blurred semantic guesses
-      final latinConceptHits = svc.search('ghutsa');
-      expect(latinConceptHits, isEmpty);
+      // Unrelated Latin query does NOT return blurred semantic guesses
+      expect(svc.search('ghutsa'), isEmpty);
+
+      // Single-letter query flagged cleanly
+      expect(OtbookSearchService.isSingleLetterOnlyQuery('و'), isTrue);
+      expect(OtbookSearchService.isSingleLetterOnlyQuery('فقه'), isFalse);
 
       svc.dispose();
     });

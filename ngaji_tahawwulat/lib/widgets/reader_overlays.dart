@@ -374,45 +374,72 @@ class ReaderSearchSheet extends StatefulWidget {
 
 class _ReaderSearchSheetState extends State<ReaderSearchSheet> {
   final TextEditingController _controller = TextEditingController();
+  Timer? _serverDebounce;
   List<BookSearchHit> _hits = const [];
   String _query = '';
   bool _searchingServer = false;
+  String? _searchNote;
 
   void _runSearch(String value) {
+    _serverDebounce?.cancel();
     final trimmed = value.trim();
+    if (OtbookSearchService.isSingleLetterOnlyQuery(trimmed)) {
+      setState(() {
+        _query = value;
+        _hits = const [];
+        _searchingServer = false;
+        _searchNote =
+            'Kata satu huruf tidak diindeks; tambahkan kata sesudahnya.';
+      });
+      return;
+    }
+
     final local = widget.searchService.search(value, limit: 100);
     setState(() {
       _query = value;
       _hits = local;
+      _searchNote = null;
+      _searchingServer = trimmed.length >= 2 &&
+          widget.bookId != null &&
+          widget.bookId!.isNotEmpty;
     });
+
     if (trimmed.length >= 2 &&
         widget.bookId != null &&
         widget.bookId!.isNotEmpty) {
-      setState(() => _searchingServer = true);
-      MaktabahApiService.instance
-          .searchVault(query: trimmed, bookId: widget.bookId, limit: 35)
-          .then((serverHits) {
-        if (!mounted || _query.trim() != trimmed) return;
-        final merged = <int, BookSearchHit>{
-          for (final s in serverHits) s.pdfPage: s,
-        };
-        for (final l in local) {
-          merged.putIfAbsent(l.pdfPage, () => l);
-        }
-        final ordered = merged.values.toList()
-          ..sort((a, b) => a.pdfPage.compareTo(b.pdfPage));
-        setState(() {
-          _hits = ordered;
-          _searchingServer = false;
+      _serverDebounce = Timer(const Duration(milliseconds: 300), () {
+        MaktabahApiService.instance
+            .searchVault(query: trimmed, bookId: widget.bookId, limit: 35)
+            .then((serverHits) {
+          if (!mounted || _query.trim() != trimmed) return;
+          final merged = <int, BookSearchHit>{
+            for (final l in local) l.pdfPage: l,
+          };
+          for (final s in serverHits) {
+            merged.putIfAbsent(s.pdfPage, () => s);
+          }
+          final ordered = merged.values.toList()
+            ..sort((a, b) => a.pdfPage.compareTo(b.pdfPage));
+          setState(() {
+            _hits = ordered;
+            _searchingServer = false;
+          });
+        }).catchError((Object e) {
+          if (!mounted || _query.trim() != trimmed) return;
+          setState(() {
+            _searchingServer = false;
+            if (e is MaktabahApiException && e.statusCode == 429) {
+              _searchNote = e.message;
+            }
+          });
         });
-      }).catchError((_) {
-        if (mounted) setState(() => _searchingServer = false);
       });
     }
   }
 
   @override
   void dispose() {
+    _serverDebounce?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -501,7 +528,8 @@ class _ReaderSearchSheetState extends State<ReaderSearchSheet> {
                   : _hits.isEmpty
                       ? Center(
                           child: Text(
-                            'Kata tidak ditemukan di kitab ini.',
+                            _searchNote ?? 'Kata tidak ditemukan di kitab ini.',
+                            textAlign: TextAlign.center,
                             style: OTTypography.body(
                               color: OTColors.textSecondary(dark),
                             ),

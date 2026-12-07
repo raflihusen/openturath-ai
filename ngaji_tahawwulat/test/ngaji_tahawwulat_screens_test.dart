@@ -526,12 +526,12 @@ void main() {
   });
 
   testWidgets(
-      'ArabicSnippetText highlights Syamilah KWIC match without raw guillemets',
+      'ArabicSnippetText highlights PUA markers while preserving genuine literal guillemets',
       (tester) async {
     await tester.pumpWidget(
       wrap(
         const ArabicSnippetText(
-          snippet: '… وفي بيان أصول «فِقْهُ التَّحَوُّلَاتِ» وسنة المواقف …',
+          snippet: '… وفي بيان «أصول \uE000فِقْهُ التَّحَوُّلَاتِ\uE001» وسنة المواقف …',
           query: 'فقه التحولات',
         ),
       ),
@@ -541,8 +541,9 @@ void main() {
     final richText = tester.widget<RichText>(find.byType(RichText));
     final plain = richText.text.toPlainText();
     expect(plain, contains('فِقْهُ التَّحَوُّلَاتِ'));
-    expect(plain, isNot(contains('«')));
-    expect(plain, isNot(contains('»')));
+    expect(plain, contains('«أصول '));
+    expect(plain, isNot(contains('\uE000')));
+    expect(plain, isNot(contains('\uE001')));
   });
 
   testWidgets(

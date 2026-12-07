@@ -12,10 +12,12 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from app.arabic_text import arabic_light_stem, expand_tahawwulat_concepts, normalize_arabic_search
+from app.arabic_text import normalize_arabic_search
 
 MAX_SNIPPET_WORDS = 18
 MAX_SEARCH_HITS = 40
+_HI_OPEN = "\uE000"
+_HI_CLOSE = "\uE001"
 
 
 def truncate_snippet_words(snippet: str, max_words: int = MAX_SNIPPET_WORDS) -> str:
@@ -24,6 +26,79 @@ def truncate_snippet_words(snippet: str, max_words: int = MAX_SNIPPET_WORDS) -> 
     if len(words) <= max_words:
         return " ".join(words)
     return " ".join(words[:max_words]) + " …"
+
+
+def _extract_exact_phrase_snippet(display_text: str, query_words: list[str]) -> str | None:
+    """Mencari kecocokan frasa persis berurutan pada `display_text` dan mengembalikan cuplikan singkat."""
+    raw_words = display_text.split()
+    if not raw_words or not query_words:
+        return None
+    norm_words = [normalize_arabic_search(w) for w in raw_words]
+    n = len(query_words)
+
+    for i in range(0, len(norm_words) - n + 1):
+        # Lompati token kosong / hanya tanda baca jika ada, atau cek perbandingan lurus token kata
+        if all(
+            # Dukungan apabila word display memiliki tanda baca menempel hingga terpecah multi-token atau satu token
+            norm_words[i + k] == query_words[k]
+            for k in range(n)
+        ):
+            before = max(0, i - 5)
+            after = min(len(raw_words), i + n + 5)
+            # Patuhi batas MAX_SNIPPET_WORDS
+            while (after - before) > MAX_SNIPPET_WORDS:
+                if (after - (i + n)) > (i - before):
+                    after -= 1
+                else:
+                    before += 1
+            parts: list[str] = []
+            if before > 0:
+                parts.append("…")
+            for idx in range(before, after):
+                token = raw_words[idx]
+                if idx == i:
+                    token = f"{_HI_OPEN}{token}"
+                if idx == i + n - 1:
+                    token = f"{token}{_HI_CLOSE}"
+                parts.append(token)
+            if after < len(raw_words):
+                parts.append("…")
+            return truncate_snippet_words(" ".join(parts))
+
+    # Fallback jika ada satu raw word (misal terhubung tatwil/simbol) menghasilkan >= 2 norm subtokens
+    flat_norms: list[str] = []
+    flat_raw_idx: list[int] = []
+    for raw_idx, nw in enumerate(norm_words):
+        for sub in nw.split():
+            if sub:
+                flat_norms.append(sub)
+                flat_raw_idx.append(raw_idx)
+    for i in range(0, len(flat_norms) - n + 1):
+        if flat_norms[i : i + n] == query_words:
+            start_raw = flat_raw_idx[i]
+            end_raw = flat_raw_idx[i + n - 1]
+            before = max(0, start_raw - 5)
+            after = min(len(raw_words), end_raw + 6)
+            while (after - before) > MAX_SNIPPET_WORDS:
+                if (after - (end_raw + 1)) > (start_raw - before):
+                    after -= 1
+                else:
+                    before += 1
+            parts = []
+            if before > 0:
+                parts.append("…")
+            for idx in range(before, after):
+                token = raw_words[idx]
+                if idx == start_raw:
+                    token = f"{_HI_OPEN}{token}"
+                if idx == end_raw:
+                    token = f"{token}{_HI_CLOSE}"
+                parts.append(token)
+            if after < len(raw_words):
+                parts.append("…")
+            return truncate_snippet_words(" ".join(parts))
+
+    return None
 
 
 class ServerFtsVault:
@@ -117,32 +192,48 @@ class ServerFtsVault:
         else:
             target_books = list(dict.fromkeys(allowed_book_ids))
 
+        query_words = [
+            re.sub(r'["*()]', "", tok).strip()
+            for tok in normalize_arabic_search(query).split()
+        ]
+        query_words = [t for t in query_words if t][:12]
+
         placeholders = ",".join("?" for _ in target_books)
         sql = f"""
             SELECT book_id,
                    pdf_page,
                    printed_page,
                    chapter,
-                   snippet(pages_fts, 4, '«', '»', ' … ', 14) AS raw_snip
+                   display_text,
+                   snippet(pages_fts, 4, '\uE000', '\uE001', ' … ', 14) AS fallback_snip
             FROM pages_fts
             WHERE norm_text MATCH ?
               AND book_id IN ({placeholders})
             ORDER BY rank
             LIMIT ?
         """
-        params: list[Any] = [fts_query, *target_books, capped_limit]
+        fetch_cap = min(160, capped_limit * 4) if len(query_words) >= 2 else capped_limit
+        params: list[Any] = [fts_query, *target_books, fetch_cap]
         with self._connect() as conn:
             rows = conn.execute(sql, params).fetchall()
 
         hits: list[dict[str, Any]] = []
         for r in rows:
+            display_txt = str(r["display_text"] or "")
+            exact_snip = _extract_exact_phrase_snippet(display_txt, query_words)
+            if exact_snip is None and len(query_words) >= 2:
+                # Hindari false positive akibat kata terpisah tanpa urutan persis
+                continue
+            final_snip = exact_snip or truncate_snippet_words(str(r["fallback_snip"] or ""))
             hits.append(
                 {
                     "book_id": str(r["book_id"]),
                     "pdf_page": int(r["pdf_page"]),
                     "printed_page": int(r["printed_page"]),
                     "chapter": str(r["chapter"] or ""),
-                    "snippet": truncate_snippet_words(str(r["raw_snip"] or "")),
+                    "snippet": final_snip,
                 }
             )
+            if len(hits) >= capped_limit:
+                break
         return hits

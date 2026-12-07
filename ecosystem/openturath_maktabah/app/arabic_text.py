@@ -10,7 +10,10 @@ from typing import Any
 import pymupdf
 
 _ARABIC_DIACRITICS_RE = re.compile(r"[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]")
-_NON_WORD_AR_RE = re.compile(r"[^\w\u0600-\u06FF\s]")
+_BIDI_CONTROL_RE = re.compile(r"[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]")
+_NON_WORD_AR_RE = re.compile(
+    r"[^A-Za-z0-9_\u00C0-\u024F\u0621-\u064A\u0660-\u0669\u0671-\u06D3\u06F0-\u06F9\s]"
+)
 _FOOTNOTE_DEF_RE = re.compile(r"^\[\^([^\]]+)\]:\s*(.+)$")
 _FOOTNOTE_REF_RE = re.compile(r"\[\^([^\]]+)\]")
 _IMAGE_RE = re.compile(r"^!\[([^\]]*)\]\(([^)]+)\)$")
@@ -19,10 +22,11 @@ _ARABIC_CHAR_RE = re.compile(r"[\u0600-\u06FF]")
 
 
 def normalize_arabic_search(text: str) -> str:
-    """Normalisasi teks Arab untuk pencarian FTS5 (bebas harakat, tatwil, variasi hamzah/ta/ya)."""
+    """Normalisasi teks Arab untuk pencarian frasa persis (bebas harakat, tatwil, tanda baca Arab, NFKC)."""
     if not text:
         return ""
     s = unicodedata.normalize("NFKC", text)
+    s = _BIDI_CONTROL_RE.sub("", s)
     s = _ARABIC_DIACRITICS_RE.sub("", s)
     s = (
         s.replace("\u0622", "\u0627")  # آ -> ا

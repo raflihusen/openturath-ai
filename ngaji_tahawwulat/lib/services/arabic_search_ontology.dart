@@ -1,25 +1,70 @@
-/// Mesin normalisasi, stemmer morfologis Arab konservatif (1:1 dengan Python),
-/// serta kamus konsep dwibahasa (Indonesia / Inggris / Latin <-> Arab) Fikih Tahawwulat.
+/// Normalisasi teks Arab deterministik (1:1 dengan `app/arabic_text.py`)
+/// untuk pencarian frasa persis ala Maktabah Syamilah tanpa manipulasi sinonim.
 abstract final class ArabicSearchOntology {
   static final RegExp _diacriticsRe =
       RegExp(r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]');
-  static final RegExp _nonWordArRe = RegExp(r'[^\w\u0600-\u06FF\s]');
+  static final RegExp _bidiControlRe =
+      RegExp(r'[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]');
+  static final RegExp _nonWordArRe = RegExp(
+    r'[^A-Za-z0-9_\u00C0-\u024F\u0621-\u064A\u0660-\u0669\u0671-\u06D3\u06F0-\u06F9\s]',
+  );
   static final RegExp _arabicCharRe = RegExp(r'[\u0600-\u06FF]');
 
-  static const Set<String> _protectedRootWords = {
-    'الله', 'الرحمن', 'الرحيم', 'رسول', 'سنه', 'قران', 'اسلام',
-    'ايمان', 'احسان', 'فتن', 'دجال', 'مهدي', 'غثاء',
-    'تحول', 'نمط', 'اوسط', 'سلام', 'حضرموت', 'احتناك', 'تليد', 'طارف',
+  static const Map<String, String> _nfkcArabicMap = {
+    // Ligatur Arab populer
+    '\uFDF2': 'الله',
+    '\uFDFA': 'صلى الله عليه وسلم',
+    '\uFDFB': 'جل جلاله',
+    '\uFDFC': 'ريال',
+    '\uFEF5': 'لآ',
+    '\uFEF6': 'لآ',
+    '\uFEF7': 'لأ',
+    '\uFEF8': 'لأ',
+    '\uFEF9': 'لإ',
+    '\uFEFA': 'لإ',
+    '\uFEFB': 'لا',
+    '\uFEFC': 'لا',
+    // Arabic Presentation Forms-B (U+FE80..U+FEFC) ke bentuk standar U+0621..U+064A
+    '\uFE80': 'ء', '\uFE81': 'آ', '\uFE82': 'آ', '\uFE83': 'أ', '\uFE84': 'أ',
+    '\uFE85': 'ؤ', '\uFE86': 'ؤ', '\uFE87': 'إ', '\uFE88': 'إ', '\uFE89': 'ئ',
+    '\uFE8A': 'ئ', '\uFE8B': 'ئ', '\uFE8C': 'ئ', '\uFE8D': 'ا', '\uFE8E': 'ا',
+    '\uFE8F': 'ب', '\uFE90': 'ب', '\uFE91': 'ب', '\uFE92': 'ب', '\uFE93': 'ة',
+    '\uFE94': 'ة', '\uFE95': 'ت', '\uFE96': 'ت', '\uFE97': 'ت', '\uFE98': 'ت',
+    '\uFE99': 'ث', '\uFE9A': 'ث', '\uFE9B': 'ث', '\uFE9C': 'ث', '\uFE9D': 'ج',
+    '\uFE9E': 'ج', '\uFE9F': 'ج', '\uFEA0': 'ج', '\uFEA1': 'ح', '\uFEA2': 'ح',
+    '\uFEA3': 'ح', '\uFEA4': 'ح', '\uFEA5': 'خ', '\uFEA6': 'خ', '\uFEA7': 'خ',
+    '\uFEA8': 'خ', '\uFEA9': 'د', '\uFEAA': 'د', '\uFEAB': 'ذ', '\uFEAC': 'ذ',
+    '\uFEAD': 'ر', '\uFEAE': 'ر', '\uFEAF': 'ز', '\uFEB0': 'ز', '\uFEB1': 'س',
+    '\uFEB2': 'س', '\uFEB3': 'س', '\uFEB4': 'س', '\uFEB5': 'ش', '\uFEB6': 'ش',
+    '\uFEB7': 'ش', '\uFEB8': 'ش', '\uFEB9': 'ص', '\uFEBA': 'ص', '\uFEBB': 'ص',
+    '\uFEBC': 'ص', '\uFEBD': 'ض', '\uFEBE': 'ض', '\uFEBF': 'ض', '\uFEC0': 'ض',
+    '\uFEC1': 'ط', '\uFEC2': 'ط', '\uFEC3': 'ط', '\uFEC4': 'ط', '\uFEC5': 'ظ',
+    '\uFEC6': 'ظ', '\uFEC7': 'ظ', '\uFEC8': 'ظ', '\uFEC9': 'ع', '\uFECA': 'ع',
+    '\uFECB': 'ع', '\uFECC': 'ع', '\uFECD': 'غ', '\uFECE': 'غ', '\uFECF': 'غ',
+    '\uFED0': 'غ', '\uFED1': 'ف', '\uFED2': 'ف', '\uFED3': 'ف', '\uFED4': 'ف',
+    '\uFED5': 'ق', '\uFED6': 'ق', '\uFED7': 'ق', '\uFED8': 'ق', '\uFED9': 'ك',
+    '\uFEDA': 'ك', '\uFEDB': 'ك', '\uFEDC': 'ك', '\uFEDD': 'ل', '\uFEDE': 'ل',
+    '\uFEDF': 'ل', '\uFEE0': 'ل', '\uFEE1': 'م', '\uFEE2': 'م', '\uFEE3': 'م',
+    '\uFEE4': 'م', '\uFEE5': 'ن', '\uFEE6': 'ن', '\uFEE7': 'ن', '\uFEE8': 'ن',
+    '\uFEE9': 'ه', '\uFEEA': 'ه', '\uFEEB': 'ه', '\uFEEC': 'ه', '\uFEED': 'و',
+    '\uFEEE': 'و', '\uFEEF': 'ى', '\uFEF0': 'ى', '\uFEF1': 'ي', '\uFEF2': 'ي',
+    '\uFEF3': 'ي', '\uFEF4': 'ي',
   };
 
-  static const List<String> _multiPrefixes = ['وال', 'بال', 'كال', 'فال', 'ولل', 'ال'];
-  static const List<String> _singlePrefixes = ['و', 'ف', 'ب', 'ك', 'ل'];
-  static const List<String> _encliticSuffixes = ['كم', 'هم', 'هن', 'نا', 'ها'];
-  static const List<String> _grammaticalSuffixes = ['ات', 'ون', 'ين', 'ان', 'يه'];
+  static String _foldPresentationForms(String input) {
+    final buf = StringBuffer();
+    for (var i = 0; i < input.length; i++) {
+      final ch = input[i];
+      buf.write(_nfkcArabicMap[ch] ?? ch);
+    }
+    return buf.toString();
+  }
 
   static String normalizeArabicSearch(String input) {
     if (input.isEmpty) return '';
-    var s = input
+    var s = _foldPresentationForms(input);
+    s = s
+        .replaceAll(_bidiControlRe, '')
         .replaceAll(_diacriticsRe, '')
         .replaceAll('\u0622', '\u0627') // آ -> ا
         .replaceAll('\u0623', '\u0627') // أ -> ا
@@ -34,177 +79,4 @@ abstract final class ArabicSearchOntology {
   }
 
   static bool hasArabic(String text) => _arabicCharRe.hasMatch(text);
-
-  /// Light stemmer morfologis Arab konservatif — identik dengan `app/arabic_text.py`.
-  static String arabicLightStem(String normToken) {
-    var t = normToken.trim();
-    if (t.length < 4 || _protectedRootWords.contains(t)) return t;
-    if (!hasArabic(t)) return t;
-
-    if (t.startsWith('لل') && t.length >= 5 && t != 'الله') {
-      t = t.substring(2);
-    } else {
-      var strippedMulti = false;
-      for (final pref in _multiPrefixes) {
-        if (t.startsWith(pref) && t.length - pref.length >= 3) {
-          t = t.substring(pref.length);
-          strippedMulti = true;
-          break;
-        }
-      }
-      if (!strippedMulti && t.length >= 5) {
-        for (final sp in _singlePrefixes) {
-          if (t.startsWith(sp) && t.length - 1 >= 4) {
-            t = t.substring(1);
-            break;
-          }
-        }
-      }
-    }
-
-    if (_protectedRootWords.contains(t)) return t;
-
-    var strippedEnclitic = false;
-    for (final enc in _encliticSuffixes) {
-      if (t.endsWith(enc) && t.length - enc.length >= 3) {
-        t = t.substring(0, t.length - enc.length);
-        strippedEnclitic = true;
-        break;
-      }
-    }
-    if (!strippedEnclitic && t.length >= 4 && (t.endsWith('ه') || t.endsWith('ي'))) {
-      final cand = t.substring(0, t.length - 1);
-      if (cand.length >= 3) {
-        t = cand;
-      }
-    }
-
-    for (final suf in _grammaticalSuffixes) {
-      if (t.endsWith(suf) && t.length - suf.length >= 3) {
-        t = t.substring(0, t.length - suf.length);
-        break;
-      }
-    }
-    return t;
-  }
-
-  static const List<List<String>> _rawConceptClusters = [
-    ['تغير', 'تغيير', 'تحول', 'التحول', 'التحولات', 'تبدل', 'tahawwulat', 'tahawulat', 'perubahan', 'transformasi'],
-    ['الركن الرابع', 'الركنيه الرابعه', 'فقه التحولات', 'arkan', 'rukn', 'rabi'],
-    ['ساعه', 'الساعه', 'اشراط', 'امارات', 'علامات', 'قيامه', 'kiamat', 'akhir zaman', 'kubro', 'kubra', 'sughra', 'wustha'],
-    ['فتنه', 'فتن', 'مضلات', 'مضله', 'fitnah', 'fitan', 'tribulasi'],
-    ['غثاء', 'غثائيه', 'غثائي', 'وهن', 'استتباع', 'ghutsa', 'ghutsaiyah', 'buih'],
-    ['دجال', 'الدجال', 'المسيح', 'dajjal'],
-    ['مهدي', 'المهدي', 'خليفه', 'خلافه', 'mahdi', 'khalifah', 'khilafah'],
-    ['نمط', 'النمط', 'الاوسط', 'وسطيه', 'اعتدال', 'namath', 'awsath', 'moderat'],
-    ['سلامه', 'السلامه', 'توقي', 'حصانه', 'حصانات', 'salamah', 'keselamatan'],
-    ['احتناك', 'الاحتناك', 'هيمنه', 'شيطانه', 'استيلاء', 'ihtikar', 'ihtanak', 'hegemoni', 'dominasi'],
-    ['مواقف', 'سنه المواقف', 'دلاله', 'سند', 'mawaqif', 'dalalah', 'sanad'],
-    ['تليد', 'التليد', 'طارف', 'الطارف', 'ثوابت', 'متغيرات', 'دمج', 'talid', 'tharif', 'tsawabit'],
-    ['حضرموت', 'تريم', 'اربطه', 'رباط', 'علوي', 'اشعري', 'شافعي', 'hadramaut', 'tarim', 'ribat', 'ribath'],
-    ['دعوه', 'تربيه', 'سلوك', 'تزكيه', 'تصوف', 'احسان', 'dakwah', 'tarbiyah', 'suluk', 'tasawuf', 'ihsan'],
-    ['مرصد', 'استشراق', 'تنوير', 'غزو فكري', 'عولمه', 'استعمار', 'marsad', 'orientalisme', 'globalisasi'],
-    ['بشاره', 'بشارات', 'نذاره', 'نذارات', 'اشاره', 'اشارات', 'bisyarah', 'nudzur', 'isyarah'],
-    ['اسلام', 'ايمان', 'احسان', 'جبريل', 'islam', 'iman', 'ihsan', 'jibril'],
-    ['حذيفه', 'اليمان', 'hudzaifah'],
-    ['صديق', 'ابو بكر', 'عثمانيه', 'shiddiq'],
-  ];
-
-  static final Map<String, List<String>> _conceptLookup = _buildLookup();
-
-  static Map<String, List<String>> _buildLookup() {
-    final map = <String, List<String>>{};
-    for (final cluster in _rawConceptClusters) {
-      final normMembers = <String>[];
-      final seen = <String>{};
-      for (final raw in cluster) {
-        final n = normalizeArabicSearch(raw);
-        if (n.isNotEmpty && seen.add(n)) {
-          normMembers.add(n);
-        }
-      }
-      final arabicOnly = normMembers.where(hasArabic).toList(growable: false);
-      if (arabicOnly.isEmpty) continue;
-      for (final m in normMembers) {
-        map[m] = arabicOnly;
-      }
-    }
-    return map;
-  }
-
-  /// Menghasilkan gugus kata terstruktur untuk pencarian Maktabah Syamilah:
-  /// - `words`: kata ternormalisasi asli dari kueri pengguna
-  /// - `stems`: akar morfologis konservatif
-  /// - `concepts`: sinonim / terjemahan Arab konseptual
-  static ({List<String> words, List<String> stems, List<String> concepts}) expandQuery(
-    String rawQuery,
-  ) {
-    final norm = normalizeArabicSearch(rawQuery);
-    if (norm.isEmpty) {
-      return (words: const [], stems: const [], concepts: const []);
-    }
-    var words = norm.split(' ').where((w) => w.length >= 2).toList();
-    if (words.isEmpty) {
-      words = norm.split(' ').where((w) => w.isNotEmpty).toList();
-    }
-    final stemSet = <String>{};
-    final stems = <String>[];
-    for (final w in words) {
-      final s = arabicLightStem(w);
-      if (stemSet.add(s)) stems.add(s);
-    }
-
-    final concepts = <String>[];
-    final conceptSet = <String>{};
-    void addConceptPhrase(String phrase) {
-      for (final part in phrase.split(' ')) {
-        if (part.isNotEmpty &&
-            !words.contains(part) &&
-            conceptSet.add(part)) {
-          concepts.add(part);
-        }
-      }
-    }
-
-    for (var i = 0; i + 1 < words.length; i++) {
-      final bigram = '${words[i]} ${words[i + 1]}';
-      final cands = _conceptLookup[bigram];
-      if (cands != null) {
-        for (final c in cands) {
-          addConceptPhrase(c);
-        }
-      }
-    }
-    for (final w in words) {
-      final cands = _conceptLookup[w] ?? _conceptLookup[arabicLightStem(w)];
-      if (cands != null) {
-        for (final c in cands.take(4)) {
-          addConceptPhrase(c);
-        }
-      }
-    }
-
-    return (
-      words: words,
-      stems: stems,
-      concepts: concepts.take(8).toList(growable: false),
-    );
-  }
-
-  /// Mengambil daftar sinonim Arab (kata tunggal) untuk satu kata kueri.
-  static List<String> relatedArabicTermsForWord(String normWord) {
-    final stem = arabicLightStem(normWord);
-    final raw = _conceptLookup[normWord] ?? _conceptLookup[stem];
-    if (raw == null || raw.isEmpty) return const [];
-    final out = <String>[];
-    final seen = <String>{normWord};
-    for (final item in raw) {
-      for (final part in item.split(' ')) {
-        if (part.length >= 2 && seen.add(part)) {
-          out.add(part);
-        }
-      }
-    }
-    return out.take(6).toList(growable: false);
-  }
 }
