@@ -141,8 +141,14 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
 
   Future<void> _readSample() async {
     if (_book.sampleUrl.isEmpty) {
-      AppSnackBar.show(context,
-          message: 'Sampel PDF belum tersedia untuk kitab ini.');
+      AppSnackBar.show(
+        context,
+        message: Loc.pick(
+          'Sampel PDF belum tersedia untuk kitab ini.',
+          'Sample PDF is not available yet for this book.',
+          'نموذج القراءة غير متاح حاليًا لهذا الكتاب.',
+        ),
+      );
       return;
     }
     setState(() => _downloadingSample = true);
@@ -160,7 +166,14 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
       );
     } catch (_) {
       if (mounted) {
-        AppSnackBar.show(context, message: 'Gagal mengunduh sampel gratis.');
+        AppSnackBar.show(
+          context,
+          message: Loc.pick(
+            'Gagal mengunduh sampel gratis.',
+            'Failed to download free sample.',
+            'فشل تنزيل العينة المجانية.',
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _downloadingSample = false);
@@ -237,14 +250,24 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
         if (!mounted) return;
         await PaymentSuccessDialog.show(
           context,
-          title: 'Kitab Berhasil Diaktifkan',
-          subtitle: _book.titleId,
+          title: Loc.pick(
+            'Kitab Berhasil Diaktifkan',
+            'Book Activated Successfully',
+            'تم تفعيل الكتاب بنجاح',
+          ),
+          subtitle: Loc.isArabic ? _book.titleAr : _book.titleId,
         );
       }
     } catch (_) {
       if (mounted) {
-        AppSnackBar.show(context,
-            message: 'Belum dapat memulai pembayaran saat ini.');
+        AppSnackBar.show(
+          context,
+          message: Loc.pick(
+            'Belum dapat memulai pembayaran saat ini.',
+            'Unable to start checkout right now.',
+            'تعذر بدء الدفع حاليًا.',
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _purchasing = false);
@@ -830,7 +853,11 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
           children: [
             Expanded(
               child: Text(
-                'Daftar Isi (${_tocEntries.isNotEmpty ? _tocEntries.length : _book.tocCount})',
+                Loc.pick(
+                  'Daftar Isi (${_tocEntries.isNotEmpty ? _tocEntries.length : _book.tocCount})',
+                  'Table of Contents (${_tocEntries.isNotEmpty ? _tocEntries.length : _book.tocCount})',
+                  'الفهرس (${toArabicIndicDigits(_tocEntries.isNotEmpty ? _tocEntries.length : _book.tocCount)})',
+                ),
                 style: OTTypography.sectionTitle(color: primary),
               ),
             ),
@@ -838,7 +865,13 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
               TextButton(
                 onPressed: () => setState(() => _showAllToc = !_showAllToc),
                 child: Text(
-                  _showAllToc ? 'Ringkas' : 'Lihat Semua (${filtered.length})',
+                  _showAllToc
+                      ? Loc.pick('Ringkas', 'Collapse', 'إخفاء')
+                      : Loc.pick(
+                          'Lihat Semua (${filtered.length})',
+                          'Show All (${filtered.length})',
+                          'عرض الكل (${toArabicIndicDigits(filtered.length)})',
+                        ),
                 ),
               ),
           ],
@@ -846,21 +879,33 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
         const SizedBox(height: OTSpacing.sm),
         if (_loadingToc)
           Text(
-            'Memuat daftar isi kitab...',
+            Loc.pick(
+              'Memuat daftar isi kitab...',
+              'Loading table of contents...',
+              'جارٍ تحميل الفهرس...',
+            ),
             style: OTTypography.caption(color: secondary),
           )
         else if (_tocEntries.isEmpty)
           Text(
-            'Daftar isi lengkap terbuka otomatis saat kitab diunduh.',
+            Loc.pick(
+              'Daftar isi lengkap terbuka otomatis saat kitab diunduh.',
+              'Full contents load automatically once downloaded.',
+              'يُفتح الفهرس الكامل تلقائيًا عند تنزيل الكتاب.',
+            ),
             style: OTTypography.caption(color: secondary),
           )
         else ...[
           TextField(
             textDirection: TextDirection.rtl,
             onChanged: (v) => setState(() => _tocFilter = v),
-            decoration: const InputDecoration(
-              hintText: 'Saring bab di daftar isi...',
-              prefixIcon: Icon(Icons.toc_rounded, size: 18),
+            decoration: InputDecoration(
+              hintText: Loc.pick(
+                'Saring bab di daftar isi...',
+                'Filter table of contents...',
+                'ابحث في الفهرس...',
+              ),
+              prefixIcon: const Icon(Icons.toc_rounded, size: 18),
             ),
           ),
           const SizedBox(height: OTSpacing.md),

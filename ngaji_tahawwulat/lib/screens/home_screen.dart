@@ -634,12 +634,20 @@ class _ContinueReadingCard extends StatelessWidget {
                   ),
                   const SizedBox(height: OTSpacing.xs),
                   Text(
-                    'Hal. ${progress!.pdfPage} / ${book.pageCount} ($pct%)',
+                    Loc.isArabic
+                        ? 'ص ${toArabicIndicDigits(progress!.pdfPage)} / ${toArabicIndicDigits(book.pageCount)} (${toArabicIndicDigits(pct)}٪)'
+                        : '${Loc.pick('Hal.', 'P.', 'ص')} ${progress!.pdfPage} / ${book.pageCount} ($pct%)',
                     style: OTTypography.caption(color: secondary),
                   ),
                 ] else
                   Text(
-                    '${book.pageCount} halaman · Siap dibuka seketika',
+                    Loc.isArabic
+                        ? '${toArabicIndicDigits(book.pageCount)} صفحة · جاهز للقراءة فورًا'
+                        : Loc.pick(
+                            '${book.pageCount} halaman · Siap dibuka seketika',
+                            '${book.pageCount} pages · Ready to read',
+                            '${toArabicIndicDigits(book.pageCount)} صفحة',
+                          ),
                     style: OTTypography.caption(color: secondary),
                   ),
                 const SizedBox(height: OTSpacing.md),

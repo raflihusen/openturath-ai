@@ -63,11 +63,20 @@ class _RedeemCodeSheetState extends State<RedeemCodeSheet> {
       Navigator.of(context).pop(true);
       AppSnackBar.show(
         context,
-        message: 'Kitab berhasil diaktifkan pada akun Anda.',
+        message: Loc.pick(
+          'Kitab berhasil diaktifkan pada akun Anda.',
+          'Book successfully activated on your account.',
+          'تم تفعيل الكتاب على حسابك بنجاح.',
+        ),
       );
     } else {
       setState(() {
-        _inlineError = (result['message'] ?? 'Kode akses belum dapat digunakan.')
+        _inlineError = (result['message'] ??
+                Loc.pick(
+                  'Kode akses belum dapat digunakan.',
+                  'Access code cannot be used.',
+                  'لا يمكن استخدام رمز التفعيل.',
+                ))
             .toString();
       });
     }
@@ -97,13 +106,17 @@ class _RedeemCodeSheetState extends State<RedeemCodeSheet> {
               children: [
                 Expanded(
                   child: Text(
-                    'Aktivasi Kode Akses',
+                    Loc.pick(
+                      'Aktivasi Kode Akses',
+                      'Activate Access Code',
+                      'تفعيل رمز الوصول',
+                    ),
                     style: OTTypography.screenTitle(
                         color: OTColors.textPrimary(dark)),
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Tutup',
+                  tooltip: Loc.pick('Tutup', 'Close', 'إغلاق'),
                   onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
                   icon: const Icon(Icons.close_rounded),
                 ),
@@ -139,7 +152,13 @@ class _RedeemCodeSheetState extends State<RedeemCodeSheet> {
                       width: 20,
                       child: AppLoader(dotSize: 6),
                     )
-                  : const Text('Aktifkan Sekarang'),
+                  : Text(
+                      Loc.pick(
+                        'Aktifkan Sekarang',
+                        'Activate Now',
+                        'تفعيل الآن',
+                      ),
+                    ),
             ),
           ],
         ),

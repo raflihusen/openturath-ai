@@ -8,6 +8,7 @@ import '../core/design/ot_colors.dart';
 import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
+import '../core/localization.dart';
 import '../models/maktabah_book.dart';
 import '../services/maktabah_api_service.dart';
 import '../services/reading_progress_service.dart';
@@ -62,21 +63,33 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _loadError = 'Gagal memuat markah dan catatan.';
+        _loadError = Loc.pick(
+          'Gagal memuat markah dan catatan.',
+          'Failed to load bookmarks and notes.',
+          'تعذر تحميل الفواصل والملاحظات.',
+        );
       });
     }
   }
 
   void _exportAllMarkdown() {
     final md = _progressService.exportBookNotesMarkdown(
-      bookTitle: 'Semua Kitab Maktabah Fikih Tahawwulat',
+      bookTitle: Loc.pick(
+        'Semua Kitab Maktabah Fikih Tahawwulat',
+        'All Maktabah Fiqh al-Tahawwulat Books',
+        'جميع كتب مكتبة فقه التحولات',
+      ),
       bookmarks: _bookmarks,
       notes: _notes,
     );
     Clipboard.setData(ClipboardData(text: md));
     AppSnackBar.show(
       context,
-      message: 'Seluruh markah, catatan, dan sorotan disalin dalam format Markdown.',
+      message: Loc.pick(
+        'Seluruh markah, catatan, dan sorotan disalin dalam format Markdown.',
+        'All bookmarks, notes, and highlights copied as Markdown.',
+        'تم نسخ جميع الفواصل والملاحظات والمقتبسات بصيغة Markdown.',
+      ),
     );
   }
 
@@ -115,7 +128,7 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Catatan',
+                      Loc.pick('Catatan', 'Notes', 'الملاحظات'),
                       style: OTTypography.displayLarge(color: primary),
                     ),
                   ),
@@ -123,7 +136,9 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
                     OutlinedButton.icon(
                       onPressed: _exportAllMarkdown,
                       icon: const Icon(Icons.download_outlined, size: 16),
-                      label: const Text('Ekspor .md'),
+                      label: Text(
+                        Loc.pick('Ekspor .md', 'Export .md', 'تصدير Markdown'),
+                      ),
                     ),
                 ],
               ),
@@ -140,11 +155,19 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
                   items: [
                     (
                       value: _BookmarkTab.bookmarks,
-                      label: 'Markah (${_bookmarks.length})'
+                      label: Loc.pick(
+                        'Markah (${_bookmarks.length})',
+                        'Bookmarks (${_bookmarks.length})',
+                        'الفواصل (${toArabicIndicDigits(_bookmarks.length)})',
+                      ),
                     ),
                     (
                       value: _BookmarkTab.notes,
-                      label: 'Catatan (${_notes.length})'
+                      label: Loc.pick(
+                        'Catatan (${_notes.length})',
+                        'Notes (${_notes.length})',
+                        'الملاحظات (${toArabicIndicDigits(_notes.length)})',
+                      ),
                     ),
                   ],
                 ),
@@ -154,7 +177,11 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
                 const ArchitecturalSkeletonList(itemCount: 3)
               else if (_loadError != null)
                 QuietStateView.error(
-                  title: 'Catatan belum termuat',
+                  title: Loc.pick(
+                    'Catatan belum termuat',
+                    'Failed to load notes',
+                    'تعذر تحميل الملاحظات',
+                  ),
                   message: _loadError,
                   onAction: _load,
                 )
@@ -173,7 +200,10 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
       backgroundColor: OTColors.canvas(dark),
       appBar: AppBar(
         backgroundColor: OTColors.canvas(dark),
-        title: Text('Markah & Catatan', style: OTTypography.cardTitle(color: primary)),
+        title: Text(
+          Loc.pick('Markah & Catatan', 'Bookmarks & Notes', 'الفواصل والملاحظات'),
+          style: OTTypography.cardTitle(color: primary),
+        ),
       ),
       body: content,
     );
@@ -183,9 +213,17 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
     if (_bookmarks.isEmpty) {
       return QuietStateView.empty(
         icon: Icons.bookmark_border_rounded,
-        title: 'Belum ada markah halaman',
-        message: 'Ketuk ikon markah saat membaca kitab untuk menyimpannya.',
-        actionLabel: 'Buka Kitab',
+        title: Loc.pick(
+          'Belum ada markah halaman',
+          'No page bookmarks yet',
+          'لا توجد فواصل مرجعية بعد',
+        ),
+        message: Loc.pick(
+          'Ketuk ikon markah saat membaca kitab untuk menyimpannya.',
+          'Tap the bookmark icon while reading to save a page.',
+          'انقر على أيقونة العلامة المرجعية أثناء القراءة لحفظها.',
+        ),
+        actionLabel: Loc.pick('Buka Kitab', 'Open Library', 'تصفح المكتبة'),
         onAction: () {
           if (Navigator.of(context).canPop()) {
             Navigator.of(context).pop();
@@ -260,7 +298,7 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
               ),
             ),
             IconButton(
-              tooltip: 'Hapus markah',
+              tooltip: Loc.pick('Hapus markah', 'Remove bookmark', 'إزالة العلامة'),
               onPressed: () async {
                 final removed = bm;
                 await _progressService.deleteBookmarkById(removed.id);
@@ -268,10 +306,14 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
                 if (!mounted) return;
                 AppSnackBar.show(
                   context,
-                  message: 'Markah halaman ${removed.printedPage} dihapus.',
+                  message: Loc.pick(
+                    'Markah halaman ${removed.printedPage} dihapus.',
+                    'Bookmark on page ${removed.printedPage} removed.',
+                    'تمت إزالة علامة الصفحة ${toArabicIndicDigits(removed.printedPage)}.',
+                  ),
                   duration: const Duration(seconds: 5),
                   action: SnackBarAction(
-                    label: 'Urungkan',
+                    label: Loc.pick('Urungkan', 'Undo', 'تراجع'),
                     onPressed: () {
                       unawaited(() async {
                         await _progressService.toggleBookmark(removed);
@@ -297,9 +339,17 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
     if (_notes.isEmpty) {
       return QuietStateView.empty(
         icon: Icons.edit_note_rounded,
-        title: 'Belum ada catatan kajian',
-        message: 'Tulis faedah pada halaman kitab langsung dari ruang baca.',
-        actionLabel: 'Buka Kitab',
+        title: Loc.pick(
+          'Belum ada catatan kajian',
+          'No study notes yet',
+          'لا توجد ملاحظات بعد',
+        ),
+        message: Loc.pick(
+          'Tulis faedah pada halaman kitab langsung dari ruang baca.',
+          'Record study notes directly while reading any volume.',
+          'أضف فوائدك وملاحظاتك مباشرةً أثناء قراءة الكتاب.',
+        ),
+        actionLabel: Loc.pick('Buka Kitab', 'Open Library', 'تصفح المكتبة'),
         onAction: () {
           if (Navigator.of(context).canPop()) {
             Navigator.of(context).pop();
@@ -339,7 +389,9 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
             Row(
               children: [
                 Text(
-                  'Hal. ${note.printedPage}',
+                  Loc.isArabic
+                      ? 'ص ${toArabicIndicDigits(note.printedPage)}'
+                      : '${Loc.pick('Hal.', 'P.', 'ص')} ${note.printedPage}',
                   style: OTTypography.captionMedium(color: OTColors.accent(dark)),
                 ),
                 const SizedBox(width: OTSpacing.sm),
@@ -355,7 +407,7 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Hapus catatan',
+                  tooltip: Loc.pick('Hapus catatan', 'Delete note', 'حذف الملاحظة'),
                   onPressed: () async {
                     final removed = note;
                     await _progressService.deleteNote(removed.id);
@@ -363,10 +415,14 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
                     if (!mounted) return;
                     AppSnackBar.show(
                       context,
-                      message: 'Catatan halaman ${removed.printedPage} dihapus.',
+                      message: Loc.pick(
+                        'Catatan halaman ${removed.printedPage} dihapus.',
+                        'Note on page ${removed.printedPage} deleted.',
+                        'تم حذف ملاحظة الصفحة ${toArabicIndicDigits(removed.printedPage)}.',
+                      ),
                       duration: const Duration(seconds: 5),
                       action: SnackBarAction(
-                        label: 'Urungkan',
+                        label: Loc.pick('Urungkan', 'Undo', 'تراجع'),
                         onPressed: () {
                           unawaited(() async {
                             await _progressService.saveNote(removed);

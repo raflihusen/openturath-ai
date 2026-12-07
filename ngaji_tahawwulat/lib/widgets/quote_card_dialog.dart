@@ -12,6 +12,7 @@ import '../core/design/ot_colors.dart';
 import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
+import '../core/localization.dart';
 import 'bookstore_surfaces.dart';
 
 enum _QuoteCardTheme { archivalWhite, obsidianOled, archivalBlue }
@@ -90,14 +91,22 @@ class _QuoteCardDialogState extends State<QuoteCardDialog> {
       if (!mounted) return;
       AppSnackBar.show(
         context,
-        message: 'Kartu kutipan tersimpan: ${p.basename(file.path)}',
+        message: Loc.pick(
+          'Kartu kutipan tersimpan: ${p.basename(file.path)}',
+          'Quote card saved: ${p.basename(file.path)}',
+          'تم حفظ بطاقة الاقتباس: ${p.basename(file.path)}',
+        ),
       );
       Navigator.of(context).pop();
     } catch (_) {
       if (!mounted) return;
       AppSnackBar.show(
         context,
-        message: 'Gagal menyimpan kartu PNG. Teks kutipan tetap dapat disalin.',
+        message: Loc.pick(
+          'Gagal menyimpan kartu PNG. Teks kutipan tetap dapat disalin.',
+          'Failed to save PNG card. You can still copy the quote text.',
+          'تعذر حفظ الصورة؛ لا يزال بإمكانك نسخ النص.',
+        ),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -108,7 +117,14 @@ class _QuoteCardDialogState extends State<QuoteCardDialog> {
     final text =
         '«${widget.quoteText.trim()}»\n\n${widget.sourceTitle} · ${widget.authorName}\nMaktabah Fikih Tahawwulat';
     Clipboard.setData(ClipboardData(text: text));
-    AppSnackBar.show(context, message: 'Teks kutipan beserta sumber disalin.');
+    AppSnackBar.show(
+      context,
+      message: Loc.pick(
+        'Teks kutipan beserta sumber disalin.',
+        'Quote and source copied.',
+        'تم نسخ الاقتباس والمصدر.',
+      ),
+    );
   }
 
   @override
@@ -164,14 +180,14 @@ class _QuoteCardDialogState extends State<QuoteCardDialog> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Kartu Kutipan',
+                      Loc.pick('Kartu Kutipan', 'Quote Card', 'بطاقة اقتباس'),
                       style: OTTypography.sectionTitle(
                         color: OTColors.textPrimary(dark),
                       ),
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Tutup kartu kutipan',
+                    tooltip: Loc.pick('Tutup', 'Close', 'إغلاق'),
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close_rounded, size: 20),
                   ),
@@ -288,12 +304,16 @@ class _QuoteCardDialogState extends State<QuoteCardDialog> {
                   OutlinedButton.icon(
                     onPressed: _copyQuoteText,
                     icon: const Icon(Icons.copy_rounded, size: 16),
-                    label: const Text('Salin Teks'),
+                    label: Text(Loc.pick('Salin Teks', 'Copy Text', 'نسخ النص')),
                   ),
                   FilledButton.icon(
                     onPressed: _saving ? null : _savePng,
                     icon: const Icon(Icons.download_rounded, size: 16),
-                    label: Text(_saving ? 'Menyimpan…' : 'Simpan PNG'),
+                    label: Text(
+                      _saving
+                          ? Loc.pick('Menyimpan…', 'Saving…', 'جارٍ الحفظ…')
+                          : Loc.pick('Simpan PNG', 'Save PNG', 'حفظ PNG'),
+                    ),
                   ),
                 ],
               ),

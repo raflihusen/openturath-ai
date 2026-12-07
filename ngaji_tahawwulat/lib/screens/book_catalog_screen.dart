@@ -91,7 +91,11 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _loadError = 'Gagal menyegarkan katalog kitab.';
+        _loadError = Loc.pick(
+          'Gagal menyegarkan katalog kitab.',
+          'Failed to refresh book catalog.',
+          'تعذر تحديث قائمة الكتب.',
+        );
       });
     }
   }
@@ -155,7 +159,11 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
                         controller: _searchCtrl,
                         onChanged: (v) => setState(() => _query = v),
                         decoration: InputDecoration(
-                          hintText: 'Cari judul kitab atau pengarang…',
+                          hintText: Loc.pick(
+                            'Cari judul kitab atau pengarang…',
+                            'Search book title or author…',
+                            'ابحث عن عنوان الكتاب أو المؤلف…',
+                          ),
                           border: OutlineInputBorder(
                             borderRadius: OTRadius.pillBorder,
                             borderSide:
@@ -170,7 +178,11 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
                               const Icon(Icons.search_rounded, size: 18),
                           suffixIcon: _query.isNotEmpty
                               ? IconButton(
-                                  tooltip: 'Hapus pencarian',
+                                  tooltip: Loc.pick(
+                                    'Hapus pencarian',
+                                    'Clear search',
+                                    'مسح البحث',
+                                  ),
                                   onPressed: () {
                                     _searchCtrl.clear();
                                     setState(() => _query = '');
@@ -193,25 +205,34 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
                       BookstoreSegmentedTabs<TahawwulatCatalogFilter>(
                         selected: _filter,
                         onSelected: (v) => setState(() => _filter = v),
-                        items: const [
-                          (value: TahawwulatCatalogFilter.all, label: 'Semua'),
+                        items: [
+                          (
+                            value: TahawwulatCatalogFilter.all,
+                            label: Loc.pick('Semua', 'All', 'الكل'),
+                          ),
                           (
                             value: TahawwulatCatalogFilter.offline,
-                            label: 'Offline',
+                            label: Loc.pick('Offline', 'Offline', 'محفوظة'),
                           ),
                           (
                             value: TahawwulatCatalogFilter.exclusive,
-                            label: 'Eksklusif',
+                            label: Loc.pick('Eksklusif', 'Exclusive', 'حصري'),
                           ),
                           (
                             value: TahawwulatCatalogFilter.translation,
-                            label: 'Terjemahan',
+                            label: Loc.pick('Terjemahan', 'Translated', 'مترجمة'),
                           ),
                         ],
                       ),
                       if (!_loading)
                         Text(
-                          '${items.length} kitab',
+                          Loc.isArabic
+                              ? '${toArabicIndicDigits(items.length)} كتاب'
+                              : Loc.pick(
+                                  '${items.length} kitab',
+                                  '${items.length} books',
+                                  '${toArabicIndicDigits(items.length)} كتاب',
+                                ),
                           style: OTTypography.numeric(
                             OTTypography.caption(color: secondary),
                           ),
@@ -220,10 +241,20 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
                   ),
                   const SizedBox(height: OTSpacing.xl),
                   if (_loading && _books.isEmpty)
-                    const QuietStateView.loading(message: 'Memuat katalog…')
+                    QuietStateView.loading(
+                      message: Loc.pick(
+                        'Memuat katalog…',
+                        'Loading catalog…',
+                        'جارٍ تحميل المكتبة…',
+                      ),
+                    )
                   else if (_loadError != null && _books.isEmpty)
                     QuietStateView.error(
-                      title: 'Katalog gagal dimuat',
+                      title: Loc.pick(
+                        'Katalog gagal dimuat',
+                        'Failed to load catalog',
+                        'تعذر تحميل المكتبة',
+                      ),
                       message: _loadError,
                       onAction: _load,
                     )

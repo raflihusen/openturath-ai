@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ngaji_tahawwulat/core/app_config.dart';
 import 'package:ngaji_tahawwulat/core/design/ot_typography.dart';
+import 'package:ngaji_tahawwulat/core/localization.dart';
 import 'package:ngaji_tahawwulat/core/reader_paper_theme.dart';
 import 'package:ngaji_tahawwulat/core/theme.dart';
 import 'package:ngaji_tahawwulat/models/maktabah_book.dart';
 import 'package:ngaji_tahawwulat/screens/book_catalog_screen.dart';
 import 'package:ngaji_tahawwulat/screens/book_detail_screen.dart';
+import 'package:ngaji_tahawwulat/screens/bookmark_screen.dart';
 import 'package:ngaji_tahawwulat/screens/home_screen.dart';
 import 'package:ngaji_tahawwulat/screens/login_screen.dart';
 import 'package:ngaji_tahawwulat/screens/main_shell_screen.dart';
 import 'package:ngaji_tahawwulat/screens/profile_screen.dart';
 import 'package:ngaji_tahawwulat/screens/subscription_screen.dart';
 import 'package:ngaji_tahawwulat/services/maktabah_api_service.dart';
+import 'package:ngaji_tahawwulat/services/otbook_crypto.dart';
 import 'package:ngaji_tahawwulat/services/otbook_search_service.dart';
 import 'package:ngaji_tahawwulat/services/reading_progress_service.dart';
 import 'package:ngaji_tahawwulat/services/screen_security_service.dart';
@@ -696,5 +700,91 @@ void main() {
     expect(find.text('Kitab Eksklusif'), findsOneWidget);
     expect(find.textContaining('11 skema'), findsNothing);
     expect(find.textContaining('5 indeks'), findsNothing);
+  });
+
+  testWidgets(
+      'Arabic locale renders BookCatalogScreen, ReaderSearchSheet & BookmarkScreen without Indonesian UI leaks',
+      (tester) async {
+    final prevLocale = AppConfig.localeNotifier.value;
+    AppConfig.localeNotifier.value = 'ar';
+    addTearDown(() => AppConfig.localeNotifier.value = prevLocale);
+
+    final sseKey = Uint8List.fromList(List<int>.generate(32, (i) => i + 1));
+    final searchSvc = OtbookSearchService();
+    searchSvc.loadFromSseRawKey(
+      bookId: 'syarh_al_usus',
+      bookTitle: 'شرح الأسس والمنطلقات',
+      sseKeyBytes: sseKey,
+      ssePayload: {
+        'v': 3,
+        'pages': [
+          [12, 10, 1],
+        ],
+        'tokens': {
+          OtbookCrypto.hmacSseToken(sseKey, 'العلم'): [0],
+          OtbookCrypto.hmacSseToken(sseKey, 'نور'): [0],
+        },
+      },
+    );
+    searchSvc.attachKwicPayload(
+      bookId: 'syarh_al_usus',
+      kwicPayload: {
+        'v': 1,
+        'pages': [
+          [12, '10', 'فصل في العلم', 'العلم نور يهدي به الله عباده'],
+        ],
+      },
+    );
+
+    await tester.pumpWidget(
+      LocaleScope(
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: Column(
+              children: [
+                Expanded(
+                  child: ReaderSearchSheet(
+                    searchService: searchSvc,
+                    onSelectHit: (_) {},
+                    embedded: true,
+                  ),
+                ),
+                const Expanded(
+                  child: BookmarkScreen(),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.enterText(find.byType(TextField).first, 'العلم');
+    await tester.pump(const Duration(milliseconds: 100));
+
+    for (final leaked in const [
+      'hasil ditemukan',
+      'Catatan',
+      'Markah',
+      'Hapus',
+    ]) {
+      expect(find.textContaining(leaked), findsNothing,
+          reason: 'Arabic locale leaked Indonesian text: $leaked');
+    }
+
+    await tester.pumpWidget(
+      LocaleScope(
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const Scaffold(body: BookCatalogScreen()),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.textContaining('hal.'), findsNothing);
+    expect(find.textContaining(' hlm'), findsNothing);
   });
 }

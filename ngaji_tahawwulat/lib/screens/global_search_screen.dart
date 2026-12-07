@@ -560,9 +560,13 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                 // Hasil
                 Expanded(
                   child: _searching
-                      ? const SingleChildScrollView(
+                      ? SingleChildScrollView(
                           child: QuietStateView.loading(
-                            message: 'Menelusuri 44 kitab Fikih Tahawwulat...',
+                            message: Loc.pick(
+                              'Menelusuri 44 kitab Fikih Tahawwulat...',
+                              'Searching 44 Fiqh al-Tahawwulat volumes...',
+                              'جارٍ البحث في ٤٤ كتابًا...',
+                            ),
                           ),
                         )
                       : _errorMessage != null

@@ -219,7 +219,11 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
     Clipboard.setData(ClipboardData(text: md));
     AppSnackBar.show(
       context,
-      message: 'Catatan, markah, dan sorotan kitab disalin dalam format Markdown.',
+      message: Loc.pick(
+        'Catatan, markah, dan sorotan kitab disalin dalam format Markdown.',
+        'Notes, bookmarks, and highlights copied as Markdown.',
+        'تم نسخ الملاحظات والفواصل والتظليلات بصيغة Markdown.',
+      ),
     );
   }
 
@@ -736,21 +740,35 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
     final saved = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(existing == null ? 'Catat Faedah Halaman' : 'Ubah Catatan'),
+        title: Text(
+          existing == null
+              ? Loc.pick('Catat Faedah Halaman', 'Add Page Note', 'إضافة ملاحظة')
+              : Loc.pick('Ubah Catatan', 'Edit Note', 'تعديل الملاحظة'),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: titleCtrl,
-              decoration: const InputDecoration(labelText: 'Judul Catatan'),
+              decoration: InputDecoration(
+                labelText: Loc.pick(
+                  'Judul Catatan',
+                  'Note Title',
+                  'عنوان الملاحظة',
+                ),
+              ),
             ),
             const SizedBox(height: OTSpacing.md),
             TextField(
               controller: bodyCtrl,
               maxLines: 5,
               autofocus: true,
-              decoration: const InputDecoration(
-                labelText: 'Isi Faedah / Catatan',
+              decoration: InputDecoration(
+                labelText: Loc.pick(
+                  'Isi Faedah / Catatan',
+                  'Note Content',
+                  'نص الملاحظة',
+                ),
               ),
             ),
           ],
@@ -758,11 +776,11 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Batal'),
+            child: Text(Loc.pick('Batal', 'Cancel', 'إلغاء')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Simpan'),
+            child: Text(Loc.pick('Simpan', 'Save', 'حفظ')),
           ),
         ],
       ),
@@ -783,7 +801,10 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
       ));
       await _reloadAnnotations();
       if (mounted) {
-        AppSnackBar.show(context, message: 'Catatan disimpan.');
+        AppSnackBar.show(
+          context,
+          message: Loc.pick('Catatan disimpan.', 'Note saved.', 'تم حفظ الملاحظة.'),
+        );
       }
     }
     titleCtrl.dispose();
@@ -792,17 +813,27 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
 
   Future<void> _openJumpPageDialog() async {
     final ctrl = TextEditingController();
+    final maxPr = widget.book.toPrintedPage(_pdfDoc?.pages.length ?? 1);
     final target = await showDialog<int>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Lompat ke Halaman Cetak'),
+        title: Text(
+          Loc.pick(
+            'Lompat ke Halaman Cetak',
+            'Jump to Printed Page',
+            'الانتقال إلى الصفحة',
+          ),
+        ),
         content: TextField(
           controller: ctrl,
           autofocus: true,
           keyboardType: TextInputType.number,
           decoration: InputDecoration(
-            hintText:
-                'Contoh: 120 atau ١٢٠ (maks. ${widget.book.toPrintedPage(_pdfDoc?.pages.length ?? 1)})',
+            hintText: Loc.pick(
+              'Contoh: 120 (maks. $maxPr)',
+              'Example: 120 (max $maxPr)',
+              'مثال: ١٢٠ (الحد ${toArabicIndicDigits(maxPr)})',
+            ),
           ),
           onSubmitted: (v) =>
               Navigator.of(ctx).pop(parseFlexiblePageNumber(v)),
@@ -810,12 +841,12 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Batal'),
+            child: Text(Loc.pick('Batal', 'Cancel', 'إلغاء')),
           ),
           FilledButton(
             onPressed: () =>
                 Navigator.of(ctx).pop(parseFlexiblePageNumber(ctrl.text)),
-            child: const Text('Buka'),
+            child: Text(Loc.pick('Buka', 'Go', 'انتقال')),
           ),
         ],
       ),
@@ -1758,7 +1789,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                 ],
                 if (widget.book.audioTracks.isNotEmpty)
                   IconButton(
-                    tooltip: 'Audio Dars',
+                    tooltip: Loc.pick('Audio Dars', 'Lesson Audio', 'الصوتيات'),
                     onPressed: _toggleAudioPlayer,
                     icon: Icon(
                       _activeAudioTrack != null
@@ -1771,12 +1802,20 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                   ),
                 if (!isPhone) ...[
                   IconButton(
-                    tooltip: 'Ikhtisar Halaman',
+                    tooltip: Loc.pick(
+                      'Ikhtisar Halaman',
+                      'Page Thumbnails',
+                      'استعراض الصفحات',
+                    ),
                     onPressed: _openThumbnailsSheet,
                     icon: Icon(Icons.grid_view_rounded, size: 20, color: ink),
                   ),
                   IconButton(
-                    tooltip: 'Daftar Isi (T)',
+                    tooltip: Loc.pick(
+                      'Daftar Isi (T)',
+                      'Table of Contents (T)',
+                      'الفهرس (T)',
+                    ),
                     onPressed: () => _openInspectorOrSheet(_InspectorTab.toc),
                     icon: Icon(
                       Icons.format_list_bulleted_rounded,
@@ -1786,12 +1825,18 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                   ),
                 ],
                 IconButton(
-                  tooltip: 'Cari (F)',
+                  tooltip: Loc.pick('Cari (F)', 'Search (F)', 'بحث (F)'),
                   onPressed: () => _openInspectorOrSheet(_InspectorTab.search),
                   icon: Icon(Icons.search_rounded, size: 20, color: ink),
                 ),
                 IconButton(
-                  tooltip: _isBookmarked ? 'Hapus Markah (B)' : 'Markah (B)',
+                  tooltip: _isBookmarked
+                      ? Loc.pick(
+                          'Hapus Markah (B)',
+                          'Remove Bookmark (B)',
+                          'إزالة الفاصل (B)',
+                        )
+                      : Loc.pick('Markah (B)', 'Bookmark (B)', 'إضافة فاصل (B)'),
                   onPressed: _toggleBookmark,
                   icon: Icon(
                     _isBookmarked
@@ -1803,13 +1848,21 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                 ),
                 if (!isPhone) ...[
                   IconButton(
-                    tooltip: 'Markah & Catatan',
+                    tooltip: Loc.pick(
+                      'Markah & Catatan',
+                      'Bookmarks & Notes',
+                      'الفواصل والملاحظات',
+                    ),
                     onPressed: () =>
                         _openInspectorOrSheet(_InspectorTab.annotations),
                     icon: Icon(Icons.edit_note_rounded, size: 20, color: ink),
                   ),
                   IconButton(
-                    tooltip: 'Tampilan & Kertas',
+                    tooltip: Loc.pick(
+                      'Tampilan & Kertas',
+                      'Display & Paper',
+                      'العرض والورق',
+                    ),
                     onPressed: () =>
                         _openInspectorOrSheet(_InspectorTab.settings),
                     icon: Icon(Icons.tune_rounded, size: 20, color: ink),
@@ -2129,7 +2182,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                 ),
                 const SizedBox(width: OTSpacing.xs),
                 IconButton(
-                  tooltip: 'Tutup panel',
+                  tooltip: Loc.pick('Tutup panel', 'Close panel', 'إغلاق اللوحة'),
                   visualDensity: VisualDensity.compact,
                   onPressed: () => setState(() => _inspectorOpen = false),
                   icon: const Icon(Icons.close_rounded, size: 18),

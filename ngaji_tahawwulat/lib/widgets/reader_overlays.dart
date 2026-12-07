@@ -9,6 +9,7 @@ import '../core/design/ot_colors.dart';
 import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
+import '../core/localization.dart';
 import '../core/reader_paper_theme.dart';
 import '../models/maktabah_book.dart';
 import '../services/maktabah_api_service.dart';
@@ -197,14 +198,18 @@ class _ReaderTocSheetState extends State<ReaderTocSheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Daftar Isi (${widget.entries.length})',
+                      Loc.pick(
+                        'Daftar Isi (${widget.entries.length})',
+                        'Table of Contents (${widget.entries.length})',
+                        'الفهرس (${toArabicIndicDigits(widget.entries.length)})',
+                      ),
                       style: OTTypography.screenTitle(
                         color: OTColors.textPrimary(dark),
                       ),
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Tutup',
+                    tooltip: Loc.pick('Tutup', 'Close', 'إغلاق'),
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close_rounded),
                   ),
@@ -216,11 +221,19 @@ class _ReaderTocSheetState extends State<ReaderTocSheet> {
               controller: _searchController,
               onChanged: (v) => setState(() => _query = v),
               decoration: InputDecoration(
-                hintText: 'Saring bab (tanpa harakat)…',
+                hintText: Loc.pick(
+                  'Saring bab (tanpa harakat)…',
+                  'Filter chapters…',
+                  'ابحث في الفهرس…',
+                ),
                 prefixIcon: const Icon(Icons.search_rounded, size: 18),
                 suffixIcon: _query.isNotEmpty
                     ? IconButton(
-                        tooltip: 'Hapus pencarian bab',
+                        tooltip: Loc.pick(
+                          'Hapus pencarian',
+                          'Clear search',
+                          'مسح البحث',
+                        ),
                         onPressed: () {
                           _searchController.clear();
                           setState(() => _query = '');
@@ -235,7 +248,11 @@ class _ReaderTocSheetState extends State<ReaderTocSheet> {
               child: items.isEmpty
                   ? Center(
                       child: Text(
-                        'Bab tidak ditemukan.',
+                        Loc.pick(
+                          'Bab tidak ditemukan.',
+                          'No matching section.',
+                          'لم يتم العثور على باب مطابق.',
+                        ),
                         style: OTTypography.body(
                           color: OTColors.textSecondary(dark),
                         ),
@@ -388,8 +405,11 @@ class _ReaderSearchSheetState extends State<ReaderSearchSheet> {
         _query = value;
         _hits = const [];
         _searchingServer = false;
-        _searchNote =
-            'Kata satu huruf tidak diindeks; tambahkan kata sesudahnya.';
+        _searchNote = Loc.pick(
+          'Kata satu huruf tidak diindeks; tambahkan kata sesudahnya.',
+          'Single-letter words are not indexed; add another word.',
+          'الكلمات ذات الحرف الواحد غير مفهرسة؛ أضف كلمة أخرى.',
+        );
       });
       return;
     }
@@ -701,12 +721,16 @@ class _ReaderAnnotationsPanelState extends State<ReaderAnnotationsPanel> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Markah & Catatan',
+                      Loc.pick(
+                        'Markah & Catatan',
+                        'Bookmarks & Notes',
+                        'الفواصل والملاحظات',
+                      ),
                       style: OTTypography.screenTitle(color: primary),
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Tutup',
+                    tooltip: Loc.pick('Tutup', 'Close', 'إغلاق'),
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close_rounded),
                   ),
@@ -726,16 +750,28 @@ class _ReaderAnnotationsPanelState extends State<ReaderAnnotationsPanel> {
                     items: [
                       (
                         value: _AnnotationTab.notes,
-                        label: 'Catatan (${widget.notes.length})'
+                        label: Loc.pick(
+                          'Catatan (${widget.notes.length})',
+                          'Notes (${widget.notes.length})',
+                          'الملاحظات (${toArabicIndicDigits(widget.notes.length)})',
+                        ),
                       ),
                       (
                         value: _AnnotationTab.bookmarks,
-                        label: 'Markah (${widget.bookmarks.length})'
+                        label: Loc.pick(
+                          'Markah (${widget.bookmarks.length})',
+                          'Bookmarks (${widget.bookmarks.length})',
+                          'الفواصل (${toArabicIndicDigits(widget.bookmarks.length)})',
+                        ),
                       ),
                       if (widget.highlights.isNotEmpty)
                         (
                           value: _AnnotationTab.highlights,
-                          label: 'Sorotan (${widget.highlights.length})'
+                          label: Loc.pick(
+                            'Sorotan (${widget.highlights.length})',
+                            'Highlights (${widget.highlights.length})',
+                            'التظليلات (${toArabicIndicDigits(widget.highlights.length)})',
+                          ),
                         ),
                     ],
                   ),
@@ -749,7 +785,13 @@ class _ReaderAnnotationsPanelState extends State<ReaderAnnotationsPanel> {
                   child: OutlinedButton.icon(
                     onPressed: widget.onAddNote,
                     icon: const Icon(Icons.add_rounded, size: 18),
-                    label: const Text('Catatan Halaman'),
+                    label: Text(
+                      Loc.pick(
+                        'Catatan Halaman',
+                        'Add Page Note',
+                        'إضافة ملاحظة',
+                      ),
+                    ),
                   ),
                 ),
                 if (widget.onExportMarkdown != null) ...[
@@ -782,7 +824,11 @@ class _ReaderAnnotationsPanelState extends State<ReaderAnnotationsPanel> {
     if (widget.notes.isEmpty) {
       return Center(
         child: Text(
-          'Belum ada catatan pada kitab ini.',
+          Loc.pick(
+            'Belum ada catatan pada kitab ini.',
+            'No notes for this book yet.',
+            'لا توجد ملاحظات على هذا الكتاب بعد.',
+          ),
           style: OTTypography.body(color: secondary),
         ),
       );
@@ -822,13 +868,21 @@ class _ReaderAnnotationsPanelState extends State<ReaderAnnotationsPanel> {
                     const Spacer(),
                     IconButton(
                       visualDensity: VisualDensity.compact,
-                      tooltip: 'Ubah catatan',
+                      tooltip: Loc.pick(
+                        'Ubah catatan',
+                        'Edit note',
+                        'تعديل الملاحظة',
+                      ),
                       onPressed: () => widget.onEditNote(note),
                       icon: Icon(Icons.edit_outlined, size: 16, color: secondary),
                     ),
                     IconButton(
                       visualDensity: VisualDensity.compact,
-                      tooltip: 'Hapus catatan',
+                      tooltip: Loc.pick(
+                        'Hapus catatan',
+                        'Delete note',
+                        'حذف الملاحظة',
+                      ),
                       onPressed: () => widget.onDeleteNote(note),
                       icon: Icon(
                         Icons.delete_outline_rounded,
@@ -904,7 +958,11 @@ class _ReaderAnnotationsPanelState extends State<ReaderAnnotationsPanel> {
                 ),
                 IconButton(
                   visualDensity: VisualDensity.compact,
-                  tooltip: 'Hapus markah',
+                  tooltip: Loc.pick(
+                    'Hapus markah',
+                    'Remove bookmark',
+                    'إزالة العلامة',
+                  ),
                   onPressed: () => widget.onDeleteBookmark(bm),
                   icon: Icon(
                     Icons.delete_outline_rounded,
@@ -924,7 +982,11 @@ class _ReaderAnnotationsPanelState extends State<ReaderAnnotationsPanel> {
     if (widget.highlights.isEmpty) {
       return Center(
         child: Text(
-          'Belum ada sorotan teks. Tekan lama paragraf pada mode Reflow untuk menyorot.',
+          Loc.pick(
+            'Belum ada sorotan teks.',
+            'No text highlights yet.',
+            'لا توجد تظليلات نصية بعد.',
+          ),
           textAlign: TextAlign.center,
           style: OTTypography.body(color: secondary),
         ),
@@ -967,7 +1029,11 @@ class _ReaderAnnotationsPanelState extends State<ReaderAnnotationsPanel> {
                     if (widget.onDeleteHighlight != null)
                       IconButton(
                         visualDensity: VisualDensity.compact,
-                        tooltip: 'Hapus sorotan',
+                        tooltip: Loc.pick(
+                          'Hapus sorotan',
+                          'Remove highlight',
+                          'إزالة التظليل',
+                        ),
                         onPressed: () => widget.onDeleteHighlight!(h),
                         icon: Icon(
                           Icons.delete_outline_rounded,
@@ -1031,12 +1097,16 @@ class ReaderThumbnailGridSheet extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      'Ikhtisar Halaman (${document.pages.length})',
+                      Loc.pick(
+                        'Ikhtisar Halaman (${document.pages.length})',
+                        'Page Overview (${document.pages.length})',
+                        'استعراض الصفحات (${toArabicIndicDigits(document.pages.length)})',
+                      ),
                       style: OTTypography.screenTitle(color: primary),
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Tutup',
+                    tooltip: Loc.pick('Tutup', 'Close', 'إغلاق'),
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close_rounded),
                   ),
@@ -1368,14 +1438,18 @@ class _ReaderAudioMiniPlayerState extends State<ReaderAudioMiniPlayer> {
                   ],
                 ),
               IconButton(
-                tooltip: 'Buka tautan audio',
+                tooltip: Loc.pick(
+                  'Buka tautan audio',
+                  'Open audio link',
+                  'فتح رابط الصوت',
+                ),
                 visualDensity: VisualDensity.compact,
                 onPressed: () => widget.onOpenExternal(_activeTrack.audioUrl),
                 icon: Icon(Icons.open_in_new_rounded,
                     size: 16, color: secondary),
               ),
               IconButton(
-                tooltip: 'Tutup pemutar',
+                tooltip: Loc.pick('Tutup pemutar', 'Close player', 'إغلاق المشغّل'),
                 visualDensity: VisualDensity.compact,
                 onPressed: widget.onClose,
                 icon: Icon(Icons.close_rounded, size: 18, color: secondary),
@@ -1423,14 +1497,22 @@ class ReaderSettingsSheet extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      'Tampilan & Kenyamanan',
+                      Loc.pick(
+                        'Tampilan & Kenyamanan',
+                        'Display & Comfort',
+                        'العرض ومظهر القراءة',
+                      ),
                       style: OTTypography.screenTitle(
                         color: OTColors.textPrimary(dark),
                       ),
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Tutup pengaturan tampilan',
+                    tooltip: Loc.pick(
+                      'Tutup pengaturan tampilan',
+                      'Close display settings',
+                      'إغلاق إعدادات العرض',
+                    ),
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close_rounded),
                   ),
@@ -1440,7 +1522,7 @@ class ReaderSettingsSheet extends StatelessWidget {
             if (hasReflow) ...[
               const SizedBox(height: OTSpacing.sm),
               Text(
-                'Mode Baca',
+                Loc.pick('Mode Baca', 'Reading Mode', 'نمط القراءة'),
                 style: OTTypography.sectionHeading(
                   color: OTColors.textSecondary(dark),
                 ),
@@ -1448,16 +1530,16 @@ class ReaderSettingsSheet extends StatelessWidget {
               const SizedBox(height: OTSpacing.sm),
               SegmentedButton<ReaderEngineMode>(
                 showSelectedIcon: false,
-                segments: const [
+                segments: [
                   ButtonSegment(
                     value: ReaderEngineMode.printedPdf,
-                    tooltip: 'Cetak (PDF)',
-                    icon: Icon(Icons.menu_book_outlined, size: 18),
+                    tooltip: Loc.pick('Cetak (PDF)', 'Print (PDF)', 'النسخة المصورة PDF'),
+                    icon: const Icon(Icons.menu_book_outlined, size: 18),
                   ),
                   ButtonSegment(
                     value: ReaderEngineMode.reflowText,
-                    tooltip: 'Teks Reflow',
-                    icon: Icon(Icons.text_fields_rounded, size: 18),
+                    tooltip: Loc.pick('Teks', 'Text', 'نصّ قابل للتنسيق'),
+                    icon: const Icon(Icons.text_fields_rounded, size: 18),
                   ),
                 ],
                 selected: {engineMode},
@@ -1466,7 +1548,11 @@ class ReaderSettingsSheet extends StatelessWidget {
             ],
             const SizedBox(height: OTSpacing.lg),
             Text(
-              'Kertas & Mode Malam',
+              Loc.pick(
+                'Kertas & Mode Malam',
+                'Paper & Night Mode',
+                'لون الورق والوضع الليلي',
+              ),
               style: OTTypography.sectionHeading(
                 color: OTColors.textSecondary(dark),
               ),
@@ -1491,14 +1577,31 @@ class ReaderSettingsSheet extends StatelessWidget {
                         border: Border.all(color: OTColors.borderStrong(dark)),
                       ),
                     ),
-                    label: Text(style.labelId),
+                    label: Text(switch (style.preset) {
+                      ReaderPaperPreset.pureWhite =>
+                        Loc.pick('Putih Asli', 'Pure White', 'أبيض ناصع'),
+                      ReaderPaperPreset.softGray =>
+                        Loc.pick('Abu Lembut', 'Soft Gray', 'رمادي هادئ'),
+                      ReaderPaperPreset.shamwaCream =>
+                        Loc.pick('Krim Shamwa', 'Shamwa Cream', 'شَمْوَا هادئ'),
+                      ReaderPaperPreset.warmSepia =>
+                        Loc.pick('Sepia Hangat', 'Warm Sepia', 'عاجي دافئ'),
+                      ReaderPaperPreset.smartDark =>
+                        Loc.pick('Malam Cerdas', 'Night Ink', 'الوضع الليلي'),
+                      ReaderPaperPreset.oledBlack =>
+                        Loc.pick('Hitam OLED', 'OLED Black', 'أسود خالص'),
+                    }),
                   ),
               ],
             ),
             const SizedBox(height: OTSpacing.lg),
             if (engineMode == ReaderEngineMode.printedPdf) ...[
               Text(
-                'Tata Letak Halaman',
+                Loc.pick(
+                  'Tata Letak Halaman',
+                  'Page Layout',
+                  'تخطيط الصفحات',
+                ),
                 style: OTTypography.sectionHeading(
                   color: OTColors.textSecondary(dark),
                 ),
@@ -1506,21 +1609,21 @@ class ReaderSettingsSheet extends StatelessWidget {
               const SizedBox(height: OTSpacing.sm),
               SegmentedButton<ReaderLayoutMode>(
                 showSelectedIcon: false,
-                segments: const [
+                segments: [
                   ButtonSegment(
                     value: ReaderLayoutMode.rtlSinglePage,
-                    tooltip: 'Tunggal',
-                    icon: Icon(Icons.chrome_reader_mode_outlined, size: 18),
+                    tooltip: Loc.pick('Tunggal', 'Single Page', 'صفحة واحدة'),
+                    icon: const Icon(Icons.chrome_reader_mode_outlined, size: 18),
                   ),
                   ButtonSegment(
                     value: ReaderLayoutMode.verticalScroll,
-                    tooltip: 'Gulir',
-                    icon: Icon(Icons.view_day_outlined, size: 18),
+                    tooltip: Loc.pick('Gulir', 'Vertical Scroll', 'تمرير عمودي'),
+                    icon: const Icon(Icons.view_day_outlined, size: 18),
                   ),
                   ButtonSegment(
                     value: ReaderLayoutMode.rtlTwoPageSpread,
-                    tooltip: '2 Halaman',
-                    icon: Icon(Icons.auto_stories_outlined, size: 18),
+                    tooltip: Loc.pick('2 Halaman', '2 Pages', 'صفحتان'),
+                    icon: const Icon(Icons.auto_stories_outlined, size: 18),
                   ),
                 ],
                 selected: {prefs.layoutMode},
@@ -1529,7 +1632,7 @@ class ReaderSettingsSheet extends StatelessWidget {
               ),
               const SizedBox(height: OTSpacing.lg),
               Text(
-                'Ketebalan Tinta',
+                Loc.pick('Ketebalan Tinta', 'Ink Contrast', 'كثافة الحبر'),
                 style: OTTypography.sectionHeading(
                   color: OTColors.textSecondary(dark),
                 ),
@@ -1537,21 +1640,21 @@ class ReaderSettingsSheet extends StatelessWidget {
               const SizedBox(height: OTSpacing.sm),
               SegmentedButton<ReaderInkBoldness>(
                 showSelectedIcon: false,
-                segments: const [
+                segments: [
                   ButtonSegment(
                     value: ReaderInkBoldness.normal,
-                    tooltip: 'Normal',
-                    icon: Icon(Icons.text_format_rounded, size: 18),
+                    tooltip: Loc.pick('Normal', 'Normal', 'عادي'),
+                    icon: const Icon(Icons.text_format_rounded, size: 18),
                   ),
                   ButtonSegment(
                     value: ReaderInkBoldness.bold,
-                    tooltip: 'Tebal',
-                    icon: Icon(Icons.format_bold_rounded, size: 18),
+                    tooltip: Loc.pick('Tebal', 'Bold', 'عريض'),
+                    icon: const Icon(Icons.format_bold_rounded, size: 18),
                   ),
                   ButtonSegment(
                     value: ReaderInkBoldness.extraBold,
-                    tooltip: 'Ekstra Tebal',
-                    icon: Icon(Icons.hdr_strong_rounded, size: 18),
+                    tooltip: Loc.pick('Ekstra Tebal', 'Extra Bold', 'عريض جدًا'),
+                    icon: const Icon(Icons.hdr_strong_rounded, size: 18),
                   ),
                 ],
                 selected: {prefs.inkBoldness},
@@ -1561,9 +1664,19 @@ class ReaderSettingsSheet extends StatelessWidget {
               const SizedBox(height: OTSpacing.sm),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Rapatkan Margin Samping'),
-                subtitle: const Text(
-                  'Perlebar naskah tanpa memotong catatan kaki',
+                title: Text(
+                  Loc.pick(
+                    'Rapatkan Margin Samping',
+                    'Compact Side Margins',
+                    'تقليل الهوامش الجانبية',
+                  ),
+                ),
+                subtitle: Text(
+                  Loc.pick(
+                    'Perlebar naskah tanpa memotong catatan kaki',
+                    'Widen text without clipping footnotes',
+                    'توسيع النص دون قص الحواشي',
+                  ),
                 ),
                 value: prefs.autoCropMargin,
                 onChanged: (v) =>
@@ -1571,14 +1684,24 @@ class ReaderSettingsSheet extends StatelessWidget {
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Kontras Tinta Tinggi'),
+                title: Text(
+                  Loc.pick(
+                    'Kontras Tinta Tinggi',
+                    'High Ink Contrast',
+                    'تباين عالٍ للحبر',
+                  ),
+                ),
                 value: prefs.highContrastInk,
                 onChanged: (v) =>
                     onPrefsChanged(prefs.copyWith(highContrastInk: v)),
               ),
             ] else ...[
               Text(
-                'Tipografi Arab',
+                Loc.pick(
+                  'Tipografi Arab',
+                  'Arabic Typography',
+                  'الخط العربي',
+                ),
                 style: OTTypography.sectionHeading(
                   color: OTColors.textSecondary(dark),
                 ),
@@ -1586,16 +1709,16 @@ class ReaderSettingsSheet extends StatelessWidget {
               const SizedBox(height: OTSpacing.sm),
               SegmentedButton<ReaderArabicFont>(
                 showSelectedIcon: false,
-                segments: const [
+                segments: [
                   ButtonSegment(
                     value: ReaderArabicFont.lotusLotfi,
-                    tooltip: 'Lotus Husen Reguler',
-                    label: Text('Reguler'),
+                    tooltip: Loc.pick('Reguler', 'Regular', 'عادي'),
+                    label: Text(Loc.pick('Reguler', 'Regular', 'عادي')),
                   ),
                   ButtonSegment(
                     value: ReaderArabicFont.scheherazade,
-                    tooltip: 'Lotus Husen Tebal',
-                    label: Text('Tebal'),
+                    tooltip: Loc.pick('Tebal', 'Bold', 'عريض'),
+                    label: Text(Loc.pick('Tebal', 'Bold', 'عريض')),
                   ),
                 ],
                 selected: {prefs.reflowFont},
@@ -1605,7 +1728,7 @@ class ReaderSettingsSheet extends StatelessWidget {
               const SizedBox(height: OTSpacing.md),
               Row(
                 children: [
-                  const Text('Ukuran'),
+                  Text(Loc.pick('Ukuran', 'Size', 'الحجم')),
                   Expanded(
                     child: Slider(
                       value: prefs.reflowScale,
@@ -1622,14 +1745,22 @@ class ReaderSettingsSheet extends StatelessWidget {
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Tebalkan Huruf (Bold)'),
+                title: Text(
+                  Loc.pick('Tebalkan Huruf (Bold)', 'Bold Script', 'تغليظ الخط'),
+                ),
                 value: prefs.reflowBold,
                 onChanged: (v) =>
                     onPrefsChanged(prefs.copyWith(reflowBold: v)),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Tampilkan Harakat'),
+                title: Text(
+                  Loc.pick(
+                    'Tampilkan Harakat',
+                    'Show Diacritics',
+                    'إظهار التشكيل',
+                  ),
+                ),
                 value: prefs.reflowShowHarakat,
                 onChanged: (v) =>
                     onPrefsChanged(prefs.copyWith(reflowShowHarakat: v)),
@@ -1640,7 +1771,7 @@ class ReaderSettingsSheet extends StatelessWidget {
               children: [
                 const Icon(Icons.brightness_6_outlined, size: 18),
                 const SizedBox(width: OTSpacing.sm),
-                const Text('Redup'),
+                Text(Loc.pick('Redup', 'Dimmer', 'تعتيم')),
                 Expanded(
                   child: Slider(
                     value: prefs.brightnessOverlay,
@@ -1654,7 +1785,13 @@ class ReaderSettingsSheet extends StatelessWidget {
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Layar Tetap Menyala'),
+              title: Text(
+                Loc.pick(
+                  'Layar Tetap Menyala',
+                  'Keep Screen On',
+                  'إبقاء الشاشة مضاءة',
+                ),
+              ),
               value: prefs.keepScreenOn,
               onChanged: (v) => onPrefsChanged(prefs.copyWith(keepScreenOn: v)),
             ),

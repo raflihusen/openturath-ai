@@ -6,6 +6,7 @@ import '../core/design/ot_colors.dart';
 import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
+import '../core/localization.dart';
 import '../core/routes.dart';
 import '../models/maktabah_book.dart';
 import '../screens/main_shell_screen.dart';
@@ -199,8 +200,12 @@ class _QuickSearchDialogState extends State<QuickSearchDialog> {
                       controller: _ctrl,
                       autofocus: true,
                       onChanged: _onChanged,
-                      decoration: const InputDecoration(
-                        hintText: 'Cari kitab atau ibarah Arab…',
+                      decoration: InputDecoration(
+                        hintText: Loc.pick(
+                          'Cari kitab atau ibarah Arab…',
+                          'Search book titles or Arabic phrases…',
+                          'ابحث عن كتاب أو عبارة عربية…',
+                        ),
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
@@ -211,7 +216,11 @@ class _QuickSearchDialogState extends State<QuickSearchDialog> {
                   ),
                   if (_query.isNotEmpty)
                     IconButton(
-                      tooltip: 'Hapus pencarian',
+                      tooltip: Loc.pick(
+                        'Hapus pencarian',
+                        'Clear search',
+                        'مسح البحث',
+                      ),
                       visualDensity: VisualDensity.compact,
                       onPressed: () {
                         _ctrl.clear();
@@ -232,7 +241,11 @@ class _QuickSearchDialogState extends State<QuickSearchDialog> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Mencakup 44 kitab Fikih Tahawwulat',
+                      Loc.pick(
+                        'Mencakup 44 kitab Fikih Tahawwulat',
+                        'Covers all 44 Fiqh al-Tahawwulat volumes',
+                        'يشمل ٤٤ كتابًا في فقه التحولات',
+                      ),
                       style: OTTypography.caption(color: secondary),
                     ),
                   ),
@@ -242,7 +255,13 @@ class _QuickSearchDialogState extends State<QuickSearchDialog> {
                       MainShellController.switchTo(ShellTab.search);
                     },
                     icon: const Icon(Icons.open_in_new_rounded, size: 15),
-                    label: const Text('Buka Pencarian Penuh'),
+                    label: Text(
+                      Loc.pick(
+                        'Buka Pencarian Penuh',
+                        'Full Search',
+                        'البحث الشامل',
+                      ),
+                    ),
                   ),
                 ],
               ),
