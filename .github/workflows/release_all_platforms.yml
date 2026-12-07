@@ -16,8 +16,8 @@ jobs:
     name: Analyze and regression tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           flutter-version: '3.38.4'
           channel: 'stable'
@@ -28,7 +28,7 @@ jobs:
         working-directory: openturath_ai
       - run: flutter test --no-pub
         working-directory: openturath_ai
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
       - run: npm ci
@@ -37,11 +37,14 @@ jobs:
         working-directory: openturath_ai/functions
       - run: npm test
         working-directory: openturath_ai/functions
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
-      - run: python -m unittest discover -s tests -v
-        working-directory: ecosystem/openturath_subscription
+      - name: Run VPS backend security & concurrency pytest suite
+        run: |
+          python -m pip install --upgrade pip
+          pip install pytest fastapi httpx pydantic cryptography google-auth midtransclient PyJWT uvicorn
+          pytest -v backend/tests/test_security_and_scale.py
       - name: Test Android Google sign-in configuration guard
         run: python -m unittest discover -s openturath_ai/tool -p test_android_google_signin.py
 
@@ -56,20 +59,20 @@ jobs:
       CMAKE_POLICY_VERSION_MINIMUM: "3.5"
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: 'stable'
           flutter-version: '3.38.4'
           cache: true
 
       - name: Setup NuGet for WebView2 native dependencies
-        uses: NuGet/setup-nuget@v2
+        uses: NuGet/setup-nuget@d105a947828025cd7a980103c35ba2bfae586d0f # v2
 
       - name: Install compatible CMake for Firebase C++ SDK
-        uses: lukka/get-cmake@latest
+        uses: lukka/get-cmake@56d043d188c3612951d8755da8f4b709ec951ad6 # v3.31.6
         with:
           cmakeVersion: '3.31.6'
 
@@ -102,7 +105,7 @@ jobs:
         run: ./openturath_ai/tool/package_windows.ps1
 
       - name: Upload Windows EXE Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           if-no-files-found: error
           name: OpenTurath-AI-Windows-x64
@@ -117,10 +120,10 @@ jobs:
     runs-on: macos-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: 'stable'
           flutter-version: '3.38.4'
@@ -134,17 +137,50 @@ jobs:
           cd openturath_ai
           flutter pub get --enforce-lockfile
 
+      - name: Import Developer ID Certificate & Keychain (when configured)
+        if: ${{ secrets.APPLE_DEVELOPER_CERT_BASE64 != '' }}
+        env:
+          APPLE_DEVELOPER_CERT_BASE64: ${{ secrets.APPLE_DEVELOPER_CERT_BASE64 }}
+          APPLE_DEVELOPER_CERT_PASSWORD: ${{ secrets.APPLE_DEVELOPER_CERT_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN_PATH="$RUNNER_TEMP/openturath-signing.keychain-db"
+          CERT_PATH="$RUNNER_TEMP/dev_id.p12"
+          printf '%s' "$APPLE_DEVELOPER_CERT_BASE64" | base64 --decode > "$CERT_PATH"
+          security create-keychain -p "temp-pass" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "temp-pass" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$APPLE_DEVELOPER_CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security list-keychains -d user -s "$KEYCHAIN_PATH" $(security list-keychains -d user | tr -d '"')
+          security set-key-partition-list -S apple-tool:,apple: -s -k "temp-pass" "$KEYCHAIN_PATH"
+
       - name: Build macOS Release
         run: |
           cd openturath_ai
           flutter build macos --release
           git diff --exit-code -- macos/Runner/Release.entitlements
 
+      - name: Notarize macOS App (when Apple notarization credentials exist)
+        if: ${{ secrets.APPLE_DEVELOPER_CERT_BASE64 != '' && secrets.APPLE_NOTARIZATION_APPLE_ID != '' }}
+        env:
+          APPLE_NOTARIZATION_APPLE_ID: ${{ secrets.APPLE_NOTARIZATION_APPLE_ID }}
+          APPLE_NOTARIZATION_PASSWORD: ${{ secrets.APPLE_NOTARIZATION_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          APP="openturath_ai/build/macos/Build/Products/Release/OpenTurath AI.app"
+          ZIP="$RUNNER_TEMP/notarize.zip"
+          ditto -c -k --keepParent "$APP" "$ZIP"
+          xcrun notarytool submit "$ZIP" --apple-id "$APPLE_NOTARIZATION_APPLE_ID" --password "$APPLE_NOTARIZATION_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
+          xcrun stapler staple "$APP"
+
       - name: Package DMG Installer
+        env:
+          OPENTURATH_PUBLIC_DIST: ${{ (secrets.APPLE_DEVELOPER_CERT_BASE64 != '' && secrets.APPLE_NOTARIZATION_APPLE_ID != '') && '1' || '0' }}
         run: bash openturath_ai/tool/package_macos.sh
 
       - name: Upload macOS DMG Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           if-no-files-found: error
           name: OpenTurath-AI-macOS-DMG
@@ -159,7 +195,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Configure Android Release Signing (from GitHub Secrets)
         env:
@@ -183,13 +219,13 @@ jobs:
           echo "Configured release keystore at $keystore_path"
 
       - name: Setup Java JDK 17
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: 'temurin'
           java-version: '17'
 
       - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: 'stable'
           flutter-version: '3.38.4'
@@ -215,7 +251,7 @@ jobs:
         run: python3 openturath_ai/tool/check_android_google_signin.py --apk openturath_ai/build/app/outputs/flutter-apk/app-release.apk
 
       - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           if-no-files-found: error
           name: OpenTurath-AI-Android-APK
@@ -228,18 +264,18 @@ jobs:
     env:
       CMAKE_POLICY_VERSION_MINIMUM: "3.5"
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           flutter-version: '3.38.4'
           channel: 'stable'
           cache: true
       - name: Install compatible CMake for Windows installer UI
-        uses: lukka/get-cmake@latest
+        uses: lukka/get-cmake@56d043d188c3612951d8755da8f4b709ec951ad6 # v3.31.6
         with:
           cmakeVersion: '3.31.6'
       - name: Download Windows application bundle
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: OpenTurath-AI-Windows-x64
           path: openturath_ai/build/portable-artifact
@@ -254,10 +290,20 @@ jobs:
           $archive = 'openturath_ai/build/portable-artifact/OpenTurath_AI_Windows_x64.zip'
           $payload = 'openturath_ai/build/installer_payload'
           Expand-Archive -Path $archive -DestinationPath $payload
-          ./openturath_ai/tool/build_windows_installer.ps1 -LocalOnly -PayloadDirectory (Resolve-Path $payload).Path
+          $hasSigning = ($env:OT_WIN_CERT_SHA1 -or $env:OT_WIN_SIGN_COMMAND)
+          $isReleaseTag = ($env:GITHUB_REF -like 'refs/tags/v*')
+          if ($isReleaseTag -and -not $hasSigning) {
+            throw 'Release tags require Authenticode / Azure Trusted Signing credentials (OT_WIN_SIGN_COMMAND or OT_WIN_CERT_SHA1).'
+          }
           $stage = 'openturath_ai/build/installer_stage'
           $setup = Join-Path $stage 'OpenTurath_AI_Windows_Setup.exe'
-          Copy-Item (Join-Path $stage 'OpenTurath_AI_Windows_LocalTest_Setup.exe') $setup
+          if ($hasSigning) {
+            ./openturath_ai/tool/build_windows_installer.ps1 -PayloadDirectory (Resolve-Path $payload).Path
+            Move-Item 'OpenTurath_AI_Windows_Setup.exe' $setup -Force
+          } else {
+            ./openturath_ai/tool/build_windows_installer.ps1 -LocalOnly -PayloadDirectory (Resolve-Path $payload).Path
+            Move-Item (Join-Path $stage 'OpenTurath_AI_Windows_LocalTest_Setup.exe') $setup -Force
+          }
           $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
           "$hash  OpenTurath_AI_Windows_Setup.exe" | Set-Content "$setup.sha256" -Encoding ascii
       - name: Smoke test installer core and OTA wrapper
@@ -286,7 +332,7 @@ jobs:
           if ($otaExe.Length -lt 1024) { throw 'OTA installed executable was not replaced' }
           if (!(Test-Path (Join-Path $otaTarget 'data/app.so'))) { throw 'OTA installed application data missing' }
       - name: Upload Windows Setup artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           if-no-files-found: error
           name: OpenTurath-AI-Windows-Setup

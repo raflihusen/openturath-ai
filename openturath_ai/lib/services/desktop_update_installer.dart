@@ -61,10 +61,16 @@ class DesktopUpdateInstaller {
     final target = plan['target'] as String;
     if (!p.isWithin(target, File(executable).absolute.path)) return;
     final stage = Directory(plan['stage'] as String);
-    final allowedLocalStage =
-        p.join((await updateDirectory()).path, 'stage');
     final inParent = p.equals(p.dirname(stage.path), p.dirname(target));
-    final inLocalStage = p.equals(p.dirname(stage.path), allowedLocalStage);
+    var inLocalStage = p.equals(p.dirname(stage.path),
+        p.join(p.dirname(receipt.path), 'stage'));
+    if (!inParent && !inLocalStage) {
+      try {
+        final allowedLocalStage =
+            p.join((await updateDirectory()).path, 'stage');
+        inLocalStage = p.equals(p.dirname(stage.path), allowedLocalStage);
+      } catch (_) {}
+    }
     if ((!inParent && !inLocalStage) ||
         !p.basename(stage.path).startsWith('.ot-update')) {
       return;

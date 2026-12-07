@@ -133,7 +133,7 @@ if (Test-Path $outputExe) {
   }
   # Local metadata for the future, explicitly authorized publication step.
   $updateJson = @{version=$appVersion; build=$appBuild; sha256=$hash; installer_protocol=1;
-    url='https://openturath.web.app/OpenTurath_AI_Windows_Setup.exe'} | ConvertTo-Json
+    url='https://openturath.id/OpenTurath_AI_Windows_Setup.exe'} | ConvertTo-Json
   [IO.File]::WriteAllText("$outputExe.update.json", $updateJson, $utf8NoBom)
   Write-Host "Installer ready: $outputExe" -ForegroundColor Green
   Write-Host "SHA256: $hash" -ForegroundColor Yellow

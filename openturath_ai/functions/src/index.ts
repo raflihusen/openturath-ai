@@ -242,10 +242,20 @@ async function appCheckGate(context: functions.https.CallableContext, fn: string
 // ================================================================
 // FUNCTION 1: getAgentUrl
 // Dipanggil oleh Flutter saat user membuka agent
+function throwLegacyDeprecationGate(): void {
+  if (process.env.OT_LEGACY_FUNCTIONS_TEST === "1") return;
+  throw new functions.https.HttpsError(
+    "failed-precondition",
+    "Layanan dialihkan ke server utama OpenTurath AI. Silakan perbarui aplikasi dari https://openturath.id.",
+    { reason: "app_update_required", downloadUrl: "https://openturath.id" },
+  );
+}
+
 // ================================================================
 export const getAgentUrl = functions
   .runWith({ serviceAccount: "open-turath@appspot.gserviceaccount.com" })
   .https.onCall(async (data, context) => {
+    throwLegacyDeprecationGate();
     const requestId = crypto.randomUUID();
     const fail = (code: functions.https.FunctionsErrorCode, message: string, reason: string) => {
       console.warn("agent_access_failure", {request_id: requestId, code, reason});
@@ -898,6 +908,7 @@ async function enforceRateLimit(
 export const createCheckout = functions
   .runWith({ serviceAccount: "open-turath@appspot.gserviceaccount.com" })
   .https.onCall(async (data, context) => {
+    throwLegacyDeprecationGate();
     if (!context.auth) {
       throw new functions.https.HttpsError(
         "unauthenticated",
@@ -1728,6 +1739,7 @@ export const midtransWebhook = functions
 export const checkPaymentStatus = functions
   .runWith({ serviceAccount: "open-turath@appspot.gserviceaccount.com" })
   .https.onCall(async (data, context) => {
+    throwLegacyDeprecationGate();
     // 0. Wajibkan pengguna terotentikasi
     if (!context.auth) {
       throw new functions.https.HttpsError("unauthenticated", "Login diperlukan untuk memeriksa status pembayaran.");
@@ -1909,6 +1921,7 @@ export function deviceRedemptionFailure(existing: any, uid: string): {reason: st
 export const redeemCode = functions
   .runWith({ serviceAccount: "open-turath@appspot.gserviceaccount.com", timeoutSeconds: 120 })
   .https.onCall(async (data, context) => {
+    throwLegacyDeprecationGate();
     if (!context.auth) {
       throw new functions.https.HttpsError("unauthenticated", "Login diperlukan untuk menukarkan kode akses.");
     }
