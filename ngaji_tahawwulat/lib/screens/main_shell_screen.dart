@@ -289,7 +289,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
                     child: Column(
                       children: [
                         OpenTurathMark(
-                          size: 54,
+                          size: 62,
                           color: OTColors.railText(dark),
                         ),
                         const SizedBox(height: OTSpacing.xl),

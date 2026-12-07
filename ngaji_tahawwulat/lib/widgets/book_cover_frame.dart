@@ -21,7 +21,7 @@ class BookCoverFrame extends StatefulWidget {
     this.spineColor,
     this.elevated = true,
     this.interactive = false,
-    this.showPageBlock = true,
+    this.showPageBlock = false,
     this.heroTag,
   });
 
@@ -231,14 +231,15 @@ class _BookCoverFrameState extends State<BookCoverFrame> {
                         ),
                       ),
                     ),
-                    // Garis tepi halus 1px agar sampul terang tetap tajam di kertas
+                    // Garis tepi super halus tanpa bingkai putih buatan
                     Positioned.fill(
                       child: IgnorePointer(
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             borderRadius: OTRadius.xsBorder,
                             border: Border.all(
-                              color: OTColors.shadow.withValues(alpha: 0.10),
+                              color: OTColors.shadow.withValues(alpha: 0.08),
+                              width: 0.75,
                             ),
                           ),
                         ),

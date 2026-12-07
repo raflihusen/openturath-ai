@@ -1,7 +1,11 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/app_snackbar.dart';
 import '../core/design/ot_colors.dart';
+import '../core/design/ot_motion.dart';
 import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
@@ -355,16 +359,47 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     );
   }
 
+  void _openCoverLightbox() {
+    Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        opaque: false,
+        barrierDismissible: true,
+        barrierColor: OTColors.shadow.withValues(alpha: 0.84),
+        transitionDuration: OTMotion.transition,
+        reverseTransitionDuration: OTMotion.fast,
+        pageBuilder: (ctx, animation, _) => _CoverLightboxScreen(
+          book: _book,
+          heroTag: 'cover_${_book.bookId}',
+          animation: animation,
+        ),
+      ),
+    );
+  }
+
   Widget _buildCoverColumn(bool dark) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        BookCoverFrame(
-          book: _book,
-          width: 204,
-          height: 288,
-          interactive: true,
-          heroTag: 'cover_${_book.bookId}',
+        MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: _openCoverLightbox,
+            child: Semantics(
+              button: true,
+              label: Loc.pick(
+                'Perbesar sampul kitab',
+                'Enlarge book cover',
+                'تكبير غلاف الكتاب',
+              ),
+              child: BookCoverFrame(
+                book: _book,
+                width: 204,
+                height: 288,
+                interactive: true,
+                heroTag: 'cover_${_book.bookId}',
+              ),
+            ),
+          ),
         ),
         if (!_hasAccess && _book.samplePages > 0) ...[
           const SizedBox(height: OTSpacing.base),
@@ -778,6 +813,106 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
           ),
         ],
       ],
+    );
+  }
+}
+
+class _CoverLightboxScreen extends StatelessWidget {
+  const _CoverLightboxScreen({
+    required this.book,
+    required this.heroTag,
+    required this.animation,
+  });
+
+  final MaktabahBook book;
+  final String heroTag;
+  final Animation<double> animation;
+
+  @override
+  Widget build(BuildContext context) {
+    final fade = CurvedAnimation(parent: animation, curve: OTMotion.curve);
+    return Shortcuts(
+      shortcuts: const {
+        SingleActivator(LogicalKeyboardKey.escape): DismissIntent(),
+      },
+      child: Actions(
+        actions: {
+          DismissIntent: CallbackAction<DismissIntent>(
+            onInvoke: (_) {
+              Navigator.of(context).maybePop();
+              return null;
+            },
+          ),
+        },
+        child: Focus(
+          autofocus: true,
+          child: Material(
+            type: MaterialType.transparency,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                GestureDetector(
+                  onTap: () => Navigator.of(context).pop(),
+                  child: FadeTransition(
+                    opacity: fade,
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                      child: ColoredBox(
+                        color: OTColors.shadow.withValues(alpha: 0.72),
+                      ),
+                    ),
+                  ),
+                ),
+                SafeArea(
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(OTSpacing.xl),
+                      child: InteractiveViewer(
+                        minScale: 1.0,
+                        maxScale: 4.0,
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final maxH = constraints.maxHeight * 0.82;
+                            final maxW = constraints.maxWidth * 0.82;
+                            final coverH = maxH.clamp(280.0, 620.0);
+                            final coverW = (coverH * 0.708).clamp(200.0, maxW);
+                            final adjH = coverW / 0.708;
+                            return BookCoverFrame(
+                              book: book,
+                              width: coverW,
+                              height: adjH,
+                              elevated: true,
+                              heroTag: heroTag,
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                PositionedDirectional(
+                  top: OTSpacing.base,
+                  end: OTSpacing.base,
+                  child: SafeArea(
+                    child: FadeTransition(
+                      opacity: fade,
+                      child: IconButton.filled(
+                        style: IconButton.styleFrom(
+                          backgroundColor: OTColors.brandHeroElevated,
+                          foregroundColor: OTColors.onHero,
+                        ),
+                        tooltip: Loc.pick('Tutup', 'Close', 'إغلاق'),
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -708,6 +708,7 @@ def main() -> None:
     parser.add_argument("--book-id", default="", help="Proses satu book_id tertentu saja.")
     parser.add_argument("--register-db", action="store_true", help="Daftarkan ke-44 kitab + bundel ke data/maktabah.db & fts_vault.db.")
     parser.add_argument("--force", action="store_true", help="Kemas ulang meskipun kontainer v2 sudah ada di cache.")
+    parser.add_argument("--overwrite-covers", action="store_true", help="Timpa aset sampul .webp yang sudah terkurasi di assets/covers/.")
     parser.add_argument("--sync-flutter", action="store_true", help="Salin 43 .otbook gratis, 44 TOC, BundledFreeBookKeys, dan free_search_v3.otidx ke proyek Flutter.")
     args = parser.parse_args()
 
@@ -866,7 +867,20 @@ def main() -> None:
             continue
 
         doc = pymupdf.open(str(pdf_path))
+        modified_pdf_bytes: bytes | None = None
         try:
+            # Khusus syarh_al_usus: pastikan halaman 1 PDF memuat gambar sampul depan berwarna
+            if spec.book_id == "syarh_al_usus" and len(doc) >= 1:
+                front_cov = Path("/Users/apple/Downloads/Syarh_al-Usus_Darul_Minhaj_Final/غلاف_أمامي_شرح_الأسس_والمنطلقات_300DPI.png")
+                p0_pix = doc[0].get_pixmap(dpi=72)
+                p0_rgb = Image.frombytes("RGB", [p0_pix.width, p0_pix.height], p0_pix.samples)
+                lo, hi = min(c[0] for c in p0_rgb.getextrema()), max(c[1] for c in p0_rgb.getextrema())
+                if front_cov.exists() and lo >= 250 and hi == 255:
+                    rect0 = doc[0].rect
+                    doc.delete_page(0)
+                    pg0 = doc.new_page(pno=0, width=rect0.width, height=rect0.height)
+                    pg0.insert_image(pg0.rect, filename=str(front_cov), keep_proportion=False)
+                    modified_pdf_bytes = doc.tobytes(deflate=True, garbage=3)
             page_count = len(doc)
             # Khusus syarh_al_usus offset tercetak adalah 1 dan outline PDF sudah terkurasi (1110)
             if spec.book_id == "syarh_al_usus":
@@ -940,23 +954,28 @@ def main() -> None:
             sdoc.save(str(sample_file), deflate=True, garbage=4)
             sdoc.close()
 
-            # Gunakan cover resolusi tinggi syarh_al_usus yang sudah ada bila tersedia
-            syarh_v1_cover = out_dir / "syarh_al_usus_v1_cover.webp"
-            if spec.book_id == "syarh_al_usus" and syarh_v1_cover.exists():
+            # Jangan menimpa sampul kurasi di assets/covers/ kecuali --overwrite-covers
+            existing_flutter_cover = flutter_cover_dir / f"{spec.book_id}.webp"
+            if not args.overwrite_covers and existing_flutter_cover.exists():
                 cover_file = out_dir / f"{spec.book_id}_v{book_version}_cover.webp"
-                shutil.copy2(syarh_v1_cover, cover_file)
-                im = Image.open(cover_file).convert("RGB")
-                flutter_cover_dir.mkdir(parents=True, exist_ok=True)
-                im.thumbnail((560, 800), Image.Resampling.LANCZOS)
-                im.save(str(flutter_cover_dir / f"{spec.book_id}.webp"), format="WEBP", quality=88, method=6)
+                shutil.copy2(existing_flutter_cover, cover_file)
             else:
-                cover_file, _ = build_cover_assets(
-                    doc=doc,
-                    book_id=spec.book_id,
-                    version=book_version,
-                    out_dir=out_dir,
-                    flutter_cover_dir=flutter_cover_dir,
-                )
+                syarh_v1_cover = out_dir / "syarh_al_usus_v1_cover.webp"
+                if spec.book_id == "syarh_al_usus" and syarh_v1_cover.exists():
+                    cover_file = out_dir / f"{spec.book_id}_v{book_version}_cover.webp"
+                    shutil.copy2(syarh_v1_cover, cover_file)
+                    im = Image.open(cover_file).convert("RGB")
+                    flutter_cover_dir.mkdir(parents=True, exist_ok=True)
+                    im.thumbnail((560, 800), Image.Resampling.LANCZOS)
+                    im.save(str(existing_flutter_cover), format="WEBP", quality=88, method=6)
+                else:
+                    cover_file, _ = build_cover_assets(
+                        doc=doc,
+                        book_id=spec.book_id,
+                        version=book_version,
+                        out_dir=out_dir,
+                        flutter_cover_dir=flutter_cover_dir,
+                    )
 
             # 2. Teks bersih Word per halaman -> HANYA ke server FTS vault & HMAC-SSE buta
             if spec.book_id == "syarh_al_usus":
@@ -998,7 +1017,7 @@ def main() -> None:
             book_version=book_version,
             search_pages=search_pages,
         )
-        pdf_bytes = pdf_path.read_bytes()
+        pdf_bytes = modified_pdf_bytes if modified_pdf_bytes is not None else pdf_path.read_bytes()
         pkg = build_otbook_container(
             book_id=spec.book_id,
             book_version=book_version,

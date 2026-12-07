@@ -31,8 +31,8 @@
       "price_idr": 99000,
       "regular_price_idr": 149000,
       "price_usd": 9.0,
-      "otbook_size": 20580214,
-      "otbook_sha256": "aecf87a485b782b2f8243286426b0a3b31e111afb96d3ad731c5ef5b51705f96",
+      "otbook_size": 22462474,
+      "otbook_sha256": "d08f481bce3c329badc1c959388a49af679e851942b6ecb5ea1798276faf8a16",
       "sample_url": "https://maktabah.openturath.id/api/v1/maktabah/files/public?key=syarh_al_usus/syarh_al_usus_v2_sample.pdf",
       "cover_url": "https://maktabah.openturath.id/api/v1/maktabah/files/public?key=syarh_al_usus/syarh_al_usus_v2_cover.webp",
       "sort_order": 1
