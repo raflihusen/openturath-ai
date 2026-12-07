@@ -894,6 +894,13 @@ void main() {
         equals(BundledFreeBookKeys.unwrapFreeBookCek('al_usus_wal_munthalaqat', bookVersion: 2)),
       );
     });
+
+    test('OtbookCrypto.zeroFill safely handles UnmodifiableUint8ListView from native plugins', () {
+      final raw = Uint8List.fromList([1, 2, 3, 4]);
+      // ignore: sdk_version_since
+      final unmod = raw.asUnmodifiableView();
+      expect(() => OtbookCrypto.zeroFill(unmod), returnsNormally);
+    });
   });
 }
 

@@ -135,7 +135,11 @@ class OtbookCrypto {
 
   static void zeroFill(Uint8List? buffer) {
     if (buffer == null) return;
-    buffer.fillRange(0, buffer.length, 0);
+    try {
+      buffer.fillRange(0, buffer.length, 0);
+    } catch (_) {
+      // Abaikan bila buffer berasal dari native plugin / UnmodifiableUint8ListView
+    }
   }
 
   static Future<SecretKey> deriveStreamKey({
@@ -190,7 +194,9 @@ class OtbookCrypto {
     if (clear is Uint8List) {
       zeroFill(clear);
     } else {
-      clear.fillRange(0, clear.length, 0);
+      try {
+        clear.fillRange(0, clear.length, 0);
+      } catch (_) {}
     }
     return out;
   }
