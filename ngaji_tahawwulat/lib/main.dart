@@ -37,10 +37,16 @@ Future<void> main() async {
   });
 
   if (AppPlatform.isAndroid) {
-    await SystemChrome.setPreferredOrientations([
-      DeviceOrientation.portraitUp,
-      DeviceOrientation.portraitDown,
-    ]);
+    final view = WidgetsBinding.instance.platformDispatcher.views.firstOrNull;
+    final shortestSide = view != null && view.devicePixelRatio > 0
+        ? view.physicalSize.shortestSide / view.devicePixelRatio
+        : 0.0;
+    if (shortestSide < 600) {
+      await SystemChrome.setPreferredOrientations([
+        DeviceOrientation.portraitUp,
+        DeviceOrientation.portraitDown,
+      ]);
+    }
   }
 
   try {

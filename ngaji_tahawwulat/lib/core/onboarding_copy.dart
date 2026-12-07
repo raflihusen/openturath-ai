@@ -43,9 +43,9 @@ abstract final class OnboardingCopy {
         'تلمّس الورق وجرّب خط النسخ العلمي',
       );
   static String get p2Body => Loc.pick(
-        'Pilih langsung nuansa kertas Murni, Shamwa hangat, atau Malam teduh di sebelah, didukung huruf Arab IBM Plex Sans Arabic yang tajam dan kontrol pembaca serba ikon yang bersih.',
-        'Tap Pure, Warm Shamwa, or Night ink presets right here, paired with crisp IBM Plex Sans Arabic script and a serene icon-only reader bar.',
-        'جرّب ألوان الورق النقي والشموا والليلي مباشرةً مع خط IBM Plex Sans Arabic الواضح وشريط قراءة أيقوني هادئ.',
+        'Pilih langsung nuansa kertas Putih Asli, Shamwa Krem, atau Malam Cerdas di sebelah, didukung huruf Arab IBM Plex Sans Arabic yang tajam dan kontrol pembaca serba ikon yang bersih.',
+        'Tap Pure White, Warm Shamwa, or Smart Night ink presets right here, paired with crisp IBM Plex Sans Arabic script and a serene icon-only reader bar.',
+        'جرّب ألوان الورق أبيض ناصع أو شموا دافئ أو ليلي ذكي مباشرةً مع خط IBM Plex Sans Arabic الواضح وشريط قراءة أيقوني هادئ.',
       );
 
   static String get p3Title => Loc.pick(

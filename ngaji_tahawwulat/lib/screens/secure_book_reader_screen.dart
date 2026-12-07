@@ -16,6 +16,7 @@ import '../core/design/ot_typography.dart';
 import '../core/localization.dart';
 import '../core/reader_paper_theme.dart';
 import '../models/maktabah_book.dart';
+import '../services/device_key_service.dart';
 import '../services/maktabah_api_service.dart';
 import '../services/offline_license_service.dart';
 import '../services/otbook_crypto.dart';
@@ -71,6 +72,9 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
   bool _loading = true;
   bool _showLoaderCurtain = true;
   String? _errorMessage;
+  bool _errorIsLicense = false;
+  DateTime? _lastCanvasTapAt;
+  bool _chromeBeforeFirstTap = true;
   bool _chromeVisible = true;
   int _currentPdfPage = 1;
   int? _scrubPage;
@@ -284,18 +288,36 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
               MaktabahApiService.instance.currentUserNotifier.value?.email,
         );
         if (!check.isValid) {
+          _errorIsLicense = true;
           throw StateError(switch (check.status) {
-            LicenseValidationStatus.missing =>
-              'Lisensi offline belum diaktifkan untuk kitab ini.',
-            LicenseValidationStatus.expired =>
-              'Masa verifikasi offline habis. Hubungkan ke internet sebentar untuk memperbarui.',
-            LicenseValidationStatus.clockRollback =>
-              'Jam perangkat terdeteksi mundur. Periksa pengaturan waktu perangkat Anda.',
-            LicenseValidationStatus.deviceMismatch =>
-              'Lisensi terikat ke perangkat lain.',
-            _ => 'Lisensi kitab tidak valid atau rusak.',
+            LicenseValidationStatus.missing => Loc.pick(
+                'Lisensi offline belum diaktifkan untuk kitab ini.',
+                'Offline license is not yet activated for this book.',
+                'لم يتم تفعيل الترخيص المحلي لهذا الكتاب بعد.',
+              ),
+            LicenseValidationStatus.expired => Loc.pick(
+                'Masa verifikasi offline habis. Hubungkan ke internet sebentar untuk memperbarui.',
+                'Offline verification period expired. Reconnect briefly to renew.',
+                'انتهت مدة التحقق المحلي؛ يُرجى الاتصال بالإنترنت للتجديد.',
+              ),
+            LicenseValidationStatus.clockRollback => Loc.pick(
+                'Jam perangkat terdeteksi mundur. Periksa pengaturan waktu perangkat Anda.',
+                'Device clock rollback detected. Check your system date and time.',
+                'تم رصد تأخير في ساعة الجهاز؛ يرجى ضبط الوقت.',
+              ),
+            LicenseValidationStatus.deviceMismatch => Loc.pick(
+                'Lisensi terikat ke perangkat lain.',
+                'This license is bound to another device.',
+                'الترخيص مرتبط بجهاز آخر.',
+              ),
+            _ => Loc.pick(
+                'Lisensi kitab tidak valid atau rusak.',
+                'Book license is invalid or corrupted.',
+                'ترخيص الكتاب غير صالح.',
+              ),
           });
         }
+        _errorIsLicense = false;
         final cek = check.cekBytes!;
         // Watermark dimatikan bagi pembeli sah & kitab gratis
         _watermarkLabel = '';
@@ -371,16 +393,35 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
           });
         }
       }
+    } on DeviceKeyUnavailableException catch (e) {
+      if (mounted) {
+        setState(() {
+          _prefs = loadedPrefs;
+          _errorIsLicense = true;
+          _errorMessage = e.message;
+          _loading = false;
+          _showLoaderCurtain = false;
+        });
+      }
     } catch (e) {
       if (mounted) {
         final raw = e.toString().replaceFirst('Bad state: ', '');
+        final isLicenseErr = _errorIsLicense ||
+            raw.contains('Lisensi') ||
+            raw.contains('license') ||
+            raw.contains('الترخيص');
         final friendly = (raw.contains('SecretBox') ||
                 raw.contains('InvalidTag') ||
                 raw.contains('FormatException'))
-            ? 'Berkas terenkripsi di brankas lokal tidak cocok atau korup. Tekan tombol di bawah untuk memperbaiki salinan kitab.'
+            ? Loc.pick(
+                'Berkas terenkripsi di brankas lokal tidak cocok atau korup. Tekan tombol di bawah untuk memperbaiki salinan kitab.',
+                'Encrypted file in local vault is corrupted or mismatched. Tap below to repair.',
+                'الملف المشفّر في الخزنة تالف أو غير متطابق؛ اضغط أدناه للإصلاح.',
+              )
             : raw;
         setState(() {
           _prefs = loadedPrefs;
+          _errorIsLicense = isLicenseErr;
           _errorMessage = friendly;
           _loading = false;
           _showLoaderCurtain = false;
@@ -392,11 +433,32 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
   Future<void> _repairAndRetryOpen() async {
     setState(() {
       _loading = true;
+      _errorIsLicense = false;
       _errorMessage = null;
     });
     try {
       await _vault.repairLocalBook(widget.book);
     } catch (_) {}
+    await _initReader();
+  }
+
+  Future<void> _reactivateLicenseAndOpen() async {
+    setState(() {
+      _loading = true;
+      _errorMessage = null;
+    });
+    try {
+      await MaktabahApiService.instance.requestBookLicense(widget.book.bookId);
+      _errorIsLicense = false;
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = e.toString().replaceFirst('Bad state: ', '');
+          _loading = false;
+        });
+        return;
+      }
+    }
     await _initReader();
   }
 
@@ -580,17 +642,21 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
   Future<void> _updatePrefs(ReaderPreferences next) async {
     final layoutChanged = next.layoutMode != _prefs.layoutMode;
     final pageToKeep = _currentPdfPage;
+    PageController? oldSingle;
+    PageController? oldSpread;
     if (layoutChanged) {
       _zoomController.value = Matrix4.identity();
-      _singlePageController?.dispose();
+      oldSingle = _singlePageController;
+      oldSpread = _spreadPageController;
       _singlePageController = PageController(initialPage: pageToKeep - 1);
-      _spreadPageController?.dispose();
       _spreadPageController =
           PageController(initialPage: (pageToKeep - 1) ~/ 2);
     }
     setState(() => _prefs = next);
     if (layoutChanged) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        oldSingle?.dispose();
+        oldSpread?.dispose();
         if (mounted) _syncActiveControllerToPage(pageToKeep);
       });
     }
@@ -1041,7 +1107,10 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
       unawaited(_openJumpPageDialog());
       return KeyEventResult.handled;
     }
-    if (metaOrCtrl && key == LogicalKeyboardKey.keyZ) {
+    if ((HardwareKeyboard.instance.isMetaPressed &&
+            HardwareKeyboard.instance.isControlPressed &&
+            key == LogicalKeyboardKey.keyF) ||
+        key == LogicalKeyboardKey.f11) {
       setState(() {
         final enteringZen = _chromeVisible || _inspectorOpen;
         _chromeVisible = !enteringZen;
@@ -1124,21 +1193,48 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   QuietStateView.error(
-                    title: 'Kitab belum dapat dibuka',
-                    message:
-                        _errorMessage ?? 'Terjadi gangguan memuat dokumen.',
+                    title: Loc.pick(
+                      _errorIsLicense
+                          ? 'Verifikasi lisensi diperlukan'
+                          : 'Kitab belum dapat dibuka',
+                      _errorIsLicense
+                          ? 'License verification needed'
+                          : 'Unable to open book',
+                      _errorIsLicense
+                          ? 'يلزم التحقق من الترخيص'
+                          : 'تعذر فتح الكتاب',
+                    ),
+                    message: _errorMessage ??
+                        Loc.pick(
+                          'Terjadi gangguan memuat dokumen.',
+                          'An error occurred loading the document.',
+                          'حدث خطأ أثناء تحميل المستند.',
+                        ),
                     actionLabel: _vault.isBundledFreeBookAvailable(widget.book)
-                        ? 'Perbaiki & Muat Ulang'
-                        : 'Kembali',
+                        ? Loc.pick(
+                            'Perbaiki & Muat Ulang',
+                            'Repair & Reload',
+                            'إصلاح وإعادة التحميل',
+                          )
+                        : _errorIsLicense
+                            ? Loc.pick(
+                                'Aktifkan Ulang Lisensi',
+                                'Reactivate License',
+                                'إعادة تفعيل الترخيص',
+                              )
+                            : Loc.pick('Kembali', 'Back', 'رجوع'),
                     onAction: _vault.isBundledFreeBookAvailable(widget.book)
                         ? _repairAndRetryOpen
-                        : () => Navigator.of(context).pop(),
+                        : _errorIsLicense
+                            ? _reactivateLicenseAndOpen
+                            : () => Navigator.of(context).pop(),
                   ),
-                  if (_vault.isBundledFreeBookAvailable(widget.book)) ...[
+                  if (_vault.isBundledFreeBookAvailable(widget.book) ||
+                      _errorIsLicense) ...[
                     const SizedBox(height: OTSpacing.sm),
                     TextButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('Kembali'),
+                      child: Text(Loc.pick('Kembali', 'Back', 'رجوع')),
                     ),
                   ],
                 ],
@@ -1166,158 +1262,125 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
         highContrast: _prefs.highContrastInk,
       );
 
-      final readerCanvas = Stack(
-        children: [
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onTap: () => setState(() => _chromeVisible = !_chromeVisible),
-              onDoubleTap: _toggleDoubleTapZoom,
-              child: _buildPdfCanvas(paperStyle, colorMatrix),
-            ),
-          ),
-
-          if (_shouldShowWatermark && _watermarkLabel.isNotEmpty)
-            Positioned.fill(
-              child: ForensicWatermarkOverlay(
-                label: _watermarkLabel,
-                pageNumber: _currentPdfPage,
-                inkColor: paperStyle.ink,
-              ),
-            ),
-
-          if (_isExclusiveProtected)
-            ValueListenableBuilder<bool>(
-              valueListenable: ScreenSecurityService.instance.isScreenCaptured,
-              builder: (context, captured, _) {
-                if (!captured) return const SizedBox.shrink();
-                return Positioned.fill(
-                  child: ColoredBox(
-                    color: paperStyle.background,
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(OTSpacing.xl),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.visibility_off_outlined,
-                              size: 42,
-                              color: paperStyle.ink,
-                            ),
-                            const SizedBox(height: OTSpacing.base),
-                            Text(
-                              Loc.pick(
-                                'Konten Eksklusif Dilindungi',
-                                'Exclusive Content Protected',
-                                'المحتوى الخاص محميّ',
-                              ),
-                              textAlign: TextAlign.center,
-                              style: OTTypography.sectionTitle(
-                                color: paperStyle.ink,
-                              ),
-                            ),
-                            const SizedBox(height: OTSpacing.xs),
-                            Text(
-                              Loc.pick(
-                                'Tangkapan layar dan perekaman layar dinonaktifkan untuk menjaga amanah naskah berbayar.',
-                                'Screenshots and screen recording are disabled for protected exclusive editions.',
-                                'تم إيقاف التصوير والتسجيل لحماية النسخة الخاصة.',
-                              ),
-                              textAlign: TextAlign.center,
-                              style: OTTypography.body(
-                                color: paperStyle.secondaryInk,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-
-          if (_prefs.brightnessOverlay > 0.01)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: ColoredBox(
-                  color: OTColors.shadow
-                      .withValues(alpha: _prefs.brightnessOverlay),
+      final readerCanvas = LayoutBuilder(
+        builder: (canvasCtx, canvasBox) {
+          final canvasWide = canvasBox.maxWidth >= 780;
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTap: () {
+                    final now = DateTime.now();
+                    final prev = _lastCanvasTapAt;
+                    _lastCanvasTapAt = now;
+                    if (prev != null && now.difference(prev).inMilliseconds < 280) {
+                      _lastCanvasTapAt = null;
+                      _toggleDoubleTapZoom();
+                      setState(() => _chromeVisible = _chromeBeforeFirstTap);
+                      return;
+                    }
+                    _chromeBeforeFirstTap = _chromeVisible;
+                    setState(() => _chromeVisible = !_chromeVisible);
+                  },
+                  child: _buildPdfCanvas(paperStyle, colorMatrix),
                 ),
               ),
-            ),
 
-          if (isWide && !_chromeVisible)
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: 28,
-              child: MouseRegion(
-                onEnter: (_) => setState(() => _chromeVisible = true),
-                child: const SizedBox.expand(),
-              ),
-            ),
-
-          if (isWide && !_chromeVisible)
-            Positioned(
-              bottom: 0,
-              left: 0,
-              right: 0,
-              height: 28,
-              child: MouseRegion(
-                onEnter: (_) => setState(() => _chromeVisible = true),
-                child: const SizedBox.expand(),
-              ),
-            ),
-
-          AnimatedPositioned(
-            duration: OTMotion.resolve(context, OTMotion.normal),
-            curve: Curves.easeOutCubic,
-            top: _chromeVisible ? 0 : -116,
-            left: 0,
-            right: 0,
-            child: _buildTopBar(paperStyle, chapterTitle, isWide, isPhone),
-          ),
-
-          AnimatedPositioned(
-            duration: OTMotion.resolve(context, OTMotion.normal),
-            curve: Curves.easeOutCubic,
-            bottom: (_chromeVisible || _activeAudioTrack != null) ? 0 : -220,
-            left: 0,
-            right: 0,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (_activeAudioTrack != null)
-                  ReaderAudioMiniPlayer(
-                    tracks: widget.book.audioTracks,
-                    initialTrack: _activeAudioTrack!,
-                    onClose: () => setState(() => _activeAudioTrack = null),
-                    onOpenExternal: _openExternalAudioUrl,
+              if (_shouldShowWatermark && _watermarkLabel.isNotEmpty)
+                Positioned.fill(
+                  child: ForensicWatermarkOverlay(
+                    label: _watermarkLabel,
+                    pageNumber: _currentPdfPage,
+                    inkColor: paperStyle.ink,
                   ),
-                if (_chromeVisible)
-                  _buildBottomScrubber(
-                    paperStyle: paperStyle,
-                    shownPdfPage: shownPdfPage,
-                    printedPage: printedPage,
-                    totalPages: totalPages,
-                    chapterTitle: chapterTitle,
-                    chapterProg: chapterProg,
-                    isPhone: isPhone,
+                ),
+
+              if (_prefs.brightnessOverlay > 0.01)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: ColoredBox(
+                      color: OTColors.shadow
+                          .withValues(alpha: _prefs.brightnessOverlay),
+                    ),
                   ),
-              ],
-            ),
-          ),
-        ],
+                ),
+
+              if (canvasWide && !_chromeVisible)
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: 28,
+                  child: MouseRegion(
+                    opaque: false,
+                    onEnter: (_) => setState(() => _chromeVisible = true),
+                    child: const IgnorePointer(child: SizedBox.expand()),
+                  ),
+                ),
+
+              if (canvasWide && !_chromeVisible)
+                Positioned(
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  height: 28,
+                  child: MouseRegion(
+                    opaque: false,
+                    onEnter: (_) => setState(() => _chromeVisible = true),
+                    child: const IgnorePointer(child: SizedBox.expand()),
+                  ),
+                ),
+
+              AnimatedPositioned(
+                duration: OTMotion.resolve(context, OTMotion.normal),
+                curve: Curves.easeOutCubic,
+                top: _chromeVisible ? 0 : -116,
+                left: 0,
+                right: 0,
+                child: _buildTopBar(paperStyle, chapterTitle, canvasWide, isPhone),
+              ),
+
+              AnimatedPositioned(
+                duration: OTMotion.resolve(context, OTMotion.normal),
+                curve: Curves.easeOutCubic,
+                bottom: (_chromeVisible || _activeAudioTrack != null) ? 0 : -220,
+                left: 0,
+                right: 0,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_activeAudioTrack != null)
+                      ReaderAudioMiniPlayer(
+                        tracks: widget.book.audioTracks,
+                        initialTrack: _activeAudioTrack!,
+                        onClose: () => setState(() => _activeAudioTrack = null),
+                        onOpenExternal: _openExternalAudioUrl,
+                      ),
+                    if (_chromeVisible)
+                      _buildBottomScrubber(
+                        paperStyle: paperStyle,
+                        shownPdfPage: shownPdfPage,
+                        printedPage: printedPage,
+                        totalPages: totalPages,
+                        chapterTitle: chapterTitle,
+                        chapterProg: chapterProg,
+                        isPhone: isPhone,
+                        isWideCanvas: canvasWide,
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
       );
 
       readerContent = isWide
           ? Row(
               children: [
                 Expanded(child: readerCanvas),
-                if (_inspectorOpen) _buildDesktopInspector(),
+                if (_inspectorOpen) _buildDesktopInspector(paperStyle),
               ],
             )
           : readerCanvas;
@@ -1345,6 +1408,58 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                 curve: Curves.easeOutCubic,
                 child: readerContent,
               ),
+              if (_isExclusiveProtected)
+                ValueListenableBuilder<bool>(
+                  valueListenable:
+                      ScreenSecurityService.instance.isScreenCaptured,
+                  builder: (context, captured, _) {
+                    if (!captured) return const SizedBox.shrink();
+                    return Positioned.fill(
+                      child: ColoredBox(
+                        color: paperStyle.background,
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(OTSpacing.xl),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.visibility_off_outlined,
+                                  size: 42,
+                                  color: paperStyle.ink,
+                                ),
+                                const SizedBox(height: OTSpacing.base),
+                                Text(
+                                  Loc.pick(
+                                    'Konten Eksklusif Dilindungi',
+                                    'Exclusive Content Protected',
+                                    'المحتوى الخاص محميّ',
+                                  ),
+                                  textAlign: TextAlign.center,
+                                  style: OTTypography.sectionTitle(
+                                    color: paperStyle.ink,
+                                  ),
+                                ),
+                                const SizedBox(height: OTSpacing.xs),
+                                Text(
+                                  Loc.pick(
+                                    'Tangkapan layar dan perekaman layar dinonaktifkan untuk menjaga amanah naskah berbayar.',
+                                    'Screenshots and screen recording are disabled for protected exclusive editions.',
+                                    'تم إيقاف التصوير والتسجيل لحماية النسخة الخاصة.',
+                                  ),
+                                  textAlign: TextAlign.center,
+                                  style: OTTypography.body(
+                                    color: paperStyle.secondaryInk,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
               if (_showLoaderCurtain)
                 IgnorePointer(
                   ignoring: !_loading,
@@ -1403,8 +1518,8 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
         ),
         borderRadius: OTRadius.pillBorder,
         child: Container(
-          width: 24,
-          height: 24,
+          width: 32,
+          height: 32,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
@@ -1416,8 +1531,8 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
             ),
           ),
           child: Container(
-            width: 14,
-            height: 14,
+            width: 18,
+            height: 18,
             decoration: BoxDecoration(
               color: swatchBg,
               shape: BoxShape.circle,
@@ -1512,7 +1627,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                                     : widget.book.titleAr,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.left,
+                                textAlign: TextAlign.start,
                                 style: OTTypography.arabicCardTitle(color: ink)
                                     .copyWith(height: 1.35),
                               ),
@@ -1671,7 +1786,11 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                 ],
                 if (isWide)
                   IconButton(
-                    tooltip: 'Mode Fokus Zen (⌘Z)',
+                    tooltip: Loc.pick(
+                      'Mode Fokus Zen (⌃⌘F)',
+                      'Zen Focus Mode (⌃⌘F)',
+                      'وضع القراءة المركّزة',
+                    ),
                     onPressed: () => setState(() {
                       _chromeVisible = false;
                       _inspectorOpen = false;
@@ -1743,8 +1862,9 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
     required String chapterTitle,
     required ({int current, int total})? chapterProg,
     required bool isPhone,
+    bool? isWideCanvas,
   }) {
-    final isWide = _isWideDesktop;
+    final isWide = isWideCanvas ?? _isWideDesktop;
     final barBg = paperStyle.background.withValues(alpha: 0.96);
     final ink = paperStyle.ink;
     final muted = paperStyle.secondaryInk;
@@ -1788,7 +1908,9 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                           vertical: OTSpacing.xs,
                         ),
                         child: Text(
-                          'ص ${toArabicIndicDigits(printedPage)} · $shownPdfPage / $totalPages ($pct%)',
+                          Loc.isArabic
+                              ? 'ص ${toArabicIndicDigits(printedPage)} · ${toArabicIndicDigits(shownPdfPage)} / ${toArabicIndicDigits(totalPages)} (${toArabicIndicDigits(pct)}%)'
+                              : 'Hal. $printedPage · $shownPdfPage / $totalPages ($pct%)',
                           style: OTTypography.captionMedium(color: ink),
                         ),
                       ),
@@ -1889,15 +2011,21 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
   }
 
   /// Panel Side Inspector tersemat untuk Desktop (`348px`) — 5 tab termasuk Ikhtisar Halaman.
-  Widget _buildDesktopInspector() {
+  Widget _buildDesktopInspector(ReaderPaperStyle paperStyle) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final doc = _pdfDoc;
+    final panelBg = Color.alphaBlend(
+      paperStyle.ink.withValues(alpha: 0.025),
+      paperStyle.background,
+    );
     return Container(
       width: 348,
       decoration: BoxDecoration(
-        color: OTColors.surface(dark),
+        color: panelBg,
         border: BorderDirectional(
-          start: BorderSide(color: OTColors.borderSubtle(dark)),
+          start: BorderSide(
+            color: paperStyle.secondaryInk.withValues(alpha: 0.22),
+          ),
         ),
       ),
       child: Column(
@@ -1914,34 +2042,34 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                 Expanded(
                   child: SegmentedButton<_InspectorTab>(
                     showSelectedIcon: false,
-                    segments: const [
+                    segments: [
                       ButtonSegment(
                         value: _InspectorTab.toc,
-                        tooltip: 'Daftar Isi',
-                        icon: Icon(
+                        tooltip: Loc.pick('Daftar Isi', 'Contents', 'الفهرس'),
+                        icon: const Icon(
                           Icons.format_list_bulleted_rounded,
                           size: 18,
                         ),
                       ),
                       ButtonSegment(
                         value: _InspectorTab.thumbnails,
-                        tooltip: 'Ikhtisar Halaman',
-                        icon: Icon(Icons.grid_view_rounded, size: 18),
+                        tooltip: Loc.pick('Ikhtisar Halaman', 'Thumbnails', 'المصغّرات'),
+                        icon: const Icon(Icons.grid_view_rounded, size: 18),
                       ),
                       ButtonSegment(
                         value: _InspectorTab.search,
-                        tooltip: 'Cari Isi',
-                        icon: Icon(Icons.search_rounded, size: 18),
+                        tooltip: Loc.pick('Cari Isi', 'Search Book', 'بحث في الكتاب'),
+                        icon: const Icon(Icons.search_rounded, size: 18),
                       ),
                       ButtonSegment(
                         value: _InspectorTab.annotations,
-                        tooltip: 'Catatan & Markah',
-                        icon: Icon(Icons.edit_note_rounded, size: 18),
+                        tooltip: Loc.pick('Catatan & Markah', 'Notes & Marks', 'الملاحظات'),
+                        icon: const Icon(Icons.edit_note_rounded, size: 18),
                       ),
                       ButtonSegment(
                         value: _InspectorTab.settings,
-                        tooltip: 'Tampilan',
-                        icon: Icon(Icons.tune_rounded, size: 18),
+                        tooltip: Loc.pick('Tampilan', 'Appearance', 'المظهر'),
+                        icon: const Icon(Icons.tune_rounded, size: 18),
                       ),
                     ],
                     selected: {_inspectorTab},

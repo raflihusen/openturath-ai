@@ -34,9 +34,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final PageController _bannerCtrl = PageController();
   final OtbookVaultService _vault = OtbookVaultService();
-  Timer? _bannerTimer;
 
   List<MaktabahBook> _books = [MaktabahBook.syarhAlUsusFallback];
   List<MaktabahBanner> _banners = MaktabahBanner.curatedFallbacks;
@@ -45,10 +43,6 @@ class _HomeScreenState extends State<HomeScreen> {
     MaktabahApiService.instance.currentUserNotifier.value,
   );
   int _offlineCount = 0;
-  int _bannerIndex = 0;
-  double _bannerScrollPos = 0.0;
-  bool _bannerHovered = false;
-  bool _carouselPaused = false;
 
   static String _extractUserName(MaktabahSessionUser? u) {
     if (u == null) return '';
@@ -57,25 +51,13 @@ class _HomeScreenState extends State<HomeScreen> {
     return u.email.split('@').first;
   }
 
-  bool get _underTest =>
-      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
-
   @override
   void initState() {
     super.initState();
     ReadingProgressService.progressRevision.addListener(_onProgressChanged);
     MaktabahApiService.instance.currentUserNotifier
         .addListener(_onUserChanged);
-    _bannerCtrl.addListener(_onBannerScroll);
     _hydrate();
-  }
-
-  void _onBannerScroll() {
-    if (!_bannerCtrl.hasClients || !mounted) return;
-    final p = _bannerCtrl.page ?? _bannerIndex.toDouble();
-    if ((p - _bannerScrollPos).abs() > 0.004) {
-      setState(() => _bannerScrollPos = p);
-    }
   }
 
   void _onUserChanged() {
@@ -85,37 +67,6 @@ class _HomeScreenState extends State<HomeScreen> {
     if (name != _displayName) {
       setState(() => _displayName = name);
     }
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _syncAutoCarouselTimer();
-  }
-
-  void _syncAutoCarouselTimer() {
-    _bannerTimer?.cancel();
-    final disableAnim =
-        (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ||
-            _underTest ||
-            _carouselPaused;
-    if (disableAnim || _banners.length <= 1) return;
-    _bannerTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!mounted ||
-          _bannerHovered ||
-          _carouselPaused ||
-          _banners.length <= 1) {
-        return;
-      }
-      final next = (_bannerIndex + 1) % _banners.length;
-      if (_bannerCtrl.hasClients) {
-        _bannerCtrl.animateToPage(
-          next,
-          duration: const Duration(milliseconds: 520),
-          curve: Curves.easeOutCubic,
-        );
-      }
-    });
   }
 
   void _onProgressChanged() {
@@ -171,15 +122,11 @@ class _HomeScreenState extends State<HomeScreen> {
           _banners = banners;
         }
       });
-      _syncAutoCarouselTimer();
     } catch (_) {}
   }
 
   @override
   void dispose() {
-    _bannerTimer?.cancel();
-    _bannerCtrl.removeListener(_onBannerScroll);
-    _bannerCtrl.dispose();
     MaktabahApiService.instance.currentUserNotifier
         .removeListener(_onUserChanged);
     ReadingProgressService.progressRevision.removeListener(_onProgressChanged);
@@ -213,10 +160,13 @@ class _HomeScreenState extends State<HomeScreen> {
   void _handleBannerAction(MaktabahBanner banner) {
     switch (banner.actionType) {
       case 'open_book':
-        final target = _books.firstWhere(
-          (b) => b.bookId == banner.actionTarget,
-          orElse: () => _books.first,
-        );
+        final target = _books
+            .where((b) => b.bookId == banner.actionTarget)
+            .firstOrNull;
+        if (target == null) {
+          MainShellController.switchTo(ShellTab.library);
+          return;
+        }
         Navigator.of(context).pushNamed(
           AppRoutes.bookDetail,
           arguments: target,
@@ -372,126 +322,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                     const SizedBox(height: OTSpacing.xl),
 
-                    // ── Sorotan & Kabar Maktabah (Korsel Geser Otomatis 5 Detik) ──
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            Loc.pick(
-                              'Sorotan Maktabah',
-                              'Library Highlights',
-                              'إشراقات المكتبة',
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: OTTypography.sectionTitle(color: primary),
-                          ),
-                        ),
-                        const SizedBox(width: OTSpacing.sm),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (_banners.length > 1)
-                              IconButton(
-                                visualDensity: VisualDensity.compact,
-                                tooltip: _carouselPaused
-                                    ? Loc.pick('Putar sorotan', 'Play highlights', 'تشغيل')
-                                    : Loc.pick('Jeda sorotan', 'Pause highlights', 'إيقاف مؤقت'),
-                                onPressed: () {
-                                  setState(() => _carouselPaused = !_carouselPaused);
-                                  _syncAutoCarouselTimer();
-                                },
-                                icon: Icon(
-                                  _carouselPaused
-                                      ? Icons.play_arrow_rounded
-                                      : Icons.pause_rounded,
-                                  size: 18,
-                                  color: secondary,
-                                ),
-                              ),
-                            for (var i = 0; i < _banners.length; i++)
-                              AnimatedContainer(
-                                duration: const Duration(milliseconds: 220),
-                                margin: const EdgeInsets.symmetric(
-                                  horizontal: OTSpacing.xxs,
-                                ),
-                                width: _bannerIndex == i ? 20 : 6,
-                                height: 6,
-                                decoration: BoxDecoration(
-                                  color: _bannerIndex == i
-                                      ? OTColors.accent(dark)
-                                      : OTColors.borderStrong(dark),
-                                  borderRadius: OTRadius.chipBorder,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: OTSpacing.md),
-                    MouseRegion(
-                      onEnter: (_) => setState(() => _bannerHovered = true),
-                      onExit: (_) => setState(() => _bannerHovered = false),
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          SizedBox(
-                            height: wide ? 268 : 260,
-                            child: PageView.builder(
-                              clipBehavior: Clip.none,
-                              controller: _bannerCtrl,
-                              itemCount: _banners.length,
-                              onPageChanged: (idx) =>
-                                  setState(() => _bannerIndex = idx),
-                              itemBuilder: (context, idx) {
-                                final b = _banners[idx];
-                                final delta = (idx - _bannerScrollPos).clamp(-1.0, 1.0);
-                                return _BannerEditorialSlide(
-                                  banner: b,
-                                  dark: dark,
-                                  wide: wide,
-                                  slideIndex: idx,
-                                  slideCount: _banners.length,
-                                  parallaxDelta: delta,
-                                  onTapCta: () => _handleBannerAction(b),
-                                );
-                              },
-                            ),
-                          ),
-                          if (wide && _bannerHovered && _banners.length > 1) ...[
-                            Positioned(
-                              left: OTSpacing.sm,
-                              child: IconButton.filledTonal(
-                                onPressed: () {
-                                  final prev = (_bannerIndex - 1 + _banners.length) %
-                                      _banners.length;
-                                  _bannerCtrl.animateToPage(
-                                    prev,
-                                    duration: const Duration(milliseconds: 360),
-                                    curve: Curves.easeOutCubic,
-                                  );
-                                },
-                                icon: const Icon(Icons.chevron_left_rounded),
-                              ),
-                            ),
-                            Positioned(
-                              right: OTSpacing.sm,
-                              child: IconButton.filledTonal(
-                                onPressed: () {
-                                  final next = (_bannerIndex + 1) % _banners.length;
-                                  _bannerCtrl.animateToPage(
-                                    next,
-                                    duration: const Duration(milliseconds: 360),
-                                    curve: Curves.easeOutCubic,
-                                  );
-                                },
-                                icon: const Icon(Icons.chevron_right_rounded),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
+                    // ── Sorotan & Kabar Maktabah (Korsel Terisolasi 5 Detik) ──
+                    _HomeHighlightsCarousel(
+                      banners: _banners,
+                      dark: dark,
+                      wide: wide,
+                      onBannerAction: _handleBannerAction,
                     ),
                     const SizedBox(height: OTSpacing.xl),
 
@@ -517,6 +353,234 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _HomeHighlightsCarousel extends StatefulWidget {
+  const _HomeHighlightsCarousel({
+    required this.banners,
+    required this.dark,
+    required this.wide,
+    required this.onBannerAction,
+  });
+
+  final List<MaktabahBanner> banners;
+  final bool dark;
+  final bool wide;
+  final ValueChanged<MaktabahBanner> onBannerAction;
+
+  @override
+  State<_HomeHighlightsCarousel> createState() =>
+      _HomeHighlightsCarouselState();
+}
+
+class _HomeHighlightsCarouselState extends State<_HomeHighlightsCarousel> {
+  final PageController _bannerCtrl = PageController();
+  Timer? _bannerTimer;
+  int _bannerIndex = 0;
+  double _bannerScrollPos = 0.0;
+  bool _bannerHovered = false;
+  bool _carouselPaused = false;
+
+  bool get _underTest =>
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+
+  @override
+  void initState() {
+    super.initState();
+    _bannerCtrl.addListener(_onBannerScroll);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncAutoCarouselTimer();
+  }
+
+  @override
+  void didUpdateWidget(covariant _HomeHighlightsCarousel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.banners.length != widget.banners.length) {
+      if (_bannerIndex >= widget.banners.length) {
+        _bannerIndex = 0;
+      }
+      _syncAutoCarouselTimer();
+    }
+  }
+
+  void _onBannerScroll() {
+    if (!_bannerCtrl.hasClients || !mounted) return;
+    final p = _bannerCtrl.page ?? _bannerIndex.toDouble();
+    if ((p - _bannerScrollPos).abs() > 0.004) {
+      setState(() => _bannerScrollPos = p);
+    }
+  }
+
+  void _syncAutoCarouselTimer() {
+    _bannerTimer?.cancel();
+    final disableAnim =
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ||
+            _underTest ||
+            _carouselPaused;
+    if (disableAnim || widget.banners.length <= 1) return;
+    _bannerTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted ||
+          _bannerHovered ||
+          _carouselPaused ||
+          widget.banners.length <= 1) {
+        return;
+      }
+      final next = (_bannerIndex + 1) % widget.banners.length;
+      if (_bannerCtrl.hasClients) {
+        _bannerCtrl.animateToPage(
+          next,
+          duration: const Duration(milliseconds: 520),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _bannerTimer?.cancel();
+    _bannerCtrl.removeListener(_onBannerScroll);
+    _bannerCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = widget.dark;
+    final wide = widget.wide;
+    final banners = widget.banners;
+    final primary = OTColors.textPrimary(dark);
+    final secondary = OTColors.textSecondary(dark);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                Loc.pick(
+                  'Sorotan Maktabah',
+                  'Library Highlights',
+                  'إشراقات المكتبة',
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: OTTypography.sectionTitle(color: primary),
+              ),
+            ),
+            const SizedBox(width: OTSpacing.sm),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (banners.length > 1)
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    tooltip: _carouselPaused
+                        ? Loc.pick('Putar sorotan', 'Play highlights', 'تشغيل')
+                        : Loc.pick('Jeda sorotan', 'Pause highlights', 'إيقاف مؤقت'),
+                    onPressed: () {
+                      setState(() => _carouselPaused = !_carouselPaused);
+                      _syncAutoCarouselTimer();
+                    },
+                    icon: Icon(
+                      _carouselPaused
+                          ? Icons.play_arrow_rounded
+                          : Icons.pause_rounded,
+                      size: 18,
+                      color: secondary,
+                    ),
+                  ),
+                for (var i = 0; i < banners.length; i++)
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: OTSpacing.xxs,
+                    ),
+                    width: _bannerIndex == i ? 20 : 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: _bannerIndex == i
+                          ? OTColors.accent(dark)
+                          : OTColors.borderStrong(dark),
+                      borderRadius: OTRadius.chipBorder,
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: OTSpacing.md),
+        MouseRegion(
+          onEnter: (_) => setState(() => _bannerHovered = true),
+          onExit: (_) => setState(() => _bannerHovered = false),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              SizedBox(
+                height: wide ? 268 : 260,
+                child: PageView.builder(
+                  clipBehavior: Clip.none,
+                  controller: _bannerCtrl,
+                  itemCount: banners.length,
+                  onPageChanged: (idx) => setState(() => _bannerIndex = idx),
+                  itemBuilder: (context, idx) {
+                    final b = banners[idx];
+                    final delta = (idx - _bannerScrollPos).clamp(-1.0, 1.0);
+                    return _BannerEditorialSlide(
+                      banner: b,
+                      dark: dark,
+                      wide: wide,
+                      slideIndex: idx,
+                      slideCount: banners.length,
+                      parallaxDelta: delta,
+                      onTapCta: () => widget.onBannerAction(b),
+                    );
+                  },
+                ),
+              ),
+              if (wide && _bannerHovered && banners.length > 1) ...[
+                Positioned(
+                  left: OTSpacing.sm,
+                  child: IconButton.filledTonal(
+                    onPressed: () {
+                      final prev =
+                          (_bannerIndex - 1 + banners.length) % banners.length;
+                      _bannerCtrl.animateToPage(
+                        prev,
+                        duration: const Duration(milliseconds: 360),
+                        curve: Curves.easeOutCubic,
+                      );
+                    },
+                    icon: const Icon(Icons.chevron_left_rounded),
+                  ),
+                ),
+                Positioned(
+                  right: OTSpacing.sm,
+                  child: IconButton.filledTonal(
+                    onPressed: () {
+                      final next = (_bannerIndex + 1) % banners.length;
+                      _bannerCtrl.animateToPage(
+                        next,
+                        duration: const Duration(milliseconds: 360),
+                        curve: Curves.easeOutCubic,
+                      );
+                    },
+                    icon: const Icon(Icons.chevron_right_rounded),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

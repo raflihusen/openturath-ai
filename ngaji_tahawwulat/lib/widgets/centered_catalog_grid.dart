@@ -35,6 +35,8 @@ class CenteredCatalogGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final useWrap = books.length <= 3;
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.8);
+    final cardHeight = 416.0 + ((textScale - 1.0) * 86.0);
 
     if (useWrap) {
       return Padding(
@@ -49,7 +51,7 @@ class CenteredCatalogGrid extends StatelessWidget {
               for (final book in books)
                 SizedBox(
                   width: 256,
-                  height: 416,
+                  height: cardHeight,
                   child: _CenteredBookGridCard(
                     book: book,
                     isDownloaded: downloadedIds.contains(book.bookId),
@@ -69,9 +71,9 @@ class CenteredCatalogGrid extends StatelessWidget {
       child: GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
           maxCrossAxisExtent: 280,
-          mainAxisExtent: 416,
+          mainAxisExtent: cardHeight,
           mainAxisSpacing: OTSpacing.lg,
           crossAxisSpacing: OTSpacing.lg,
         ),

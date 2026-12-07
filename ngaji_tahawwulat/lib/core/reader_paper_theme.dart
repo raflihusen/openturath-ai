@@ -212,13 +212,24 @@ abstract final class ReaderPaperTheme {
         ];
     if (contrast == 1.0) return m;
 
-    // Peningkatan kontras terpusat di luminansi menengah (128)
     final c = contrast;
-    final t = 128.0 * (1.0 - c);
+    if (style.isDark) {
+      final t = 128.0 * (1.0 - c);
+      return <double>[
+        m[0] * c, m[1] * c, m[2] * c, m[3], m[4] * c + t,
+        m[5] * c, m[6] * c, m[7] * c, m[8], m[9] * c + t,
+        m[10] * c, m[11] * c, m[12] * c, m[13], m[14] * c + t,
+        0, 0, 0, 1, 0,
+      ];
+    }
+    // Di tema kertas terang, kunci titik putih kertas (255) agar warna krem/sepia tidak terpotong jadi putih polos
+    final row0Sum = m[0] + m[1] + m[2];
+    final row1Sum = m[5] + m[6] + m[7];
+    final row2Sum = m[10] + m[11] + m[12];
     return <double>[
-      m[0] * c, m[1] * c, m[2] * c, m[3], m[4] * c + t,
-      m[5] * c, m[6] * c, m[7] * c, m[8], m[9] * c + t,
-      m[10] * c, m[11] * c, m[12] * c, m[13], m[14] * c + t,
+      m[0] * c, m[1] * c, m[2] * c, m[3], m[4] + 255.0 * row0Sum * (1.0 - c),
+      m[5] * c, m[6] * c, m[7] * c, m[8], m[9] + 255.0 * row1Sum * (1.0 - c),
+      m[10] * c, m[11] * c, m[12] * c, m[13], m[14] + 255.0 * row2Sum * (1.0 - c),
       0, 0, 0, 1, 0,
     ];
   }
