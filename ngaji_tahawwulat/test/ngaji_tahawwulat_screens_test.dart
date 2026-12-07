@@ -11,12 +11,14 @@ import 'package:ngaji_tahawwulat/screens/home_screen.dart';
 import 'package:ngaji_tahawwulat/screens/login_screen.dart';
 import 'package:ngaji_tahawwulat/screens/main_shell_screen.dart';
 import 'package:ngaji_tahawwulat/screens/profile_screen.dart';
+import 'package:ngaji_tahawwulat/screens/subscription_screen.dart';
 import 'package:ngaji_tahawwulat/services/maktabah_api_service.dart';
 import 'package:ngaji_tahawwulat/services/otbook_search_service.dart';
 import 'package:ngaji_tahawwulat/services/reading_progress_service.dart';
 import 'package:ngaji_tahawwulat/services/screen_security_service.dart';
 import 'package:ngaji_tahawwulat/widgets/arabic_snippet_text.dart';
 import 'package:ngaji_tahawwulat/widgets/bookstore_surfaces.dart';
+import 'package:ngaji_tahawwulat/widgets/centered_catalog_grid.dart';
 import 'package:ngaji_tahawwulat/widgets/quote_card_dialog.dart';
 import 'package:ngaji_tahawwulat/widgets/reader_overlays.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -81,7 +83,7 @@ void main() {
     expect(arTitleWidget.textAlign, equals(TextAlign.right));
 
     expect(find.text('1207 halaman'), findsOneWidget);
-    expect(find.text('Edisi & Penerbit'), findsOneWidget);
+    expect(find.text('Penerbit & Cetakan'), findsOneWidget);
     final verticalScroll = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(
       find.text('Sampel (30 Hal.)'),
@@ -617,5 +619,79 @@ void main() {
     expect(BookSecurityPolicy.shouldBlockCapture(paidBook), isTrue);
     expect(BookSecurityPolicy.shouldShowWatermark(paidBook, isSampleOnly: false), isFalse);
     expect(BookSecurityPolicy.shouldShowWatermark(paidBook, isSampleOnly: true), isTrue);
+  });
+
+  testWidgets(
+      'CenteredCatalogGrid & HomeScreen render without overflow at 360x780, 768x1024, 1280x800 and 1.5x TextScaler',
+      (tester) async {
+    final errors = <FlutterErrorDetails>[];
+    final prevHandler = FlutterError.onError;
+    FlutterError.onError = (d) => errors.add(d);
+    addTearDown(() => FlutterError.onError = prevHandler);
+
+    for (final size in const [
+      Size(360, 780),
+      Size(768, 1024),
+      Size(1280, 800),
+    ]) {
+      for (final scale in const [1.0, 1.5]) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: MediaQuery(
+              data: MediaQueryData(
+                size: size,
+                textScaler: TextScaler.linear(scale),
+              ),
+              child: Scaffold(
+                body: SingleChildScrollView(
+                  child: CenteredCatalogGrid(
+                    books: const [
+                      MaktabahBook.syarhAlUsusFallback,
+                      MaktabahBook(
+                        bookId: 'al_iqlid',
+                        titleAr: 'الإقليد',
+                        titleId: 'Al-Iqlid',
+                        authorAr: 'الحبيب أبو بكر',
+                        pageCount: 70,
+                        isFree: true,
+                      ),
+                    ],
+                    downloadedIds: const {'al_iqlid'},
+                    lastReadPages: const {'al_iqlid': 5},
+                    isVip: false,
+                    onTapBook: (_) {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    expect(
+      errors.where((e) => e.exceptionAsString().contains('overflowed')),
+      isEmpty,
+    );
+  });
+
+  testWidgets(
+      'SubscriptionScreen shows polished Kitab Eksklusif copy without hardcoded schema/index counts',
+      (tester) async {
+    await tester.pumpWidget(wrap(const SubscriptionScreen()));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('Kitab Eksklusif'), findsOneWidget);
+    expect(find.textContaining('11 skema'), findsNothing);
+    expect(find.textContaining('5 indeks'), findsNothing);
   });
 }

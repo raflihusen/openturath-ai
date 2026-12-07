@@ -1,18 +1,18 @@
-# Ngaji Tahawwulat — Product Context
+# Maktabah Fikih Tahawwulat — Product Context
 
 ## Product
-**Ngaji Tahawwulat** adalah aplikasi lintas platform (Flutter: macOS, Android, iOS, Windows) yang berfokus penuh pada **Maktabah Digital & Penjualan Kitab Fikih Tahawwulat** berlisensi offline terenkripsi.
+**Maktabah Fikih Tahawwulat** adalah aplikasi lintas platform (Flutter: macOS, Android, iOS, Windows) yang menghadirkan perpustakaan digital 44 kitab khazanah Fikih Tahawwulat karya al-Habib Abu Bakr al-Adni bin Ali al-Masyhur dalam brankas terenkripsi `.otbook`.
 
-## Focused 3-Tab Architecture
-1. **Maktabah (`⌘1`):** Etalase penjualan kitab satuan dan bundel seri, pratinjau sampel gratis 30 halaman, *Lanjutkan Membaca*, rak kitab offline/milik pengguna, serta pencarian cepat `⌘K`.
-2. **Catatan (`⌘2`):** Pengelolaan Markah, Catatan Kajian, dan Sorotan Reflow lintas kitab dengan dukungan **Urungkan (Undo)** instan dan ekspor ke **Markdown (`.md`)**.
-3. **Akun (`⌘3`):** Profil pembaca, status kepemilikan kitab, aktivasi kode akses, pengenalan aplikasi, tema (Sistem/Terang/Gelap), bahasa (ID/EN/AR), serta manajemen perangkat & brankas offline.
+## 5-Tab Architecture
+1. **Beranda (`⌘1`):** Sambutan personal, kartu *Lanjut Baca*, Kalender Hijriah/Masehi ganda, sorotan Maktabah berdesain editorial, dan kolofon adab mutalaah.
+2. **Maktabah (`⌘2`):** Etalase katalog 44 kitab (43 kitab gratis offline + kitab induk eksklusif berbayar *Syarh al-Usus wa al-Munthalaqat*), pratinjau sampel gratis, dan saringan kategori.
+3. **Cari (`⌘3`):** Pencarian frasa persis ala Maktabah Syamilah (berbasis indeks terbutakan HMAC-SHA256 `free_search_v3.otidx` di perangkat + server FTS5 `maktabah.openturath.id`), toleran harakat dan variasi hamzah tanpa manipulasi sinonim.
+4. **Catatan (`⌘4`):** Pengelolaan Markah dan Catatan kajian per akun dengan sinkronisasi lintas perangkat, penghapusan bertombstone, serta ekspor ke **Markdown (`.md`)**.
+5. **Pengaturan (`⌘5`):** Profil akun (OTP email & kata sandi opsional), aktivasi kode akses, pengenalan interaktif, tema, bahasa (ID/EN/AR), manajemen perangkat, brankas offline, dokumen hukum, serta penghapusan akun permanen.
 
 ## Core Reader Capabilities
-- Pembaca PDF beresolusi tinggi dengan 6 tema kertas, kontrol ketebalan tinta, zoom, dan navigasi RTL kitab Arab.
-- **Teks Reflow Arab** dengan penyesuaian ukuran huruf, font *Scheherazade New*, tombol tampil/sembunyikan harakat, sorotan 3 warna, Popover Hasyiyah desktop, dan **Kartu Kutipan PNG**.
-- Pencarian naskah offline super cepat (**SQLite FTS5** tanpa harakat) beserta daftar isi 3 tingkat dan pemutar *Audio Dars*.
+- Pembaca PDF beresolusi tinggi via streaming dekripsi acak 64 KB AES-256-GCM (zero plaintext PDF on disk) dengan 6 tema kertas, skala kontras tinta ramah kertas krem, tata letak RTL 1 halaman / 2 halaman / gulir vertikal, daftar isi 3 tingkat, ikhtisar halaman, dan *Audio Dars*.
+- Keamanan eksklusif terpisah: kitab gratis bebas restriksi layar, sedangkan kitab berbayar dilindungi lisensi Ed25519 + X25519 (45 hari offline), `FLAG_SECURE` Android, notifikasi capture iOS, best-effort window/recorder guard macOS, dan penanda edisi forensik per pembeli.
 
 ## Brand Commitments
-- Bahasa visual: **Quiet Scholarly Architecture (Option B)** — tenang, kontras tinggi, fokus pada kitab dan penjualan resmi tanpa fitur sosial/kursus yang membebani antarmuka.
-- Privasi & Amanah: Bebas iklan, bebas pelacakan pihak ketiga, brankas AES-256 terikat lisensi perangkat, serta catatan mutalaah tetap milik pembaca sepenuhnya.
+- Bahasa visual: **Quiet Scholarly Architecture** — monokrom editorial, bebas iklan, bebas pelacakan pihak ketiga.

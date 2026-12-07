@@ -614,7 +614,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
       if (_book.dimensionsCm.isNotEmpty)
         (label: 'Format Cetak', value: _book.dimensionsCm),
       if (_book.publisherAr.isNotEmpty)
-        (label: 'Edisi & Penerbit', value: _book.publisherAr),
+        (label: 'Penerbit & Cetakan', value: _book.publisherAr),
     ];
 
     return Column(

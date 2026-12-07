@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app_transition.dart';
 
 class AppConfig {
-  /// Edisi khusus Guru: membuka seluruh 21 AI turats tanpa pembatasan langganan.
+  /// Penanda varian khusus pengajar untuk metadata rilis dan pelaporan.
   static const bool isGuruEdition =
       String.fromEnvironment('APP_EDITION') == 'guru';
 

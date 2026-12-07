@@ -146,7 +146,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       backgroundColor: OTColors.canvas(dark),
       appBar: AppBar(
         title: Text(
-          Loc.pick('Edisi Eksklusif', 'Exclusive Edition', 'الإصدار الخاص'),
+          Loc.pick('Kitab Eksklusif', 'Exclusive Book', 'الكتاب الخاص'),
         ),
       ),
       body: RefreshIndicator(
@@ -336,9 +336,9 @@ class _ExclusiveEditionShowcaseCard extends StatelessWidget {
       ),
       if (book.footnotesCount > 0)
         Loc.pick(
-          '${book.footnotesCount} hasyiyah tahkik, 11 skema, dan 5 indeks ilmiah',
-          '${book.footnotesCount} verified footnotes, 11 diagrams, and 5 scholarly indices',
-          '${book.footnotesCount} حاشية محقّقة و١١ مخططًا وخمسة فهارس علمية',
+          '${book.footnotesCount} hasyiyah tahkik dan catatan kaki ilmiah',
+          '${book.footnotesCount} verified scholarly footnotes',
+          '${book.footnotesCount} حاشية علمية محقّقة',
         ),
       Loc.pick(
         'Pencarian lintas bab & kalimat instan di brankas offline terenkripsi',
@@ -395,9 +395,9 @@ class _ExclusiveEditionShowcaseCard extends StatelessWidget {
                   ),
                   child: Text(
                     Loc.pick(
-                      '◆  EDISI EKSKLUSIF · MAKTABAH',
-                      '◆  EXCLUSIVE EDITION · MAKTABAH',
-                      '◆  إصدار خاص · المكتبة',
+                      '◆  KITAB EKSKLUSIF',
+                      '◆  EXCLUSIVE BOOK',
+                      '◆  الكتاب الخاص',
                     ),
                     style: OTTypography.metadataTag(
                       color: OTColors.onAccent(dark),
