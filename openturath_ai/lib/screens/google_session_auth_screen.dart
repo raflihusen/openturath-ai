@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
 import '../core/app_copy.dart';
-import '../core/app_platform.dart';
 import '../core/constants.dart';
 import '../core/design/ot_colors.dart';
 import '../core/google_rejection.dart';
@@ -104,6 +103,16 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
   String _recoveryReason = 'session-unverified';
   Timer? _watchdog;
   Timer? _shieldFailsafeTimer;
+  final List<DateTime> _renderCrashTimestamps = [];
+
+  bool _recordRenderCrashWithinLimit() {
+    final now = DateTime.now();
+    _renderCrashTimestamps.removeWhere(
+      (ts) => now.difference(ts) > const Duration(seconds: 60),
+    );
+    _renderCrashTimestamps.add(now);
+    return _renderCrashTimestamps.length <= 2;
+  }
 
   /// Skrip pelindung awal (AT_DOCUMENT_START) yang HANYA menyembunyikan host
   /// Notebook & myaccount agar tidak pernah melukis satu frame pun saat transisi.
@@ -1774,13 +1783,8 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
                                     ? widget.webViewBuilder!(
                                         context,
                                         InAppWebViewSettings(
-                                          userAgent: AppPlatform.isWindows
-                                              ? null
-                                              : (AppPlatform.isDesktop
-                                                  ? AppConstants
-                                                      .desktopUserAgent
-                                                  : AppConstants
-                                                      .chromeMobileUserAgent),
+                                          userAgent: AppConstants
+                                              .effectiveWebViewUserAgent,
                                           incognito: false,
                                           sharedCookiesEnabled:
                                               WebViewCookiePolicy
@@ -1804,13 +1808,8 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
                                           ),
                                         ]),
                                         initialSettings: InAppWebViewSettings(
-                                          userAgent: AppPlatform.isWindows
-                                              ? null
-                                              : (AppPlatform.isDesktop
-                                                  ? AppConstants
-                                                      .desktopUserAgent
-                                                  : AppConstants
-                                                      .chromeMobileUserAgent),
+                                          userAgent: AppConstants
+                                              .effectiveWebViewUserAgent,
                                           incognito: false,
                                           javaScriptEnabled: true,
                                           domStorageEnabled: true,
@@ -1911,13 +1910,25 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
                                             pageFinished: pageFinished,
                                           );
                                         },
-                                        // Proses halaman mati: muat ulang agar pengguna
-                                        // tidak tertinggal di layar kosong.
+                                        // Proses halaman mati: muat ulang maks 2x per 60 detik (circuit breaker, PERF-02).
                                         onRenderProcessGone:
-                                            (controller, detail) =>
-                                                controller.reload(),
+                                            (controller, detail) {
+                                          if (_recordRenderCrashWithinLimit()) {
+                                            controller.reload();
+                                          } else if (mounted) {
+                                            _showVerificationRecovery(
+                                                reason: 'render-crash-loop');
+                                          }
+                                        },
                                         onWebContentProcessDidTerminate:
-                                            (controller) => controller.reload(),
+                                            (controller) {
+                                          if (_recordRenderCrashWithinLimit()) {
+                                            controller.reload();
+                                          } else if (mounted) {
+                                            _showVerificationRecovery(
+                                                reason: 'render-crash-loop');
+                                          }
+                                        },
                                         onReceivedError:
                                             (controller, request, error) {
                                           debugPrint(

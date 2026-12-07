@@ -1193,6 +1193,30 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
     }
     _lastProgressAt = DateTime.now();
   }
+  final List<DateTime> _renderCrashTimestamps = [];
+
+  bool _recordRenderCrashWithinLimit() {
+    final now = DateTime.now();
+    _renderCrashTimestamps.removeWhere(
+      (ts) => now.difference(ts) > const Duration(seconds: 60),
+    );
+    _renderCrashTimestamps.add(now);
+    return _renderCrashTimestamps.length <= 2;
+  }
+
+  Future<bool> _isTrustedNotebookOrigin(
+    InAppWebViewController controller,
+  ) async {
+    try {
+      final url = await controller.getUrl();
+      return url != null &&
+          url.scheme == 'https' &&
+          NotebookNavigation.hosts.contains(url.host.toLowerCase());
+    } catch (_) {
+      return false;
+    }
+  }
+
   int _accessDeniedRetryCount = 0;
   bool _checkingReady = false;
   bool? _lastIsDark;
@@ -1316,6 +1340,10 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
         unawaited(
             widget.session.webController?.pause().catchError((Object _) {}) ??
                 Future<void>.value());
+        if (!widget.isActive) {
+          unawaited(
+              AgentSessionManager.instance.suspendBackgroundTab(widget.session));
+        }
       }
     }
   }
@@ -1350,11 +1378,7 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
 
   InAppWebViewSettings _buildWebViewSettings(bool isDark) =>
       InAppWebViewSettings(
-        userAgent: AppPlatform.isWindows
-            ? null
-            : (AppPlatform.isDesktop
-                ? AppConstants.desktopUserAgent
-                : AppConstants.chromeMobileUserAgent),
+        userAgent: AppConstants.effectiveWebViewUserAgent,
         incognito: false,
         javaScriptEnabled: true,
         domStorageEnabled: true,
@@ -1440,6 +1464,15 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
               (document.head || document.documentElement).appendChild(styleEl);
             }
             styleEl.textContent = ${isDark ? "'html, body { background-color: #18181B !important; color: #E4E4E7 !important; }'" : "'html, body { background-color: #FFFFFF !important; color: #18181B !important; }'"};
+
+            var dynStyleId = 'ot-dynamic-config-style';
+            var dynEl = document.getElementById(dynStyleId);
+            if (!dynEl) {
+              dynEl = document.createElement('style');
+              dynEl.id = dynStyleId;
+              (document.head || document.documentElement).appendChild(dynEl);
+            }
+            dynEl.textContent = ${jsonEncode(DynamicConfigService.instance.combinedSafeCss(isDark: isDark))};
 
             if (window.otNotebook && typeof window.otNotebook.setTheme === 'function') {
               window.otNotebook.setTheme($isDark);
@@ -2426,7 +2459,28 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
             onRenderProcessGone: (controller, detail) async {
               debugPrint(
                   '[OpenTurath] WebView render process gone (didCrash: ${detail.didCrash})');
-              _recoverDeadPage(controller);
+              if (_recordRenderCrashWithinLimit()) {
+                _recoverDeadPage(controller);
+              } else if (mounted) {
+                unawaited(DynamicConfigService.instance.recordRoomFailure());
+                TelemetryService.instance.leaveBreadcrumb(
+                    'render_crash_loop:${session.agent.id}',
+                    category: 'webview');
+                _readinessTimer?.cancel();
+                _inputRetryTimer?.cancel();
+                setState(() {
+                  session.isWebLoading = false;
+                  session.isSessionReady = false;
+                  session.isTimeoutError = true;
+                  session.failure = RoomFailure(
+                    stage: 'web-renderer',
+                    code: 'render-crash-loop',
+                    agentId: session.agent.id,
+                    attemptId: session.diagnosticAttemptId,
+                  );
+                  session.errorMessage = Loc.tr('roomRenderCrashLoop');
+                });
+              }
             },
             // Padanan WebKit (macOS): tanpa ini halaman menjadi kosong tanpa
             // loader maupun pesan.
@@ -2434,7 +2488,23 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
               debugPrint('[OpenTurath] WebKit content process terminated');
               AuthFailureReporter.reportOnce(
                   stage: 'room-load', code: 'webkit-process-terminated');
-              _recoverDeadPage(controller);
+              if (_recordRenderCrashWithinLimit()) {
+                _recoverDeadPage(controller);
+              } else if (mounted) {
+                unawaited(DynamicConfigService.instance.recordRoomFailure());
+                setState(() {
+                  session.isWebLoading = false;
+                  session.isSessionReady = false;
+                  session.isTimeoutError = true;
+                  session.failure = RoomFailure(
+                    stage: 'web-renderer',
+                    code: 'render-crash-loop',
+                    agentId: session.agent.id,
+                    attemptId: session.diagnosticAttemptId,
+                  );
+                  session.errorMessage = Loc.tr('roomRenderCrashLoop');
+                });
+              }
             },
             onWebViewCreated: (controller) {
               session.webController = controller;
@@ -2513,8 +2583,12 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
               );
               controller.addJavaScriptHandler(
                 handlerName: 'otChatLimitState',
-                callback: (args) {
-                  if (!mounted || args.isEmpty) return;
+                callback: (args) async {
+                  if (!mounted ||
+                      args.isEmpty ||
+                      !await _isTrustedNotebookOrigin(controller)) {
+                    return;
+                  }
                   final payload = args.first;
                   bool limited = false;
                   String? resetTime;
@@ -2544,8 +2618,12 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
               );
               controller.addJavaScriptHandler(
                 handlerName: 'otAnswerState',
-                callback: (args) {
-                  if (!mounted || args.isEmpty) return;
+                callback: (args) async {
+                  if (!mounted ||
+                      args.isEmpty ||
+                      !await _isTrustedNotebookOrigin(controller)) {
+                    return;
+                  }
                   final first = args.first;
                   String? state;
                   String? currentText;
@@ -2584,8 +2662,12 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
               );
               controller.addJavaScriptHandler(
                 handlerName: 'otAnswerChunk',
-                callback: (args) {
-                  if (!mounted || args.isEmpty) return;
+                callback: (args) async {
+                  if (!mounted ||
+                      args.isEmpty ||
+                      !await _isTrustedNotebookOrigin(controller)) {
+                    return;
+                  }
                   final first = args.first;
                   String text = '';
                   if (first is Map) {
@@ -2616,31 +2698,31 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
               controller.addJavaScriptHandler(
                 handlerName: 'otStopRequested',
                 callback: (args) async {
-                  // Hanya tab yang sedang tampil yang boleh menampilkan dialog.
+                  // Hanya tab yang sedang tampil dan origin NotebookLM sah yang boleh menampilkan dialog (SEC-09).
                   if (!mounted ||
                       AgentSessionManager.instance.activeTab != session) {
                     return false;
                   }
+                  final trusted = await _isTrustedNotebookOrigin(controller);
+                  if (!trusted || !mounted || !context.mounted) return false;
                   return showStopGeneratingDialog(context);
                 },
               );
               controller.addJavaScriptHandler(
                 handlerName: 'otDismissMenu',
-                callback: (args) {
-                  // The page reports one tap through several pointer events.
-                  // Only the first may close the menu; a later call with no
-                  // menu open would otherwise pop the study room itself.
-                  if (mounted && session.isMenuOpen) {
-                    setState(() => session.isMenuOpen = false);
-                    final nav = Navigator.of(context, rootNavigator: false);
-                    if (nav.canPop()) {
-                      nav.pop();
-                    } else {
-                      final rootNav =
-                          Navigator.of(context, rootNavigator: true);
-                      if (rootNav.canPop()) {
-                        rootNav.pop();
-                      }
+                callback: (args) async {
+                  if (!mounted || !session.isMenuOpen) return false;
+                  final trusted = await _isTrustedNotebookOrigin(controller);
+                  if (!trusted || !mounted || !context.mounted) return false;
+                  setState(() => session.isMenuOpen = false);
+                  final nav = Navigator.of(context, rootNavigator: false);
+                  if (nav.canPop()) {
+                    nav.pop();
+                  } else {
+                    final rootNav =
+                        Navigator.of(context, rootNavigator: true);
+                    if (rootNav.canPop()) {
+                      rootNav.pop();
                     }
                   }
                   return true;

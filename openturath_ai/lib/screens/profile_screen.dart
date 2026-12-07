@@ -25,6 +25,7 @@ import '../models/user_model.dart';
 import '../models/agent_model.dart';
 import '../services/agent_service.dart';
 import '../services/auth_service.dart';
+import '../services/persistent_google_session.dart';
 import '../core/navigation_guard.dart';
 import '../core/membership_pass_state.dart';
 import '../widgets/legal_document_sheet.dart';
@@ -1075,6 +1076,27 @@ class _MembershipPass extends StatelessWidget {
                   Text(email.replaceAll('@', '@\u200b'),
                       textDirection: TextDirection.ltr,
                       style: OTTypography.caption(color: muted)),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _StatusDotLabel(
+                      label: Loc.tr('statusAppAccount'),
+                      ok: email.isNotEmpty,
+                      ink: ink,
+                      muted: muted,
+                    ),
+                    _StatusDotLabel(
+                      label: Loc.tr('statusAiSession'),
+                      ok: (PersistentGoogleSession.instance.verifiedOwner ?? '')
+                          .isNotEmpty,
+                      ink: ink,
+                      muted: muted,
+                    ),
+                  ],
+                ),
               ])),
           if (summary.isOpen) ...[
             const SizedBox(width: 8),
@@ -1336,6 +1358,42 @@ class _SettingsTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _StatusDotLabel extends StatelessWidget {
+  const _StatusDotLabel({
+    required this.label,
+    required this.ok,
+    required this.ink,
+    required this.muted,
+  });
+  final String label;
+  final bool ok;
+  final Color ink;
+  final Color muted;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: ok ? ink : Colors.transparent,
+            border: Border.all(color: ok ? ink : muted, width: 1.2),
+          ),
+        ),
+        const SizedBox(width: 5),
+        Text(
+          '$label: ${ok ? Loc.tr('statusConnected') : Loc.tr('statusNeedsAttention')}',
+          style: OTTypography.caption(color: ok ? ink : muted),
+        ),
+      ],
     );
   }
 }

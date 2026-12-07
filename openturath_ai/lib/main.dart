@@ -32,6 +32,7 @@ import 'models/field_model.dart';
 import 'firebase_options.dart';
 
 import 'core/app_config.dart';
+import 'core/constants.dart';
 import 'services/auth_service.dart';
 import 'widgets/vip_exclusive_dialog.dart';
 import 'core/app_transition.dart';
@@ -112,6 +113,7 @@ Future<void> main() async {
     }(),
     () async {
       try {
+        await AppConstants.initRuntimeUserAgents();
         await AppConfig.init().timeout(const Duration(seconds: 8));
         final prefs = await SharedPreferences.getInstance()
             .timeout(const Duration(seconds: 6));

@@ -1,25 +1,57 @@
+import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 class AppConstants {
   // ── App Info ──────────────────────────────────────────────────
   static const String appName = 'OpenTurath AI';
   static const String appTagline = 'AI for Islamic Scholarship';
 
-  // ── User Agent Desktop Resmi (Safari macOS / Chrome Windows) ──
-  static const String desktopSafariUserAgent =
-      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Safari/605.1.15';
+  // ── Runtime User Agent (REL-08: derived from live OS/WebView engine) ──
+  static String? _runtimeAndroidUserAgent;
+  static String? _runtimeMacUserAgent;
 
-  static const String desktopWindowsUserAgent =
-      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+  static Future<void> initRuntimeUserAgents() async {
+    if (kIsWeb) return;
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      try {
+        final ua = await const MethodChannel('com.openturath.ai/native_launcher')
+            .invokeMethod<String>('getRuntimeUserAgent')
+            .timeout(const Duration(seconds: 2));
+        if (ua != null && ua.trim().isNotEmpty) {
+          _runtimeAndroidUserAgent = ua.trim();
+        }
+      } catch (_) {}
+    } else if (defaultTargetPlatform == TargetPlatform.macOS) {
+      final verMatch =
+          RegExp(r'Version\s+(\d+)\.(\d+)').firstMatch(Platform.operatingSystemVersion);
+      final major = verMatch?.group(1) ?? '15';
+      final minor = verMatch?.group(2) ?? '0';
+      _runtimeMacUserAgent =
+          'Mozilla/5.0 (Macintosh; Intel Mac OS X ${major}_$minor) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/$major.$minor Safari/605.1.15';
+    }
+  }
 
-  static String get desktopUserAgent =>
+  /// Dynamic WebView User-Agent matching the host engine at runtime (`null` lets
+  /// WebView2/Chromium supply its genuine native UA without hardcoded version drift).
+  static String? get effectiveWebViewUserAgent {
+    if (kIsWeb) return null;
+    if (defaultTargetPlatform == TargetPlatform.windows) return null;
+    if (defaultTargetPlatform == TargetPlatform.macOS) {
+      return _runtimeMacUserAgent;
+    }
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return _runtimeAndroidUserAgent;
+    }
+    return null;
+  }
+
+  static String? get desktopUserAgent =>
       (!kIsWeb && defaultTargetPlatform == TargetPlatform.macOS)
-          ? desktopSafariUserAgent
-          : desktopWindowsUserAgent;
+          ? _runtimeMacUserAgent
+          : null;
 
-  // ── Chrome Mobile User Agent Resmi (Android WebView) ──
-  static const String chromeMobileUserAgent =
-      'Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+  static String? get chromeMobileUserAgent => _runtimeAndroidUserAgent;
 
   // ── Firestore Collections ─────────────────────────────────────
   static const String colUsers = 'users';

@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../core/app_config.dart';
 import '../core/app_platform.dart';
 import '../core/entitlement_keys.dart';
@@ -193,6 +195,7 @@ class AgentSessionManager extends ChangeNotifier {
     }
     _isOpen = true;
     notifyListeners();
+    persistOpenTabs();
     return true;
   }
 
@@ -227,6 +230,60 @@ class AgentSessionManager extends ChangeNotifier {
             );
       } catch (_) {}
       notifyListeners();
+    }
+  }
+
+  static const String _savedTabsKey = 'ot_saved_open_tabs_v1';
+
+  /// Suspends an inactive background tab on mobile (PERF-02): releases the
+  /// underlying Chromium WebView renderer while keeping the tab slot, URL, and
+  /// chat messages intact so switching back reloads seamlessly without OOM.
+  Future<void> suspendBackgroundTab(AgentSessionTab tab) async {
+    if (tab.webController == null) return;
+    try {
+      await tab.disposeWebResources();
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  /// Releases background WebViews on mobile devices under memory pressure.
+  Future<void> trimIdleMobileTabs({bool keepActive = false}) async {
+    if (AppPlatform.isDesktop) return;
+    for (var i = 0; i < _tabs.length; i++) {
+      if (keepActive && i == _activeIndex) continue;
+      await suspendBackgroundTab(_tabs[i]);
+    }
+  }
+
+  Future<void> persistOpenTabs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final payload = _tabs
+          .map((t) => {'id': t.agent.id, 'url': t.resolvedUrl ?? ''})
+          .toList();
+      await prefs.setString(_savedTabsKey, jsonEncode({
+        'activeIndex': _activeIndex,
+        'tabs': payload,
+      }));
+    } catch (_) {}
+  }
+
+  Future<List<String>> restoreSavedTabAgentIds() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_savedTabsKey);
+      if (raw == null || raw.isEmpty) return const [];
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return const [];
+      final tabs = decoded['tabs'];
+      if (tabs is! List) return const [];
+      return tabs
+          .whereType<Map>()
+          .map((m) => (m['id'] ?? '').toString().trim())
+          .where((id) => id.isNotEmpty)
+          .toList();
+    } catch (_) {
+      return const [];
     }
   }
 

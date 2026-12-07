@@ -125,6 +125,27 @@ class _PaymentCheckoutSheetState extends State<PaymentCheckoutSheet> {
   String? _inquiryMessageKey;
   final _completion = CheckoutCompletion();
   BuildContext? _confirmationContext;
+  InAppWebViewController? _checkoutWebController;
+  bool _qrZoomed = false;
+
+  Future<void> _toggleQrZoom() async {
+    final next = !_qrZoomed;
+    setState(() => _qrZoomed = next);
+    final controller = _checkoutWebController;
+    if (controller == null) return;
+    try {
+      await controller.setSettings(
+        settings: InAppWebViewSettings(
+          supportZoom: true,
+          builtInZoomControls: true,
+          displayZoomControls: false,
+          userAgent: AppConstants.effectiveWebViewUserAgent,
+          forceDark: ForceDark.OFF,
+        ),
+      );
+      await controller.zoomBy(zoomFactor: next ? 1.35 : 0.74, animated: true);
+    } catch (_) {}
+  }
 
   @override
   void initState() {
@@ -629,6 +650,18 @@ class _PaymentCheckoutSheetState extends State<PaymentCheckoutSheet> {
                               ),
                             ),
 
+                            // Tombol Zoom QRIS agar mudah dipindai
+                            IconButton(
+                              onPressed: _toggleQrZoom,
+                              icon: Icon(
+                                _qrZoomed
+                                    ? Icons.zoom_out_rounded
+                                    : Icons.zoom_in_rounded,
+                                size: 20,
+                                color: textSecondary,
+                              ),
+                              tooltip: Loc.tr('checkoutZoomQr'),
+                            ),
                             // Tombol Cek Manual Status (jangan reload WebView agar QRIS/VA tidak hilang)
                             IconButton(
                               onPressed: _isChecking
@@ -748,12 +781,11 @@ class _PaymentCheckoutSheetState extends State<PaymentCheckoutSheet> {
                                 // Jangan aktifkan ForceDark pada Midtrans Snap agar kode QRIS tidak terbalik warna.
                                 forceDark: ForceDark.OFF,
                                 transparentBackground: false,
-                                userAgent: AppPlatform.isWindows
-                                    ? null
-                                    : (AppPlatform.isDesktop
-                                        ? AppConstants.desktopUserAgent
-                                        : AppConstants.chromeMobileUserAgent),
+                                userAgent: AppConstants.effectiveWebViewUserAgent,
                               ),
+                              onWebViewCreated: (controller) {
+                                _checkoutWebController = controller;
+                              },
                               onCreateWindow:
                                   (controller, createWindowAction) async {
                                 final targetUrl =

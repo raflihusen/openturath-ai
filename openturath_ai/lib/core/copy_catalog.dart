@@ -3498,4 +3498,54 @@ const copyCatalog = <String, List<String>>{
     "retrying automatically in {0}s.",
     "إعادة المحاولة تلقائيًا خلال {0} ثانية."
   ],
+  "roomRenderCrashLoop": [
+    "Halaman AI mengalami gangguan berulang pada perangkat ini. Ketuk Coba lagi atau kirim laporan.",
+    "The AI view encountered repeated renderer interruptions on this device. Tap Retry or send a report.",
+    "واجهت صفحة الذكاء الاصطناعي توقفًا متكررًا. اضغط إعادة المحاولة أو أرسل تقريرًا."
+  ],
+  "comingSoonLabel": [
+    "Belum tersedia",
+    "Coming Soon",
+    "غير متاح حالياً"
+  ],
+  "scholarKhazanahTitle": [
+    "Khazanah Ulama",
+    "Scholar Khazanah",
+    "تراث العلماء"
+  ],
+  "previousAction": [
+    "Sebelumnya",
+    "Previous",
+    "السابق"
+  ],
+  "nextAction": [
+    "Berikutnya",
+    "Next",
+    "التالي"
+  ],
+  "statusAppAccount": [
+    "Akun aplikasi",
+    "App account",
+    "حساب التطبيق"
+  ],
+  "statusAiSession": [
+    "Sesi AI",
+    "AI session",
+    "جلسة الذكاء"
+  ],
+  "statusConnected": [
+    "Tersambung",
+    "Connected",
+    "متصل"
+  ],
+  "statusNeedsAttention": [
+    "Perlu verifikasi",
+    "Needs check",
+    "بحاجة للتحقق"
+  ],
+  "checkoutZoomQr": [
+    "Perbesar / Atur Zoom QRIS",
+    "Zoom QRIS",
+    "تكبير رمز الدفع"
+  ],
 };

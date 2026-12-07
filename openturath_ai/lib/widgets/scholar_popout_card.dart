@@ -272,7 +272,7 @@ class _ScholarPopoutCardState extends State<ScholarPopoutCard> {
                                                 overflow: TextOverflow.clip,
                                                 style: TextStyle(
                                                   fontFamily: 'NativeArabicUI',
-                                                  fontSize: 44,
+                                                  fontSize: OTFontSize.s36,
                                                   fontWeight: FontWeight.w700,
                                                   height: 1.5,
                                                   color: ink.withValues(
@@ -444,7 +444,7 @@ class _ScholarPopoutCardState extends State<ScholarPopoutCard> {
                                                     style: OTTypography.body(
                                                       color: muted,
                                                     ).copyWith(
-                                                      fontSize: 13.5,
+                                                      fontSize: OTFontSize.s14,
                                                       height: 1.45,
                                                     ),
                                                   ),
@@ -460,8 +460,8 @@ class _ScholarPopoutCardState extends State<ScholarPopoutCard> {
                                                       color: muted,
                                                     ).copyWith(
                                                       fontSize: isCompact
-                                                          ? 11.5
-                                                          : 12.5,
+                                                          ? OTFontSize.s11
+                                                          : OTFontSize.s12,
                                                     ),
                                                   ),
                                                 ],
@@ -549,7 +549,7 @@ class _ScholarPopoutCardState extends State<ScholarPopoutCard> {
                                                             .caption(
                                                           color: muted,
                                                         ).copyWith(
-                                                          fontSize: 12.5,
+                                                          fontSize: OTFontSize.s12,
                                                           fontWeight:
                                                               FontWeight.w500,
                                                         ),

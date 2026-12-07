@@ -505,7 +505,8 @@ class ProductPricingService {
       }
     }
 
-    // 2. Fallback Sekunder: Firestore app_config/pricing
+    // 2. Legacy Fallback Sekunder: Firestore app_config/pricing
+    // (hanya dibaca bila endpoint VPS /api/v1/catalog/offers gagal; VPS tetap otoritas tunggal).
     try {
       Map<String, dynamic>? data;
       if (firestore == null && FirestorePublicDoc.preferRestOnCurrentPlatform) {

@@ -32,25 +32,46 @@ class NotebookNavigation {
                   .split('/')
                   .any(const {'login', 'signin', 'servicelogin'}.contains)));
 
+  static const _signInHosts = {
+    'accounts.google.com',
+    'accounts.google.co.id',
+    'myaccount.google.com',
+    'accounts.youtube.com',
+    'consent.google.com',
+    'consent.youtube.com',
+    'ogs.google.com',
+    'apis.google.com',
+    'accounts.googleapis.com',
+    'policies.google.com',
+    'support.google.com',
+    'ssl.gstatic.com',
+    'www.gstatic.com',
+    'fonts.gstatic.com',
+    'www.recaptcha.net',
+    'recaptcha.net',
+  };
+
   /// Halaman milik Google yang dilewati selama proses masuk (verifikasi dua
-  /// langkah, penyetelan sesi). Hanya HTTPS ke domain Google; halaman ini
-  /// ditampilkan apa adanya, tanpa skrip dari aplikasi.
+  /// langkah, penyetelan sesi). Hanya HTTPS ke host autentikasi eksplisit (SEC-09);
+  /// halaman ini ditampilkan apa adanya, tanpa skrip dari aplikasi.
   static bool signInFlow(Uri uri) {
     if (notebook(uri)) return false;
-    if (uri.scheme == 'about' || uri.scheme == 'data' || uri.scheme == 'blob') {
-      return true;
+    if (uri.scheme == 'about') {
+      return uri.toString() == 'about:blank';
     }
     if (!_trustedHttps(uri)) return false;
     final host = uri.host.toLowerCase();
-    return authentication(uri) ||
-        host == 'google.com' ||
-        (host.endsWith('.google.com') && !hosts.contains(host)) ||
-        host.endsWith('.google.co.id') ||
-        host.endsWith('.gstatic.com') ||
-        host.endsWith('.googleusercontent.com') ||
-        host == 'accounts.youtube.com' ||
-        host == 'consent.youtube.com' ||
-        host.endsWith('.googleapis.com') ||
+    if (authentication(uri) || _signInHosts.contains(host)) {
+      return true;
+    }
+    if (host == 'www.google.com' || host == 'google.com') {
+      final path = uri.path.toLowerCase();
+      return path.startsWith('/recaptcha') ||
+          path.startsWith('/signin') ||
+          path.startsWith('/accounts') ||
+          path.startsWith('/sorry');
+    }
+    return host.endsWith('.gstatic.com') ||
         host.endsWith('.recaptcha.net') ||
         RegExp(r'^accounts\.google\.[a-z.]{2,6}$').hasMatch(host);
   }

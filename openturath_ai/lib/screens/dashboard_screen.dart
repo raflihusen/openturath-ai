@@ -39,7 +39,6 @@ import '../widgets/update_ready_dialog.dart';
 import '../widgets/specialist_card.dart';
 import '../widgets/library_bottom_sheet.dart';
 import '../widgets/tahqiq_khazanah_dialog.dart';
-import '../widgets/tahawwulat_hero.dart';
 import '../core/product_pricing.dart';
 import 'main_shell_screen.dart';
 import '../services/bookmark_service.dart';
@@ -619,8 +618,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                     fieldId: agent.fieldId,
                                     scopeLabel: null,
                                     statusLabel: agent.isComingSoon
-                                        ? reviewCopy('Belum tersedia',
-                                            'غير متاح حالياً', 'Coming Soon')
+                                        ? Loc.tr('comingSoonLabel')
                                         : null,
                                     isLocked: agent.isComingSoon,
                                     onOpen: () => _openNotebook(agent, user),
@@ -721,8 +719,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                       final countText = activeMembers.isNotEmpty
                                           ? AppCopy.assistantsAvailableCount(
                                               activeMembers.length)
-                                          : reviewCopy('Belum tersedia',
-                                              'غير متاح حالياً', 'Coming Soon');
+                                          : Loc.tr('comingSoonLabel');
                                       final discLabel = Loc.isArabic
                                           ? Loc.text(disc.name)
                                           : 'AI ${Loc.text(disc.name)}';
@@ -826,15 +823,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
                                             Text(
-                                              reviewCopy(
-                                                'Khazanah Ulama',
-                                                'تراث العلماء',
-                                                'Scholar Khazanah',
-                                              ),
-                                              style: ScholarlyFonts.outfit(
-                                                fontSize: OTFontSize.s16,
-                                                fontWeight: FontWeight.w700,
-                                                letterSpacing: -0.2,
+                                              Loc.tr('scholarKhazanahTitle'),
+                                              style: OTTypography.cardTitle(
                                                 color: textPrimary,
                                               ),
                                             ),
@@ -858,7 +848,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                                 style: OTTypography.caption(
                                                   color: textSecondary,
                                                 ).copyWith(
-                                                  fontSize: 11,
+                                                  fontSize: OTFontSize.s11,
                                                   fontWeight: FontWeight.w600,
                                                 ),
                                               ),
@@ -873,10 +863,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                               IconButton(
                                                 visualDensity:
                                                     VisualDensity.compact,
-                                                tooltip: reviewCopy(
-                                                    'Sebelumnya',
-                                                    'السابق',
-                                                    'Previous'),
+                                                tooltip: Loc.tr('previousAction'),
                                                 onPressed: () =>
                                                     scrollScholars(-472),
                                                 icon: Icon(
@@ -888,10 +875,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                               IconButton(
                                                 visualDensity:
                                                     VisualDensity.compact,
-                                                tooltip: reviewCopy(
-                                                    'Berikutnya',
-                                                    'التالي',
-                                                    'Next'),
+                                                tooltip: Loc.tr('nextAction'),
                                                 onPressed: () =>
                                                     scrollScholars(472),
                                                 icon: Icon(
