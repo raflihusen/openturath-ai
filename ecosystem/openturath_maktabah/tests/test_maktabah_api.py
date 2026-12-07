@@ -936,3 +936,86 @@ def test_admin_panel_csp_escaped_and_storage_traversal_guard(tmp_path: Path) -> 
     priv_ext = client.get("/api/v1/maktabah/files/public?key=foo/bar.otbook")
     assert priv_ext.status_code == 403
 
+
+def test_dynamic_ota_free_package_and_reading_completion_sync(tmp_path: Path) -> None:
+    settings = _make_settings(tmp_path)
+    pdf_path = tmp_path / "ota.pdf"
+    _make_sample_pdf(pdf_path, pages=24)
+    free_manifest = package_book(pdf_path=pdf_path, out_dir=settings.books_storage_dir / "kitab_ota_free", book_id="kitab_ota_free")
+    paid_manifest = package_book(pdf_path=pdf_path, out_dir=settings.books_storage_dir / "syarh_al_usus", book_id="syarh_al_usus")
+
+    app = create_app(settings)
+    client = TestClient(app)
+
+    client.post(
+        "/api/v1/maktabah/admin/books",
+        headers={"X-Admin-Token": settings.admin_token},
+        json={
+            "book_id": "kitab_ota_free",
+            "title_ar": "رسالة التحولات",
+            "title_id": "Risalah OTA Gratis",
+            "author_ar": "الحبيب أبو بكر",
+            "page_count": 24,
+            "is_free": True,
+            "price_idr": 0,
+            "otbook_object_key": f"kitab_ota_free/{free_manifest['otbook_filename']}",
+            "otbook_size": free_manifest["otbook_size"],
+            "otbook_sha256": free_manifest["otbook_sha256"],
+            "sample_object_key": f"kitab_ota_free/{free_manifest['sample_filename']}",
+            "cover_object_key": f"kitab_ota_free/{free_manifest['cover_filename']}",
+            "cek_b64": free_manifest["cek_b64"],
+        },
+    )
+    client.post(
+        "/api/v1/maktabah/admin/books",
+        headers={"X-Admin-Token": settings.admin_token},
+        json={
+            "book_id": "syarh_al_usus",
+            "title_ar": "شرح الأسس",
+            "title_id": "Syarh al-Usus",
+            "author_ar": "الحبيب أبو بكر",
+            "page_count": 24,
+            "is_free": False,
+            "price_idr": 99000,
+            "otbook_object_key": f"syarh_al_usus/{paid_manifest['otbook_filename']}",
+            "otbook_size": paid_manifest["otbook_size"],
+            "otbook_sha256": paid_manifest["otbook_sha256"],
+            "sample_object_key": f"syarh_al_usus/{paid_manifest['sample_filename']}",
+            "cover_object_key": f"syarh_al_usus/{paid_manifest['cover_filename']}",
+            "cek_b64": paid_manifest["cek_b64"],
+        },
+    )
+
+    # Free OTA book accessible without login
+    pkg = client.get("/api/v1/maktabah/books/kitab_ota_free/free-package")
+    assert pkg.status_code == 200
+    assert pkg.json()["free_cek_sealed_b64"]
+    assert pkg.json()["otbook_sha256"] == free_manifest["otbook_sha256"]
+
+    # Exclusive paid flagship rejected on free-package endpoint
+    deny = client.get("/api/v1/maktabah/books/syarh_al_usus/free-package")
+    assert deny.status_code == 403
+
+    # Reading sync persists is_completed and completed_at
+    otp = client.post("/api/v1/maktabah/auth/request-otp", json={"email": "khatam@example.com"}).json()["dev_otp"]
+    token = client.post("/api/v1/maktabah/auth/verify-otp", json={"email": "khatam@example.com", "code": otp}).json()["token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    sync_res = client.post(
+        "/api/v1/maktabah/sync",
+        headers=headers,
+        json={
+            "book_id": "kitab_ota_free",
+            "last_pdf_page": 24,
+            "last_printed_page": 24,
+            "is_completed": True,
+            "completed_at": "2026-12-07T12:00:00Z",
+            "bookmarks": [],
+            "notes": [],
+        },
+    )
+    assert sync_res.status_code == 200
+    items = client.get("/api/v1/maktabah/sync", headers=headers).json()["items"]
+    assert items[0]["is_completed"] is True
+    assert items[0]["completed_at"] == "2026-12-07T12:00:00Z"
+
+

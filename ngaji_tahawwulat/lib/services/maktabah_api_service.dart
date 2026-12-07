@@ -497,7 +497,9 @@ class MaktabahApiService {
               b.footnotesCount > 0 ? b.footnotesCount : existing.footnotesCount,
           tocCount: b.tocCount > 0 ? b.tocCount : existing.tocCount,
           hasReflow: existing.hasReflow && b.hasReflow,
-          isFree: BundledFreeBookKeys.hasKey(b.bookId),
+          isFree: existing.isFree ||
+              BundledFreeBookKeys.hasKey(b.bookId) ||
+              (b.isFree && b.bookId != 'syarh_al_usus'),
           isOwned: b.isOwned || existing.isOwned,
           priceIdr: b.priceIdr,
           regularPriceIdr: b.regularPriceIdr,
@@ -538,6 +540,8 @@ class MaktabahApiService {
   }
 
   Future<MaktabahCatalogSnapshot> fetchCatalog({bool allowCacheFallback = true}) async {
+    await BundledFreeBookKeys.loadRuntimeKeys();
+    unawaited(OtbookVaultService.warmSupportRoot());
     MaktabahCatalogSnapshot? bundled;
     try {
       bundled = await loadBundledCatalog();
@@ -716,6 +720,47 @@ class MaktabahApiService {
     required OtbookVaultService vault,
     void Function(int received, int total)? onProgress,
   }) async {
+    await BundledFreeBookKeys.loadRuntimeKeys();
+    final isPublicFreeBook = book.isFree && book.bookId != 'syarh_al_usus';
+    if (isPublicFreeBook &&
+        !BundledFreeBookKeys.hasBundledAsset(
+          book.bookId,
+          bookVersion: book.bookVersion,
+        )) {
+      try {
+        final res = await _client
+            .get(
+              _uri('/books/${Uri.encodeComponent(book.bookId)}/free-package'),
+              headers: await _headers(withAuth: false),
+            )
+            .timeout(const Duration(seconds: 12));
+        final data = _parseBodyOrThrow(res);
+        final ver = (data['book_version'] as num?)?.toInt() ?? book.bookVersion;
+        final sha = (data['otbook_sha256'] ?? book.otbookSha256).toString();
+        final dlUrl = (data['download_url'] ?? '').toString();
+        final sealedB64 = (data['free_cek_sealed_b64'] ?? '').toString();
+        if (sealedB64.isNotEmpty) {
+          await BundledFreeBookKeys.registerRuntimeFreeKey(
+            bookId: book.bookId,
+            bookVersion: ver,
+            sealedB64: sealedB64,
+          );
+        }
+        if (dlUrl.isNotEmpty) {
+          await vault.downloadOtbook(
+            url: dlUrl,
+            bookId: book.bookId,
+            bookVersion: ver,
+            expectedSha256: sha,
+            onProgress: onProgress,
+          );
+          return;
+        }
+      } catch (_) {
+        // Fallback ke alur lisensi terautentikasi bila login tersedia
+      }
+    }
+
     final lic = await requestBookLicense(book.bookId);
     final sha = (lic.license['otbook_sha256'] ?? book.otbookSha256).toString();
     final version = (lic.license['book_version'] as num?)?.toInt() ?? book.bookVersion;
@@ -841,19 +886,37 @@ class MaktabahApiService {
     _parseBodyOrThrow(res);
   }
 
-  Future<List<TocEntry>> fetchBookToc(String bookId) async {
-    try {
-      final raw = await rootBundle.loadString('assets/tocs/$bookId.json');
-      final decoded = jsonDecode(raw);
-      if (decoded is List) {
-        final local = decoded
-            .whereType<Map>()
-            .map((e) => TocEntry.fromJson(Map<String, dynamic>.from(e)))
-            .toList();
-        if (local.isNotEmpty) return local;
-      }
-    } catch (_) {}
+  Future<List<TocEntry>> fetchBookToc(
+    String bookId, {
+    int? bookVersion,
+    OtbookVaultService? vault,
+  }) async {
+    final resolvedVault = vault ?? OtbookVaultService();
+    final version = bookVersion ?? 1;
+    final isBundledVersion =
+        BundledFreeBookKeys.hasBundledAsset(bookId, bookVersion: version) ||
+            (bookId == 'syarh_al_usus' && version <= 2);
 
+    // 1. Cek TOC OTA tersimpan lokal untuk versi aktif
+    final cachedOta = await resolvedVault.readCachedOtaToc(bookId, version);
+    if (cachedOta.isNotEmpty) return cachedOta;
+
+    // 2. Jika versi terbundel di aset dan tidak ada pembaruan OTA versi baru, baca instan
+    if (isBundledVersion) {
+      try {
+        final raw = await rootBundle.loadString('assets/tocs/$bookId.json');
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          final local = decoded
+              .whereType<Map>()
+              .map((e) => TocEntry.fromJson(Map<String, dynamic>.from(e)))
+              .toList();
+          if (local.isNotEmpty) return local;
+        }
+      } catch (_) {}
+    }
+
+    // 3. Unduh TOC OTA dari server & simpan di cache offline untuk pembukaan berikutnya
     try {
       final res = await _client
           .get(
@@ -862,11 +925,34 @@ class MaktabahApiService {
           )
           .timeout(const Duration(seconds: 8));
       final data = _parseBodyOrThrow(res);
-      final remote = (data['entries'] as List? ?? [])
+      final rawEntries = (data['entries'] as List? ?? [])
           .whereType<Map>()
-          .map((e) => TocEntry.fromJson(Map<String, dynamic>.from(e)))
+          .map((e) => Map<String, dynamic>.from(e))
           .toList();
-      if (remote.isNotEmpty) return remote;
+      final remote = rawEntries.map(TocEntry.fromJson).toList();
+      if (remote.isNotEmpty) {
+        final remoteVer = (data['book_version'] as num?)?.toInt() ?? version;
+        unawaited(
+          resolvedVault.cacheOtaToc(
+            bookId: bookId,
+            bookVersion: remoteVer,
+            rawEntries: rawEntries,
+          ),
+        );
+        return remote;
+      }
+    } catch (_) {}
+
+    // 4. Fallback darurat ke aset bawaan bila offline saat pembaruan TOC
+    try {
+      final raw = await rootBundle.loadString('assets/tocs/$bookId.json');
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        return decoded
+            .whereType<Map>()
+            .map((e) => TocEntry.fromJson(Map<String, dynamic>.from(e)))
+            .toList();
+      }
     } catch (_) {}
 
     return const [];

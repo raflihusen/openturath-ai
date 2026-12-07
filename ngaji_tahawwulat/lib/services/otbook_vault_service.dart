@@ -24,6 +24,22 @@ class OtbookVaultService {
 
   final Directory? _vaultDirOverride;
   final Dio _dio;
+  static String? _cachedSupportRootPath;
+
+  static Future<void> warmSupportRoot() async {
+    if (_cachedSupportRootPath != null) return;
+    try {
+      final supportDir = await getApplicationSupportDirectory();
+      _cachedSupportRootPath = supportDir.path;
+    } catch (_) {}
+  }
+
+  static File? resolveCachedCoverSync(String bookId, int bookVersion) {
+    final root = _cachedSupportRootPath;
+    if (root == null) return null;
+    final f = File(p.join(root, 'ota_cache', 'covers', '${bookId}_v$bookVersion.webp'));
+    return f.existsSync() && f.lengthSync() > 128 ? f : null;
+  }
 
   Future<Directory> getVaultDirectory() async {
     final override = _vaultDirOverride;
@@ -39,6 +55,92 @@ class OtbookVaultService {
       await dir.create(recursive: true);
     }
     return dir;
+  }
+
+  Future<Directory> getOtaCoversDirectory() async {
+    final override = _vaultDirOverride;
+    final root = override ?? await getApplicationSupportDirectory();
+    if (override == null) {
+      _cachedSupportRootPath ??= root.path;
+    }
+    final dir = Directory(p.join(root.path, 'ota_cache', 'covers'));
+    if (!await dir.exists()) {
+      await dir.create(recursive: true);
+    }
+    return dir;
+  }
+
+  Future<Directory> getOtaTocsDirectory() async {
+    final override = _vaultDirOverride;
+    final root = override ?? await getApplicationSupportDirectory();
+    if (override == null) {
+      _cachedSupportRootPath ??= root.path;
+    }
+    final dir = Directory(p.join(root.path, 'ota_cache', 'tocs'));
+    if (!await dir.exists()) {
+      await dir.create(recursive: true);
+    }
+    return dir;
+  }
+
+  Future<File> getOtaCoverFile(String bookId, int bookVersion) async {
+    final dir = await getOtaCoversDirectory();
+    return File(p.join(dir.path, '${bookId}_v$bookVersion.webp'));
+  }
+
+  Future<File?> ensureOtaCoverCached({
+    required String bookId,
+    required int bookVersion,
+    required String coverUrl,
+  }) async {
+    if (coverUrl.trim().isEmpty) return null;
+    final target = await getOtaCoverFile(bookId, bookVersion);
+    if (await target.exists() && await target.length() > 128) {
+      return target;
+    }
+    try {
+      final part = File('${target.path}.part');
+      await _dio.download(coverUrl, part.path);
+      if (await part.exists() && await part.length() > 128) {
+        if (await target.exists()) await target.delete();
+        return part.rename(target.path);
+      }
+      if (await part.exists()) await part.delete();
+    } catch (_) {}
+    return null;
+  }
+
+  Future<File> getOtaTocFile(String bookId, int bookVersion) async {
+    final dir = await getOtaTocsDirectory();
+    return File(p.join(dir.path, '${bookId}_v$bookVersion.json'));
+  }
+
+  Future<void> cacheOtaToc({
+    required String bookId,
+    required int bookVersion,
+    required List<Map<String, dynamic>> rawEntries,
+  }) async {
+    if (rawEntries.isEmpty) return;
+    final target = await getOtaTocFile(bookId, bookVersion);
+    final part = File('${target.path}.part');
+    await part.writeAsString(jsonEncode(rawEntries), flush: true);
+    if (await target.exists()) await target.delete();
+    await part.rename(target.path);
+  }
+
+  Future<List<TocEntry>> readCachedOtaToc(String bookId, int bookVersion) async {
+    try {
+      final f = await getOtaTocFile(bookId, bookVersion);
+      if (!await f.exists()) return const [];
+      final decoded = jsonDecode(await f.readAsString());
+      if (decoded is! List) return const [];
+      return decoded
+          .whereType<Map>()
+          .map((e) => TocEntry.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
   }
 
   Future<File> getOtbookFile(String bookId, int bookVersion) async {
@@ -58,7 +160,10 @@ class OtbookVaultService {
 
   bool isBundledFreeBookAvailable(MaktabahBook book) =>
       book.isFree &&
-      BundledFreeBookKeys.hasKey(book.bookId, bookVersion: book.bookVersion);
+      BundledFreeBookKeys.hasBundledAsset(
+        book.bookId,
+        bookVersion: book.bookVersion,
+      );
 
   Future<bool> hasBookReadyOffline(MaktabahBook book) async {
     if (await hasLocalOtbook(book.bookId, book.bookVersion)) return true;

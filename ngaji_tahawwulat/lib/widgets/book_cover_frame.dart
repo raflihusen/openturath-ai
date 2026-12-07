@@ -6,6 +6,8 @@ import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
 import '../models/maktabah_book.dart';
+import '../services/bundled_free_book_keys.dart';
+import '../services/otbook_vault_service.dart';
 
 /// Objek sampul kitab fisik (*full-bleed*) bernuansa galeri Apple Books / Literal.
 /// Menampilkan sampul cetak asli penuh tanpa bingkai buatan, disertai ketebalan
@@ -116,24 +118,52 @@ class _BookCoverFrameState extends State<BookCoverFrame> {
         );
 
     final decodeWidth = (widget.width * 2).round().clamp(120, 640);
+    final cachedOtaCover =
+        OtbookVaultService.resolveCachedCoverSync(book.bookId, book.bookVersion);
+    final preferRemoteCover = book.coverUrl.trim().isNotEmpty &&
+        !BundledFreeBookKeys.hasBundledAsset(
+          book.bookId,
+          bookVersion: book.bookVersion,
+        ) &&
+        book.bookId != 'syarh_al_usus';
 
-    Widget networkOrFallback() => book.coverUrl.trim().isEmpty
-        ? fallbackCover()
-        : Image.network(
-            book.coverUrl,
-            fit: BoxFit.cover,
-            cacheWidth: decodeWidth,
-            errorBuilder: (_, __, ___) => fallbackCover(),
-          );
+    Widget assetOrFallback() => Image.asset(
+          'assets/covers/${book.bookId}.webp',
+          fit: BoxFit.cover,
+          cacheWidth: decodeWidth,
+          errorBuilder: (_, __, ___) => fallbackCover(),
+        );
 
-    // Prioritaskan 100% aset sampul lokal (.webp terbundel) agar etalase terbuka
-    // seketika tanpa puluhan request HTTP / timeout saat membuka aplikasi.
-    final innerArt = Image.asset(
-      'assets/covers/${book.bookId}.webp',
-      fit: BoxFit.cover,
-      cacheWidth: decodeWidth,
-      errorBuilder: (_, __, ___) => networkOrFallback(),
-    );
+    Widget networkOrAssetFallback() {
+      final url = book.coverUrl.trim();
+      if (url.isEmpty) return assetOrFallback();
+      return Image.network(
+        url,
+        fit: BoxFit.cover,
+        cacheWidth: decodeWidth,
+        errorBuilder: (_, __, ___) => assetOrFallback(),
+      );
+    }
+
+    // Prioritaskan sampul OTA tersimpan lokal -> sampul remote versi baru -> aset lokal `.webp`
+    final Widget innerArt;
+    if (cachedOtaCover != null) {
+      innerArt = Image.file(
+        cachedOtaCover,
+        fit: BoxFit.cover,
+        cacheWidth: decodeWidth,
+        errorBuilder: (_, __, ___) => assetOrFallback(),
+      );
+    } else if (preferRemoteCover) {
+      innerArt = networkOrAssetFallback();
+    } else {
+      innerArt = Image.asset(
+        'assets/covers/${book.bookId}.webp',
+        fit: BoxFit.cover,
+        cacheWidth: decodeWidth,
+        errorBuilder: (_, __, ___) => networkOrAssetFallback(),
+      );
+    }
 
     final coverWidget = AnimatedContainer(
       duration: OTMotion.resolve(context, OTMotion.normal),

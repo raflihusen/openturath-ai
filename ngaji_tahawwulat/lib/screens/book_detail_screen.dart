@@ -88,9 +88,13 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
         }
       } catch (_) {}
 
-      // 2. Fallback ke TOC terverifikasi dari server bila belum diunduh
+      // 2. Fallback ke TOC terverifikasi OTA dari server bila belum diunduh
       if (entries.isEmpty) {
-        entries = await MaktabahApiService.instance.fetchBookToc(_book.bookId);
+        entries = await MaktabahApiService.instance.fetchBookToc(
+          _book.bookId,
+          bookVersion: _book.bookVersion,
+          vault: _vault,
+        );
       }
 
       if (!mounted) return;

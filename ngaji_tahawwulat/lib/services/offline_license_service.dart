@@ -271,7 +271,10 @@ class OfflineLicenseService {
     String? overrideDeviceHash,
     DateTime? nowOverride,
   }) async {
-    final isCompiledFree = BundledFreeBookKeys.hasKey(book.bookId);
+    await BundledFreeBookKeys.loadRuntimeKeys();
+    final isCompiledFree = book.bookId != 'syarh_al_usus' &&
+        (BundledFreeBookKeys.hasKey(book.bookId, bookVersion: book.bookVersion) ||
+            BundledFreeBookKeys.hasBundledAsset(book.bookId));
     final serverRes = await verifyAndUnwrapLicense(
       bookId: book.bookId,
       activeUserEmail: activeUserEmail,

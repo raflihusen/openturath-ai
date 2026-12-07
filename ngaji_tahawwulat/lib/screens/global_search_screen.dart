@@ -11,6 +11,7 @@ import '../core/design/ot_typography.dart';
 import '../core/localization.dart';
 import '../models/maktabah_book.dart';
 import '../services/maktabah_api_service.dart';
+import '../services/bundled_free_book_keys.dart';
 import '../services/offline_license_service.dart';
 import '../services/otbook_search_service.dart';
 import '../services/otbook_vault_service.dart';
@@ -209,12 +210,16 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       }
     }).catchError((_) {});
 
-    // Cek kitab berbayar / lokal non-bundel yang sudah ada di perangkat (mis. syarh_al_usus)
+    // Cek kitab berbayar / kitab OTA non-bundel yang sudah ada di perangkat (mis. syarh_al_usus / kitab baru OTA)
     final vaultExtraFuture = () async {
       final unlocked = <({MaktabahBook book, Uint8List cek})>[];
       try {
         for (final b in _catalogBooks) {
-          if (b.isFree || !_matchesScope(b.bookId)) continue;
+          final coveredByBundledIndex = BundledFreeBookKeys.hasBundledAsset(
+            b.bookId,
+            bookVersion: b.bookVersion,
+          );
+          if (coveredByBundledIndex || !_matchesScope(b.bookId)) continue;
           final f = await _vault.getOtbookFile(b.bookId, b.bookVersion);
           if (!await f.exists()) continue;
           final lic = await _licenseService.resolveBookLicense(

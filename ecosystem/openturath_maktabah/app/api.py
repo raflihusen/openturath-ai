@@ -568,7 +568,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "otbook_size": int(r["otbook_size"]),
                     "otbook_sha256": r["otbook_sha256"],
                     "sample_url": storage.build_public_url(r["sample_object_key"]) if r["sample_object_key"] else "",
-                    "cover_url": storage.build_public_url(r["cover_object_key"]) if r["cover_object_key"] else "",
+                    "cover_url": (
+                        f"{storage.build_public_url(r['cover_object_key'])}?v={int(r['book_version'])}"
+                        if r["cover_object_key"]
+                        else ""
+                    ),
                     "audio_tracks": json.loads(r["audio_tracks_json"] or "[]") if "audio_tracks_json" in r.keys() else [],
                 }
             )
@@ -1390,7 +1394,46 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not toc_path.exists():
             toc_path = cfg.books_storage_dir / book_id / f"{book_id}_v1_toc.json"
         entries = json.loads(toc_path.read_text(encoding="utf-8")) if toc_path.exists() else []
-        return {"success": True, "book_id": book_id, "entries": entries}
+        return {"success": True, "book_id": book_id, "book_version": ver, "entries": entries}
+
+    @app.get("/api/v1/maktabah/books/{book_id}/free-package")
+    def get_free_book_package(book_id: str) -> dict[str, Any]:
+        with db.connect() as conn:
+            book = conn.execute(
+                "SELECT * FROM books WHERE book_id = ? AND is_published = 1",
+                (book_id,),
+            ).fetchone()
+        if not book:
+            raise HTTPException(
+                status_code=404,
+                detail={"reason": "book_not_found", "message": "Kitab tidak ditemukan."},
+            )
+        if not bool(book["is_free"]) or str(book["book_id"]) == "syarh_al_usus":
+            raise HTTPException(
+                status_code=403,
+                detail={
+                    "reason": "paid_book_requires_license",
+                    "message": "Kitab eksklusif berbayar wajib melalui lisensi perangkat resmi.",
+                },
+            )
+        book_ver = int(book["book_version"])
+        master_cek = decrypt_kek_secret(cfg.kek, str(book["wrapped_cek_b64"]), book_id, book_ver)
+        mask = hashlib.sha256(
+            f"OT-NTW-FREE-V2:{book_id}:v{book_ver}:dawair-tahawwulat".encode("utf-8")
+        ).digest()
+        sealed = bytes(b ^ mask[i % len(mask)] for i, b in enumerate(master_cek))
+        import base64
+        sealed_b64 = base64.b64encode(sealed).decode("ascii")
+        download_url = storage.build_download_url(str(book["otbook_object_key"]), "guest@openturath.id")
+        return {
+            "success": True,
+            "book_id": book_id,
+            "book_version": book_ver,
+            "otbook_size": int(book["otbook_size"]),
+            "otbook_sha256": str(book["otbook_sha256"]),
+            "download_url": download_url,
+            "free_cek_sealed_b64": sealed_b64,
+        }
 
     @app.post("/api/v1/maktabah/search")
     def search_books_vault(

@@ -782,6 +782,76 @@ void main() {
       expect(syarh.shortTitleAr, isNotEmpty);
       expect(syarh.isOwned, isTrue);
     });
+
+    test(
+        'Dynamic Content OTA supports new free books, TOC caching, and never overrides syarh_al_usus',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final tempDir = Directory.systemTemp.createTempSync('ot_ota_test_');
+      addTearDown(() => tempDir.deleteSync(recursive: true));
+
+      final cek = Uint8List.fromList(List<int>.generate(32, (i) => i + 7));
+      final mask = crypto_hash.sha256
+          .convert(utf8.encode('OT-NTW-FREE-V2:ota_risalah_jadidah:v1:dawair-tahawwulat'))
+          .bytes;
+      final sealed = Uint8List.fromList([
+        for (var i = 0; i < cek.length; i++) cek[i] ^ mask[i % mask.length],
+      ]);
+
+      // Security check: syarh_al_usus can never be added to runtime free keys
+      await BundledFreeBookKeys.registerRuntimeFreeKey(
+        bookId: 'syarh_al_usus',
+        bookVersion: 99,
+        sealedB64: base64Encode(sealed),
+      );
+      expect(BundledFreeBookKeys.hasKey('syarh_al_usus', bookVersion: 99), isFalse);
+
+      // Register runtime OTA free book + verify CEK unwrap + TOC cache
+      await BundledFreeBookKeys.registerRuntimeFreeKey(
+        bookId: 'ota_risalah_jadidah',
+        bookVersion: 1,
+        sealedB64: base64Encode(sealed),
+      );
+      expect(
+        BundledFreeBookKeys.unwrapFreeBookCek('ota_risalah_jadidah', bookVersion: 1),
+        equals(cek),
+      );
+
+      final vault = OtbookVaultService(vaultDirOverride: tempDir);
+      final client = MockClient((req) async {
+        if (req.url.path.endsWith('/books/ota_risalah_jadidah/toc')) {
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'book_id': 'ota_risalah_jadidah',
+              'book_version': 1,
+              'entries': [
+                {'title': 'المقدمة OTA', 'pdf_page': 1, 'printed_page': 1, 'depth': 0},
+              ],
+            }),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        return http.Response('{}', 404);
+      });
+      final api = MaktabahApiService(
+        baseUrl: 'https://maktabah.openturath.id',
+        httpClient: client,
+        secureStore: InMemoryKeyValueStore(),
+      );
+
+      final remoteToc = await api.fetchBookToc(
+        'ota_risalah_jadidah',
+        bookVersion: 1,
+        vault: vault,
+      );
+      expect(remoteToc.length, equals(1));
+      expect(remoteToc.first.title, equals('المقدمة OTA'));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      final cachedToc = await vault.readCachedOtaToc('ota_risalah_jadidah', 1);
+      expect(cachedToc.length, equals(1));
+    });
   });
 }
 

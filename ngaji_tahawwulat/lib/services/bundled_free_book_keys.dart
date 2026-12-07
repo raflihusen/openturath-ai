@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Penyimpan kunci ter-masking KHUSUS 43 kitab gratis (`isFree == true`).
 /// Kitab induk berbayar `syarh_al_usus` TIDAK PERNAH ada di sini — wajib lisensi VPS.
@@ -53,16 +54,79 @@ abstract final class BundledFreeBookKeys {
     'taqlib_al_ardh_al_khasyiah': (version: 2, sealedB64: 'TGz7AtB0SQrjYl4rpAvO9648g3aTyrEXhUU1zwb0yIw='),
   };
 
-  static bool hasKey(String bookId, {int? bookVersion}) {
+  static const _runtimePrefsKey = 'ot_runtime_free_keys_v1';
+  static final Map<String, ({int version, String sealedB64})> _runtimeEntries =
+      <String, ({int version, String sealedB64})>{};
+  static bool _runtimeLoaded = false;
+
+  static Future<void> loadRuntimeKeys() async {
+    if (_runtimeLoaded) return;
+    _runtimeLoaded = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_runtimePrefsKey);
+      if (raw == null || raw.isEmpty) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return;
+      decoded.forEach((key, value) {
+        final bid = key.toString();
+        if (bid == 'syarh_al_usus' || value is! Map) return;
+        final ver = (value['version'] as num?)?.toInt() ?? 0;
+        final sealed = (value['sealed_b64'] ?? '').toString();
+        if (ver > 0 && sealed.isNotEmpty) {
+          _runtimeEntries[bid] = (version: ver, sealedB64: sealed);
+        }
+      });
+    } catch (_) {}
+  }
+
+  static Future<void> registerRuntimeFreeKey({
+    required String bookId,
+    required int bookVersion,
+    required String sealedB64,
+    bool persist = true,
+  }) async {
+    if (bookId.isEmpty ||
+        bookId == 'syarh_al_usus' ||
+        bookVersion <= 0 ||
+        sealedB64.isEmpty) {
+      return;
+    }
+    _runtimeEntries[bookId] = (version: bookVersion, sealedB64: sealedB64);
+    if (!persist) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final serialized = <String, Map<String, dynamic>>{
+        for (final e in _runtimeEntries.entries)
+          e.key: {'version': e.value.version, 'sealed_b64': e.value.sealedB64},
+      };
+      await prefs.setString(_runtimePrefsKey, jsonEncode(serialized));
+    } catch (_) {}
+  }
+
+  /// Apakah kitab edisi ini dibundel langsung di `assets/books/` APK/DMG.
+  static bool hasBundledAsset(String bookId, {int? bookVersion}) {
     final entry = _entries[bookId];
     if (entry == null) return false;
     if (bookVersion != null && entry.version != bookVersion) return false;
     return true;
   }
 
+  static bool hasKey(String bookId, {int? bookVersion}) {
+    if (hasBundledAsset(bookId, bookVersion: bookVersion)) return true;
+    final rt = _runtimeEntries[bookId];
+    if (rt == null) return false;
+    if (bookVersion != null && rt.version != bookVersion) return false;
+    return true;
+  }
+
   static Uint8List? unwrapFreeBookCek(String bookId, {required int bookVersion}) {
-    final entry = _entries[bookId];
-    if (entry == null || entry.version != bookVersion) return null;
+    final bundled = _entries[bookId];
+    final rt = _runtimeEntries[bookId];
+    final entry = (bundled != null && bundled.version == bookVersion)
+        ? bundled
+        : (rt != null && rt.version == bookVersion ? rt : null);
+    if (entry == null) return null;
     final sealed = base64Decode(entry.sealedB64);
     final mask = sha256
         .convert(utf8.encode('OT-NTW-FREE-V2:$bookId:v$bookVersion:dawair-tahawwulat'))
