@@ -1,0 +1,8 @@
+{
+  "dynamicSkinEnabled": true,
+  "dynamicSelectorsEnabled": true,
+  "forcedUpdateCheckEnabled": true,
+  "saveTabsPersistence": true,
+  "mobileWebViewMemoryTrim": true,
+  "legacyFirebaseDesktopDisabled": false
+}

@@ -1,0 +1,11 @@
+/* Server-driven additive CSS overrides (NO url(), NO @import, NO expression()) */
+app-chat-header,
+app-conversation-header,
+app-chat-panel-header,
+.top-scrim {
+  display: none !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  visibility: hidden !important;
+}

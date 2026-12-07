@@ -1,0 +1,25 @@
+{
+  "latest_version": "2.0.0",
+  "latest_version_code": 92,
+  "min_supported_version_code": 40,
+  "apk_url": "https://openturath.id/OpenTurath_AI_Android.apk",
+  "sha256": "6be7be06d6289bda867cb02687af9c6cafd2a76e76e1a5b2925bd9caf6fc4f41",
+  "release_notes": "Pembaruan versi 2.0.0: kestabilan server mandiri, perbaikan Windows WebView2 & pembagian modul Fatawa serta Qawaid Fiqhiyyah.",
+  "platforms": {
+    "macos": {
+      "build": 92,
+      "version": "2.0.0",
+      "url": "https://openturath.id/OpenTurath_AI_macOS.dmg",
+      "sha256": "20829548beeee9ae1cc584c22b6cf58aaedbca393f9d088d6fb2f027a851c7c6",
+      "notes": "Pembaruan versi 2.0.0 untuk macOS."
+    },
+    "windows": {
+      "build": 92,
+      "version": "2.0.0",
+      "url": "https://openturath.id/OpenTurath_AI_Windows_Setup.exe",
+      "sha256": "107bc26db687de4d3f98c1b4a729da65f35e64d9bd9605f7fb38cd29b5096657",
+      "installer_protocol": 1,
+      "notes": "Pembaruan versi 2.0.0 untuk Windows."
+    }
+  }
+}

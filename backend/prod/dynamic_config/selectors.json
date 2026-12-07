@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "revision": 1,
+  "selectors": {
+    "header": [
+      "app-chat-header",
+      "app-conversation-header",
+      "app-chat-panel-header",
+      "mat-toolbar",
+      "mat-tab-header"
+    ],
+    "scrim": [
+      ".top-scrim",
+      "[class*=\"scrim\" i]"
+    ],
+    "composer": [
+      "app-chat-input",
+      ".query-box-container",
+      ".chat-input-container"
+    ],
+    "answer": [
+      ".to-user-message-card-content",
+      ".rendered-markdown"
+    ],
+    "question": [
+      ".query-box-input",
+      "textarea[aria-label]"
+    ]
+  },
+  "promoPhrases": [
+    "selamat datang di notebooklm",
+    "welcome to notebooklm",
+    "info terbaru",
+    "what's new",
+    "whats new",
+    "introducing notebooklm",
+    "notebooklm plus",
+    "upgrade to notebooklm",
+    "batas diperbarui",
+    "limits updated",
+    "data anda dilindungi",
+    "your data is protected"
+  ],
+  "requestAccessLabels": [
+    "request access",
+    "minta akses",
+    "ask for access",
+    "طلب الوصول"
+  ]
+}

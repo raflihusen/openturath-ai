@@ -1,0 +1,8 @@
+/* Server-driven dark theme additive CSS overrides (NO url(), NO @import, NO expression()) */
+html.ot-dark app-chat-header,
+html.ot-dark app-conversation-header,
+html.ot-dark app-chat-panel-header,
+html.ot-dark .top-scrim {
+  display: none !important;
+  height: 0 !important;
+}
