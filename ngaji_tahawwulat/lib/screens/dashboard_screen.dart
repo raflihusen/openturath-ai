@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/design/ot_colors.dart';
@@ -14,7 +16,9 @@ import '../services/reading_progress_service.dart';
 import '../services/update_service.dart';
 import '../widgets/bookstore_surfaces.dart';
 import '../widgets/centered_catalog_grid.dart';
+import '../widgets/reading_achievement_bar.dart';
 import '../widgets/update_ready_banner.dart';
+import '../widgets/update_ready_dialog.dart';
 
 /// Katalog resmi pustaka Fikih Tahawwulat — simetris, terpusat, judul singkat 1-3 kata,
 /// dan edisi berbayar eksklusif berbingkai ganda monokrom.
@@ -26,10 +30,12 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class _DashboardScreenState extends State<DashboardScreen>
+    with WidgetsBindingObserver {
   final ReadingProgressService _progressService = ReadingProgressService();
   final OtbookVaultService _vault = OtbookVaultService();
   final UpdateService _updateService = UpdateService();
+  bool _hasShownUpdateDialog = false;
 
   MaktabahSessionUser? _user;
   List<MaktabahBook> _books = const [];
@@ -39,23 +45,43 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _loading = true;
   String? _loadError;
   TahawwulatCatalogFilter _filter = TahawwulatCatalogFilter.all;
+  ReadingStatusFilter _readingStatusFilter = ReadingStatusFilter.all;
   String _titleQuery = '';
   final TextEditingController _filterCtrl = TextEditingController();
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
     _updateService.addListener(_onUpdateChanged);
     _updateService.checkForUpdatesSilently();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _updateService.checkForUpdatesSilently();
+      unawaited(_load());
+    }
+  }
+
   void _onUpdateChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    if (_updateService.isUpdateReady && !_hasShownUpdateDialog) {
+      _hasShownUpdateDialog = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          UpdateReadyDialog.show(context, _updateService);
+        }
+      });
+    }
+    setState(() {});
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _filterCtrl.dispose();
     _updateService.removeListener(_onUpdateChanged);
     super.dispose();
@@ -136,8 +162,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       setState(() {
         _loading = false;
         if (_books.isEmpty) {
-          _loadError =
-              'Gagal memuat katalog kitab. Periksa koneksi lalu coba lagi.';
+          _loadError = Loc.pick(
+            'Gagal memuat katalog kitab. Periksa koneksi lalu coba lagi.',
+            'Failed to load book catalog. Check connection and retry.',
+            'تعذر تحميل المكتبة. تحقق من الاتصال وحاول مجدداً.',
+          );
         }
       });
     }
@@ -163,6 +192,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
         TahawwulatCatalogFilter.translation => b.isTranslationEdition,
       };
       if (!matchFilter) return false;
+      final p = _progressByBook[b.bookId];
+      final isDone = p != null &&
+          (p.isCompleted || (b.pageCount > 1 && p.pdfPage >= b.pageCount));
+      final isReading = !isDone &&
+          p != null &&
+          (p.pdfPage > 1 || p.lastScrollRatio > 0.02);
+      final matchReading = switch (_readingStatusFilter) {
+        ReadingStatusFilter.all => true,
+        ReadingStatusFilter.completed => isDone,
+        ReadingStatusFilter.inProgress => isReading,
+        ReadingStatusFilter.unread => !isDone && !isReading,
+      };
+      if (!matchReading) return false;
       if (q.isEmpty) return true;
       final hayLatin =
           '${b.titleId} ${b.shortTitleId} ${b.titleEn} ${b.authorId}'
@@ -319,24 +361,42 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                       if (!_loading)
                         Text(
-                          Loc.pick(
-                            '${filtered.length} kitab',
-                            '${filtered.length} books',
-                            '${filtered.length} كتب',
-                          ),
+                          Loc.isArabic
+                              ? '${toArabicIndicDigits(filtered.length)} كتاب'
+                              : Loc.pick(
+                                  '${filtered.length} kitab',
+                                  '${filtered.length} books',
+                                  '${toArabicIndicDigits(filtered.length)} كتاب',
+                                ),
                           style: OTTypography.numeric(
                             OTTypography.caption(color: secondary),
                           ),
                         ),
                     ],
                   ),
+                  if (_books.length > 1) ...[
+                    const SizedBox(height: OTSpacing.base),
+                    ReadingAchievementBar(
+                      summary: ReadingAchievementSummary.compute(
+                        _books,
+                        _progressByBook,
+                      ),
+                      selectedFilter: _readingStatusFilter,
+                      onSelectFilter: (f) =>
+                          setState(() => _readingStatusFilter = f),
+                    ),
+                  ],
                   const SizedBox(height: OTSpacing.xl),
 
                   if (_loading)
                     const ArchitecturalSkeletonList(itemCount: 3)
                   else if (_loadError != null && _books.isEmpty)
                     QuietStateView.error(
-                      title: 'Pustaka belum termuat',
+                      title: Loc.pick(
+                        'Pustaka belum termuat',
+                        'Library unavailable',
+                        'تعذر تحميل المكتبة',
+                      ),
                       message: _loadError,
                       onAction: _load,
                     )
@@ -389,6 +449,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       books: filtered,
                       downloadedIds: _downloadedBookIds,
                       lastReadPages: lastReadPages,
+                      completedIds: ReadingAchievementSummary.compute(
+                        _books,
+                        _progressByBook,
+                      ).completedIds,
                       isVip: _user?.isVip == true,
                       onTapBook: _openBookDetail,
                     ),

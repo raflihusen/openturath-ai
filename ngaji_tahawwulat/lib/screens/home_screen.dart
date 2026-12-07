@@ -19,6 +19,7 @@ import '../widgets/book_cover_frame.dart';
 import '../widgets/dual_calendar.dart';
 import '../widgets/openturath_brand.dart';
 import '../widgets/reading_achievement_bar.dart';
+import '../widgets/update_ready_banner.dart';
 import 'main_shell_screen.dart';
 import 'secure_book_reader_screen.dart';
 
@@ -224,6 +225,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
+                    const UpdateReadyBanner(),
                     // ── Bar Sambutan Editorial ──
                     Text(
                       greeting,

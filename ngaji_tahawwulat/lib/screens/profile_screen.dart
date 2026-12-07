@@ -18,8 +18,10 @@ import '../models/maktabah_book.dart';
 import '../services/maktabah_api_service.dart';
 import '../services/otbook_vault_service.dart';
 import '../services/reading_progress_service.dart';
+import '../services/update_service.dart';
 import '../widgets/bookstore_surfaces.dart';
 import '../widgets/legal_document_sheet.dart';
+import '../widgets/update_ready_dialog.dart';
 import '../widgets/openturath_brand.dart';
 import '../widgets/redeem_code_sheet.dart';
 
@@ -615,6 +617,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  Future<void> _checkAppUpdates(BuildContext context) async {
+    final svc = UpdateService();
+    final st = await svc.checkForUpdatesManually();
+    if (!context.mounted) return;
+    if (svc.isUpdateReady) {
+      await UpdateReadyDialog.show(context, svc);
+      return;
+    }
+    if (st == UpdateStatus.downloading || st == UpdateStatus.installing) {
+      AppSnackBar.show(
+        context,
+        message: Loc.pick(
+          'Pembaruan aplikasi sedang disiapkan.',
+          'App update is downloading in background.',
+          'جارٍ تحضير التحديث الجديد في الخلفية.',
+        ),
+      );
+      return;
+    }
+    AppSnackBar.show(
+      context,
+      message: Loc.pick(
+        'Aplikasi sudah menggunakan versi terbaru ($_version).',
+        'You are already on the latest version ($_version).',
+        'تطبيقك محدث بالفعل إلى آخر إصدار ($_version).',
+      ),
+    );
+  }
+
   void _openAboutDialog(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final secondary = OTColors.textSecondary(dark);
@@ -1073,6 +1104,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         subtitle:
                             '${Loc.pick('Versi', 'Version', 'الإصدار')} $_version · Maktabah Fikih Tahawwulat',
                         onTap: () => _openAboutDialog(context),
+                      ),
+                      Divider(height: 1, color: OTColors.borderSubtle(dark)),
+                      _SettingsListTile(
+                        dark: dark,
+                        icon: Icons.system_update_outlined,
+                        title: Loc.pick(
+                          'Periksa Pembaruan Aplikasi',
+                          'Check for App Updates',
+                          'التحقق من تحديثات التطبيق',
+                        ),
+                        subtitle: Loc.pick(
+                          'Pembaruan resmi aplikasi langsung (OTA)',
+                          'Official direct over-the-air updates',
+                          'التحديثات الرسمية المباشرة للتطبيق',
+                        ),
+                        onTap: () => _checkAppUpdates(context),
                       ),
                       Divider(height: 1, color: OTColors.borderSubtle(dark)),
                       _SettingsListTile(

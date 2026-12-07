@@ -182,6 +182,13 @@ class UpdateService extends ChangeNotifier {
     await checkForUpdatesSilently();
   }
 
+  /// Pemeriksaan manual dari layar Pengaturan (melewati jeda cache 30 menit).
+  Future<UpdateStatus> checkForUpdatesManually() async {
+    _lastCheckedAt = null;
+    await checkForUpdatesSilently();
+    return _status;
+  }
+
   Future<void> checkForUpdatesSilently() async {
     if ((kIsWeb && _platformOverride == null) ||
         (!_desktop && platform != TargetPlatform.android) ||
