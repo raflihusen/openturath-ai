@@ -101,5 +101,33 @@ void main() {
     test('crypto sanity check: BundledFreeBookKeys pattern uses SHA-256 mask safely', () {
       expect(crypto.sha256.convert([1, 2, 3]).bytes.length, 32);
     });
+
+    test('SQLite fallback centers KWIC snippet around matched word and strips ### markdown', () {
+      final svc = OtbookSearchService();
+      const longIntro = 'الدرس الخامس والأربعون عودة موسى إلى مصر وبدء البلاغ وجاء موسى نحو مصر داعيا لقومه بدين مولاه العلي مخبرا هارون ما أكرمه مولاه';
+      svc.loadFromPagesList(
+        bookId: 'al_masfufah_al_umm',
+        bookTitle: 'المصفوفة الأم',
+        pages: [
+          {
+            'pdf_page': 90,
+            'printed_page': 90,
+            'chapter': 'عودة موسى إلى مصر',
+            'display_text': '$longIntro\n### فَغَضِبَ الفرعون مما قاله وقال للقوم أنا الرب العلي',
+            'norm_text': ArabicSearchOntology.normalizeArabicSearch(
+              '$longIntro فغضب الفرعون مما قاله وقال للقوم أنا الرب العلي',
+            ),
+          },
+        ],
+      );
+
+      final hits = svc.search('فغضب');
+      expect(hits.length, 1);
+      expect(hits.first.snippet, contains('\uE000فَغَضِبَ\uE001'));
+      expect(hits.first.snippet, contains('الفرعون'));
+      expect(hits.first.snippet, isNot(contains('###')));
+      expect(hits.first.snippet, isNot(startsWith('الدرس الخامس')));
+      svc.dispose();
+    });
   });
 }

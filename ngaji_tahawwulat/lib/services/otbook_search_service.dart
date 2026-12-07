@@ -318,6 +318,14 @@ class OtbookSearchService {
     _kwicPages = parsed;
   }
 
+  static String _cleanDisplayFragment(String raw) {
+    return raw
+        .replaceAll(RegExp(r'(?:^|\s)#{1,6}(?=\s|$)'), ' ')
+        .replaceAll(RegExp(r'[*_`\\]+'), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+  }
+
   /// Membangun cuplikan Maktabah Syamilah untuk kecocokan frasa persis berurutan (`queryWords`)
   /// tanpa ekspansi akar kata atau sinonim semantik. Mengembalikan `matched == false` bila pada
   /// halaman 2+ kata urutannya tidak berdampingan secara persis.
@@ -349,8 +357,7 @@ class OtbookSearchService {
     int bestScore = -1;
 
     for (final shard in shards) {
-      final words = shard
-          .trim()
+      final words = _cleanDisplayFragment(shard)
           .split(RegExp(r'\s+'))
           .where((w) => w.isNotEmpty)
           .toList(growable: false);
@@ -371,10 +378,10 @@ class OtbookSearchService {
         if (!allEqual) continue;
 
         final endPos = i + n - 1;
-        final beforeCtx = i < 5 ? i : 5;
-        final afterCtx = (words.length - 1 - endPos) < 5
+        final beforeCtx = i < 7 ? i : 7;
+        final afterCtx = (words.length - 1 - endPos) < 7
             ? (words.length - 1 - endPos)
-            : 5;
+            : 7;
         final balanceCtx = beforeCtx < afterCtx ? beforeCtx : afterCtx;
         final centerDist = ((i + endPos) / 2.0 - mid).abs().round();
         final score = 2000 + balanceCtx * 30 - centerDist;
@@ -387,13 +394,53 @@ class OtbookSearchService {
       }
     }
 
+    // Fallback ke token kata flat apabila kata pada shard terpecah tanda baca/kashida
+    if (bestWords == null) {
+      for (final shard in shards) {
+        final rawWords = _cleanDisplayFragment(shard)
+            .split(RegExp(r'\s+'))
+            .where((w) => w.isNotEmpty)
+            .toList(growable: false);
+        if (rawWords.isEmpty) continue;
+        final flatNorms = <String>[];
+        final flatRawIdx = <int>[];
+        for (var rIdx = 0; rIdx < rawWords.length; rIdx++) {
+          final normTok =
+              ArabicSearchOntology.normalizeArabicSearch(rawWords[rIdx]);
+          for (final sub in normTok.split(RegExp(r'\s+'))) {
+            if (sub.isNotEmpty) {
+              flatNorms.add(sub);
+              flatRawIdx.add(rIdx);
+            }
+          }
+        }
+        for (var i = 0; i <= flatNorms.length - n; i++) {
+          var ok = true;
+          for (var k = 0; k < n; k++) {
+            if (flatNorms[i + k] != queryWords[k]) {
+              ok = false;
+              break;
+            }
+          }
+          if (ok) {
+            bestWords = rawWords;
+            bestWinStart = flatRawIdx[i];
+            bestWinEnd = flatRawIdx[i + n - 1];
+            bestScore = 1500;
+            break;
+          }
+        }
+        if (bestWords != null) break;
+      }
+    }
+
     if (bestWords == null) {
       return (matched: false, snippet: fallback, proximityBonus: 0);
     }
 
-    final sliceStart = bestWinStart > 5 ? bestWinStart - 5 : 0;
-    final sliceEnd = bestWinEnd + 6 < bestWords.length
-        ? bestWinEnd + 6
+    final sliceStart = bestWinStart > 7 ? bestWinStart - 7 : 0;
+    final sliceEnd = bestWinEnd + 8 < bestWords.length
+        ? bestWinEnd + 8
         : bestWords.length;
 
     final out = StringBuffer();
@@ -698,31 +745,48 @@ class OtbookSearchService {
     if (db == null) return const [];
     final ftsQuery = _buildFtsQuery(query);
     if (ftsQuery.isEmpty) return const [];
+    final norm = ArabicSearchOntology.normalizeArabicSearch(query);
+    final queryWords =
+        norm.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList(growable: false);
 
     final rows = db.select(
       '''
-      SELECT book_id, book_title, pdf_page, printed_page, chapter,
-             snippet(pages_fts, 5, '\uE000', '\uE001', ' … ', 18) AS snip
+      SELECT book_id, book_title, pdf_page, printed_page, chapter, display_text
       FROM pages_fts
       WHERE norm_text MATCH ?
       ORDER BY pdf_page ASC
       LIMIT ?;
       ''',
-      [ftsQuery, limit],
+      [ftsQuery, limit * 2],
     );
 
-    return rows
-        .map(
-          (r) => BookSearchHit(
-            bookId: r['book_id'].toString(),
-            bookTitle: r['book_title'].toString(),
-            pdfPage: (r['pdf_page'] as num).toInt(),
-            printedPage: (r['printed_page'] as num).toInt(),
-            chapter: r['chapter'].toString(),
-            snippet: r['snip'].toString(),
-          ),
-        )
-        .toList();
+    final hits = <BookSearchHit>[];
+    for (final r in rows) {
+      final prPg = (r['printed_page'] as num).toInt();
+      final chap = r['chapter'].toString();
+      final displayText = r['display_text'].toString();
+      final kwic = _buildExactPhraseKwicSnippet(
+        shards: displayText.split('\n'),
+        queryWords: queryWords,
+        chapTitle: chap,
+        printedPage: prPg,
+      );
+      if (!kwic.matched && queryWords.length >= 2) {
+        continue;
+      }
+      hits.add(
+        BookSearchHit(
+          bookId: r['book_id'].toString(),
+          bookTitle: r['book_title'].toString(),
+          pdfPage: (r['pdf_page'] as num).toInt(),
+          printedPage: prPg,
+          chapter: chap,
+          snippet: kwic.snippet,
+        ),
+      );
+      if (hits.length >= limit) break;
+    }
+    return hits;
   }
 
   /// Pencarian super-cepat lintas 43 kitab gratis via bundel in-memory `free_search_v3.otidx`

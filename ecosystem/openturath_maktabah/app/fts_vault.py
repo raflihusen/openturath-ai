@@ -14,10 +14,17 @@ from typing import Any
 
 from app.arabic_text import normalize_arabic_search
 
-MAX_SNIPPET_WORDS = 18
+MAX_SNIPPET_WORDS = 20
 MAX_SEARCH_HITS = 40
 _HI_OPEN = "\uE000"
 _HI_CLOSE = "\uE001"
+_MD_ARTIFACT_RE = re.compile(r"(?:^|\s)#{1,6}(?=\s|$)|[*_`\\]")
+
+
+def _clean_snippet_source(text: str) -> str:
+    """Bersihkan artefak Markdown (`###`, `*`, `\\`) dari cuplikan tanpa mengubah kata Arab."""
+    cleaned = _MD_ARTIFACT_RE.sub(" ", text)
+    return re.sub(r"\s+", " ", cleaned).strip()
 
 
 def truncate_snippet_words(snippet: str, max_words: int = MAX_SNIPPET_WORDS) -> str:
@@ -30,7 +37,7 @@ def truncate_snippet_words(snippet: str, max_words: int = MAX_SNIPPET_WORDS) -> 
 
 def _extract_exact_phrase_snippet(display_text: str, query_words: list[str]) -> str | None:
     """Mencari kecocokan frasa persis berurutan pada `display_text` dan mengembalikan cuplikan singkat."""
-    raw_words = display_text.split()
+    raw_words = _clean_snippet_source(display_text).split()
     if not raw_words or not query_words:
         return None
     norm_words = [normalize_arabic_search(w) for w in raw_words]
@@ -39,12 +46,11 @@ def _extract_exact_phrase_snippet(display_text: str, query_words: list[str]) -> 
     for i in range(0, len(norm_words) - n + 1):
         # Lompati token kosong / hanya tanda baca jika ada, atau cek perbandingan lurus token kata
         if all(
-            # Dukungan apabila word display memiliki tanda baca menempel hingga terpecah multi-token atau satu token
             norm_words[i + k] == query_words[k]
             for k in range(n)
         ):
-            before = max(0, i - 5)
-            after = min(len(raw_words), i + n + 5)
+            before = max(0, i - 7)
+            after = min(len(raw_words), i + n + 7)
             # Patuhi batas MAX_SNIPPET_WORDS
             while (after - before) > MAX_SNIPPET_WORDS:
                 if (after - (i + n)) > (i - before):
@@ -224,7 +230,9 @@ class ServerFtsVault:
             if exact_snip is None and len(query_words) >= 2:
                 # Hindari false positive akibat kata terpisah tanpa urutan persis
                 continue
-            final_snip = exact_snip or truncate_snippet_words(str(r["fallback_snip"] or ""))
+            final_snip = exact_snip or _clean_snippet_source(
+                truncate_snippet_words(str(r["fallback_snip"] or ""))
+            )
             hits.append(
                 {
                     "book_id": str(r["book_id"]),

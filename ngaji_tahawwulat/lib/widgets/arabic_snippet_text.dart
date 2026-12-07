@@ -53,18 +53,25 @@ class ArabicSnippetText extends StatelessWidget {
     required TextStyle baseStyle,
     required bool dark,
   }) {
+    final cleanSnippet = snippet
+        .replaceAll(RegExp(r'(?:^|\s)#{1,6}(?=\s|$)'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
     final highlightStyle = baseStyle.copyWith(
       fontWeight: FontWeight.w700,
-      backgroundColor: OTColors.primaryContainer(dark),
+      backgroundColor: OTColors.accent(dark).withValues(alpha: dark ? 0.28 : 0.14),
       color: OTColors.textPrimary(dark),
+      decoration: TextDecoration.underline,
+      decorationColor: OTColors.accent(dark).withValues(alpha: 0.45),
+      decorationThickness: 1.5,
     );
 
     final String? markerOpen;
     final String? markerClose;
-    if (snippet.contains('\uE000') && snippet.contains('\uE001')) {
+    if (cleanSnippet.contains('\uE000') && cleanSnippet.contains('\uE001')) {
       markerOpen = '\uE000';
       markerClose = '\uE001';
-    } else if (snippet.contains('«') && snippet.contains('»')) {
+    } else if (cleanSnippet.contains('«') && cleanSnippet.contains('»')) {
       markerOpen = '«';
       markerClose = '»';
     } else {
@@ -75,23 +82,33 @@ class ArabicSnippetText extends StatelessWidget {
     if (markerOpen != null && markerClose != null) {
       final spans = <InlineSpan>[];
       int cursor = 0;
-      while (cursor < snippet.length) {
-        final open = snippet.indexOf(markerOpen, cursor);
+      while (cursor < cleanSnippet.length) {
+        final open = cleanSnippet.indexOf(markerOpen, cursor);
         if (open < 0) {
-          spans.add(TextSpan(text: snippet.substring(cursor), style: baseStyle));
+          spans.add(
+            TextSpan(text: cleanSnippet.substring(cursor), style: baseStyle),
+          );
           break;
         }
         if (open > cursor) {
           spans.add(
-            TextSpan(text: snippet.substring(cursor, open), style: baseStyle),
+            TextSpan(
+              text: cleanSnippet.substring(cursor, open),
+              style: baseStyle,
+            ),
           );
         }
-        final close = snippet.indexOf(markerClose, open + 1);
+        final close = cleanSnippet.indexOf(markerClose, open + 1);
         if (close < 0) {
-          spans.add(TextSpan(text: snippet.substring(open + 1), style: baseStyle));
+          spans.add(
+            TextSpan(
+              text: cleanSnippet.substring(open + 1),
+              style: baseStyle,
+            ),
+          );
           break;
         }
-        final matched = snippet.substring(open + 1, close);
+        final matched = cleanSnippet.substring(open + 1, close);
         if (matched.isNotEmpty) {
           spans.add(TextSpan(text: matched, style: highlightStyle));
         }

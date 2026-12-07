@@ -258,9 +258,12 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
             usedServer = true;
             for (final h in serverHits) {
               if (!_matchesScope(h.bookId)) continue;
-              combined.putIfAbsent(
-                '${h.bookId}:${h.pdfPage}',
-                () => BookSearchHit(
+              final k = '${h.bookId}:${h.pdfPage}';
+              final prev = combined[k];
+              if (prev == null ||
+                  (!prev.snippet.contains('\uE000') &&
+                      h.snippet.contains('\uE000'))) {
+                combined[k] = BookSearchHit(
                   bookId: h.bookId,
                   bookTitle: h.bookTitle,
                   pdfPage: h.pdfPage,
@@ -268,8 +271,8 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                   chapter: h.chapter,
                   snippet: h.snippet,
                   relevanceScore: h.relevanceScore + 120,
-                ),
-              );
+                );
+              }
             }
           }).catchError((Object e) {
             if (e is MaktabahApiException && e.statusCode == 429) {

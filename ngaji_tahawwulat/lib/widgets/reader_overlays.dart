@@ -416,7 +416,12 @@ class _ReaderSearchSheetState extends State<ReaderSearchSheet> {
             for (final l in local) l.pdfPage: l,
           };
           for (final s in serverHits) {
-            merged.putIfAbsent(s.pdfPage, () => s);
+            final prev = merged[s.pdfPage];
+            if (prev == null ||
+                (!prev.snippet.contains('\uE000') &&
+                    s.snippet.contains('\uE000'))) {
+              merged[s.pdfPage] = s;
+            }
           }
           final ordered = merged.values.toList()
             ..sort((a, b) => a.pdfPage.compareTo(b.pdfPage));
@@ -460,14 +465,18 @@ class _ReaderSearchSheetState extends State<ReaderSearchSheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Cari di Dalam Kitab',
+                      Loc.pick(
+                        'Cari di Dalam Kitab',
+                        'Search in Book',
+                        'البحث داخل الكتاب',
+                      ),
                       style: OTTypography.screenTitle(
                         color: OTColors.textPrimary(dark),
                       ),
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Tutup',
+                    tooltip: Loc.pick('Tutup', 'Close', 'إغلاق'),
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close_rounded),
                   ),
@@ -481,11 +490,19 @@ class _ReaderSearchSheetState extends State<ReaderSearchSheet> {
               textDirection: TextDirection.rtl,
               onChanged: _runSearch,
               decoration: InputDecoration(
-                hintText: 'Ketik kata Arab (mis. فقه التحولات)…',
+                hintText: Loc.pick(
+                  'Ketik kata Arab (mis. فقه التحولات)…',
+                  'Type Arabic phrase (e.g. فقه التحولات)…',
+                  'اكتب الكلمة أو العبارة العربية…',
+                ),
                 prefixIcon: const Icon(Icons.search_rounded, size: 18),
                 suffixIcon: _query.isNotEmpty
                     ? IconButton(
-                        tooltip: 'Hapus pencarian teks',
+                        tooltip: Loc.pick(
+                          'Hapus pencarian teks',
+                          'Clear search',
+                          'مسح البحث',
+                        ),
                         onPressed: () {
                           _controller.clear();
                           _runSearch('');
@@ -500,7 +517,11 @@ class _ReaderSearchSheetState extends State<ReaderSearchSheet> {
               Row(
                 children: [
                   Text(
-                    '${_hits.length} hasil ditemukan',
+                    Loc.pick(
+                      '${_hits.length} hasil ditemukan',
+                      '${_hits.length} results found',
+                      '${toArabicIndicDigits(_hits.length)} نتائج',
+                    ),
                     style: OTTypography.caption(color: OTColors.textSecondary(dark)),
                   ),
                   if (_searchingServer) ...[
@@ -518,7 +539,11 @@ class _ReaderSearchSheetState extends State<ReaderSearchSheet> {
               child: _query.trim().isEmpty
                   ? Center(
                       child: Text(
-                        'Pencarian frasa persis ala Maktabah Syamilah (toleran harakat & hamzah).',
+                        Loc.pick(
+                          'Pencarian frasa persis ala Maktabah Syamilah (toleran harakat & hamzah).',
+                          'Exact phrase search (Maktabah Syamilah style, diacritics-tolerant).',
+                          'بحثٌ مطابقٌ بالعبارة على نمط المكتبة الشاملة.',
+                        ),
                         textAlign: TextAlign.center,
                         style: OTTypography.body(
                           color: OTColors.textSecondary(dark),
@@ -528,7 +553,12 @@ class _ReaderSearchSheetState extends State<ReaderSearchSheet> {
                   : _hits.isEmpty
                       ? Center(
                           child: Text(
-                            _searchNote ?? 'Kata tidak ditemukan di kitab ini.',
+                            _searchNote ??
+                                Loc.pick(
+                                  'Kata tidak ditemukan di kitab ini.',
+                                  'No matching text found in this book.',
+                                  'لم يتم العثور على نتائج مطابقة في هذا الكتاب.',
+                                ),
                             textAlign: TextAlign.center,
                             style: OTTypography.body(
                               color: OTColors.textSecondary(dark),
