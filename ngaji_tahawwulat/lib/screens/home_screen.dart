@@ -513,7 +513,7 @@ class _HomeHighlightsCarouselState extends State<_HomeHighlightsCarousel> {
             alignment: Alignment.center,
             children: [
               SizedBox(
-                height: wide ? 268 : 260,
+                height: wide ? 288 : 272,
                 child: PageView.builder(
                   clipBehavior: Clip.none,
                   controller: _bannerCtrl,
@@ -707,18 +707,20 @@ class _BannerEditorialSlide extends StatelessWidget {
   Widget build(BuildContext context) {
     final banner = this.banner;
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-
-    final stageBgStart =
-        dark ? OTColors.surface(true) : OTColors.accent(false);
-    final stageBgEnd =
-        dark ? OTColors.primaryContainer(true) : OTColors.textPrimary(false);
-    final ink = dark ? OTColors.textPrimary(true) : OTColors.onAccent(false);
-    final mutedInk = ink.withValues(alpha: 0.72);
-    final hairline = ink.withValues(alpha: 0.14);
-    final badgeBg = ink.withValues(alpha: 0.12);
-    final ctaBg = ink;
-    final ctaFg =
-        dark ? OTColors.onAccent(true) : OTColors.accent(false);
+    final palette = OTColors.bannerPalette(
+      index: slideIndex,
+      visualPreset: banner.visualPreset,
+    );
+    final stageBgStart = palette.start;
+    final stageBgEnd = palette.end;
+    final accent = palette.accent;
+    final ink = palette.ink;
+    final mutedInk = palette.mutedInk;
+    final hairline = accent.withValues(alpha: 0.24);
+    final badgeBg = palette.badgeBg;
+    final badgeFg = palette.badgeFg;
+    final ctaBg = palette.ctaBg;
+    final ctaFg = palette.ctaFg;
 
     final scrollShift = reduceMotion ? 0.0 : parallaxDelta;
 
@@ -727,18 +729,14 @@ class _BannerEditorialSlide extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // 1. Kartu Latar Belakang Editorial Terukur (tanpa gerak mengikuti kursor)
+          // 1. Kartu Latar Belakang Editorial Terukur (kaya warna ilmiah & kontras tinggi)
           Positioned.fill(
-            top: wide ? OTSpacing.lg : OTSpacing.base,
+            top: wide ? OTSpacing.base : OTSpacing.sm,
             child: Container(
               margin: const EdgeInsets.symmetric(horizontal: OTSpacing.xxs),
               decoration: BoxDecoration(
                 borderRadius: OTRadius.heroBorder,
-                border: Border.all(
-                  color: dark
-                      ? OTColors.borderStrong(true)
-                      : OTColors.border(false),
-                ),
+                border: Border.all(color: accent.withValues(alpha: 0.34)),
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -746,9 +744,9 @@ class _BannerEditorialSlide extends StatelessWidget {
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: OTColors.shadow.withValues(alpha: dark ? 0.34 : 0.16),
-                    blurRadius: 24,
-                    offset: const Offset(0, 10),
+                    color: OTColors.shadow.withValues(alpha: dark ? 0.42 : 0.20),
+                    blurRadius: 28,
+                    offset: const Offset(0, 12),
                   ),
                 ],
               ),
@@ -760,7 +758,10 @@ class _BannerEditorialSlide extends StatelessWidget {
                       child: Transform.translate(
                         offset: Offset(scrollShift * -14.0, 0),
                         child: CustomPaint(
-                          painter: _BannerBackdropPainter(lineColor: hairline),
+                          painter: _BannerBackdropPainter(
+                            lineColor: hairline,
+                            glowColor: accent.withValues(alpha: 0.14),
+                          ),
                         ),
                       ),
                     ),
@@ -781,9 +782,9 @@ class _BannerEditorialSlide extends StatelessWidget {
                                   begin: Alignment.centerLeft,
                                   end: Alignment.centerRight,
                                   colors: [
-                                    stageBgStart.withValues(alpha: 0.94),
-                                    stageBgStart.withValues(alpha: 0.72),
-                                    stageBgStart.withValues(alpha: 0.28),
+                                    stageBgStart.withValues(alpha: 0.96),
+                                    stageBgStart.withValues(alpha: 0.78),
+                                    stageBgStart.withValues(alpha: 0.24),
                                   ],
                                 ),
                               ),
@@ -794,9 +795,9 @@ class _BannerEditorialSlide extends StatelessWidget {
                     Padding(
                       padding: EdgeInsets.fromLTRB(
                         wide ? OTSpacing.xxl : OTSpacing.base,
-                        wide ? OTSpacing.xl : OTSpacing.base,
+                        wide ? OTSpacing.lg : OTSpacing.base,
                         wide ? OTSpacing.base : OTSpacing.sm,
-                        wide ? OTSpacing.xl : OTSpacing.base,
+                        wide ? OTSpacing.lg : OTSpacing.base,
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
@@ -815,13 +816,15 @@ class _BannerEditorialSlide extends StatelessWidget {
                                       Flexible(
                                         child: Container(
                                           padding: const EdgeInsets.symmetric(
-                                            horizontal: OTSpacing.sm,
-                                            vertical: OTSpacing.xxs,
+                                            horizontal: OTSpacing.md,
+                                            vertical: OTSpacing.xs,
                                           ),
                                           decoration: BoxDecoration(
                                             color: badgeBg,
-                                            borderRadius: OTRadius.chipBorder,
-                                            border: Border.all(color: hairline),
+                                            borderRadius: OTRadius.pillBorder,
+                                            border: Border.all(
+                                              color: accent.withValues(alpha: 0.48),
+                                            ),
                                           ),
                                           child: Text(
                                             Loc.isArabic &&
@@ -831,17 +834,21 @@ class _BannerEditorialSlide extends StatelessWidget {
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: OTTypography.metadataTag(
-                                              color: ink,
+                                              color: badgeFg,
                                             ),
                                           ),
                                         ),
                                       ),
                                     if (wide && slideCount > 1) ...[
-                                      const SizedBox(width: OTSpacing.sm),
+                                      const SizedBox(width: OTSpacing.md),
                                       Text(
-                                        '0${slideIndex + 1} / 0$slideCount',
-                                        style: OTTypography.caption(
-                                          color: mutedInk,
+                                        Loc.isArabic
+                                            ? '${toArabicIndicDigits(slideIndex + 1)} / ${toArabicIndicDigits(slideCount)}'
+                                            : '0${slideIndex + 1} / 0$slideCount',
+                                        style: OTTypography.numeric(
+                                          OTTypography.captionMedium(
+                                            color: mutedInk,
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -856,17 +863,18 @@ class _BannerEditorialSlide extends StatelessWidget {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: OTTypography.arabicCardTitle(
-                                        color: mutedInk,
+                                        color: badgeFg,
                                       ),
                                     ),
                                   ),
+                                const SizedBox(height: OTSpacing.xxs),
                                 Text(
                                   banner.titleId,
                                   maxLines: wide ? 1 : 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: (wide
-                                      ? OTTypography.bookTitle(color: ink)
-                                      : OTTypography.sectionTitle(color: ink)),
+                                      ? OTTypography.editorialHero(color: ink)
+                                      : OTTypography.bookTitle(color: ink)),
                                 ),
                                 if (banner.subtitleId.isNotEmpty) ...[
                                   const SizedBox(height: OTSpacing.xs),
@@ -874,23 +882,29 @@ class _BannerEditorialSlide extends StatelessWidget {
                                     banner.subtitleId,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: OTTypography.caption(
-                                      color: mutedInk,
-                                    ),
+                                    style: OTTypography.body(color: mutedInk),
                                   ),
                                 ],
-                                const SizedBox(height: OTSpacing.md),
+                                const SizedBox(height: OTSpacing.base),
                                 InkWell(
                                   onTap: onTapCta,
-                                  borderRadius: OTRadius.buttonBorder,
+                                  borderRadius: OTRadius.pillBorder,
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: OTSpacing.base,
+                                      horizontal: OTSpacing.lg,
                                       vertical: OTSpacing.sm,
                                     ),
                                     decoration: BoxDecoration(
                                       color: ctaBg,
-                                      borderRadius: OTRadius.buttonBorder,
+                                      borderRadius: OTRadius.pillBorder,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: OTColors.shadow
+                                              .withValues(alpha: 0.25),
+                                          blurRadius: 10,
+                                          offset: const Offset(0, 4),
+                                        ),
+                                      ],
                                     ),
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
@@ -899,10 +913,10 @@ class _BannerEditorialSlide extends StatelessWidget {
                                           child: Text(
                                             banner.ctaLabelId.isNotEmpty
                                                 ? banner.ctaLabelId
-                                                : Loc.pick('Buka', 'Open', 'فتح'),
+                                                : Loc.pick('Jelajahi', 'Explore', 'استعراض'),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: OTTypography.captionMedium(
+                                            style: OTTypography.button(
                                               color: ctaFg,
                                             ),
                                           ),
@@ -910,7 +924,7 @@ class _BannerEditorialSlide extends StatelessWidget {
                                         const SizedBox(width: OTSpacing.xs),
                                         Icon(
                                           Icons.arrow_forward_rounded,
-                                          size: 14,
+                                          size: 16,
                                           color: ctaFg,
                                         ),
                                       ],
@@ -921,7 +935,7 @@ class _BannerEditorialSlide extends StatelessWidget {
                             ),
                           ),
                           if (banner.imageUrl.trim().isEmpty)
-                            SizedBox(width: wide ? 248 : 112),
+                            SizedBox(width: wide ? 260 : 116),
                         ],
                       ),
                     ),
@@ -931,13 +945,13 @@ class _BannerEditorialSlide extends StatelessWidget {
             ),
           ),
 
-          // 2. Komposisi Sampul Editorial Statis (rapi tanpa pelacakan mouse)
+          // 2. Komposisi Sampul Editorial Statis (melayang elegan di kanan panggung)
           if (banner.imageUrl.trim().isEmpty)
             Positioned(
-              right: wide ? OTSpacing.lg : OTSpacing.sm,
+              right: wide ? OTSpacing.xl : OTSpacing.sm,
               top: 0,
               bottom: OTSpacing.xs,
-              width: wide ? 244 : 112,
+              width: wide ? 252 : 114,
               child: IgnorePointer(
                 child: Transform.translate(
                   offset: Offset(scrollShift * 20.0, 0),
@@ -1187,34 +1201,55 @@ class _BannerArtworkStage extends StatelessWidget {
 }
 
 class _BannerBackdropPainter extends CustomPainter {
-  const _BannerBackdropPainter({required this.lineColor});
+  const _BannerBackdropPainter({
+    required this.lineColor,
+    required this.glowColor,
+  });
 
   final Color lineColor;
+  final Color glowColor;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width * 0.84, size.height * 0.50);
+    // Sorotan emas lembut di belakang panggung buku
+    canvas.drawCircle(
+      center,
+      size.height * 0.62,
+      Paint()
+        ..color = glowColor
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 42),
+    );
+
     final paint = Paint()
       ..color = lineColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0;
 
     // Lengkung kubah tipis di sisi kanan sebagai jangkar komposisi editorial
-    final center = Offset(size.width * 0.84, size.height * 0.52);
     for (final r in [size.height * 0.42, size.height * 0.68, size.height * 0.96]) {
       canvas.drawCircle(center, r, paint);
     }
 
-    // Garis kisi tipis horizontal halus di tepi atas & bawah
-    canvas.drawLine(
-      Offset(0, size.height * 0.12),
-      Offset(size.width, size.height * 0.12),
-      paint..color = lineColor.withValues(alpha: 0.06),
+    // Ornamen oktagonal (Rub' al-Hizb) minimal di sisi kanan atas
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    final sqSize = size.height * 0.62;
+    canvas.drawRect(
+      Rect.fromCenter(center: Offset.zero, width: sqSize, height: sqSize),
+      paint,
     );
+    canvas.rotate(0.785398); // 45 deg
+    canvas.drawRect(
+      Rect.fromCenter(center: Offset.zero, width: sqSize, height: sqSize),
+      paint,
+    );
+    canvas.restore();
   }
 
   @override
   bool shouldRepaint(covariant _BannerBackdropPainter old) =>
-      old.lineColor != lineColor;
+      old.lineColor != lineColor || old.glowColor != glowColor;
 }
 
 class _HomeEditorialFooter extends StatelessWidget {

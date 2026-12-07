@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ngaji_tahawwulat/core/app_config.dart';
+import 'package:ngaji_tahawwulat/core/localization.dart';
 import 'package:ngaji_tahawwulat/core/onboarding_copy.dart';
 import 'package:ngaji_tahawwulat/core/routes.dart';
 import 'package:ngaji_tahawwulat/screens/onboarding_screen.dart';
@@ -30,7 +31,7 @@ void main() {
               reason: '$lang $width slide $page');
           if (page == 1) {
             // Uji interaksi langsung penggantian tema kertas di dalam slide onboarding
-            await tester.tap(find.text('Malam'));
+            await tester.tap(find.text(Loc.pick('Malam', 'Night', 'ليلي')));
             await tester.pump(const Duration(milliseconds: 200));
           }
           if (page < 3) {

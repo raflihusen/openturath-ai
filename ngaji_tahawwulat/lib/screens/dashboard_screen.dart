@@ -262,16 +262,6 @@ class _DashboardScreenState extends State<DashboardScreen>
                     textAlign: TextAlign.center,
                     style: OTTypography.displayLarge(color: primary),
                   ),
-                  const SizedBox(height: OTSpacing.xs),
-                  Text(
-                    Loc.pick(
-                      'Pilih kitab untuk melihat syarah ringkas, daftar isi, dan mulai mutalaah',
-                      'Select any volume to inspect chapters, editions, and begin reading',
-                      'اختر كتابًا لاستعراض الفهارس والتفاصيل والبدء بالمطالعة',
-                    ),
-                    textAlign: TextAlign.center,
-                    style: OTTypography.body(color: secondary),
-                  ),
                   const SizedBox(height: OTSpacing.lg),
 
                   // ── 2. Kolom Saring Judul Kitab (Murni Ikon Cari) ──

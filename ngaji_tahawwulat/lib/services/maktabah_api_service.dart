@@ -47,7 +47,7 @@ class MaktabahSessionUser {
     this.role = 'reader',
     this.isVip = false,
     this.isAdmin = false,
-    this.maxDevices = 2,
+    this.maxDevices = 3,
     this.hasPassword = false,
     this.ownedBookIds = const [],
   });
@@ -62,7 +62,7 @@ class MaktabahSessionUser {
       role: roleStr,
       isVip: j['is_vip'] == true || resolvedAdmin,
       isAdmin: resolvedAdmin,
-      maxDevices: (j['max_devices'] as num?)?.toInt() ?? 3,
+      maxDevices: ((j['max_devices'] as num?)?.toInt() ?? 3).clamp(3, 99),
       hasPassword: j['has_password'] == true,
       ownedBookIds: (j['owned_book_ids'] as List? ?? [])
           .map((e) => e.toString())
@@ -359,7 +359,7 @@ class MaktabahApiService {
             role: currentUserNotifier.value?.role ?? 'reader',
             isVip: currentUserNotifier.value?.isVip ?? false,
             isAdmin: currentUserNotifier.value?.isAdmin ?? false,
-            maxDevices: currentUserNotifier.value?.maxDevices ?? 2,
+            maxDevices: currentUserNotifier.value?.maxDevices ?? 3,
             hasPassword: true,
             ownedBookIds: currentUserNotifier.value?.ownedBookIds ?? const [],
           );
@@ -779,7 +779,7 @@ class MaktabahApiService {
         .timeout(const Duration(seconds: 10));
     final data = _parseBodyOrThrow(res);
     return (
-      maxDevices: (data['max_devices'] as num?)?.toInt() ?? 3,
+      maxDevices: ((data['max_devices'] as num?)?.toInt() ?? 3).clamp(3, 99),
       devices: (data['devices'] as List? ?? [])
           .whereType<Map>()
           .map((e) => DeviceSessionInfo.fromJson(Map<String, dynamic>.from(e)))

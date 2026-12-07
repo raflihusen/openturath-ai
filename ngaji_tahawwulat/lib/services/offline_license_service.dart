@@ -272,18 +272,14 @@ class OfflineLicenseService {
     DateTime? nowOverride,
   }) async {
     await BundledFreeBookKeys.loadRuntimeKeys();
-    final isCompiledFree = book.bookId != 'syarh_al_usus' &&
+    final isOfficialFreeBook = book.bookId != 'syarh_al_usus' &&
         (BundledFreeBookKeys.hasKey(book.bookId, bookVersion: book.bookVersion) ||
             BundledFreeBookKeys.hasBundledAsset(book.bookId));
-    final serverRes = await verifyAndUnwrapLicense(
-      bookId: book.bookId,
-      activeUserEmail: activeUserEmail,
-      overrideDeviceHash: overrideDeviceHash,
-      nowOverride: nowOverride,
-    );
-    if (serverRes.isValid) return serverRes;
 
-    if (isCompiledFree) {
+    // Untuk 43 kitab gratis bawaan & kitab gratis OTA, prioritaskan kunci deterministik
+    // yang cocok 100% dengan berkas .otbook aktif agar tidak pernah gagal oleh
+    // lisensi usang di Keychain maupun memicu prompt Keychain saat membuka kitab gratis.
+    if (isOfficialFreeBook) {
       final freeCek = BundledFreeBookKeys.unwrapFreeBookCek(
         book.bookId,
         bookVersion: book.bookVersion,
@@ -294,6 +290,22 @@ class OfflineLicenseService {
           cekBytes: freeCek,
         );
       }
+    }
+
+    final serverRes = await verifyAndUnwrapLicense(
+      bookId: book.bookId,
+      activeUserEmail: activeUserEmail,
+      overrideDeviceHash: overrideDeviceHash,
+      nowOverride: nowOverride,
+    );
+    if (serverRes.isValid &&
+        book.otbookSha256.trim().isNotEmpty &&
+        serverRes.license != null &&
+        serverRes.license!.otbookSha256.trim().isNotEmpty &&
+        serverRes.license!.otbookSha256.trim().toLowerCase() !=
+            book.otbookSha256.trim().toLowerCase()) {
+      await deleteLicense(book.bookId, activeUserEmail: activeUserEmail);
+      return const LicenseCheckResult(status: LicenseValidationStatus.missing);
     }
     return serverRes;
   }

@@ -847,4 +847,28 @@ void main() {
     expect(find.text('1 / 3 Kitab Selesai · 33%'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
   });
+
+  testWidgets('BookDetailScreen removes Seri Ilmu, Tandai Selesai button, and Baca Kitab icon',
+      (tester) async {
+    const ownedBook = MaktabahBook(
+      bookId: 'al_usus_wal_munthalaqat',
+      bookVersion: 2,
+      titleAr: 'الأسس والمنطلقات',
+      titleId: 'Al-Usus wa al-Munthalaqat',
+      authorAr: 'الحبيب أبو بكر',
+      pageCount: 200,
+      isFree: true,
+      isOwned: true,
+    );
+    await tester.pumpWidget(
+      const MaterialApp(home: BookDetailScreen(book: ownedBook)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Seri Ilmu'), findsNothing);
+    expect(find.text('Tandai Selesai'), findsNothing);
+    expect(find.text('Khatam'), findsNothing);
+    expect(find.byIcon(Icons.auto_stories_outlined), findsNothing);
+    expect(find.text('Baca Kitab'), findsOneWidget);
+  });
 }

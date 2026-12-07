@@ -17,6 +17,7 @@ import '../core/design/ot_typography.dart';
 import '../core/localization.dart';
 import '../core/reader_paper_theme.dart';
 import '../models/maktabah_book.dart';
+import '../services/bundled_free_book_keys.dart';
 import '../services/device_key_service.dart';
 import '../services/maktabah_api_service.dart';
 import '../services/offline_license_service.dart';
@@ -374,13 +375,27 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
         } catch (openErr) {
           // Auto-heal berkas lama/korup di brankas lokal untuk kitab gratis bundel
           if (_vault.isBundledFreeBookAvailable(widget.book)) {
-            otbFile = await _vault.repairLocalBook(widget.book);
-            doc = await _vault.openEncryptedPdfDocument(
-              otbookFile: otbFile,
-              cekBytes: cek,
-              isExclusive: _isExclusiveProtected,
+            await _licenseService.deleteLicense(
+              widget.book.bookId,
+              activeUserEmail:
+                  MaktabahApiService.instance.currentUserNotifier.value?.email,
             );
-            toc = await _vault.readToc(otbookFile: otbFile, cekBytes: cek);
+            final fallbackCek = BundledFreeBookKeys.unwrapFreeBookCek(
+              widget.book.bookId,
+              bookVersion: widget.book.bookVersion,
+            );
+            otbFile = await _vault.repairLocalBook(widget.book);
+            final retryCek = fallbackCek ?? cek;
+            try {
+              doc = await _vault.openEncryptedPdfDocument(
+                otbookFile: otbFile,
+                cekBytes: retryCek,
+                isExclusive: _isExclusiveProtected,
+              );
+              toc = await _vault.readToc(otbookFile: otbFile, cekBytes: retryCek);
+            } finally {
+              if (fallbackCek != null) OtbookCrypto.zeroFill(fallbackCek);
+            }
           } else {
             OtbookCrypto.zeroFill(cek);
             rethrow;

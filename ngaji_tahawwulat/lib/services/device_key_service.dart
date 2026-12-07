@@ -1,8 +1,13 @@
 import 'dart:async';
-import 'dart:typed_data';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'otbook_crypto.dart';
@@ -30,15 +35,139 @@ class FlutterSecureKeyValueStore implements SecureKeyValueStore {
 
   final FlutterSecureStorage _storage;
 
-  @override
-  Future<String?> read(String key) => _storage.read(key: key);
+  // Pada macOS, seluruh token, kunci perangkat X25519, jam monotonik, dan lisensi
+  // digabungkan ke SATU brankas terenkripsi AES-256-GCM lokal yang disegel oleh
+  // SATU kunci induk Keychain (`ot_maktabah_master_key_v1`) agar macOS tidak memunculkan
+  // 4-8 kali dialog kata sandi Keychain beruntun.
+  static const _macMasterKeyName = 'ot_maktabah_master_key_v1';
+  static final AesGcm _aesGcm = AesGcm.with256bits();
+  static SecretKey? _macMasterKey;
+  static Map<String, String>? _macVaultCache;
+  static Future<void>? _macInitFuture;
+  static Future<void> _macIoQueue = Future<void>.value();
+
+  static bool get _useConsolidatedMacVault => !kIsWeb && Platform.isMacOS;
+
+  Future<T> _serializedMacIo<T>(Future<T> Function() op) {
+    final c = Completer<T>();
+    _macIoQueue = _macIoQueue.then((_) async {
+      try {
+        c.complete(await op());
+      } catch (e, st) {
+        c.completeError(e, st);
+      }
+    });
+    return c.future;
+  }
+
+  Future<File> _macVaultFile() async {
+    final supportDir = await getApplicationSupportDirectory();
+    if (!await supportDir.exists()) {
+      await supportDir.create(recursive: true);
+    }
+    return File(p.join(supportDir.path, '.ot_sealed_store_v1.bin'));
+  }
+
+  Future<void> _ensureMacVaultLoaded() {
+    if (_macVaultCache != null && _macMasterKey != null) {
+      return Future<void>.value();
+    }
+    return _macInitFuture ??= () async {
+      try {
+        String? b64Key = await _storage.read(key: _macMasterKeyName);
+        if (b64Key == null || b64Key.isEmpty) {
+          final rng = math.Random.secure();
+          final rawKey = Uint8List.fromList(
+            List<int>.generate(32, (_) => rng.nextInt(256)),
+          );
+          b64Key = base64Encode(rawKey);
+          await _storage.write(key: _macMasterKeyName, value: b64Key);
+        }
+        final keyBytes = base64Decode(b64Key);
+        final key = SecretKey(keyBytes);
+        _macMasterKey = key;
+
+        final file = await _macVaultFile();
+        final loaded = <String, String>{};
+        if (await file.exists() && await file.length() > 28) {
+          try {
+            final blob = await file.readAsBytes();
+            final box = SecretBox(
+              blob.sublist(12, blob.length - 16),
+              nonce: blob.sublist(0, 12),
+              mac: Mac(blob.sublist(blob.length - 16)),
+            );
+            final clear = await _aesGcm.decrypt(box, secretKey: key);
+            final decoded = jsonDecode(utf8.decode(clear));
+            if (decoded is Map) {
+              decoded.forEach((k, v) {
+                if (v != null) loaded[k.toString()] = v.toString();
+              });
+            }
+          } catch (_) {
+            // Bila kunci Keychain berubah pasca reinstall bersih, mulai brankas baru tanpa crash.
+          }
+        }
+        _macVaultCache = loaded;
+      } finally {
+        _macInitFuture = null;
+      }
+    }();
+  }
+
+  Future<void> _persistMacVault() async {
+    final key = _macMasterKey;
+    final cache = _macVaultCache;
+    if (key == null || cache == null) return;
+    final plain = utf8.encode(jsonEncode(cache));
+    final box = await _aesGcm.encrypt(plain, secretKey: key);
+    final out = Uint8List(
+      box.nonce.length + box.cipherText.length + box.mac.bytes.length,
+    );
+    out.setAll(0, box.nonce);
+    out.setAll(box.nonce.length, box.cipherText);
+    out.setAll(box.nonce.length + box.cipherText.length, box.mac.bytes);
+
+    final target = await _macVaultFile();
+    final part = File('${target.path}.part');
+    await part.writeAsBytes(out, flush: true);
+    if (await target.exists()) await target.delete();
+    await part.rename(target.path);
+  }
 
   @override
-  Future<void> write(String key, String value) =>
-      _storage.write(key: key, value: value);
+  Future<String?> read(String key) async {
+    if (_useConsolidatedMacVault) {
+      await _ensureMacVaultLoaded();
+      return _macVaultCache?[key];
+    }
+    return _storage.read(key: key);
+  }
 
   @override
-  Future<void> delete(String key) => _storage.delete(key: key);
+  Future<void> write(String key, String value) async {
+    if (_useConsolidatedMacVault) {
+      await _ensureMacVaultLoaded();
+      return _serializedMacIo(() async {
+        _macVaultCache![key] = value;
+        await _persistMacVault();
+      });
+    }
+    return _storage.write(key: key, value: value);
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    if (_useConsolidatedMacVault) {
+      await _ensureMacVaultLoaded();
+      return _serializedMacIo(() async {
+        if (_macVaultCache!.remove(key) != null) {
+          await _persistMacVault();
+        }
+      });
+    }
+    return _storage.delete(key: key);
+  }
 }
 
 class InMemoryKeyValueStore implements SecureKeyValueStore {

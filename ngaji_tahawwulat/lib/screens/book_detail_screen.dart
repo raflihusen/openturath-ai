@@ -114,11 +114,20 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
         _syncError = null;
       });
     }
+    if (_vault.isBundledFreeBookAvailable(_book)) {
+      _isDownloaded = true;
+    }
     try {
       MaktabahSessionUser? user;
       try {
         user = await MaktabahApiService.instance.restoreCachedUser();
       } catch (_) {}
+      if (mounted && await _vault.hasBookReadyOffline(_book)) {
+        setState(() {
+          _isVip = user?.isVip == true;
+          _isDownloaded = true;
+        });
+      }
       final catalog = await MaktabahApiService.instance.fetchCatalog();
       final updated = catalog.books.firstWhere(
         (b) => b.bookId == _book.bookId,
@@ -468,30 +477,6 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     );
   }
 
-  Future<void> _toggleCompleted() async {
-    final nextDone = !(_bookProgress?.isCompleted == true);
-    final updated = await _progressService.setBookCompleted(
-      book: _book,
-      completed: nextDone,
-    );
-    if (!mounted) return;
-    setState(() => _bookProgress = updated);
-    AppSnackBar.show(
-      context,
-      message: nextDone
-          ? Loc.pick(
-              'Kitab ditandai selesai (khatam).',
-              'Book marked as finished.',
-              'تم تمييز الكتاب كمكتمل.',
-            )
-          : Loc.pick(
-              'Status khatam dibatalkan.',
-              'Marked as still reading.',
-              'تمت إعادة الكتاب إلى قيد القراءة.',
-            ),
-    );
-  }
-
   Widget _buildActionBlock(
     bool dark,
     Color primary,
@@ -575,36 +560,12 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
             runSpacing: OTSpacing.sm,
             alignment: centered ? WrapAlignment.center : WrapAlignment.start,
             children: [
-              FilledButton.icon(
+              FilledButton(
                 onPressed: _downloading ? null : _downloadAndRead,
-                icon: Icon(
-                  _isDownloaded
-                      ? Icons.auto_stories_outlined
-                      : Icons.download_outlined,
-                  size: 18,
-                ),
-                label: Text(
+                child: Text(
                   _isDownloaded
                       ? Loc.pick('Baca Kitab', 'Read Book', 'قراءة الكتاب')
                       : Loc.pick('Unduh & Baca', 'Download & Read', 'تنزيل وقراءة'),
-                ),
-              ),
-              OutlinedButton.icon(
-                onPressed: _toggleCompleted,
-                icon: Icon(
-                  isCompleted
-                      ? Icons.check_circle_rounded
-                      : Icons.check_circle_outline_rounded,
-                  size: 18,
-                ),
-                label: Text(
-                  isCompleted
-                      ? Loc.pick('Khatam', 'Finished', 'مكتمل')
-                      : Loc.pick(
-                          'Tandai Selesai',
-                          'Mark Finished',
-                          'تمييز كمكتمل',
-                        ),
                 ),
               ),
             ],
@@ -723,9 +684,6 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     Color secondary, {
     bool centered = false,
   }) {
-    final seriesLabel = Loc.isArabic && _book.seriesTitleAr.isNotEmpty
-        ? _book.seriesTitleAr
-        : _book.seriesTitleId;
     final authorPrimary = Loc.isArabic && _book.authorAr.isNotEmpty
         ? (_book.editorAr.isNotEmpty
             ? '${_book.authorAr} · اعتنى به: ${_book.editorAr}'
@@ -740,14 +698,6 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
       crossAxisAlignment:
           centered ? CrossAxisAlignment.center : CrossAxisAlignment.stretch,
       children: [
-        if (seriesLabel.isNotEmpty) ...[
-          Text(
-            seriesLabel,
-            textAlign: align,
-            style: OTTypography.metadataTag(color: secondary),
-          ),
-          const SizedBox(height: OTSpacing.xs),
-        ],
         Directionality(
           textDirection: TextDirection.rtl,
           child: Text(
@@ -849,15 +799,6 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
           Loc.pick('Penerbit', 'Publisher', 'الناشر'),
           _book.publisherAr,
           isArabic: true,
-        ),
-      if (_book.seriesTitleAr.isNotEmpty || _book.seriesTitleId.isNotEmpty)
-        BookFact(
-          Icons.category_outlined,
-          Loc.pick('Seri Ilmu', 'Series', 'السلسلة'),
-          Loc.isArabic && _book.seriesTitleAr.isNotEmpty
-              ? _book.seriesTitleAr
-              : _book.seriesTitleId,
-          isArabic: Loc.isArabic && _book.seriesTitleAr.isNotEmpty,
         ),
       if (_book.dimensionsCm.isNotEmpty)
         BookFact(

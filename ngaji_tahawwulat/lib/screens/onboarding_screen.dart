@@ -244,7 +244,7 @@ class _OnboardingPage extends StatelessWidget {
     late final int artFlex;
     switch (index) {
       case 0:
-        art = OnboardingPuzzleMorphArt(dark: dark);
+        art = OnboardingMaktabahCollectionArt(dark: dark);
         artFlex = 5;
         text = [
           r(Text(OnboardingCopy.p1Kicker,

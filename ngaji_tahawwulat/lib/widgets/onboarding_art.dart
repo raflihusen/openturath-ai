@@ -10,6 +10,7 @@ import '../core/design/ot_typography.dart';
 import '../core/localization.dart';
 import '../core/onboarding_copy.dart';
 import '../core/reader_paper_theme.dart';
+import '../models/maktabah_book.dart';
 
 double _obPhase(double ms, double start, double end) =>
     Curves.easeOutCubic.transform(
@@ -83,18 +84,19 @@ class _OnboardingTimelineState extends State<OnboardingTimeline>
 }
 
 /// ───────────────────────────────────────────────────────────────────────────
-/// BAB 1 (Interaktif): Kepingan Puzzle Kodeks 44 Kitab dengan Fisika Spring
+/// BAB 1 (Interaktif): Panggung Koleksi 44 Kitab Maktabah Fikih Tahawwulat
 /// ───────────────────────────────────────────────────────────────────────────
-class OnboardingPuzzleMorphArt extends StatefulWidget {
-  const OnboardingPuzzleMorphArt({super.key, required this.dark});
+class OnboardingMaktabahCollectionArt extends StatefulWidget {
+  const OnboardingMaktabahCollectionArt({super.key, required this.dark});
   final bool dark;
 
   @override
-  State<OnboardingPuzzleMorphArt> createState() =>
-      _OnboardingPuzzleMorphArtState();
+  State<OnboardingMaktabahCollectionArt> createState() =>
+      _OnboardingMaktabahCollectionArtState();
 }
 
-class _OnboardingPuzzleMorphArtState extends State<OnboardingPuzzleMorphArt>
+class _OnboardingMaktabahCollectionArtState
+    extends State<OnboardingMaktabahCollectionArt>
     with TickerProviderStateMixin {
   late final AnimationController _spring;
   late final AnimationController _pulse;
@@ -102,7 +104,7 @@ class _OnboardingPuzzleMorphArtState extends State<OnboardingPuzzleMorphArt>
   static const _springDesc = SpringDescription(
     mass: 1.0,
     stiffness: 170,
-    damping: 14,
+    damping: 15,
   );
 
   @override
@@ -111,7 +113,7 @@ class _OnboardingPuzzleMorphArtState extends State<OnboardingPuzzleMorphArt>
     _spring = AnimationController.unbounded(vsync: this);
     _pulse = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 3600),
+      duration: const Duration(milliseconds: 4200),
     );
   }
 
@@ -128,7 +130,7 @@ class _OnboardingPuzzleMorphArtState extends State<OnboardingPuzzleMorphArt>
   }
 
   void _replaySnap() {
-    _spring.animateWith(SpringSimulation(_springDesc, 0.0, 1.0, 1.8));
+    _spring.animateWith(SpringSimulation(_springDesc, 0.0, 1.0, 1.4));
   }
 
   @override
@@ -137,6 +139,36 @@ class _OnboardingPuzzleMorphArtState extends State<OnboardingPuzzleMorphArt>
     _pulse.dispose();
     super.dispose();
   }
+
+  Widget _coverCard(String assetId, double w, double h, bool dark) => Container(
+        width: w,
+        height: h,
+        decoration: BoxDecoration(
+          borderRadius: OTRadius.xsBorder,
+          border: Border.all(color: OTColors.border(dark)),
+          boxShadow: [
+            BoxShadow(
+              color: OTColors.shadow.withValues(alpha: dark ? 0.36 : 0.16),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: OTRadius.xsBorder,
+          child: Image.asset(
+            'assets/covers/$assetId.webp',
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => ColoredBox(
+              color: OTColors.surfaceSubtle(dark),
+              child: Icon(
+                Icons.menu_book_rounded,
+                color: OTColors.textSecondary(dark),
+              ),
+            ),
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -152,8 +184,10 @@ class _OnboardingPuzzleMorphArtState extends State<OnboardingPuzzleMorphArt>
           child: AnimatedBuilder(
             animation: Listenable.merge([_spring, _pulse]),
             builder: (context, _) {
-              final lock = _spring.value.clamp(0.0, 1.3);
-              final lockedCount = lock >= 0.85 ? 44 : (12 + (lock * 32).round());
+              final lock = _spring.value.clamp(0.0, 1.15);
+              final spread = 56.0 * lock;
+              final breathe = math.sin(_pulse.value * 2 * math.pi) * 2.5;
+              final bookCount = lock >= 0.85 ? 44 : (12 + (lock * 32).round());
               return Container(
                 padding: const EdgeInsets.all(OTSpacing.xl),
                 decoration: BoxDecoration(
@@ -165,16 +199,52 @@ class _OnboardingPuzzleMorphArtState extends State<OnboardingPuzzleMorphArt>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     SizedBox(
-                      width: 240,
+                      width: 280,
                       height: 220,
-                      child: CustomPaint(
-                        painter: _OnboardingPuzzlePainter(
-                          ink: ink,
-                          surface: OTColors.surface(dark),
-                          subtle: OTColors.borderSubtle(dark),
-                          lock: lock,
-                          pulse: _pulse.value,
-                        ),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          CustomPaint(
+                            size: const Size(240, 220),
+                            painter: _MaktabahArchStagePainter(
+                              ink: ink,
+                              subtle: OTColors.borderSubtle(dark),
+                            ),
+                          ),
+                          Transform.translate(
+                            offset: Offset(-spread, 12),
+                            child: Transform.rotate(
+                              angle: -0.14 * lock,
+                              child: _coverCard(
+                                'al_usus_wal_munthalaqat',
+                                92,
+                                132,
+                                dark,
+                              ),
+                            ),
+                          ),
+                          Transform.translate(
+                            offset: Offset(spread, 12),
+                            child: Transform.rotate(
+                              angle: 0.14 * lock,
+                              child: _coverCard(
+                                'an_nubdzah_as_sughra',
+                                92,
+                                132,
+                                dark,
+                              ),
+                            ),
+                          ),
+                          Transform.translate(
+                            offset: Offset(0, -6 + breathe),
+                            child: _coverCard(
+                              'syarh_al_usus',
+                              108,
+                              154,
+                              dark,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: OTSpacing.base),
@@ -195,13 +265,23 @@ class _OnboardingPuzzleMorphArtState extends State<OnboardingPuzzleMorphArt>
                         runSpacing: OTSpacing.xs,
                         children: [
                           Text(
-                            '$lockedCount Kitab',
+                            Loc.isArabic
+                                ? '${toArabicIndicDigits(bookCount)} كتابًا'
+                                : Loc.pick(
+                                    '$bookCount Kitab',
+                                    '$bookCount Books',
+                                    '${toArabicIndicDigits(bookCount)} كتابًا',
+                                  ),
                             style: OTTypography.numeric(
                               OTTypography.button(color: ink),
                             ),
                           ),
                           Text(
-                            '· 43 Offline',
+                            Loc.pick(
+                              '· 43 Offline',
+                              '· 43 Offline Ready',
+                              '· ٤٣ كتابًا أوفلاين',
+                            ),
                             style: OTTypography.caption(color: muted),
                           ),
                         ],
@@ -218,20 +298,14 @@ class _OnboardingPuzzleMorphArtState extends State<OnboardingPuzzleMorphArt>
   }
 }
 
-class _OnboardingPuzzlePainter extends CustomPainter {
-  const _OnboardingPuzzlePainter({
+class _MaktabahArchStagePainter extends CustomPainter {
+  const _MaktabahArchStagePainter({
     required this.ink,
-    required this.surface,
     required this.subtle,
-    required this.lock,
-    required this.pulse,
   });
 
   final Color ink;
-  final Color surface;
   final Color subtle;
-  final double lock;
-  final double pulse;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -240,9 +314,8 @@ class _OnboardingPuzzlePainter extends CustomPainter {
     canvas.translate((size.width - 128 * s) / 2, (size.height - 128 * s) / 2);
     canvas.scale(s);
 
-    // Kisi arka halus
     canvas.drawCircle(
-      const Offset(64, 62),
+      const Offset(64, 64),
       56,
       Paint()
         ..color = subtle
@@ -250,116 +323,25 @@ class _OnboardingPuzzlePainter extends CustomPainter {
         ..strokeWidth = 1.0,
     );
 
-    final fillBase = Paint()..color = ink.withValues(alpha: 0.16);
-    final strokeBase = Paint()
-      ..color = ink.withValues(alpha: 0.72)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4;
-
-    final pTL = Path()
-      ..moveTo(25, 22)
-      ..cubicTo(36, 22, 49, 24.4, 58, 27.4)
-      ..cubicTo(59.8, 28, 60.5, 29.3, 60.5, 31.2)
-      ..lineTo(60.5, 54.4)
-      ..cubicTo(60.5, 55.8, 59.5, 56.7, 58.1, 56.6)
-      ..lineTo(45.8, 55.5)
-      ..cubicTo(44.3, 55.4, 43.8, 56.5, 44.5, 57.7)
-      ..cubicTo(46.3, 60.6, 44.5, 64.8, 39.2, 64.8)
-      ..cubicTo(33.9, 64.8, 32.1, 60.6, 33.9, 57.7)
-      ..cubicTo(34.6, 56.5, 34.1, 55.2, 32.6, 55.1)
-      ..lineTo(20.4, 54)
-      ..cubicTo(19, 53.9, 18, 52.9, 18, 51.5)
-      ..lineTo(18, 29)
-      ..cubicTo(18, 24.8, 21, 22, 25, 22)
-      ..close();
-
-    final pBL = Path()
-      ..moveTo(20.4, 58.6)
-      ..lineTo(29.4, 59.4)
-      ..cubicTo(30.8, 59.5, 31.3, 60.6, 30.6, 62)
-      ..cubicTo(28.6, 65.8, 32, 70, 39.2, 70)
-      ..cubicTo(46.4, 70, 49.8, 65.8, 47.8, 62)
-      ..cubicTo(47.1, 60.6, 47.6, 59.8, 49, 59.9)
-      ..lineTo(58.1, 60.7)
-      ..cubicTo(59.5, 60.8, 60.5, 61.8, 60.5, 63.2)
-      ..lineTo(60.5, 94.4)
-      ..cubicTo(60.5, 96.2, 59.1, 97.3, 57.4, 96.7)
-      ..cubicTo(48.6, 93.7, 36.4, 91.8, 24.5, 91.8)
-      ..cubicTo(20.8, 91.8, 18, 89, 18, 85.3)
-      ..lineTo(18, 61)
-      ..cubicTo(18, 59.6, 19, 58.5, 20.4, 58.6)
-      ..close();
-
-    final pBR = Path()
-      ..moveTo(69.9, 60.7)
-      ..lineTo(79, 59.9)
-      ..cubicTo(80.4, 59.8, 80.9, 60.6, 80.2, 62)
-      ..cubicTo(78.2, 65.8, 81.6, 70, 88.8, 70)
-      ..cubicTo(96, 70, 99.4, 65.8, 97.4, 62)
-      ..cubicTo(96.7, 60.6, 97.2, 59.5, 98.6, 59.4)
-      ..lineTo(107.6, 58.6)
-      ..cubicTo(109, 58.5, 110, 59.6, 110, 61)
-      ..lineTo(110, 85.3)
-      ..cubicTo(110, 89, 107.2, 91.8, 103.5, 91.8)
-      ..cubicTo(91.6, 91.8, 79.4, 93.7, 70.6, 96.7)
-      ..cubicTo(68.9, 97.3, 67.5, 96.2, 67.5, 94.4)
-      ..lineTo(67.5, 63.2)
-      ..cubicTo(67.5, 61.8, 68.5, 60.8, 69.9, 60.7)
-      ..close();
-
-    for (final path in [pTL, pBL, pBR]) {
-      canvas.drawPath(path, fillBase);
-      canvas.drawPath(path, strokeBase);
-    }
-
-    // Keping ke-4 (Tahawwulat) bergerak oleh simulasi SpringSimulation
-    final pTR = Path()
-      ..moveTo(103, 22)
-      ..cubicTo(92, 22, 79, 24.4, 70, 27.4)
-      ..cubicTo(68.2, 28, 67.5, 29.3, 67.5, 31.2)
-      ..lineTo(67.5, 54.4)
-      ..cubicTo(67.5, 55.8, 68.5, 56.7, 69.9, 56.6)
-      ..lineTo(82.2, 55.5)
-      ..cubicTo(83.7, 55.4, 84.2, 56.5, 83.5, 57.7)
-      ..cubicTo(81.7, 60.6, 83.5, 64.8, 88.8, 64.8)
-      ..cubicTo(94.1, 64.8, 95.9, 60.6, 94.1, 57.7)
-      ..cubicTo(93.4, 56.5, 93.9, 55.2, 95.4, 55.1)
-      ..lineTo(107.6, 54)
-      ..cubicTo(109, 53.9, 110, 52.9, 110, 51.5)
-      ..lineTo(110, 29)
-      ..cubicTo(110, 24.8, 107, 22, 103, 22)
-      ..close();
-
-    final displacement = (1.0 - lock);
-    final floatHover = math.sin(pulse * 2 * math.pi) * 2.5;
-    canvas.save();
-    canvas.translate(displacement * 14.0, -displacement * 16.0 + floatHover);
-    canvas.rotate(displacement * 0.12);
-    canvas.drawPath(pTR, Paint()..color = ink);
-    canvas.restore();
-
-    // Buaian tulang kitab
-    final pCradle = Path()
-      ..moveTo(16, 95.8)
-      ..cubicTo(31, 95.8, 48, 98.2, 61.2, 103.8)
-      ..cubicTo(63, 104.5, 65, 104.5, 66.8, 103.8)
-      ..cubicTo(80, 98.2, 97, 95.8, 112, 95.8)
-      ..cubicTo(113.8, 95.8, 115.2, 97.2, 115.2, 99)
-      ..cubicTo(115.2, 100.8, 113.8, 102.2, 112, 102.2)
-      ..cubicTo(97.8, 102.2, 81.4, 104.6, 68.4, 110.2)
-      ..cubicTo(65.6, 111.4, 62.4, 111.4, 59.6, 110.2)
-      ..cubicTo(46.6, 104.6, 30.2, 102.2, 16, 102.2)
-      ..cubicTo(14.2, 102.2, 12.8, 100.8, 12.8, 99)
-      ..cubicTo(12.8, 97.2, 14.2, 95.8, 16, 95.8)
-      ..close();
-    canvas.drawPath(pCradle, Paint()..color = ink);
-
+    final archPath = Path()
+      ..moveTo(22, 108)
+      ..lineTo(22, 42)
+      ..quadraticBezierTo(22, 24, 64, 14)
+      ..quadraticBezierTo(106, 24, 106, 42)
+      ..lineTo(106, 108);
+    canvas.drawPath(
+      archPath,
+      Paint()
+        ..color = ink.withValues(alpha: 0.22)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0,
+    );
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_OnboardingPuzzlePainter old) =>
-      old.lock != lock || old.pulse != pulse || old.ink != ink;
+  bool shouldRepaint(covariant _MaktabahArchStagePainter old) =>
+      old.ink != ink || old.subtle != subtle;
 }
 
 /// ───────────────────────────────────────────────────────────────────────────
@@ -383,9 +365,21 @@ class _OnboardingLivePaperArtState extends State<OnboardingLivePaperArt> {
     final muted = OTColors.textSecondary(dark);
 
     final options = [
-      (ReaderPaperPreset.pureWhite, 'Murni', ReaderPaperTheme.pureWhite),
-      (ReaderPaperPreset.shamwaCream, 'Shamwa', ReaderPaperTheme.shamwaCream),
-      (ReaderPaperPreset.smartDark, 'Malam', ReaderPaperTheme.smartDark),
+      (
+        ReaderPaperPreset.pureWhite,
+        Loc.pick('Murni', 'Pure', 'أبيض'),
+        ReaderPaperTheme.pureWhite,
+      ),
+      (
+        ReaderPaperPreset.shamwaCream,
+        Loc.pick('Shamwa', 'Shamwa', 'شموا'),
+        ReaderPaperTheme.shamwaCream,
+      ),
+      (
+        ReaderPaperPreset.smartDark,
+        Loc.pick('Malam', 'Night', 'ليلي'),
+        ReaderPaperTheme.smartDark,
+      ),
     ];
 
     return Center(

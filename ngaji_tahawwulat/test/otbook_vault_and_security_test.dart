@@ -852,6 +852,48 @@ void main() {
       final cachedToc = await vault.readCachedOtaToc('ota_risalah_jadidah', 1);
       expect(cachedToc.length, equals(1));
     });
+
+    test(
+        'OfflineLicenseService prefers deterministic BundledFreeBookKeys for free books even if stale server license exists',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final store = InMemoryKeyValueStore();
+      // Plant a stale/corrupt stored license in secure storage for al_usus_wal_munthalaqat
+      await store.write(
+        'ot_license_v1_user@example.com_al_usus_wal_munthalaqat',
+        jsonEncode({
+          'payload': {
+            'license_id': 'LIC-STALE',
+            'user_email': 'user@example.com',
+            'book_id': 'al_usus_wal_munthalaqat',
+            'book_version': 2,
+            'device_hash': 'dev1',
+            'valid_until': '2099-01-01T00:00:00Z',
+            'otbook_sha256': '0000',
+          },
+          'signature_b64': 'bad',
+        }),
+      );
+      final svc = OfflineLicenseService(store: store);
+      const book = MaktabahBook(
+        bookId: 'al_usus_wal_munthalaqat',
+        bookVersion: 2,
+        titleAr: 'الأسس والمنطلقات',
+        titleId: 'Al-Usus wa al-Munthalaqat',
+        authorAr: 'الحبيب أبو بكر',
+        pageCount: 100,
+        isFree: true,
+      );
+      final res = await svc.resolveBookLicense(
+        book: book,
+        activeUserEmail: 'user@example.com',
+      );
+      expect(res.isValid, isTrue);
+      expect(
+        res.cekBytes,
+        equals(BundledFreeBookKeys.unwrapFreeBookCek('al_usus_wal_munthalaqat', bookVersion: 2)),
+      );
+    });
   });
 }
 

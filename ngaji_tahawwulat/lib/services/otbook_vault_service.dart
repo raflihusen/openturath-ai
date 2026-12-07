@@ -195,20 +195,15 @@ class OtbookVaultService {
       var upToDate = true;
       if (book.otbookSize > 0 && len != book.otbookSize) {
         upToDate = false;
-      } else if (book.otbookSha256.trim().isNotEmpty) {
-        final actualHash = await _computeFileSha256(target);
-        if (actualHash.toLowerCase() !=
-            book.otbookSha256.trim().toLowerCase()) {
-          upToDate = false;
-        }
       } else if (bundledFree) {
-        // Jika metadata katalog parsial tanpa SHA-256, cocokkan langsung ke aset bundel.
+        // Selalu cocokkan hash .otbook di disk langsung terhadap aset terbundel aktual
+        // agar file lama pra-repack di ~/Library/... tidak lolos dengan meta/server lama.
         final byteData = await rootBundle
             .load('assets/books/${book.bookId}_v${book.bookVersion}.otbook');
         final assetBytes = byteData.buffer
             .asUint8List(byteData.offsetInBytes, byteData.lengthInBytes);
-        final expectedHash = sha256.convert(assetBytes).toString();
-        final actualHash = await _computeFileSha256(target);
+        final expectedHash = sha256.convert(assetBytes).toString().toLowerCase();
+        final actualHash = (await _computeFileSha256(target)).toLowerCase();
         if (actualHash != expectedHash) {
           return _writeAtomicBytes(
             target,
@@ -216,6 +211,12 @@ class OtbookVaultService {
             writeVerifiedMeta: true,
             catalogSha256: book.otbookSha256,
           );
+        }
+      } else if (book.otbookSha256.trim().isNotEmpty) {
+        final actualHash = await _computeFileSha256(target);
+        if (actualHash.toLowerCase() !=
+            book.otbookSha256.trim().toLowerCase()) {
+          upToDate = false;
         }
       }
       if (upToDate) {

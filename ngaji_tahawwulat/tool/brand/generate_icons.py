@@ -119,10 +119,10 @@ def save(image, path, flatten=False):
 
 
 def main():
-    # macOS: pelat penuh besar dengan emblem tajam tanpa bingkai tipis ganda.
+    # macOS: pelat penuh besar dengan emblem dominan dan tajam di Dock MacBook.
     for n in (16, 32, 64, 128, 256, 512, 1024):
         save(
-            compose(n, plate_ratio=0.84, radius_ratio=0.225, mark_ratio=0.70, transparent=True),
+            compose(n, plate_ratio=0.92, radius_ratio=0.225, mark_ratio=0.84, transparent=True),
             f'macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_{n}.png',
         )
     # iOS
