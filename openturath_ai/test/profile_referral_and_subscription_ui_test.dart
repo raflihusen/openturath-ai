@@ -66,7 +66,7 @@ void main() {
         await tester.tap(spotlight);
         await tester.pumpAndSettle();
 
-        expect(find.text('APA ITU OPENTURATH AI?'), findsOneWidget);
+        expect(find.text('Bagikan OpenTurath AI'), findsOneWidget);
         expect(
           find.textContaining('kitab turats klasik lintas mazhab'),
           findsOneWidget,

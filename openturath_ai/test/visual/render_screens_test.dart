@@ -405,9 +405,9 @@ void main() {
     await _shot(tester, 'dlg_about', const ProfileScreen(),
         size: win, tap: 'Tentang OpenTurath');
     await _shot(tester, 'dlg_referral', const ProfileScreen(),
-        size: win, tap: 'Undang Sahabat ke OpenTurath AI');
+        size: win, tap: 'Undang sahabat mengenal OpenTurath AI');
     await _shot(tester, 'dlg_referral_dark', const ProfileScreen(),
-        size: win, dark: true, tap: 'Undang Sahabat ke OpenTurath AI');
+        size: win, dark: true, tap: 'Undang sahabat mengenal OpenTurath AI');
     await _shot(tester, 'dlg_delete', const ProfileScreen(),
         size: win, tap: 'Hapus akun');
     AuthService.previewUser = UserModel(
