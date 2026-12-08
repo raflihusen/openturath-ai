@@ -1012,6 +1012,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             child: AppLoader(color: ink, dotSize: 5, spacing: 4),
                           ),
                         ),
+                      ] else ...[
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                Loc.isArabic
+                                    ? 'تعذّر تحميل رمز الدعوة حاليًا'
+                                    : (Loc.language == 'en'
+                                        ? 'Referral code could not be loaded yet'
+                                        : 'Kode undangan belum berhasil dimuat'),
+                                style: OTTypography.caption(color: muted),
+                              ),
+                            ),
+                            TextButton(
+                              style: OTButtons.quiet(isDark),
+                              onPressed: _loadReferralProfile,
+                              child: Text(Loc.tr('tryAgain')),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
                       ],
 
                       // Quiet, clean shareable download link pill
