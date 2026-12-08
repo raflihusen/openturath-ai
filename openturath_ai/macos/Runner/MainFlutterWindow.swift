@@ -3,28 +3,23 @@ import FlutterMacOS
 
 class MainFlutterWindow: NSWindow {
   private var updaterChannel: FlutterMethodChannel?
+  private let fixedWidth: CGFloat = 920
 
   override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
     let targetScreen = screen ?? self.screen ?? NSScreen.main
     guard let visible = targetScreen?.visibleFrame else {
       return super.constrainFrameRect(frameRect, to: screen)
     }
+    let effectiveWidth = min(fixedWidth, visible.width)
     var constrained = frameRect
-    let maxW = visible.width
-    let maxH = visible.height
-    constrained.size.width = min(max(constrained.size.width, min(720, maxW)), maxW)
-    constrained.size.height = min(max(constrained.size.height, min(560, maxH)), maxH)
+    constrained.size.width = effectiveWidth
+    constrained.size.height = visible.height
+    constrained.origin.y = visible.origin.y
     if constrained.maxX > visible.maxX {
-      constrained.origin.x = visible.maxX - constrained.size.width
+      constrained.origin.x = visible.maxX - effectiveWidth
     }
     if constrained.minX < visible.minX {
       constrained.origin.x = visible.minX
-    }
-    if constrained.maxY > visible.maxY {
-      constrained.origin.y = visible.maxY - constrained.size.height
-    }
-    if constrained.minY < visible.minY {
-      constrained.origin.y = visible.minY
     }
     return constrained
   }
@@ -36,18 +31,22 @@ class MainFlutterWindow: NSWindow {
     let visibleFrame = targetScreen?.visibleFrame
       ?? NSRect(x: 0, y: 0, width: 1280, height: 820)
 
-    let initialWidth: CGFloat = min(1024, max(min(760, visibleFrame.width), visibleFrame.width * 0.85))
-    let initialHeight: CGFloat = min(840, max(min(580, visibleFrame.height), visibleFrame.height * 0.90))
-    let windowX = visibleFrame.minX + (visibleFrame.width - initialWidth) / 2.0
-    let windowY = visibleFrame.minY + (visibleFrame.height - initialHeight) / 2.0
-    let windowFrame = NSRect(x: windowX, y: windowY, width: initialWidth, height: initialHeight)
+    let fixedHeight: CGFloat = visibleFrame.height
+    let effectiveWidth: CGFloat = min(fixedWidth, visibleFrame.width)
+    let windowX = visibleFrame.minX + (visibleFrame.width - effectiveWidth) / 2.0
+    let windowY = visibleFrame.origin.y
+    let windowFrame = NSRect(x: max(visibleFrame.minX, windowX), y: windowY, width: effectiveWidth, height: fixedHeight)
 
     self.isRestorable = false
-    self.showsResizeIndicator = true
-    self.styleMask.insert(.resizable)
-    self.minSize = NSSize(width: min(720, visibleFrame.width), height: min(560, visibleFrame.height))
-    self.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+    self.showsResizeIndicator = false
+    self.styleMask.remove(.resizable)
+    self.styleMask.remove(.fullScreen)
+    self.collectionBehavior = [.managed, .fullScreenNone]
+    self.minSize = NSSize(width: effectiveWidth, height: fixedHeight)
+    self.maxSize = NSSize(width: effectiveWidth, height: fixedHeight)
     self.setFrame(windowFrame, display: true)
+    self.standardWindowButton(.zoomButton)?.isEnabled = false
+    self.standardWindowButton(.zoomButton)?.isHidden = true
     self.title = "OpenTurath AI"
 
     updaterChannel = FlutterMethodChannel(name: "com.openturath.ai/updater",
