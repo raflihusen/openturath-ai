@@ -1,205 +1,72 @@
 [
   {
+    "id": 1,
     "level": 1,
-    "title": "﴿إِنِّي أَخَافُ أَن يُبَدِّلَ دِينَكُمْ أَوْ أَن يُظْهِرَ فِي الْأَرْضِ الْفَسَادَ﴾ [غافر: 26].",
-    "pdf_page": 2,
-    "printed_page": 1,
-    "id": 1
-  },
-  {
-    "level": 1,
-    "title": "﴿وَيَذْهَبَا بِطَرِيقَتِكُمُ الْمُثْلَىٰ﴾ [طه: 63].",
+    "title": "المطلع القرآني",
     "pdf_page": 4,
-    "printed_page": 3,
-    "id": 2
+    "printed_page": 3
   },
   {
+    "id": 2,
     "level": 1,
-    "title": "إدريس",
-    "pdf_page": 4,
-    "printed_page": 3,
-    "id": 3
-  },
-  {
-    "level": 1,
-    "title": "نوح قبل الطوفان",
-    "pdf_page": 4,
-    "printed_page": 3,
-    "id": 4
-  },
-  {
-    "level": 1,
-    "title": "نوح وعهد الطوفان",
-    "pdf_page": 4,
-    "printed_page": 3,
-    "id": 5
-  },
-  {
-    "level": 1,
-    "title": "هود عليه السلام",
-    "pdf_page": 4,
-    "printed_page": 3,
-    "id": 6
-  },
-  {
-    "level": 1,
-    "title": "صالح عليه السلام",
-    "pdf_page": 4,
-    "printed_page": 3,
-    "id": 7
-  },
-  {
-    "level": 1,
-    "title": "دراسة عالم الأزل.",
-    "pdf_page": 4,
-    "printed_page": 3,
-    "id": 8
-  },
-  {
-    "level": 1,
-    "title": "دراسة عالم الأجل.",
-    "pdf_page": 4,
-    "printed_page": 3,
-    "id": 9
-  },
-  {
-    "level": 1,
-    "title": "دراسة عالم الأمد.",
-    "pdf_page": 4,
-    "printed_page": 3,
-    "id": 10
-  },
-  {
-    "level": 1,
-    "title": "دراسة عالم الأبد.",
+    "title": "المطلع النبوي",
     "pdf_page": 5,
-    "printed_page": 4,
-    "id": 11
+    "printed_page": 4
   },
   {
+    "id": 3,
     "level": 1,
-    "title": "مرحلة (التكوين): خلق آدم، تسويته، النفخ فيه.",
-    "pdf_page": 5,
-    "printed_page": 4,
-    "id": 12
-  },
-  {
-    "level": 1,
-    "title": "مرحلة (الحوار والطرد) بين الحق والملائكة وبين الحق وإبليس.",
-    "pdf_page": 5,
-    "printed_page": 4,
-    "id": 13
-  },
-  {
-    "level": 1,
-    "title": "مرحلة (الإخراج والطرد) وهي مرحلة الرفض للسجود، وإعلان أنويته.",
-    "pdf_page": 5,
-    "printed_page": 4,
-    "id": 14
-  },
-  {
-    "level": 1,
-    "title": "مرحلة الإهباط لآدم وحواء وإبليس.",
-    "pdf_page": 5,
-    "printed_page": 4,
-    "id": 15
-  },
-  {
-    "level": 1,
-    "title": "بدء المعاناة الإنسانية لواقع الخلافة، وعرض الذرية في ظهر آدم.",
-    "pdf_page": 5,
-    "printed_page": 4,
-    "id": 16
-  },
-  {
-    "level": 1,
-    "title": "صراع الخير والشر متمثل في قابيل وهابيل.",
-    "pdf_page": 5,
-    "printed_page": 4,
-    "id": 17
-  },
-  {
-    "level": 1,
-    "title": "بدء التكليفات الشرعية بالرسالة الأولى.",
-    "pdf_page": 5,
-    "printed_page": 4,
-    "id": 18
-  },
-  {
-    "level": 1,
-    "title": "انقسام مسيرة الخير الأبوية النبوية عن مسيرة الشر الأنوية الإبليسية الوضعية عبر التاريخ.",
+    "title": "الإهداء",
     "pdf_page": 6,
-    "printed_page": 5,
-    "id": 19
+    "printed_page": 5
   },
   {
+    "id": 4,
     "level": 1,
-    "title": "نزع الروح والموت.",
-    "pdf_page": 6,
-    "printed_page": 5,
-    "id": 20
+    "title": "المقدمة",
+    "pdf_page": 8,
+    "printed_page": 7
   },
   {
-    "level": 1,
-    "title": "عالم القبر والبرزخ.",
-    "pdf_page": 6,
-    "printed_page": 5,
-    "id": 21
+    "id": 5,
+    "level": 2,
+    "title": "ماهية الحاجز",
+    "pdf_page": 13,
+    "printed_page": 12
   },
   {
+    "id": 6,
     "level": 1,
-    "title": "عالم البعث والنشور والحساب.",
-    "pdf_page": 6,
-    "printed_page": 5,
-    "id": 22
+    "title": "النسيان للعهد والوقوع في المعصية",
+    "pdf_page": 120,
+    "printed_page": 119
   },
   {
+    "id": 7,
     "level": 1,
-    "title": "دخول أهل الجنة الجنة واستقرارهم بها.",
-    "pdf_page": 6,
-    "printed_page": 5,
-    "id": 23
+    "title": "الخروج من الجنة إلى أرض الخلافة",
+    "pdf_page": 133,
+    "printed_page": 132
   },
   {
+    "id": 8,
     "level": 1,
-    "title": "نماذج النعيم ومراتبه في الجنة.",
-    "pdf_page": 6,
-    "printed_page": 5,
-    "id": 24
+    "title": "المرحلة الأبوية الأولى والثانية",
+    "pdf_page": 171,
+    "printed_page": 170
   },
   {
+    "id": 9,
     "level": 1,
-    "title": "يوم المزيد.",
-    "pdf_page": 6,
-    "printed_page": 5,
-    "id": 25
+    "title": "المرحلة الثالثة: عهد الحنيفية السمحة",
+    "pdf_page": 172,
+    "printed_page": 171
   },
   {
+    "id": 10,
     "level": 1,
-    "title": "دخول أهل النار النار والخلود فيها.",
-    "pdf_page": 6,
-    "printed_page": 5,
-    "id": 26
-  },
-  {
-    "level": 1,
-    "title": "نماذج العذاب في دركات النار.",
-    "pdf_page": 6,
-    "printed_page": 5,
-    "id": 27
-  },
-  {
-    "level": 1,
-    "title": "صيانة فقه الثوابت، وإعادة قراءتها مصانة عن تحريف الغالين وانتحال المبطلين وتأويل الجاهلين.",
-    "pdf_page": 6,
-    "printed_page": 5,
-    "id": 28
-  },
-  {
-    "level": 1,
-    "title": "تجديد لغة فقه الدعوة إلى الله والخطاب الإسلامي.",
-    "pdf_page": 178,
-    "printed_page": 177,
-    "id": 29
+    "title": "المرحلة الرابعة والخامسة: رسالة الإسلام",
+    "pdf_page": 172,
+    "printed_page": 171
   }
 ]

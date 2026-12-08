@@ -1,226 +1,226 @@
 [
   {
+    "id": 1,
     "level": 2,
     "title": "المطلع القرآني",
-    "pdf_page": 5,
-    "printed_page": 5,
-    "id": 1
+    "pdf_page": 6,
+    "printed_page": 6
   },
   {
+    "id": 2,
     "level": 2,
     "title": "الإهداء",
-    "pdf_page": 7,
-    "printed_page": 7,
-    "id": 2
+    "pdf_page": 8,
+    "printed_page": 8
   },
   {
+    "id": 3,
     "level": 2,
     "title": "مقدمة",
-    "pdf_page": 9,
-    "printed_page": 9,
-    "id": 3
+    "pdf_page": 11,
+    "printed_page": 11
   },
   {
+    "id": 4,
     "level": 2,
     "title": "الفتنة الصامتة",
-    "pdf_page": 27,
-    "printed_page": 27,
-    "id": 4
+    "pdf_page": 25,
+    "printed_page": 25
   },
   {
+    "id": 5,
     "level": 2,
     "title": "قرامطة الأمس.. قراصنة اليوم",
     "pdf_page": 31,
-    "printed_page": 31,
-    "id": 5
+    "printed_page": 31
   },
   {
+    "id": 6,
     "level": 2,
     "title": "لم تخسف الشمس.. ولم تقم القيامة",
     "pdf_page": 35,
-    "printed_page": 35,
-    "id": 6
+    "printed_page": 35
   },
   {
+    "id": 7,
     "level": 2,
     "title": "سنبدأ من حيثما وقف الرفاق",
     "pdf_page": 39,
-    "printed_page": 39,
-    "id": 7
+    "printed_page": 39
   },
   {
+    "id": 8,
     "level": 2,
     "title": "التربية والتعليم.. دمار لا إعمار",
     "pdf_page": 41,
-    "printed_page": 41,
-    "id": 8
+    "printed_page": 41
   },
   {
+    "id": 9,
     "level": 2,
     "title": "وما الخمر إلا كماء السماء",
     "pdf_page": 50,
-    "printed_page": 50,
-    "id": 9
+    "printed_page": 50
   },
   {
+    "id": 10,
     "level": 2,
     "title": "حقوق المرأة.. وما أدراك ما حقوق المرأة",
     "pdf_page": 53,
-    "printed_page": 53,
-    "id": 10
+    "printed_page": 53
   },
   {
+    "id": 11,
     "level": 2,
     "title": "الاقتصاد والفلسفة.. علة العلل",
     "pdf_page": 68,
-    "printed_page": 68,
-    "id": 11
+    "printed_page": 68
   },
   {
+    "id": 12,
     "level": 2,
     "title": "وهم الإنتاج.. وعسلية الشعارات",
     "pdf_page": 76,
-    "printed_page": 76,
-    "id": 12
+    "printed_page": 76
   },
   {
+    "id": 13,
     "level": 2,
     "title": "التحريف يؤدي إلى الانحراف",
     "pdf_page": 88,
-    "printed_page": 88,
-    "id": 13
+    "printed_page": 88
   },
   {
+    "id": 14,
     "level": 2,
     "title": "تعالوا لنقرأ شيئاً نسيه الكتاب",
     "pdf_page": 95,
-    "printed_page": 95,
-    "id": 14
+    "printed_page": 95
   },
   {
+    "id": 15,
     "level": 2,
     "title": "يا سكارى الغفلة أفيقوا",
     "pdf_page": 95,
-    "printed_page": 95,
-    "id": 15
+    "printed_page": 95
   },
   {
+    "id": 16,
     "level": 2,
     "title": "علماء المرحلة بين المداهنة والمراهنة",
     "pdf_page": 117,
-    "printed_page": 117,
-    "id": 16
+    "printed_page": 117
   },
   {
+    "id": 17,
     "level": 2,
     "title": "الإسلام في مواجهة التحولات يقبل التحديات",
     "pdf_page": 123,
-    "printed_page": 123,
-    "id": 17
+    "printed_page": 123
   },
   {
+    "id": 18,
     "level": 2,
     "title": "التيار الإسلامي الرسمي.. إعادة النظر في السياسة الدينية",
     "pdf_page": 124,
-    "printed_page": 124,
-    "id": 18
+    "printed_page": 124
   },
   {
+    "id": 19,
     "level": 2,
     "title": "الفلسفة الدينية التحررية",
     "pdf_page": 125,
-    "printed_page": 125,
-    "id": 19
+    "printed_page": 125
   },
   {
+    "id": 20,
     "level": 2,
     "title": "الإسلام الشعبي",
     "pdf_page": 129,
-    "printed_page": 129,
-    "id": 20
+    "printed_page": 129
   },
   {
+    "id": 21,
     "level": 2,
     "title": "الإسلام التقليدي",
     "pdf_page": 129,
-    "printed_page": 129,
-    "id": 21
+    "printed_page": 129
   },
   {
+    "id": 22,
     "level": 2,
     "title": "مرحلة التحول.. ودور الأصابع في تهيئة الأدوار الجديدة",
     "pdf_page": 130,
-    "printed_page": 130,
-    "id": 22
+    "printed_page": 130
   },
   {
+    "id": 23,
     "level": 2,
     "title": "إيقاظ الشعور الديني",
     "pdf_page": 132,
-    "printed_page": 132,
-    "id": 23
+    "printed_page": 132
   },
   {
+    "id": 24,
     "level": 2,
     "title": "اليقظة.. لماذا الآن؟",
     "pdf_page": 136,
-    "printed_page": 136,
-    "id": 24
+    "printed_page": 136
   },
   {
+    "id": 25,
     "level": 2,
     "title": "خط التدرج الأيديولوجي",
     "pdf_page": 139,
-    "printed_page": 139,
-    "id": 25
+    "printed_page": 139
   },
   {
+    "id": 26,
     "level": 2,
     "title": "التنافس على مشاعر وعقول الناس",
     "pdf_page": 141,
-    "printed_page": 141,
-    "id": 26
+    "printed_page": 141
   },
   {
+    "id": 27,
     "level": 2,
     "title": "التوقعات المستقبلية لصالح ظاهرة اليقظة الدينية",
     "pdf_page": 143,
-    "printed_page": 143,
-    "id": 27
+    "printed_page": 143
   },
   {
+    "id": 28,
     "level": 2,
     "title": "خلاصة الخلاصة",
     "pdf_page": 150,
-    "printed_page": 150,
-    "id": 28
+    "printed_page": 150
   },
   {
+    "id": 29,
     "level": 1,
     "title": "الخاتمة",
     "pdf_page": 152,
-    "printed_page": 152,
-    "id": 29
+    "printed_page": 152
   },
   {
+    "id": 30,
     "level": 2,
     "title": "بيعت الأوطان بالشيكات",
     "pdf_page": 154,
-    "printed_page": 154,
-    "id": 30
+    "printed_page": 154
   },
   {
+    "id": 31,
     "level": 2,
     "title": "والأرض منتنة الجراح",
     "pdf_page": 166,
-    "printed_page": 166,
-    "id": 31
+    "printed_page": 166
   },
   {
+    "id": 32,
     "level": 2,
     "title": "ثبت المراجع",
     "pdf_page": 174,
-    "printed_page": 174,
-    "id": 32
+    "printed_page": 174
   }
 ]

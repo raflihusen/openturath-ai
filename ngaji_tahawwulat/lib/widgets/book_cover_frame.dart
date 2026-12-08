@@ -214,19 +214,19 @@ class _BookCoverFrameState extends State<BookCoverFrame> {
                 borderRadius: OTRadius.xsBorder,
                 boxShadow: widget.elevated
                     ? [
-                        // Bayangan kontak rapat di bawah kitab
+                        // Bayangan kontak halus di bawah kitab agar sampul putih tetap bersih
                         BoxShadow(
                           color: OTColors.shadow
-                              .withValues(alpha: lift ? 0.22 : 0.16),
-                          blurRadius: lift ? 8 : 5,
-                          offset: Offset(0, lift ? 6 : 3),
+                              .withValues(alpha: lift ? 0.14 : 0.09),
+                          blurRadius: lift ? 6 : 3,
+                          offset: Offset(0, lift ? 4 : 2),
                         ),
                         // Bayangan ruang lembut berjarak
                         BoxShadow(
                           color: OTColors.shadow
-                              .withValues(alpha: lift ? 0.18 : 0.11),
-                          blurRadius: lift ? 32 : 20,
-                          offset: Offset(0, lift ? 18 : 10),
+                              .withValues(alpha: lift ? 0.14 : 0.08),
+                          blurRadius: lift ? 22 : 12,
+                          offset: Offset(0, lift ? 12 : 6),
                         ),
                       ]
                     : null,
@@ -242,7 +242,7 @@ class _BookCoverFrameState extends State<BookCoverFrame> {
                       right: 0,
                       top: 0,
                       bottom: 0,
-                      width: 12,
+                      width: 10,
                       child: IgnorePointer(
                         child: DecoratedBox(
                           decoration: BoxDecoration(
@@ -251,9 +251,9 @@ class _BookCoverFrameState extends State<BookCoverFrame> {
                               end: Alignment.centerLeft,
                               stops: const [0.0, 0.35, 0.55, 1.0],
                               colors: [
-                                OTColors.shadow.withValues(alpha: 0.20),
-                                OTColors.shadow.withValues(alpha: 0.06),
-                                OTColors.surfaceLight.withValues(alpha: 0.14),
+                                OTColors.shadow.withValues(alpha: 0.16),
+                                OTColors.shadow.withValues(alpha: 0.05),
+                                OTColors.surfaceLight.withValues(alpha: 0.12),
                                 Colors.transparent,
                               ],
                             ),
@@ -261,15 +261,16 @@ class _BookCoverFrameState extends State<BookCoverFrame> {
                         ),
                       ),
                     ),
-                    // Garis tepi super halus tanpa bingkai putih buatan
+                    // Garis tepi presisi 1px agar sampul berlatar putih tetap berbatas tegas
                     Positioned.fill(
                       child: IgnorePointer(
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             borderRadius: OTRadius.xsBorder,
                             border: Border.all(
-                              color: OTColors.shadow.withValues(alpha: 0.08),
-                              width: 0.75,
+                              color: OTColors.shadow
+                                  .withValues(alpha: dark ? 0.42 : 0.16),
+                              width: 1.0,
                             ),
                           ),
                         ),

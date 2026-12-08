@@ -1,100 +1,100 @@
 [
   {
+    "id": 1,
     "level": 2,
     "title": "شاهد الحال",
     "pdf_page": 7,
-    "printed_page": 7,
-    "id": 1
+    "printed_page": 7
   },
   {
+    "id": 2,
     "level": 2,
     "title": "الإهداء",
     "pdf_page": 9,
-    "printed_page": 9,
-    "id": 2
+    "printed_page": 9
   },
   {
+    "id": 3,
     "level": 1,
     "title": "المقدمة",
     "pdf_page": 11,
-    "printed_page": 11,
-    "id": 3
+    "printed_page": 11
   },
   {
+    "id": 4,
     "level": 2,
     "title": "التنصيص الأول",
     "pdf_page": 21,
-    "printed_page": 21,
-    "id": 4
+    "printed_page": 21
   },
   {
+    "id": 5,
     "level": 2,
     "title": "أسس منهج آل البيت النبوي",
     "pdf_page": 35,
-    "printed_page": 35,
-    "id": 5
+    "printed_page": 35
   },
   {
+    "id": 6,
     "level": 2,
     "title": "التنصيص الثاني",
     "pdf_page": 41,
-    "printed_page": 41,
-    "id": 6
+    "printed_page": 41
   },
   {
+    "id": 7,
     "level": 2,
     "title": "التنصيص الثالث",
     "pdf_page": 44,
-    "printed_page": 44,
-    "id": 7
+    "printed_page": 44
   },
   {
+    "id": 8,
     "level": 2,
     "title": "التنصيص الرابع",
     "pdf_page": 48,
-    "printed_page": 48,
-    "id": 8
+    "printed_page": 48
   },
   {
+    "id": 9,
     "level": 2,
     "title": "التنصيص الخامس",
     "pdf_page": 51,
-    "printed_page": 51,
-    "id": 9
+    "printed_page": 51
   },
   {
+    "id": 10,
     "level": 2,
     "title": "التنصيص السادس",
     "pdf_page": 55,
-    "printed_page": 55,
-    "id": 10
+    "printed_page": 55
   },
   {
+    "id": 11,
     "level": 2,
     "title": "التنصيص السابع",
     "pdf_page": 58,
-    "printed_page": 58,
-    "id": 11
+    "printed_page": 58
   },
   {
+    "id": 12,
     "level": 2,
     "title": "التنصيص الثامن",
     "pdf_page": 63,
-    "printed_page": 63,
-    "id": 12
+    "printed_page": 63
   },
   {
+    "id": 13,
     "level": 2,
     "title": "التنصيص التاسع",
     "pdf_page": 68,
-    "printed_page": 68,
-    "id": 13
+    "printed_page": 68
   },
   {
+    "id": 14,
     "level": 2,
     "title": "خاتمة التنصيص",
     "pdf_page": 74,
-    "printed_page": 74,
-    "id": 14
+    "printed_page": 74
   }
 ]

@@ -1,142 +1,142 @@
 [
   {
+    "id": 1,
     "level": 1,
     "title": "المطلع القرآني",
     "pdf_page": 5,
-    "printed_page": 5,
-    "id": 1
+    "printed_page": 5
   },
   {
+    "id": 2,
     "level": 1,
     "title": "المطلع النبوي",
     "pdf_page": 6,
-    "printed_page": 6,
-    "id": 2
+    "printed_page": 6
   },
   {
+    "id": 3,
     "level": 1,
     "title": "المطلع الأبوي",
     "pdf_page": 7,
-    "printed_page": 7,
-    "id": 3
+    "printed_page": 7
   },
   {
+    "id": 4,
     "level": 1,
     "title": "الإهداء",
     "pdf_page": 8,
-    "printed_page": 8,
-    "id": 4
+    "printed_page": 8
   },
   {
+    "id": 5,
     "level": 2,
     "title": "وإلى المرشحين للاستخلاف السياسي",
     "pdf_page": 8,
-    "printed_page": 8,
-    "id": 5
+    "printed_page": 8
   },
   {
+    "id": 6,
     "level": 1,
     "title": "الباعث",
     "pdf_page": 9,
-    "printed_page": 9,
-    "id": 6
+    "printed_page": 9
   },
   {
+    "id": 7,
     "level": 1,
     "title": "المقدمة",
     "pdf_page": 10,
-    "printed_page": 10,
-    "id": 7
+    "printed_page": 10
   },
   {
+    "id": 8,
     "level": 2,
     "title": "من واقع القراءة النصية لفقه التحولات",
     "pdf_page": 11,
-    "printed_page": 11,
-    "id": 8
+    "printed_page": 11
   },
   {
+    "id": 9,
     "level": 1,
     "title": "القاعدة الأولى: فرّق تسد",
     "pdf_page": 25,
-    "printed_page": 25,
-    "id": 9
+    "printed_page": 25
   },
   {
+    "id": 10,
     "level": 1,
     "title": "القاعدة الثانية: التحريش والمنافسة",
     "pdf_page": 25,
-    "printed_page": 25,
-    "id": 10
+    "printed_page": 25
   },
   {
+    "id": 11,
     "level": 1,
     "title": "القاعدة الثالثة: التوسيد \"إذا وسد الأمر إلى غير أهله\"",
     "pdf_page": 25,
-    "printed_page": 25,
-    "id": 11
+    "printed_page": 25
   },
   {
+    "id": 12,
     "level": 2,
     "title": "رأس الحربة",
     "pdf_page": 31,
-    "printed_page": 31,
-    "id": 12
+    "printed_page": 31
   },
   {
+    "id": 13,
     "level": 2,
     "title": "السير ضد التيار موت محقق",
     "pdf_page": 41,
-    "printed_page": 41,
-    "id": 13
+    "printed_page": 41
   },
   {
+    "id": 14,
     "level": 2,
     "title": "المرحلة الغثائية تحت المجهر",
     "pdf_page": 47,
-    "printed_page": 47,
-    "id": 14
+    "printed_page": 47
   },
   {
+    "id": 15,
     "level": 2,
     "title": "عوامل المتناقضات والنواقض المدروسة",
     "pdf_page": 51,
-    "printed_page": 51,
-    "id": 15
+    "printed_page": 51
   },
   {
+    "id": 16,
     "level": 2,
     "title": "قضايا الحكم والاقتصاد ومتفرعاتهما",
     "pdf_page": 66,
-    "printed_page": 66,
-    "id": 16
+    "printed_page": 66
   },
   {
+    "id": 17,
     "level": 2,
     "title": "* الأنوي العقلاني الوضعي",
     "pdf_page": 72,
-    "printed_page": 72,
-    "id": 17
+    "printed_page": 72
   },
   {
+    "id": 18,
     "level": 2,
     "title": "المفصل الأخير",
     "pdf_page": 95,
-    "printed_page": 95,
-    "id": 18
+    "printed_page": 95
   },
   {
+    "id": 19,
     "level": 2,
     "title": "ذات الارتباط المباشر بالكتاب والسنة",
     "pdf_page": 140,
-    "printed_page": 140,
-    "id": 19
+    "printed_page": 140
   },
   {
+    "id": 20,
     "level": 2,
     "title": "وهنا وظيفة مسلم",
     "pdf_page": 186,
-    "printed_page": 186,
-    "id": 20
+    "printed_page": 186
   }
 ]

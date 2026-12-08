@@ -1,93 +1,303 @@
 [
   {
+    "id": 1,
     "level": 1,
-    "title": "الشيطان وذريته (أفتتخذونه وذريته أولياء من دوني وهم لكم عدو بئس للظالمين بدلاً) [الكهف: 50].",
-    "pdf_page": 2,
-    "printed_page": 1,
-    "id": 1
-  },
-  {
-    "level": 1,
-    "title": "الدجال وعملاؤه وآلياته المادية.",
-    "pdf_page": 3,
-    "printed_page": 2,
-    "id": 2
-  },
-  {
-    "level": 1,
-    "title": "المنظمات الدولية ذات الارتباط بالسياسة الخفية.",
-    "pdf_page": 4,
-    "printed_page": 3,
-    "id": 3
-  },
-  {
-    "level": 1,
-    "title": "القادة المتنفذين من أولي المصالح المتعارضة.",
-    "pdf_page": 5,
-    "printed_page": 4,
-    "id": 4
-  },
-  {
-    "level": 1,
-    "title": "زعماء العشائر والقبائل الموالين في كل مرة إلى عنصر القوة والمصلحة.",
-    "pdf_page": 6,
-    "printed_page": 5,
-    "id": 5
-  },
-  {
-    "level": 1,
-    "title": "مثقفو المرحلة وحملة الوظائف الرسمية وشبه الرسمية المنحرفون",
+    "title": "المطلع النبوي",
     "pdf_page": 7,
-    "printed_page": 6,
-    "id": 6
+    "printed_page": 6
   },
   {
+    "id": 2,
     "level": 1,
-    "title": "الجماعات الحزبية المسلحة (قومية - وحكومية - ودينية مسيسة).",
+    "title": "المطلع الأبوي",
     "pdf_page": 8,
-    "printed_page": 7,
-    "id": 7
+    "printed_page": 7
   },
   {
+    "id": 3,
     "level": 1,
-    "title": "الجماعات الفئوية المتأسلمة (تكتلات المراحل).",
+    "title": "الإهداء",
     "pdf_page": 9,
-    "printed_page": 8,
-    "id": 8
+    "printed_page": 8
   },
   {
+    "id": 4,
     "level": 1,
-    "title": "عبادة العقل والهوى واستتباع النفس.",
-    "pdf_page": 9,
-    "printed_page": 8,
-    "id": 9
+    "title": "الباعث",
+    "pdf_page": 10,
+    "printed_page": 9
   },
   {
+    "id": 5,
     "level": 1,
-    "title": "حب الدنيا وشهواتها.",
-    "pdf_page": 9,
-    "printed_page": 8,
-    "id": 10
+    "title": "المقدمة",
+    "pdf_page": 14,
+    "printed_page": 13
   },
   {
-    "level": 1,
-    "title": "فقه المبررات والمغالطة.",
-    "pdf_page": 18,
-    "printed_page": 17,
-    "id": 11
+    "id": 6,
+    "level": 2,
+    "title": "الترشيد في إيضاح تميزات فقه التحولات المفيد",
+    "pdf_page": 16,
+    "printed_page": 15
   },
   {
-    "level": 1,
-    "title": "اتخاذ (هابيل) هدفاً يبرر به جرائمه، كاتخاذ إبليس (آدم) هدفاً يبرر به كفره.",
-    "pdf_page": 18,
-    "printed_page": 17,
-    "id": 12
+    "id": 7,
+    "level": 2,
+    "title": "ضرورة التمييز بين قواعد الاستدلال في علم الأصول وقواعد الاستدلال في فقه التحولات",
+    "pdf_page": 16,
+    "printed_page": 15
   },
   {
+    "id": 8,
+    "level": 2,
+    "title": "والكلمة الطيبة صدقة",
+    "pdf_page": 21,
+    "printed_page": 20
+  },
+  {
+    "id": 9,
+    "level": 2,
+    "title": "الجهل المركب والفقه المعلب علة العصر.. ومشكلة مصر",
+    "pdf_page": 26,
+    "printed_page": 25
+  },
+  {
+    "id": 10,
+    "level": 2,
+    "title": "هل يمكن قيام خلافة إسلامية؟!",
+    "pdf_page": 30,
+    "printed_page": 29
+  },
+  {
+    "id": 11,
+    "level": 2,
+    "title": "تحصيل الحاصل حول علاقة المفعول بالفاعل حكام - جماعات - شعوب",
+    "pdf_page": 39,
+    "printed_page": 38
+  },
+  {
+    "id": 12,
+    "level": 2,
+    "title": "الرؤوس المتعددة",
+    "pdf_page": 44,
+    "printed_page": 43
+  },
+  {
+    "id": 13,
+    "level": 2,
+    "title": "النظرة التشاؤمية وملحظ التفاؤل",
+    "pdf_page": 46,
+    "printed_page": 45
+  },
+  {
+    "id": 14,
+    "level": 2,
+    "title": "القواسم الإسلامية المشتركة",
+    "pdf_page": 48,
+    "printed_page": 47
+  },
+  {
+    "id": 15,
+    "level": 2,
+    "title": "الوسطية الشرعية والاعتدال الواعي",
+    "pdf_page": 49,
+    "printed_page": 48
+  },
+  {
+    "id": 16,
+    "level": 2,
+    "title": "عوداً على بدء لتقيم القاسم المشترك",
+    "pdf_page": 52,
+    "printed_page": 51
+  },
+  {
+    "id": 17,
+    "level": 2,
+    "title": "لغة الحوار شرعي منذ فجر الخليقة",
+    "pdf_page": 55,
+    "printed_page": 54
+  },
+  {
+    "id": 18,
+    "level": 2,
+    "title": "الراغبون في اختصار الموضوع هم المسؤولون عن فشل المعالجة",
+    "pdf_page": 58,
+    "printed_page": 57
+  },
+  {
+    "id": 19,
+    "level": 2,
+    "title": "فما العمل..؟",
+    "pdf_page": 59,
+    "printed_page": 58
+  },
+  {
+    "id": 20,
+    "level": 2,
+    "title": "صام وأفطر على بصلة",
+    "pdf_page": 64,
+    "printed_page": 63
+  },
+  {
+    "id": 21,
+    "level": 2,
+    "title": "العملات والعملاء في سوق التدين والتمدن",
+    "pdf_page": 70,
+    "printed_page": 69
+  },
+  {
+    "id": 22,
+    "level": 2,
+    "title": "فكوا الاشتباك ودعوا الارتباك",
+    "pdf_page": 76,
+    "printed_page": 75
+  },
+  {
+    "id": 23,
+    "level": 2,
+    "title": "مدرسة حضرموت.. المرأة في عيون الآخرين",
+    "pdf_page": 79,
+    "printed_page": 78
+  },
+  {
+    "id": 24,
     "level": 1,
-    "title": "الظلم وارتكاب الفواحش.",
-    "pdf_page": 18,
-    "printed_page": 17,
-    "id": 13
+    "title": "الباعث",
+    "pdf_page": 79,
+    "printed_page": 78
+  },
+  {
+    "id": 25,
+    "level": 1,
+    "title": "المقدمة",
+    "pdf_page": 79,
+    "printed_page": 78
+  },
+  {
+    "id": 26,
+    "level": 2,
+    "title": "سرب السلامة بين عسكرة التدين وعلمانية التمدن",
+    "pdf_page": 91,
+    "printed_page": 90
+  },
+  {
+    "id": 27,
+    "level": 2,
+    "title": "الملحظ",
+    "pdf_page": 91,
+    "printed_page": 90
+  },
+  {
+    "id": 28,
+    "level": 2,
+    "title": "التطرف المعاصر... مدرسة وانتماء",
+    "pdf_page": 96,
+    "printed_page": 95
+  },
+  {
+    "id": 29,
+    "level": 2,
+    "title": "اليمن مشتل الأبالسة للتجارب",
+    "pdf_page": 111,
+    "printed_page": 110
+  },
+  {
+    "id": 30,
+    "level": 2,
+    "title": "المطرقة والسجان العمل الدؤوب للعقل الموهوب",
+    "pdf_page": 117,
+    "printed_page": 116
+  },
+  {
+    "id": 31,
+    "level": 2,
+    "title": "عبادة الهوى (زواج المثلية)",
+    "pdf_page": 124,
+    "printed_page": 123
+  },
+  {
+    "id": 32,
+    "level": 2,
+    "title": "الشماعة",
+    "pdf_page": 129,
+    "printed_page": 128
+  },
+  {
+    "id": 33,
+    "level": 2,
+    "title": "العلة الكبرى في تاريخ الإنسانية",
+    "pdf_page": 136,
+    "printed_page": 135
+  },
+  {
+    "id": 34,
+    "level": 1,
+    "title": "المواقف الثابتة والمواقف المتحولة وجهة نظر المرصد النبوي",
+    "pdf_page": 145,
+    "printed_page": 144
+  },
+  {
+    "id": 35,
+    "level": 2,
+    "title": "جيل السلامة",
+    "pdf_page": 149,
+    "printed_page": 148
+  },
+  {
+    "id": 36,
+    "level": 2,
+    "title": "المرارة",
+    "pdf_page": 153,
+    "printed_page": 152
+  },
+  {
+    "id": 37,
+    "level": 2,
+    "title": "شعار فقه التحولات من القرآن",
+    "pdf_page": 158,
+    "printed_page": 157
+  },
+  {
+    "id": 38,
+    "level": 2,
+    "title": "مقدمة عن العلم بعلامات الساعة",
+    "pdf_page": 161,
+    "printed_page": 160
+  },
+  {
+    "id": 39,
+    "level": 2,
+    "title": "ناقوس الخطر",
+    "pdf_page": 171,
+    "printed_page": 170
+  },
+  {
+    "id": 40,
+    "level": 2,
+    "title": "الموقف المفترض",
+    "pdf_page": 173,
+    "printed_page": 172
+  },
+  {
+    "id": 41,
+    "level": 2,
+    "title": "المعادلة الخفية",
+    "pdf_page": 176,
+    "printed_page": 175
+  },
+  {
+    "id": 42,
+    "level": 2,
+    "title": "الاستقراء المنصوص",
+    "pdf_page": 180,
+    "printed_page": 179
+  },
+  {
+    "id": 43,
+    "level": 2,
+    "title": "نظرية الإنسان الأول",
+    "pdf_page": 188,
+    "printed_page": 187
   }
 ]

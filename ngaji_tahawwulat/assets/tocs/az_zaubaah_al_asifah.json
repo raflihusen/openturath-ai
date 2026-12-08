@@ -1,345 +1,345 @@
 [
   {
+    "id": 1,
     "level": 2,
     "title": "المطلع القرآني",
-    "pdf_page": 6,
-    "printed_page": 5,
-    "id": 1
+    "pdf_page": 9,
+    "printed_page": 8
   },
   {
+    "id": 2,
     "level": 2,
     "title": "شاهد الحال",
-    "pdf_page": 8,
-    "printed_page": 7,
-    "id": 2
+    "pdf_page": 11,
+    "printed_page": 10
   },
   {
+    "id": 3,
     "level": 2,
     "title": "الإهداء",
-    "pdf_page": 10,
-    "printed_page": 9,
-    "id": 3
+    "pdf_page": 14,
+    "printed_page": 13
   },
   {
+    "id": 4,
     "level": 2,
     "title": "من هنا نبدأ",
-    "pdf_page": 14,
-    "printed_page": 13,
-    "id": 4
+    "pdf_page": 16,
+    "printed_page": 15
   },
   {
+    "id": 5,
     "level": 2,
     "title": "العقدة المركبة(آل البيت) بين التسييس والتدنيس !!",
-    "pdf_page": 20,
-    "printed_page": 19,
-    "id": 5
+    "pdf_page": 24,
+    "printed_page": 23
   },
   {
+    "id": 6,
     "level": 1,
     "title": "المقدمة",
     "pdf_page": 29,
-    "printed_page": 28,
-    "id": 6
+    "printed_page": 28
   },
   {
+    "id": 7,
     "level": 2,
     "title": "فصل: في شرح ما حل بالأمة",
-    "pdf_page": 39,
-    "printed_page": 38,
-    "id": 7
+    "pdf_page": 44,
+    "printed_page": 43
   },
   {
+    "id": 8,
     "level": 2,
     "title": "فصل في تهمة آل البيت بالشرك !!!",
-    "pdf_page": 42,
-    "printed_page": 41,
-    "id": 8
+    "pdf_page": 44,
+    "printed_page": 43
   },
   {
+    "id": 9,
     "level": 2,
     "title": "فصل: في كشف الزيف المبطن",
-    "pdf_page": 49,
-    "printed_page": 48,
-    "id": 9
+    "pdf_page": 48,
+    "printed_page": 47
   },
   {
+    "id": 10,
     "level": 2,
     "title": "فصل: في نقض التهمة بالشرك",
     "pdf_page": 52,
-    "printed_page": 51,
-    "id": 10
+    "printed_page": 51
   },
   {
+    "id": 11,
     "level": 2,
     "title": "فصل : في بدء انحراف الأمة الفكري",
     "pdf_page": 57,
-    "printed_page": 56,
-    "id": 11
+    "printed_page": 56
   },
   {
+    "id": 12,
     "level": 2,
     "title": "فصل: في دور الحرب العالمية في التحولات",
-    "pdf_page": 63,
-    "printed_page": 62,
-    "id": 12
+    "pdf_page": 65,
+    "printed_page": 64
   },
   {
+    "id": 13,
     "level": 2,
     "title": "فصل: في دور الأمم المتحدة في حماية التحول",
-    "pdf_page": 67,
-    "printed_page": 66,
-    "id": 13
+    "pdf_page": 65,
+    "printed_page": 64
   },
   {
+    "id": 14,
     "level": 2,
     "title": "فصل: في احتلال فلسطين",
-    "pdf_page": 69,
-    "printed_page": 68,
-    "id": 14
+    "pdf_page": 71,
+    "printed_page": 70
   },
   {
+    "id": 15,
     "level": 2,
     "title": "فصل: في تقسيم العالم إلى كتلتين",
     "pdf_page": 78,
-    "printed_page": 77,
-    "id": 15
+    "printed_page": 77
   },
   {
+    "id": 16,
     "level": 2,
     "title": "فصل: في السياسة النفطية ودويلات الربا",
-    "pdf_page": 80,
-    "printed_page": 79,
-    "id": 16
+    "pdf_page": 86,
+    "printed_page": 85
   },
   {
+    "id": 17,
     "level": 2,
     "title": "فصل: في ضرورة دراسة مرحلة الغثاء",
-    "pdf_page": 85,
-    "printed_page": 84,
-    "id": 17
+    "pdf_page": 86,
+    "printed_page": 85
   },
   {
+    "id": 18,
     "level": 2,
     "title": "فصل: في المثال الاقتصادي المسيس",
-    "pdf_page": 89,
-    "printed_page": 88,
-    "id": 18
+    "pdf_page": 86,
+    "printed_page": 85
   },
   {
+    "id": 19,
     "level": 2,
     "title": "فصل: في ظهور اقتسام سلطة الدين وسلطة الدولة",
     "pdf_page": 93,
-    "printed_page": 92,
-    "id": 19
+    "printed_page": 92
   },
   {
+    "id": 20,
     "level": 2,
     "title": "فصل: في مدارس الغثاء والقبض والنقض",
     "pdf_page": 97,
-    "printed_page": 96,
-    "id": 20
+    "printed_page": 96
   },
   {
+    "id": 21,
     "level": 2,
     "title": "فصل : في الوجه الإيجابي في مناضلي حرب التحرير",
     "pdf_page": 101,
-    "printed_page": 100,
-    "id": 21
+    "printed_page": 100
   },
   {
+    "id": 22,
     "level": 2,
     "title": "فصل: في بدء سياسة النزاع الحزبي",
     "pdf_page": 106,
-    "printed_page": 105,
-    "id": 22
+    "printed_page": 105
   },
   {
+    "id": 23,
     "level": 2,
     "title": "فصل: في مدرسة الإلحاد والشيوعية",
-    "pdf_page": 109,
-    "printed_page": 108,
-    "id": 23
+    "pdf_page": 114,
+    "printed_page": 113
   },
   {
+    "id": 24,
     "level": 2,
     "title": "فصل: مرحلة الاستثمار",
-    "pdf_page": 113,
-    "printed_page": 112,
-    "id": 24
+    "pdf_page": 114,
+    "printed_page": 113
   },
   {
+    "id": 25,
     "level": 2,
     "title": "فصل: في غفلة الجانب الآخر",
-    "pdf_page": 118,
-    "printed_page": 117,
-    "id": 25
+    "pdf_page": 120,
+    "printed_page": 119
   },
   {
+    "id": 26,
     "level": 2,
     "title": "فصل: في اجتماع المسلمين على خدمة العجل",
-    "pdf_page": 124,
-    "printed_page": 123,
-    "id": 26
+    "pdf_page": 130,
+    "printed_page": 129
   },
   {
+    "id": 27,
     "level": 2,
     "title": "فصل: في حقيقة التصوف",
-    "pdf_page": 131,
-    "printed_page": 130,
-    "id": 27
+    "pdf_page": 130,
+    "printed_page": 129
   },
   {
+    "id": 28,
     "level": 2,
     "title": "فصل في ظهور مبدأ الصوفية",
     "pdf_page": 134,
-    "printed_page": 133,
-    "id": 28
+    "printed_page": 133
   },
   {
+    "id": 29,
     "level": 2,
     "title": "فصل: في موقف الإمام الحسن",
-    "pdf_page": 138,
-    "printed_page": 137,
-    "id": 29
+    "pdf_page": 139,
+    "printed_page": 138
   },
   {
+    "id": 30,
     "level": 2,
     "title": "فصل: في موقف الإمام الحسين",
-    "pdf_page": 140,
-    "printed_page": 139,
-    "id": 30
+    "pdf_page": 139,
+    "printed_page": 138
   },
   {
+    "id": 31,
     "level": 2,
     "title": "فصل: في موقف آل البيت من بعده",
-    "pdf_page": 143,
-    "printed_page": 142,
-    "id": 31
+    "pdf_page": 145,
+    "printed_page": 144
   },
   {
+    "id": 32,
     "level": 2,
     "title": "فصل: في نشوء المشرب الصوفي وطرقه",
     "pdf_page": 145,
-    "printed_page": 144,
-    "id": 32
+    "printed_page": 144
   },
   {
+    "id": 33,
     "level": 2,
     "title": "فصل: في أتباع التصوف",
     "pdf_page": 148,
-    "printed_page": 147,
-    "id": 33
+    "printed_page": 147
   },
   {
+    "id": 34,
     "level": 2,
     "title": "فصل: في الأمور المفتراة على آل البيت",
-    "pdf_page": 156,
-    "printed_page": 155,
-    "id": 34
+    "pdf_page": 153,
+    "printed_page": 152
   },
   {
+    "id": 35,
     "level": 2,
     "title": "فصل: في تفنيد هذه المزاعم",
     "pdf_page": 159,
-    "printed_page": 158,
-    "id": 35
+    "printed_page": 158
   },
   {
+    "id": 36,
     "level": 2,
     "title": "فصل في حقوق آل البيت",
     "pdf_page": 164,
-    "printed_page": 163,
-    "id": 36
+    "printed_page": 163
   },
   {
+    "id": 37,
     "level": 2,
     "title": "فصل: في نصيحة لآل البيت",
-    "pdf_page": 169,
-    "printed_page": 168,
-    "id": 37
+    "pdf_page": 168,
+    "printed_page": 167
   },
   {
+    "id": 38,
     "level": 2,
     "title": "فصل: في علامات الساعة",
-    "pdf_page": 171,
-    "printed_page": 170,
-    "id": 38
+    "pdf_page": 172,
+    "printed_page": 171
   },
   {
+    "id": 39,
     "level": 2,
     "title": "فصل: في المسائل المختلف عليها",
-    "pdf_page": 176,
-    "printed_page": 175,
-    "id": 39
+    "pdf_page": 182,
+    "printed_page": 181
   },
   {
+    "id": 40,
     "level": 2,
     "title": "فصل في الطريق الأصوب للجميع",
-    "pdf_page": 181,
-    "printed_page": 180,
-    "id": 40
+    "pdf_page": 182,
+    "printed_page": 181
   },
   {
+    "id": 41,
     "level": 2,
     "title": "فصل: في أن آل البيت لا فخر لهم إلا بالتقوى",
-    "pdf_page": 184,
-    "printed_page": 183,
-    "id": 41
+    "pdf_page": 182,
+    "printed_page": 181
   },
   {
+    "id": 42,
     "level": 2,
     "title": "فصل: في موقف مدرسة آل البيت من المرأة",
-    "pdf_page": 186,
-    "printed_page": 185,
-    "id": 42
+    "pdf_page": 189,
+    "printed_page": 188
   },
   {
+    "id": 43,
     "level": 2,
     "title": "فصل في قراءة المستقبل",
     "pdf_page": 191,
-    "printed_page": 190,
-    "id": 43
+    "printed_page": 190
   },
   {
+    "id": 44,
     "level": 2,
     "title": "فصل: في وجوب العمل دون الإتكال",
     "pdf_page": 194,
-    "printed_page": 193,
-    "id": 44
+    "printed_page": 193
   },
   {
+    "id": 45,
     "level": 2,
     "title": "فصل: في العلم بالركن الرابع",
-    "pdf_page": 196,
-    "printed_page": 195,
-    "id": 45
+    "pdf_page": 194,
+    "printed_page": 193
   },
   {
+    "id": 46,
     "level": 2,
     "title": "فصل: في المتعصبين لآرائهم",
-    "pdf_page": 202,
-    "printed_page": 201,
-    "id": 46
+    "pdf_page": 200,
+    "printed_page": 199
   },
   {
+    "id": 47,
     "level": 1,
     "title": "الخاتمة",
     "pdf_page": 204,
-    "printed_page": 203,
-    "id": 47
+    "printed_page": 203
   },
   {
+    "id": 48,
     "level": 2,
     "title": "وهذه المنظومة",
     "pdf_page": 206,
-    "printed_page": 205,
-    "id": 48
+    "printed_page": 205
   },
   {
+    "id": 49,
     "level": 2,
     "title": "الفهرس",
     "pdf_page": 233,
-    "printed_page": 232,
-    "id": 49
+    "printed_page": 232
   }
 ]

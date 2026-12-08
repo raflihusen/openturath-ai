@@ -1,569 +1,569 @@
 [
   {
+    "id": 1,
     "level": 2,
     "title": "الباعث",
     "pdf_page": 3,
-    "printed_page": 3,
-    "id": 1
+    "printed_page": 3
   },
   {
+    "id": 2,
     "level": 2,
     "title": "المدخل",
     "pdf_page": 4,
-    "printed_page": 4,
-    "id": 2
+    "printed_page": 4
   },
   {
+    "id": 3,
     "level": 2,
     "title": "ماهية الدمج",
     "pdf_page": 6,
-    "printed_page": 6,
-    "id": 3
+    "printed_page": 6
   },
   {
+    "id": 4,
     "level": 2,
     "title": "فقه الأصول",
     "pdf_page": 8,
-    "printed_page": 8,
-    "id": 4
+    "printed_page": 8
   },
   {
+    "id": 5,
     "level": 2,
     "title": "فقه الدعوة",
     "pdf_page": 9,
-    "printed_page": 9,
-    "id": 5
+    "printed_page": 9
   },
   {
+    "id": 6,
     "level": 2,
     "title": "فقه التحولات يؤكد أسبقية فقه الدعوة على فقه الأصول",
     "pdf_page": 11,
-    "printed_page": 11,
-    "id": 6
+    "printed_page": 11
   },
   {
+    "id": 7,
     "level": 2,
     "title": "اكتمال مرحلة فقه الدعوة وظهور قواعد التكليفات الشرعية",
     "pdf_page": 12,
-    "printed_page": 12,
-    "id": 7
+    "printed_page": 12
   },
   {
+    "id": 8,
     "level": 2,
     "title": "علاقة فقه الدعوة بفقه الأصول",
     "pdf_page": 13,
-    "printed_page": 13,
-    "id": 8
+    "printed_page": 13
   },
   {
+    "id": 9,
     "level": 2,
     "title": "أهمية فقه التحولات وعلاقته بفقه الدعوة إلى الله",
     "pdf_page": 16,
-    "printed_page": 16,
-    "id": 9
+    "printed_page": 16
   },
   {
+    "id": 10,
     "level": 2,
     "title": "إعادة ترتيب مواقع العلم بعلامات الساعة",
     "pdf_page": 19,
-    "printed_page": 19,
-    "id": 10
+    "printed_page": 19
   },
   {
+    "id": 11,
     "level": 2,
     "title": "في فقه التشريع الإسلامي",
     "pdf_page": 19,
-    "printed_page": 19,
-    "id": 11
+    "printed_page": 19
   },
   {
+    "id": 12,
     "level": 2,
     "title": "حكم من لم يؤمن بالركن الرابع من أركان الدين",
     "pdf_page": 21,
-    "printed_page": 21,
-    "id": 12
+    "printed_page": 21
   },
   {
+    "id": 13,
     "level": 2,
     "title": "نفي علاقة الركن الرابع بالإجماع المعتبر عند فقهاء الأصول",
     "pdf_page": 23,
-    "printed_page": 23,
-    "id": 13
+    "printed_page": 23
   },
   {
+    "id": 14,
     "level": 2,
     "title": "فقه التحولات بين الفروض المعتبرة أصوليا",
     "pdf_page": 25,
-    "printed_page": 25,
-    "id": 14
+    "printed_page": 25
   },
   {
+    "id": 15,
     "level": 2,
     "title": "فقه التحولات قراءات لما وراء النصوص من الرمز",
     "pdf_page": 26,
-    "printed_page": 26,
-    "id": 15
+    "printed_page": 26
   },
   {
+    "id": 16,
     "level": 2,
     "title": "قاعدة العمل بالحديث الضعيف في فقه التحولات",
     "pdf_page": 28,
-    "printed_page": 28,
-    "id": 16
+    "printed_page": 28
   },
   {
+    "id": 17,
     "level": 2,
     "title": "موقف علماء الأصول والحديث من العلم بعلامات الساعة",
     "pdf_page": 31,
-    "printed_page": 31,
-    "id": 17
+    "printed_page": 31
   },
   {
+    "id": 18,
     "level": 2,
     "title": "فقه التحولات وعلاقته بكافة العلوم الشرعية",
     "pdf_page": 32,
-    "printed_page": 32,
-    "id": 18
+    "printed_page": 32
   },
   {
+    "id": 19,
     "level": 2,
     "title": "مهمات فقه التحولات في المرحلة المعاصرة",
     "pdf_page": 34,
-    "printed_page": 34,
-    "id": 19
+    "printed_page": 34
   },
   {
+    "id": 20,
     "level": 2,
     "title": "تقسيم العلوم والعوالم بين قواعد فقه التحولات",
     "pdf_page": 37,
-    "printed_page": 37,
-    "id": 20
+    "printed_page": 37
   },
   {
+    "id": 21,
     "level": 2,
     "title": "وعقلانية الظن في علم المغالطة والمبررات",
     "pdf_page": 37,
-    "printed_page": 37,
-    "id": 21
+    "printed_page": 37
   },
   {
+    "id": 22,
     "level": 2,
     "title": "الدور الأول مبتدأ الخلق للإنسان",
     "pdf_page": 39,
-    "printed_page": 39,
-    "id": 22
+    "printed_page": 39
   },
   {
+    "id": 23,
     "level": 2,
     "title": "نظريات المشروع الإبليسي الأنوي",
     "pdf_page": 41,
-    "printed_page": 41,
-    "id": 23
+    "printed_page": 41
   },
   {
+    "id": 24,
     "level": 2,
     "title": "تطبيقات مشروع الإغواء الإبليسي",
     "pdf_page": 43,
-    "printed_page": 43,
-    "id": 24
+    "printed_page": 43
   },
   {
+    "id": 25,
     "level": 2,
     "title": "الأكل من الشجرة والإهباط إلى الأارض",
     "pdf_page": 44,
-    "printed_page": 44,
-    "id": 25
+    "printed_page": 44
   },
   {
+    "id": 26,
     "level": 2,
     "title": "بلوغ الصراع بين الأبوية الشرعية",
     "pdf_page": 46,
-    "printed_page": 46,
-    "id": 26
+    "printed_page": 46
   },
   {
+    "id": 27,
     "level": 2,
     "title": "والأنوية الوضعية في الإنسان",
     "pdf_page": 46,
-    "printed_page": 46,
-    "id": 27
+    "printed_page": 46
   },
   {
+    "id": 28,
     "level": 2,
     "title": "مدرسة قابيل الوضعية وكالة الشيطان",
     "pdf_page": 48,
-    "printed_page": 48,
-    "id": 28
+    "printed_page": 48
   },
   {
+    "id": 29,
     "level": 2,
     "title": "بدء الخليقة في الأديان",
     "pdf_page": 49,
-    "printed_page": 49,
-    "id": 29
+    "printed_page": 49
   },
   {
+    "id": 30,
     "level": 2,
     "title": "مرحلة ما بين آدم إلى نوح عليه السالم",
     "pdf_page": 50,
-    "printed_page": 50,
-    "id": 30
+    "printed_page": 50
   },
   {
+    "id": 31,
     "level": 2,
     "title": "مرحلة الطوفان وآثارها",
     "pdf_page": 52,
-    "printed_page": 52,
-    "id": 31
+    "printed_page": 52
   },
   {
+    "id": 32,
     "level": 2,
     "title": "ما بعد طوفان نوح عليه السالم",
     "pdf_page": 54,
-    "printed_page": 54,
-    "id": 32
+    "printed_page": 54
   },
   {
+    "id": 33,
     "level": 2,
     "title": "نبي الله هود عليه السالم",
     "pdf_page": 55,
-    "printed_page": 55,
-    "id": 33
+    "printed_page": 55
   },
   {
+    "id": 34,
     "level": 2,
     "title": "نبي الله صالح عليه السالم",
     "pdf_page": 57,
-    "printed_page": 57,
-    "id": 34
+    "printed_page": 57
   },
   {
+    "id": 35,
     "level": 2,
     "title": "مرحلة أبي الأنبياء إبراهيم عليه السالم",
     "pdf_page": 58,
-    "printed_page": 58,
-    "id": 35
+    "printed_page": 58
   },
   {
+    "id": 36,
     "level": 2,
     "title": "الانتقال من العراق إلى الشام وإيمان لوط عليه السالم",
     "pdf_page": 61,
-    "printed_page": 61,
-    "id": 36
+    "printed_page": 61
   },
   {
+    "id": 37,
     "level": 2,
     "title": "إسماعيل وهاجر في مكة وبناء الكعبة",
     "pdf_page": 63,
-    "printed_page": 63,
-    "id": 37
+    "printed_page": 63
   },
   {
+    "id": 38,
     "level": 2,
     "title": "نبوة إسماعيل عليه السالم",
-    "pdf_page": 67,
-    "printed_page": 67,
-    "id": 38
+    "pdf_page": 66,
+    "printed_page": 66
   },
   {
+    "id": 39,
     "level": 2,
     "title": "نبوة إسحاق عليه السالم",
     "pdf_page": 68,
-    "printed_page": 68,
-    "id": 39
+    "printed_page": 68
   },
   {
+    "id": 40,
     "level": 2,
     "title": "نبوة يعقوب عليه السالم",
     "pdf_page": 69,
-    "printed_page": 69,
-    "id": 40
+    "printed_page": 69
   },
   {
+    "id": 41,
     "level": 2,
     "title": "نبوة يوسف الصديق عليه السالم",
     "pdf_page": 70,
-    "printed_page": 70,
-    "id": 41
+    "printed_page": 70
   },
   {
+    "id": 42,
     "level": 2,
     "title": "نبوة شعيب عليه السالم",
     "pdf_page": 71,
-    "printed_page": 71,
-    "id": 42
+    "printed_page": 71
   },
   {
+    "id": 43,
     "level": 2,
     "title": "نبوة أيوب عليه السالم",
     "pdf_page": 73,
-    "printed_page": 73,
-    "id": 43
+    "printed_page": 73
   },
   {
+    "id": 44,
     "level": 2,
     "title": "نبوة ذي الكفل عليه السالم",
     "pdf_page": 75,
-    "printed_page": 75,
-    "id": 44
+    "printed_page": 75
   },
   {
+    "id": 45,
     "level": 2,
     "title": "أصحاب القرية",
     "pdf_page": 80,
-    "printed_page": 80,
-    "id": 45
+    "printed_page": 80
   },
   {
+    "id": 46,
     "level": 2,
     "title": "نبوة يونس عليه السالم",
     "pdf_page": 82,
-    "printed_page": 82,
-    "id": 46
+    "printed_page": 82
   },
   {
+    "id": 47,
     "level": 2,
     "title": "مراحل نبوة موسى وهارون عليهما السالم",
     "pdf_page": 84,
-    "printed_page": 84,
-    "id": 47
+    "printed_page": 84
   },
   {
+    "id": 48,
     "level": 2,
     "title": "ذهاب موسى إلى مدين",
     "pdf_page": 86,
-    "printed_page": 86,
-    "id": 48
+    "printed_page": 86
   },
   {
+    "id": 49,
     "level": 2,
     "title": "تحمل الرسالة والعود إلى مصر",
     "pdf_page": 88,
-    "printed_page": 88,
-    "id": 49
+    "printed_page": 88
   },
   {
+    "id": 50,
     "level": 2,
     "title": "عودة موسى إلى مصر وبدء البلاغ",
     "pdf_page": 90,
-    "printed_page": 90,
-    "id": 50
+    "printed_page": 90
   },
   {
+    "id": 51,
     "level": 2,
     "title": "عرض الآيات والاتهام بالسحر",
     "pdf_page": 91,
-    "printed_page": 91,
-    "id": 51
+    "printed_page": 91
   },
   {
+    "id": 52,
     "level": 2,
     "title": "جبروت فرعون وقتل المؤمنين من السحرة",
     "pdf_page": 93,
-    "printed_page": 93,
-    "id": 52
+    "printed_page": 93
   },
   {
+    "id": 53,
     "level": 2,
     "title": "خروج بني إسرائيل واتباع فرعون لهم وغرقه في البحر",
     "pdf_page": 96,
-    "printed_page": 96,
-    "id": 53
+    "printed_page": 96
   },
   {
+    "id": 54,
     "level": 2,
     "title": "المصير الحتمي للطواغيت",
     "pdf_page": 99,
-    "printed_page": 99,
-    "id": 54
+    "printed_page": 99
   },
   {
+    "id": 55,
     "level": 2,
     "title": "ما بعد تجاوز البحر ونجاة بني إسرائيل",
     "pdf_page": 100,
-    "printed_page": 100,
-    "id": 55
+    "printed_page": 100
   },
   {
+    "id": 56,
     "level": 2,
     "title": "خروج موسى إلى طور سيناء لمكالمة ربه",
     "pdf_page": 102,
-    "printed_page": 102,
-    "id": 56
+    "printed_page": 102
   },
   {
+    "id": 57,
     "level": 2,
     "title": "فتنة بني إسرائيل بالعجل",
     "pdf_page": 104,
-    "printed_page": 104,
-    "id": 57
+    "printed_page": 104
   },
   {
+    "id": 58,
     "level": 2,
     "title": "هل السامري هو الدجال ؟",
     "pdf_page": 107,
-    "printed_page": 107,
-    "id": 58
+    "printed_page": 107
   },
   {
+    "id": 59,
     "level": 2,
     "title": "مرحلة ما بعد عبادة العجل وعقوبة بني إسرائيل",
     "pdf_page": 111,
-    "printed_page": 111,
-    "id": 59
+    "printed_page": 111
   },
   {
+    "id": 60,
     "level": 2,
     "title": "مرحلة التيه وما جرى لبني إسرائيل",
     "pdf_page": 114,
-    "printed_page": 114,
-    "id": 60
+    "printed_page": 114
   },
   {
+    "id": 61,
     "level": 2,
     "title": "قصة بقرة بني إسرائيل",
     "pdf_page": 116,
-    "printed_page": 116,
-    "id": 61
+    "printed_page": 116
   },
   {
+    "id": 62,
     "level": 2,
     "title": "قصة قارون ابن عم موسى",
     "pdf_page": 118,
-    "printed_page": 118,
-    "id": 62
+    "printed_page": 118
   },
   {
+    "id": 63,
     "level": 2,
     "title": "قصة موسى والخضر",
     "pdf_page": 121,
-    "printed_page": 121,
-    "id": 63
+    "printed_page": 121
   },
   {
+    "id": 64,
     "level": 2,
     "title": "موت هارون ثم موت موسى عليهما السالم",
     "pdf_page": 123,
-    "printed_page": 123,
-    "id": 64
+    "printed_page": 123
   },
   {
+    "id": 65,
     "level": 2,
     "title": "نبوة يوشع عليه السالم",
     "pdf_page": 124,
-    "printed_page": 124,
-    "id": 65
+    "printed_page": 124
   },
   {
+    "id": 66,
     "level": 2,
     "title": "ما بعد مرحلة يوشع بن نون عليه السالم",
     "pdf_page": 126,
-    "printed_page": 126,
-    "id": 66
+    "printed_page": 126
   },
   {
+    "id": 67,
     "level": 2,
     "title": "مرحلة نبوة طالوت عليه السالم",
     "pdf_page": 127,
-    "printed_page": 127,
-    "id": 67
+    "printed_page": 127
   },
   {
+    "id": 68,
     "level": 2,
     "title": "مرحلة نبي الله داود",
     "pdf_page": 131,
-    "printed_page": 131,
-    "id": 68
+    "printed_page": 131
   },
   {
+    "id": 69,
     "level": 2,
     "title": "مرحلة ملك ونبوة سليمان عليه السالم",
     "pdf_page": 133,
-    "printed_page": 133,
-    "id": 69
+    "printed_page": 133
   },
   {
+    "id": 70,
     "level": 2,
     "title": "مرحلة ما بعد سليمان عليه السالم",
     "pdf_page": 136,
-    "printed_page": 136,
-    "id": 70
+    "printed_page": 136
   },
   {
+    "id": 71,
     "level": 2,
     "title": "مرحلة عزير عليه السالم",
     "pdf_page": 138,
-    "printed_page": 138,
-    "id": 71
+    "printed_page": 138
   },
   {
+    "id": 72,
     "level": 2,
     "title": "مرحلة نبي الله زكريا عليه السالم",
     "pdf_page": 141,
-    "printed_page": 141,
-    "id": 72
+    "printed_page": 141
   },
   {
+    "id": 73,
     "level": 2,
     "title": "مرحلة نبوة يحيى بن زكريا عليه السالم",
     "pdf_page": 145,
-    "printed_page": 145,
-    "id": 73
+    "printed_page": 145
   },
   {
+    "id": 74,
     "level": 2,
     "title": "مرحلة الصديقة مريم العذارء وميلاد عيسى عليهما السالم",
     "pdf_page": 148,
-    "printed_page": 148,
-    "id": 74
+    "printed_page": 148
   },
   {
+    "id": 75,
     "level": 2,
     "title": "مرحلة التنشئة لعيسى عليه السالم وظهور الحجة البالغة بنبوته",
     "pdf_page": 151,
-    "printed_page": 151,
-    "id": 75
+    "printed_page": 151
   },
   {
+    "id": 76,
     "level": 2,
     "title": "مرحلة ما بين عيسى وبعثة النبي محمد صلى الله عليه وآله وسلم",
     "pdf_page": 155,
-    "printed_page": 155,
-    "id": 76
+    "printed_page": 155
   },
   {
+    "id": 77,
     "level": 2,
     "title": "قصة أهل الكهف",
     "pdf_page": 156,
-    "printed_page": 156,
-    "id": 77
+    "printed_page": 156
   },
   {
+    "id": 78,
     "level": 2,
     "title": "قصة أصحاب الأخدود",
     "pdf_page": 161,
-    "printed_page": 161,
-    "id": 78
+    "printed_page": 161
   },
   {
+    "id": 79,
     "level": 2,
     "title": "قصة سيل العرم في بلاد اليمن (سبأ(",
     "pdf_page": 163,
-    "printed_page": 163,
-    "id": 79
+    "printed_page": 163
   },
   {
+    "id": 80,
     "level": 2,
     "title": "قصة أصحاب الفيل",
     "pdf_page": 166,
-    "printed_page": 166,
-    "id": 80
+    "printed_page": 166
   },
   {
+    "id": 81,
     "level": 1,
     "title": "مرحلة النبوة الخاتمة بالنبي صلى الله عليه وآله وسلم",
     "pdf_page": 169,
-    "printed_page": 169,
-    "id": 81
+    "printed_page": 169
   }
 ]

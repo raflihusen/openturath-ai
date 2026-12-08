@@ -780,132 +780,124 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ),
                       Divider(height: 1, color: OTColors.borderSubtle(dark)),
-                      InkWell(
-                        onTap: () => Navigator.of(context)
-                            .pushNamed(AppRoutes.subscription),
-                        child: Padding(
-                          padding: const EdgeInsets.all(OTSpacing.base),
-                          child: Row(
-                            children: [
-                              Icon(
-                                hasFullAccess
-                                    ? Icons.check_circle_outline_rounded
-                                    : Icons.auto_stories_outlined,
-                                size: 20,
-                                color: primary,
-                              ),
-                              const SizedBox(width: OTSpacing.md),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      hasFullAccess
-                                          ? Loc.pick(
-                                              'Akses semua $_totalBooksCount kitab',
-                                              'Full access to all $_totalBooksCount volumes',
-                                              'وصول كامل لجميع الكتب ($_totalBooksCount)',
-                                            )
-                                          : Loc.pick(
-                                              'Akses $_freeBooksCount kitab Fikih Tahawwulat',
-                                              '$_freeBooksCount Fiqh al-Tahawwulat volumes open',
-                                              '$_freeBooksCount كتابًا متاحًا مجانًا',
-                                            ),
-                                      style: OTTypography.bodyMedium(color: primary),
-                                    ),
-                                    Text(
-                                      hasFullAccess
-                                          ? Loc.pick(
-                                              'Termasuk Syarh al-Usus & brankas offline penuh',
-                                              'Includes Syarh al-Usus & full encrypted vault',
-                                              'يشمل شرح الأسس والمنطلقات كاملة',
-                                            )
-                                          : Loc.pick(
-                                              'Aktifkan Edisi Eksklusif Syarh al-Usus',
-                                              'Unlock Syarh al-Usus Exclusive Edition',
-                                              'افتح الإصدار الخاص لشرح الأسس',
-                                            ),
-                                      style: OTTypography.caption(color: secondary),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Icon(
-                                Icons.chevron_right_rounded,
-                                size: 20,
-                                color: secondary,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          OTSpacing.base,
-                          OTSpacing.xs,
-                          OTSpacing.base,
-                          OTSpacing.base,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                        padding: const EdgeInsets.all(OTSpacing.base),
+                        child: Row(
                           children: [
-                            if (_user == null)
-                              SizedBox(
-                                height: 48,
-                                child: FilledButton.icon(
-                                  onPressed: () => Navigator.of(context)
-                                      .pushNamed(AppRoutes.login),
-                                  icon: const Icon(Icons.login_rounded, size: 18),
-                                  label: Text(
-                                    Loc.pick('Masuk Akun', 'Sign In', 'تسجيل الدخول'),
+                            Icon(
+                              hasFullAccess
+                                  ? Icons.check_circle_outline_rounded
+                                  : Icons.auto_stories_outlined,
+                              size: 20,
+                              color: primary,
+                            ),
+                            const SizedBox(width: OTSpacing.md),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    hasFullAccess
+                                        ? Loc.pick(
+                                            'Akses semua $_totalBooksCount kitab',
+                                            'Full access to all $_totalBooksCount volumes',
+                                            'وصول كامل لجميع الكتب ($_totalBooksCount)',
+                                          )
+                                        : Loc.pick(
+                                            'Akses $_freeBooksCount kitab Fikih Tahawwulat',
+                                            '$_freeBooksCount Fiqh al-Tahawwulat volumes open',
+                                            '$_freeBooksCount كتابًا متاحًا مجانًا',
+                                          ),
+                                    style: OTTypography.bodyMedium(color: primary),
                                   ),
-                                ),
-                              )
-                            else
-                              SizedBox(
-                                height: 48,
-                                child: FilledButton.icon(
-                                  onPressed: () => Navigator.of(context)
-                                      .pushNamed(AppRoutes.subscription),
-                                  icon: const Icon(Icons.menu_book_outlined, size: 18),
-                                  label: Text(
-                                    Loc.pick('Edisi Eksklusif', 'Exclusive Edition', 'الإصدار الخاص'),
+                                  Text(
+                                    hasFullAccess
+                                        ? Loc.pick(
+                                            'Termasuk Syarh al-Usus & brankas offline penuh',
+                                            'Includes Syarh al-Usus & full encrypted vault',
+                                            'يشمل شرح الأسس والمنطلقات كاملة',
+                                          )
+                                        : Loc.pick(
+                                            'Aktifkan Edisi Eksklusif Syarh al-Usus',
+                                            'Unlock Syarh al-Usus Exclusive Edition',
+                                            'افتح الإصدار الخاص لشرح الأسس',
+                                          ),
+                                    style: OTTypography.caption(color: secondary),
                                   ),
-                                ),
-                              ),
-                            const SizedBox(height: OTSpacing.sm),
-                            SizedBox(
-                              height: 44,
-                              child: FilledButton.icon(
-                                style: OTButtons.compactTonal(dark),
-                                onPressed: () async {
-                                  if (_user == null) {
-                                    AppSnackBar.show(
-                                      context,
-                                      message: Loc.tr('redeemSignInFirst'),
-                                    );
-                                    await Navigator.of(context)
-                                        .pushNamed(AppRoutes.login);
-                                    return;
-                                  }
-                                  await RedeemCodeSheet.show(
-                                    context,
-                                    onSuccess: _load,
-                                  );
-                                },
-                                icon: const Icon(Icons.confirmation_number_outlined, size: 17),
-                                label: Text(
-                                  Loc.pick(
-                                    'Gunakan kode akses',
-                                    'Redeem access code',
-                                    'استخدام رمز التفعيل',
-                                  ),
-                                ),
+                                ],
                               ),
                             ),
                           ],
                         ),
                       ),
+                      if (_user == null || !hasFullAccess)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            OTSpacing.base,
+                            OTSpacing.xs,
+                            OTSpacing.base,
+                            OTSpacing.base,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (_user == null)
+                                SizedBox(
+                                  height: 48,
+                                  child: FilledButton.icon(
+                                    onPressed: () => Navigator.of(context)
+                                        .pushNamed(AppRoutes.login),
+                                    icon: const Icon(Icons.login_rounded, size: 18),
+                                    label: Text(
+                                      Loc.pick('Masuk Akun', 'Sign In', 'تسجيل الدخول'),
+                                    ),
+                                  ),
+                                )
+                              else
+                                SizedBox(
+                                  height: 48,
+                                  child: FilledButton.icon(
+                                    onPressed: () => Navigator.of(context)
+                                        .pushNamed(AppRoutes.subscription),
+                                    icon: const Icon(Icons.menu_book_outlined, size: 18),
+                                    label: Text(
+                                      Loc.pick('Aktifkan Edisi Eksklusif', 'Unlock Exclusive Edition', 'اقتناء الإصدار الخاص'),
+                                    ),
+                                  ),
+                                ),
+                              const SizedBox(height: OTSpacing.sm),
+                              SizedBox(
+                                height: 44,
+                                child: FilledButton.icon(
+                                  style: OTButtons.compactTonal(dark),
+                                  onPressed: () async {
+                                    if (_user == null) {
+                                      AppSnackBar.show(
+                                        context,
+                                        message: Loc.tr('redeemSignInFirst'),
+                                      );
+                                      await Navigator.of(context)
+                                          .pushNamed(AppRoutes.login);
+                                      return;
+                                    }
+                                    await RedeemCodeSheet.show(
+                                      context,
+                                      onSuccess: _load,
+                                    );
+                                  },
+                                  icon: const Icon(Icons.confirmation_number_outlined, size: 17),
+                                  label: Text(
+                                    Loc.pick(
+                                      'Gunakan kode akses',
+                                      'Redeem access code',
+                                      'استخدام رمز التفعيل',
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                     ],
                   ),
                 ),

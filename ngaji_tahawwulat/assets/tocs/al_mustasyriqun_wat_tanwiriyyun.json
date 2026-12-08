@@ -1,226 +1,226 @@
 [
   {
+    "id": 1,
     "level": 2,
     "title": "مقدمة",
     "pdf_page": 5,
-    "printed_page": 5,
-    "id": 1
+    "printed_page": 5
   },
   {
+    "id": 2,
     "level": 2,
     "title": "ملاحظاتٌ على مقال ((الصراع السياسي والتراتب الاجتماعي في حضرموت)",
     "pdf_page": 13,
-    "printed_page": 13,
-    "id": 2
+    "printed_page": 13
   },
   {
+    "id": 3,
     "level": 2,
     "title": "مقدمة تتناول الأنثروبولوجيا بوجه عام",
     "pdf_page": 15,
-    "printed_page": 15,
-    "id": 3
+    "printed_page": 15
   },
   {
+    "id": 4,
     "level": 2,
     "title": "الملاحظات على هذا المقال",
     "pdf_page": 19,
-    "printed_page": 19,
-    "id": 4
+    "printed_page": 19
   },
   {
+    "id": 5,
     "level": 2,
     "title": "الصراع العلوي - الإرشادي",
     "pdf_page": 21,
-    "printed_page": 21,
-    "id": 5
+    "printed_page": 21
   },
   {
+    "id": 6,
     "level": 2,
     "title": "النظام التراتبي في المجتمع الحضرمي",
     "pdf_page": 22,
-    "printed_page": 22,
-    "id": 6
+    "printed_page": 22
   },
   {
+    "id": 7,
     "level": 2,
     "title": "المعتقدات الأساسية لتعاليم السادة",
     "pdf_page": 25,
-    "printed_page": 25,
-    "id": 7
+    "printed_page": 25
   },
   {
+    "id": 8,
     "level": 2,
     "title": "سجن العقول وتسميم الأفكار",
     "pdf_page": 25,
-    "printed_page": 25,
-    "id": 8
+    "printed_page": 25
   },
   {
+    "id": 9,
     "level": 2,
     "title": "تقبيل الأيادي وزيارة القبور",
     "pdf_page": 27,
-    "printed_page": 27,
-    "id": 9
+    "printed_page": 27
   },
   {
+    "id": 10,
     "level": 2,
     "title": "أدبيات الإرشاديين",
     "pdf_page": 28,
-    "printed_page": 28,
-    "id": 10
+    "printed_page": 28
   },
   {
+    "id": 11,
     "level": 2,
     "title": "جمعية الإخاء والتعاون بتريم",
     "pdf_page": 31,
-    "printed_page": 31,
-    "id": 11
+    "printed_page": 31
   },
   {
+    "id": 12,
     "level": 2,
     "title": "البناء الاجتماعي الحضرمي",
     "pdf_page": 33,
-    "printed_page": 33,
-    "id": 12
+    "printed_page": 33
   },
   {
+    "id": 13,
     "level": 2,
     "title": "المعالجة المنطقية بين الرأيين",
     "pdf_page": 34,
-    "printed_page": 34,
-    "id": 13
+    "printed_page": 34
   },
   {
+    "id": 14,
     "level": 2,
     "title": "كلمة حق أريد بها باطل",
     "pdf_page": 35,
-    "printed_page": 35,
-    "id": 14
+    "printed_page": 35
   },
   {
+    "id": 15,
     "level": 2,
     "title": "وقفات مع مقال (( زيارة أضرحة الأولياء في حضرموت ))",
     "pdf_page": 39,
-    "printed_page": 39,
-    "id": 15
+    "printed_page": 39
   },
   {
+    "id": 16,
     "level": 2,
     "title": "ضوابط المحاورة والمناورة مع عشاق الجرح لأولياء الله في المرحلة المعاصرة",
     "pdf_page": 59,
-    "printed_page": 59,
-    "id": 16
+    "printed_page": 59
   },
   {
+    "id": 17,
     "level": 2,
     "title": "مقدمة",
     "pdf_page": 61,
-    "printed_page": 61,
-    "id": 17
+    "printed_page": 61
   },
   {
+    "id": 18,
     "level": 2,
     "title": "الإيضاحات",
     "pdf_page": 67,
-    "printed_page": 67,
-    "id": 18
+    "printed_page": 67
   },
   {
+    "id": 19,
     "level": 2,
     "title": "الكشف ونماذجه",
     "pdf_page": 72,
-    "printed_page": 72,
-    "id": 19
+    "printed_page": 72
   },
   {
+    "id": 20,
     "level": 2,
     "title": "أيها العامة المخدوعون أفيقوا !",
     "pdf_page": 78,
-    "printed_page": 78,
-    "id": 20
+    "printed_page": 78
   },
   {
+    "id": 21,
     "level": 1,
     "title": "الباب الثاني تحت عنوان (( هدي الإسلام في التعامل مع قبور الأنبياء ))",
     "pdf_page": 82,
-    "printed_page": 82,
-    "id": 21
+    "printed_page": 82
   },
   {
+    "id": 22,
     "level": 2,
     "title": "ملاحظة عرضية",
     "pdf_page": 86,
-    "printed_page": 86,
-    "id": 22
+    "printed_page": 86
   },
   {
+    "id": 23,
     "level": 1,
     "title": "الباب الثالث (( هدي الإسلام في زيارة القبور والحكمة من زيارتها ))",
     "pdf_page": 90,
-    "printed_page": 90,
-    "id": 23
+    "printed_page": 90
   },
   {
+    "id": 24,
     "level": 2,
     "title": "شد الرحال",
     "pdf_page": 92,
-    "printed_page": 92,
-    "id": 24
+    "printed_page": 92
   },
   {
+    "id": 25,
     "level": 2,
     "title": "النهي عن اتخاذ القبور أعيادا",
     "pdf_page": 93,
-    "printed_page": 93,
-    "id": 25
+    "printed_page": 93
   },
   {
+    "id": 26,
     "level": 2,
     "title": "تصحيحات",
     "pdf_page": 94,
-    "printed_page": 94,
-    "id": 26
+    "printed_page": 94
   },
   {
+    "id": 27,
     "level": 2,
     "title": "وقفات مع كتاب: الفكر والمجتمع في حضرموت",
     "pdf_page": 99,
-    "printed_page": 99,
-    "id": 27
+    "printed_page": 99
   },
   {
+    "id": 28,
     "level": 2,
     "title": "مشكلة مصادر الثقافة والتلقي الفكري",
     "pdf_page": 101,
-    "printed_page": 101,
-    "id": 28
+    "printed_page": 101
   },
   {
+    "id": 29,
     "level": 2,
     "title": "أين الرد على هؤلاء؟",
     "pdf_page": 115,
-    "printed_page": 115,
-    "id": 29
+    "printed_page": 115
   },
   {
+    "id": 30,
     "level": 2,
     "title": "مدرسة حضرموت بين الأصالة والغفالة",
     "pdf_page": 116,
-    "printed_page": 116,
-    "id": 30
+    "printed_page": 116
   },
   {
+    "id": 31,
     "level": 2,
     "title": "الخبط والخلط المقصود",
     "pdf_page": 129,
-    "printed_page": 129,
-    "id": 31
+    "printed_page": 129
   },
   {
+    "id": 32,
     "level": 2,
     "title": "الفهرس",
     "pdf_page": 135,
-    "printed_page": 135,
-    "id": 32
+    "printed_page": 135
   }
 ]

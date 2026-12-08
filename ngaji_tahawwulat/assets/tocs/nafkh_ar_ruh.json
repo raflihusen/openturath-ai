@@ -1,128 +1,128 @@
 [
   {
+    "id": 1,
     "level": 1,
     "title": "بسم الله الرحمن الرحيم",
     "pdf_page": 5,
-    "printed_page": 3,
-    "id": 1
+    "printed_page": 3
   },
   {
+    "id": 2,
     "level": 1,
     "title": "المطلع القرآني",
     "pdf_page": 6,
-    "printed_page": 4,
-    "id": 2
+    "printed_page": 4
   },
   {
+    "id": 3,
     "level": 1,
     "title": "المطلع النبوي",
     "pdf_page": 7,
-    "printed_page": 5,
-    "id": 3
+    "printed_page": 5
   },
   {
+    "id": 4,
     "level": 1,
     "title": "المقدمة",
     "pdf_page": 8,
-    "printed_page": 6,
-    "id": 4
+    "printed_page": 6
   },
   {
+    "id": 5,
     "level": 2,
     "title": "علم التصوف علم قرين العلوم الشرعية والعقيدة",
     "pdf_page": 11,
-    "printed_page": 9,
-    "id": 5
+    "printed_page": 9
   },
   {
+    "id": 6,
     "level": 2,
     "title": "إيضاحات حول التصوف مصطلحاته",
     "pdf_page": 13,
-    "printed_page": 11,
-    "id": 6
+    "printed_page": 11
   },
   {
+    "id": 7,
     "level": 2,
     "title": "الأنفاس الصوفية في مراحلها الزمانية المتحولة",
     "pdf_page": 25,
-    "printed_page": 23,
-    "id": 7
+    "printed_page": 23
   },
   {
+    "id": 8,
     "level": 2,
     "title": "تصوف المواقف",
     "pdf_page": 25,
-    "printed_page": 23,
-    "id": 8
+    "printed_page": 23
   },
   {
+    "id": 9,
     "level": 2,
     "title": "تصوف التجريد",
     "pdf_page": 28,
-    "printed_page": 26,
-    "id": 9
+    "printed_page": 26
   },
   {
+    "id": 10,
     "level": 2,
     "title": "تصوف الأفراد أهل العرفان",
     "pdf_page": 29,
-    "printed_page": 27,
-    "id": 10
+    "printed_page": 27
   },
   {
+    "id": 11,
     "level": 2,
     "title": "مذهبية التصوف",
     "pdf_page": 29,
-    "printed_page": 27,
-    "id": 11
+    "printed_page": 27
   },
   {
+    "id": 12,
     "level": 2,
     "title": "(الإمام أبو حامد الغزالي) جل القرن الخامس",
     "pdf_page": 32,
-    "printed_page": 30,
-    "id": 12
+    "printed_page": 30
   },
   {
+    "id": 13,
     "level": 2,
     "title": "(الشيخ عبد القادر الجيلاني)",
     "pdf_page": 34,
-    "printed_page": 32,
-    "id": 13
+    "printed_page": 32
   },
   {
+    "id": 14,
     "level": 2,
     "title": "الطريقة القادرية الجيلانية (أم الطرق الصوفية)",
     "pdf_page": 35,
-    "printed_page": 33,
-    "id": 14
+    "printed_page": 33
   },
   {
+    "id": 15,
     "level": 2,
     "title": "الطرق الصوفية المتفرعة عن الطريقة القادرية",
     "pdf_page": 37,
-    "printed_page": 35,
-    "id": 15
+    "printed_page": 35
   },
   {
+    "id": 16,
     "level": 2,
     "title": "ومن تبعهم بإحسان",
     "pdf_page": 44,
-    "printed_page": 42,
-    "id": 16
+    "printed_page": 42
   },
   {
+    "id": 17,
     "level": 2,
     "title": "أهل النمط الأوسط في مسيرة التاريخ",
     "pdf_page": 48,
-    "printed_page": 46,
-    "id": 17
+    "printed_page": 46
   },
   {
+    "id": 18,
     "level": 1,
     "title": "خاتمة",
     "pdf_page": 50,
-    "printed_page": 48,
-    "id": 18
+    "printed_page": 48
   }
 ]

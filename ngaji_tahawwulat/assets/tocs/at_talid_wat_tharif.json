@@ -1,891 +1,891 @@
 [
   {
+    "id": 1,
     "level": 1,
     "title": "التمهيد",
     "pdf_page": 9,
-    "printed_page": 9,
-    "id": 1
+    "printed_page": 9
   },
   {
+    "id": 2,
     "level": 2,
     "title": "المدخل إلى شرح المنظومة",
     "pdf_page": 16,
-    "printed_page": 16,
-    "id": 2
+    "printed_page": 16
   },
   {
+    "id": 3,
     "level": 2,
     "title": "فقه التّحوّلات",
     "pdf_page": 22,
-    "printed_page": 22,
-    "id": 3
+    "printed_page": 22
   },
   {
+    "id": 4,
     "level": 2,
     "title": "فقه التّحوّلات وعلاقته بأركان الدّين",
     "pdf_page": 24,
-    "printed_page": 24,
-    "id": 4
+    "printed_page": 24
   },
   {
+    "id": 5,
     "level": 2,
     "title": "مدخلٌ إلى رباعية الأركان (أركان الدّين الأربعة)",
     "pdf_page": 32,
-    "printed_page": 32,
-    "id": 5
+    "printed_page": 32
   },
   {
+    "id": 6,
     "level": 2,
     "title": "مدلول إحياء سنّة المواقف في فقه التّحوّلات",
     "pdf_page": 35,
-    "printed_page": 35,
-    "id": 6
+    "printed_page": 35
   },
   {
+    "id": 7,
     "level": 2,
     "title": "القرآن العظيم والسنّة الشّرّيفة المصدران الأساسيّان لفقه التّحوّلات",
     "pdf_page": 40,
-    "printed_page": 40,
-    "id": 7
+    "printed_page": 40
   },
   {
+    "id": 8,
     "level": 2,
     "title": "رسالة النّبيّ صلى الله عليه وسلم تحوّلٌ عالميٌّ في سير الرّسالات السّماويّة",
     "pdf_page": 43,
-    "printed_page": 43,
-    "id": 8
+    "printed_page": 43
   },
   {
+    "id": 9,
     "level": 2,
     "title": "فقه التّحوّل من عصر ما قبل الإسلام",
     "pdf_page": 45,
-    "printed_page": 45,
-    "id": 9
+    "printed_page": 45
   },
   {
+    "id": 10,
     "level": 2,
     "title": "فقه التّحوّلات بميلاد الرسول صلى الله عليه وسلم",
     "pdf_page": 46,
-    "printed_page": 46,
-    "id": 10
+    "printed_page": 46
   },
   {
+    "id": 11,
     "level": 2,
     "title": "فقه التّحوّلات قبيل مرحلة الوحي",
     "pdf_page": 47,
-    "printed_page": 47,
-    "id": 11
+    "printed_page": 47
   },
   {
+    "id": 12,
     "level": 2,
     "title": "تحوّلات الغار ونزول الوحي",
     "pdf_page": 48,
-    "printed_page": 48,
-    "id": 12
+    "printed_page": 48
   },
   {
+    "id": 13,
     "level": 2,
     "title": "تتابع الوحي واستمراره",
     "pdf_page": 49,
-    "printed_page": 49,
-    "id": 13
+    "printed_page": 49
   },
   {
+    "id": 14,
     "level": 2,
     "title": "تحوّلات ما بعد نزول الوحي",
     "pdf_page": 50,
-    "printed_page": 50,
-    "id": 14
+    "printed_page": 50
   },
   {
+    "id": 15,
     "level": 2,
     "title": "تحوّلات ما قبل الهجرة",
     "pdf_page": 52,
-    "printed_page": 52,
-    "id": 15
+    "printed_page": 52
   },
   {
+    "id": 16,
     "level": 2,
     "title": "الهجرة تحوّلاتٌ ومواقف",
     "pdf_page": 54,
-    "printed_page": 54,
-    "id": 16
+    "printed_page": 54
   },
   {
+    "id": 17,
     "level": 2,
     "title": "موقع المرحلة المـكيّة من الاقتداء والاهتداء",
     "pdf_page": 56,
-    "printed_page": 56,
-    "id": 17
+    "printed_page": 56
   },
   {
+    "id": 18,
     "level": 2,
     "title": "تحوّلات ومواقف مرحلة ما بعد الهجرة",
     "pdf_page": 58,
-    "printed_page": 58,
-    "id": 18
+    "printed_page": 58
   },
   {
+    "id": 19,
     "level": 2,
     "title": "قراءةٌ جديدةٌ للمجتمع المدنيّ على حياة رسول الله صلى الله عليه وسلم",
     "pdf_page": 60,
-    "printed_page": 60,
-    "id": 19
+    "printed_page": 60
   },
   {
+    "id": 20,
     "level": 2,
     "title": "من خلال ثوابت فقه التّحوّلات",
     "pdf_page": 60,
-    "printed_page": 60,
-    "id": 20
+    "printed_page": 60
   },
   {
+    "id": 21,
     "level": 2,
     "title": "البعثة والسّاعة تداخلٌ مكانيٌّ وزمانيٌّ",
     "pdf_page": 62,
-    "printed_page": 62,
-    "id": 21
+    "printed_page": 62
   },
   {
+    "id": 22,
     "level": 2,
     "title": "نماذج لمدارس الجنوح المتنوّعة من عهد صدر الرّسالة",
     "pdf_page": 66,
-    "printed_page": 66,
-    "id": 22
+    "printed_page": 66
   },
   {
+    "id": 23,
     "level": 2,
     "title": "مدارس النّفاق",
     "pdf_page": 72,
-    "printed_page": 72,
-    "id": 23
+    "printed_page": 72
   },
   {
+    "id": 24,
     "level": 2,
     "title": "مَدْرَسَةُ الفِتَنِ المُعَمَّاة",
     "pdf_page": 87,
-    "printed_page": 87,
-    "id": 24
+    "printed_page": 87
   },
   {
+    "id": 25,
     "level": 2,
     "title": "مدارس الكذب مدّعو النبوّة:",
     "pdf_page": 92,
-    "printed_page": 92,
-    "id": 25
+    "printed_page": 92
   },
   {
+    "id": 26,
     "level": 2,
     "title": "مسيلمة الكذّاب، طليحة الأسدي، الأسود العنسي",
     "pdf_page": 92,
-    "printed_page": 92,
-    "id": 26
+    "printed_page": 92
   },
   {
+    "id": 27,
     "level": 2,
     "title": "مَوقِعُ ابن صيّاد من فِقْهِ التَّحَوُّلات",
     "pdf_page": 101,
-    "printed_page": 101,
-    "id": 27
+    "printed_page": 101
   },
   {
+    "id": 28,
     "level": 2,
     "title": "موقع الغزوات من فقه التحولات",
     "pdf_page": 108,
-    "printed_page": 108,
-    "id": 28
+    "printed_page": 108
   },
   {
+    "id": 29,
     "level": 2,
     "title": "نماذج من الغزوات الإسلامية",
     "pdf_page": 109,
-    "printed_page": 109,
-    "id": 29
+    "printed_page": 109
   },
   {
+    "id": 30,
     "level": 2,
     "title": "غزوة بدر الكبرى",
     "pdf_page": 109,
-    "printed_page": 109,
-    "id": 30
+    "printed_page": 109
   },
   {
+    "id": 31,
     "level": 2,
     "title": "مظهر التحولات في غزوة أحد",
     "pdf_page": 111,
-    "printed_page": 111,
-    "id": 31
+    "printed_page": 111
   },
   {
+    "id": 32,
     "level": 2,
     "title": "غزوة بني النضير",
     "pdf_page": 118,
-    "printed_page": 118,
-    "id": 32
+    "printed_page": 118
   },
   {
+    "id": 33,
     "level": 2,
     "title": "غزوة الخندق (الأحزاب)",
     "pdf_page": 121,
-    "printed_page": 121,
-    "id": 33
+    "printed_page": 121
   },
   {
+    "id": 34,
     "level": 2,
     "title": "نكث بني قريظة لعهد الرسول صلى الله عليه وسلم",
     "pdf_page": 123,
-    "printed_page": 123,
-    "id": 34
+    "printed_page": 123
   },
   {
+    "id": 35,
     "level": 2,
     "title": "غزوة بني قريظة",
     "pdf_page": 126,
-    "printed_page": 126,
-    "id": 35
+    "printed_page": 126
   },
   {
+    "id": 36,
     "level": 2,
     "title": "أمر الحديبية وخروج النبي صلى الله عليه وسلم للعمرة",
     "pdf_page": 128,
-    "printed_page": 128,
-    "id": 36
+    "printed_page": 128
   },
   {
+    "id": 37,
     "level": 2,
     "title": "موقف الصحابة ودور أم سلمة الواعي",
     "pdf_page": 133,
-    "printed_page": 133,
-    "id": 37
+    "printed_page": 133
   },
   {
+    "id": 38,
     "level": 2,
     "title": "بعث النبي بالرسائل إلى الملوك واتخاذه الخاتم",
     "pdf_page": 137,
-    "printed_page": 137,
-    "id": 38
+    "printed_page": 137
   },
   {
+    "id": 39,
     "level": 2,
     "title": "غزوة خيبر وآثارها التاريخية",
     "pdf_page": 138,
-    "printed_page": 138,
-    "id": 39
+    "printed_page": 138
   },
   {
+    "id": 40,
     "level": 2,
     "title": "عمرة القضاء",
     "pdf_page": 143,
-    "printed_page": 143,
-    "id": 40
+    "printed_page": 143
   },
   {
+    "id": 41,
     "level": 2,
     "title": "غزوة مؤتة",
     "pdf_page": 145,
-    "printed_page": 145,
-    "id": 41
+    "printed_page": 145
   },
   {
+    "id": 42,
     "level": 2,
     "title": "غزوة فتح مكة رمضان سنة ثمان",
     "pdf_page": 148,
-    "printed_page": 148,
-    "id": 42
+    "printed_page": 148
   },
   {
+    "id": 43,
     "level": 2,
     "title": "غزوة حنين",
     "pdf_page": 154,
-    "printed_page": 154,
-    "id": 43
+    "printed_page": 154
   },
   {
+    "id": 44,
     "level": 2,
     "title": "غزوة تبوك",
     "pdf_page": 158,
-    "printed_page": 158,
-    "id": 44
+    "printed_page": 158
   },
   {
+    "id": 45,
     "level": 2,
     "title": "مظاهر فقه التّحوّلات قبيل موت النبيّ صلى الله عليه وسلم",
     "pdf_page": 163,
-    "printed_page": 163,
-    "id": 45
+    "printed_page": 163
   },
   {
+    "id": 46,
     "level": 2,
     "title": "موقفه صلى الله عليه وسلم مـن قضية الاجتماع على القرار بعده",
-    "pdf_page": 165,
-    "printed_page": 165,
-    "id": 46
+    "pdf_page": 167,
+    "printed_page": 167
   },
   {
+    "id": 47,
     "level": 2,
     "title": "موقفه صلى الله عليه وسلم من الصّلاة بالنّاس",
     "pdf_page": 167,
-    "printed_page": 167,
-    "id": 47
+    "printed_page": 167
   },
   {
+    "id": 48,
     "level": 2,
     "title": "موقفه صلى الله عليه وسلم من اللغط والاختلاف عنده",
     "pdf_page": 168,
-    "printed_page": 168,
-    "id": 48
+    "printed_page": 168
   },
   {
+    "id": 49,
     "level": 2,
     "title": "مواقف أخيرة قبيل موته ووصاياه عند موته التي رفع بها صوته صلى الله عليه وسلم",
     "pdf_page": 172,
-    "printed_page": 172,
-    "id": 49
+    "printed_page": 172
   },
   {
+    "id": 50,
     "level": 2,
     "title": "موت النبيّ صلى الله عليه وسلم تحوّلٌ خطيرٌ في فقه التّحوّلات",
     "pdf_page": 173,
-    "printed_page": 173,
-    "id": 50
+    "printed_page": 173
   },
   {
+    "id": 51,
     "level": 2,
     "title": "مظاهر تحوّلات ما بعد عصر الرّسالة",
     "pdf_page": 174,
-    "printed_page": 174,
-    "id": 51
+    "printed_page": 174
   },
   {
+    "id": 52,
     "level": 2,
     "title": "اختلاف الصحابة حول موضع القبر الشريف",
     "pdf_page": 177,
-    "printed_page": 177,
-    "id": 52
+    "printed_page": 177
   },
   {
+    "id": 53,
     "level": 2,
     "title": "تحولات ما بعد موت النبي صلى الله عليه وسلم وانقطاع الوحي",
     "pdf_page": 178,
-    "printed_page": 178,
-    "id": 53
+    "printed_page": 178
   },
   {
+    "id": 54,
     "level": 2,
     "title": "مَرْحَلَةُ الخِلاَفَةِ الرَّاشِدَة",
     "pdf_page": 184,
-    "printed_page": 184,
-    "id": 54
+    "printed_page": 184
   },
   {
+    "id": 55,
     "level": 2,
     "title": "أهمية تثبيت مرحلة الخلافة الراشدة",
     "pdf_page": 185,
-    "printed_page": 185,
-    "id": 55
+    "printed_page": 185
   },
   {
+    "id": 56,
     "level": 2,
     "title": "نصوصٌ صريحةٌ في سلامة المرحلة الرّاشدة",
     "pdf_page": 187,
-    "printed_page": 187,
-    "id": 56
+    "printed_page": 187
   },
   {
+    "id": 57,
     "level": 2,
     "title": "عَصْرُ أَبِي بَكْرٍ الصِّدِّيق",
     "pdf_page": 190,
-    "printed_page": 190,
-    "id": 57
+    "printed_page": 190
   },
   {
+    "id": 58,
     "level": 2,
     "title": "مبايعة الخليفة الأول رضي الله عنه",
     "pdf_page": 191,
-    "printed_page": 191,
-    "id": 58
+    "printed_page": 191
   },
   {
+    "id": 59,
     "level": 2,
     "title": "مواقف الصّدّيق بعد تولي الخلافة: إنفاذ جيش أسامة",
     "pdf_page": 194,
-    "printed_page": 194,
-    "id": 59
+    "printed_page": 194
   },
   {
+    "id": 60,
     "level": 2,
     "title": "موقفه من صدقات رسول الله صلى الله عليه وسلم من بعده",
     "pdf_page": 196,
-    "printed_page": 196,
-    "id": 60
+    "printed_page": 196
   },
   {
+    "id": 61,
     "level": 2,
     "title": "وما جرى حولها من التّحريش والإثارة",
     "pdf_page": 196,
-    "printed_page": 196,
-    "id": 61
+    "printed_page": 196
   },
   {
+    "id": 62,
     "level": 2,
     "title": "مواقف أهل الرّدّة أنموذجٌ خطيرٌ في التّحوّلات",
     "pdf_page": 198,
-    "printed_page": 198,
-    "id": 62
+    "printed_page": 198
   },
   {
+    "id": 63,
     "level": 2,
     "title": "موقف أبي بكر ٍمن قرار جمع القرآن",
     "pdf_page": 200,
-    "printed_page": 200,
-    "id": 63
+    "printed_page": 200
   },
   {
+    "id": 64,
     "level": 2,
     "title": "استعدادات الصّدّيق لمرحلة التّحوّل من بعده",
     "pdf_page": 202,
-    "printed_page": 202,
-    "id": 64
+    "printed_page": 202
   },
   {
+    "id": 65,
     "level": 2,
     "title": "عَصْرُ عُمَرَ بِنِ الخَطَّابِ",
     "pdf_page": 204,
-    "printed_page": 204,
-    "id": 65
+    "printed_page": 204
   },
   {
+    "id": 66,
     "level": 2,
     "title": "مظهر التّحوّلات وبناء المواقف على عهد الخليفة الثاني",
     "pdf_page": 205,
-    "printed_page": 205,
-    "id": 66
+    "printed_page": 205
   },
   {
+    "id": 67,
     "level": 2,
     "title": "مقتل سيدنا عمر بن الخطاب مؤامرةٌ مشتركةٌ",
     "pdf_page": 212,
-    "printed_page": 212,
-    "id": 67
+    "printed_page": 212
   },
   {
+    "id": 68,
     "level": 2,
     "title": "عَصْرُ عُثْمَانَ بِنِ عَفَّانِ",
     "pdf_page": 214,
-    "printed_page": 214,
-    "id": 68
+    "printed_page": 214
   },
   {
+    "id": 69,
     "level": 2,
     "title": "مظهر التّحوّلات والمواقف في عهد سيّدنا عثمان رضي الله عنه",
     "pdf_page": 215,
-    "printed_page": 215,
-    "id": 69
+    "printed_page": 215
   },
   {
+    "id": 70,
     "level": 2,
     "title": "مواقف الصّحابة من قتل عثمان",
     "pdf_page": 223,
-    "printed_page": 223,
-    "id": 70
+    "printed_page": 223
   },
   {
+    "id": 71,
     "level": 2,
     "title": "عصر الإمام علي بن أبي طالب رضي الله عنه",
     "pdf_page": 226,
-    "printed_page": 226,
-    "id": 71
+    "printed_page": 226
   },
   {
+    "id": 72,
     "level": 2,
     "title": "مظاهر التّحوّلات وبناء المواقف على عهد الإمام",
     "pdf_page": 227,
-    "printed_page": 227,
-    "id": 72
+    "printed_page": 227
   },
   {
+    "id": 73,
     "level": 2,
     "title": "علي بن أبي طالب كرم الله وجهه",
     "pdf_page": 227,
-    "printed_page": 227,
-    "id": 73
+    "printed_page": 227
   },
   {
+    "id": 74,
     "level": 2,
     "title": "المدرسة السَّبَئِيَّة وبروزها",
     "pdf_page": 237,
-    "printed_page": 237,
-    "id": 74
+    "printed_page": 237
   },
   {
+    "id": 75,
     "level": 2,
     "title": "تحوّلات عصر الإمام علي رضي الله عنه ومواقفه منها",
     "pdf_page": 241,
-    "printed_page": 241,
-    "id": 75
+    "printed_page": 241
   },
   {
+    "id": 76,
     "level": 2,
     "title": "مرحلة الإمام الحسَن السِّبْطِ رضي الله عنه",
     "pdf_page": 242,
-    "printed_page": 242,
-    "id": 76
+    "printed_page": 242
   },
   {
+    "id": 77,
     "level": 2,
     "title": "(الخليفة الخامس)",
     "pdf_page": 242,
-    "printed_page": 242,
-    "id": 77
+    "printed_page": 242
   },
   {
+    "id": 78,
     "level": 2,
     "title": "خلافة الإمام الحسن وتنازله عن الحكم",
     "pdf_page": 243,
-    "printed_page": 243,
-    "id": 78
+    "printed_page": 243
   },
   {
+    "id": 79,
     "level": 2,
     "title": "وصيّة الإمام الحسن بن علي لأخيه الحسين عند موته",
     "pdf_page": 247,
-    "printed_page": 247,
-    "id": 79
+    "printed_page": 247
   },
   {
+    "id": 80,
     "level": 2,
     "title": "موقف الإمام الحسين بن عليٍّ رضي الله عنه",
     "pdf_page": 249,
-    "printed_page": 249,
-    "id": 80
+    "printed_page": 249
   },
   {
+    "id": 81,
     "level": 2,
     "title": "موقف بعض الصّحابة من خروج الإمام الحسين بن عليٍّ رضي الله عنه",
     "pdf_page": 252,
-    "printed_page": 252,
-    "id": 81
+    "printed_page": 252
   },
   {
+    "id": 82,
     "level": 2,
     "title": "بروز مدرسة النمط الأوسط وأهمية ذلك في فقه التحولات",
     "pdf_page": 255,
-    "printed_page": 255,
-    "id": 82
+    "printed_page": 255
   },
   {
+    "id": 83,
     "level": 2,
     "title": "تَحَوُّلاتُ عَصْرِ بَنِي أُمَيَّة",
     "pdf_page": 260,
-    "printed_page": 260,
-    "id": 83
+    "printed_page": 260
   },
   {
+    "id": 84,
     "level": 2,
     "title": "مظاهر التّحوّلات على عهد بني أميّة",
     "pdf_page": 261,
-    "printed_page": 261,
-    "id": 84
+    "printed_page": 261
   },
   {
+    "id": 85,
     "level": 2,
     "title": "بدء المرحلة المروانيّة ونهاية المرحلة اليزيديّة",
     "pdf_page": 263,
-    "printed_page": 263,
-    "id": 85
+    "printed_page": 263
   },
   {
+    "id": 86,
     "level": 2,
     "title": "عهد الخليفة العادل عمر بن عبدالعزيز (الخليفة السادس)",
     "pdf_page": 264,
-    "printed_page": 264,
-    "id": 86
+    "printed_page": 264
   },
   {
+    "id": 87,
     "level": 2,
     "title": "عَصْرُ بَنِي العَبَّاسِ",
     "pdf_page": 268,
-    "printed_page": 268,
-    "id": 87
+    "printed_page": 268
   },
   {
+    "id": 88,
     "level": 2,
     "title": "عصر بني العباس",
     "pdf_page": 269,
-    "printed_page": 269,
-    "id": 88
+    "printed_page": 269
   },
   {
+    "id": 89,
     "level": 2,
     "title": "ظهور مدرسة الاعتزال",
     "pdf_page": 271,
-    "printed_page": 271,
-    "id": 89
+    "printed_page": 271
   },
   {
+    "id": 90,
     "level": 2,
     "title": "ظهور فتن القرامطة والزنج",
     "pdf_page": 272,
-    "printed_page": 272,
-    "id": 90
+    "printed_page": 272
   },
   {
+    "id": 91,
     "level": 2,
     "title": "رحلة المهاجر أحمد بن عيسى إلى حضرموت",
     "pdf_page": 272,
-    "printed_page": 272,
-    "id": 91
+    "printed_page": 272
   },
   {
+    "id": 92,
     "level": 2,
     "title": "الحروب الصّليبيّة ودور صلاح الدّين في المرحلة",
     "pdf_page": 273,
-    "printed_page": 273,
-    "id": 92
+    "printed_page": 273
   },
   {
+    "id": 93,
     "level": 2,
     "title": "مرحلة الدّويلات وهجمة التّتار",
     "pdf_page": 279,
-    "printed_page": 279,
-    "id": 93
+    "printed_page": 279
   },
   {
+    "id": 94,
     "level": 2,
     "title": "إعادة قرار الخلافة الإسلامية على يد بني عثمان",
     "pdf_page": 285,
-    "printed_page": 285,
-    "id": 94
+    "printed_page": 285
   },
   {
+    "id": 95,
     "level": 2,
     "title": "المرحلةُ الغُثَائِيَّةُ",
     "pdf_page": 288,
-    "printed_page": 288,
-    "id": 95
+    "printed_page": 288
   },
   {
+    "id": 96,
     "level": 2,
     "title": "بدء ضعف الدولة العثمانية وظهور مرحلة الغثائية",
     "pdf_page": 289,
-    "printed_page": 289,
-    "id": 96
+    "printed_page": 289
   },
   {
+    "id": 97,
     "level": 2,
     "title": "عهد فتنة الدّهيماء وما رافقها من التّحوّلات الغثائيّة",
     "pdf_page": 305,
-    "printed_page": 305,
-    "id": 97
+    "printed_page": 305
   },
   {
+    "id": 98,
     "level": 2,
     "title": "غثائية الحكم والسياسة",
     "pdf_page": 318,
-    "printed_page": 318,
-    "id": 98
+    "printed_page": 318
   },
   {
+    "id": 99,
     "level": 2,
     "title": "الفِتْنَةُ الرَّابِعَة: العَمْيَاء البَكْمَاء الصَّمَّاء",
     "pdf_page": 338,
-    "printed_page": 338,
-    "id": 99
+    "printed_page": 338
   },
   {
+    "id": 100,
     "level": 2,
     "title": "المواقف الشرعية عند ظهور الفتن والتّحوّلات الغثائيّة",
     "pdf_page": 341,
-    "printed_page": 341,
-    "id": 100
+    "printed_page": 341
   },
   {
+    "id": 101,
     "level": 2,
     "title": "نماذج الأحاديث المعبرة عن المواقف",
     "pdf_page": 343,
-    "printed_page": 343,
-    "id": 101
+    "printed_page": 343
   },
   {
+    "id": 102,
     "level": 2,
     "title": "موقع الشّام واليمن من فقه التّحوّلات",
     "pdf_page": 351,
-    "printed_page": 351,
-    "id": 102
+    "printed_page": 351
   },
   {
+    "id": 103,
     "level": 2,
     "title": "بين يَدَيِ الدَّجَّال ( الدَّجْل الدَّجَاجِلَة الدَّجَّال )",
     "pdf_page": 354,
-    "printed_page": 354,
-    "id": 103
+    "printed_page": 354
   },
   {
+    "id": 104,
     "level": 2,
     "title": "بين يدي الدّجّال",
     "pdf_page": 355,
-    "printed_page": 355,
-    "id": 104
+    "printed_page": 355
   },
   {
+    "id": 105,
     "level": 2,
     "title": "الدَّجَّال صَاحِبُ الجَزِيرَة",
     "pdf_page": 362,
-    "printed_page": 362,
-    "id": 105
+    "printed_page": 362
   },
   {
+    "id": 106,
     "level": 2,
     "title": "العلاقة بين حشر بني إسرائيل في فلسطين وظهور الدّجّال",
     "pdf_page": 370,
-    "printed_page": 370,
-    "id": 106
+    "printed_page": 370
   },
   {
+    "id": 107,
     "level": 2,
     "title": "الإِمَامُ المُنْتَظَر",
     "pdf_page": 374,
-    "printed_page": 374,
-    "id": 107
+    "printed_page": 374
   },
   {
+    "id": 108,
     "level": 2,
     "title": "تحوّلات عهد الإمام المنتظر",
     "pdf_page": 375,
-    "printed_page": 375,
-    "id": 108
+    "printed_page": 375
   },
   {
+    "id": 109,
     "level": 2,
     "title": "ظهور السُّفْيَانِي الأَوَّل",
     "pdf_page": 381,
-    "printed_page": 381,
-    "id": 109
+    "printed_page": 381
   },
   {
+    "id": 110,
     "level": 2,
     "title": "ظهور المهدي ثم اختفاؤه في الجبال",
     "pdf_page": 384,
-    "printed_page": 384,
-    "id": 110
+    "printed_page": 384
   },
   {
+    "id": 111,
     "level": 2,
     "title": "ظهور الإمام المهدي",
     "pdf_page": 385,
-    "printed_page": 385,
-    "id": 111
+    "printed_page": 385
   },
   {
+    "id": 112,
     "level": 2,
     "title": "مبايعة الإمام المهدي",
     "pdf_page": 386,
-    "printed_page": 386,
-    "id": 112
+    "printed_page": 386
   },
   {
+    "id": 113,
     "level": 2,
     "title": "صفات الإمام المنتظر وسيرته",
     "pdf_page": 387,
-    "printed_page": 387,
-    "id": 113
+    "printed_page": 387
   },
   {
+    "id": 114,
     "level": 2,
     "title": "ظهور السفياني الثاني",
     "pdf_page": 391,
-    "printed_page": 391,
-    "id": 114
+    "printed_page": 391
   },
   {
+    "id": 115,
     "level": 2,
     "title": "الظهور الأخير للدَّجَّال",
     "pdf_page": 394,
-    "printed_page": 394,
-    "id": 115
+    "printed_page": 394
   },
   {
+    "id": 116,
     "level": 2,
     "title": "نُزُولُ عِيسَى ومقتل الدجال وَهَلاكُ اليَهُود",
     "pdf_page": 400,
-    "printed_page": 400,
-    "id": 116
+    "printed_page": 400
   },
   {
+    "id": 117,
     "level": 2,
     "title": "مراحل التّحوّلات بـيأجوج ومأجوج",
     "pdf_page": 404,
-    "printed_page": 404,
-    "id": 117
+    "printed_page": 404
   },
   {
+    "id": 118,
     "level": 2,
     "title": "عيسى عليه السلام ويأجوج ومأجوج",
     "pdf_page": 411,
-    "printed_page": 411,
-    "id": 118
+    "printed_page": 411
   },
   {
+    "id": 119,
     "level": 2,
     "title": "تحولات ما بعد عيسى عليه السلام",
     "pdf_page": 414,
-    "printed_page": 414,
-    "id": 119
+    "printed_page": 414
   },
   {
+    "id": 120,
     "level": 2,
     "title": "ظهور الدّابّة وطلوع الشّمس من مغربها",
     "pdf_page": 417,
-    "printed_page": 417,
-    "id": 120
+    "printed_page": 417
   },
   {
+    "id": 121,
     "level": 2,
     "title": "مكث النّاس بعد الدّابّة وطلوع الشّمس من مغربها",
     "pdf_page": 423,
-    "printed_page": 423,
-    "id": 121
+    "printed_page": 423
   },
   {
+    "id": 122,
     "level": 2,
     "title": "لماذا يجب أن نتعلّم فقه التّحوّلات؟",
     "pdf_page": 427,
-    "printed_page": 427,
-    "id": 122
+    "printed_page": 427
   },
   {
+    "id": 123,
     "level": 2,
     "title": "بعض فقهاء علم التّحوّلات",
     "pdf_page": 429,
-    "printed_page": 429,
-    "id": 123
+    "printed_page": 429
   },
   {
+    "id": 124,
     "level": 2,
     "title": "علاقة آل بيت النّبوّة بفقه التّحوّلات",
-    "pdf_page": 434,
-    "printed_page": 434,
-    "id": 124
+    "pdf_page": 435,
+    "printed_page": 435
   },
   {
+    "id": 125,
     "level": 2,
     "title": "فقه العلاقة بالذات النبويّة",
     "pdf_page": 436,
-    "printed_page": 436,
-    "id": 125
+    "printed_page": 436
   },
   {
+    "id": 126,
     "level": 2,
     "title": "فقه العلاقة بآل البيت النبوي",
     "pdf_page": 437,
-    "printed_page": 437,
-    "id": 126
+    "printed_page": 437
   },
   {
+    "id": 127,
     "level": 1,
     "title": "الخاتمة",
     "pdf_page": 441,
-    "printed_page": 441,
-    "id": 127
+    "printed_page": 441
   }
 ]

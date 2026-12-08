@@ -1,44 +1,44 @@
 [
   {
+    "id": 1,
     "level": 1,
     "title": "بسم الله الرحمن الرحيم",
     "pdf_page": 3,
-    "printed_page": 3,
-    "id": 1
+    "printed_page": 3
   },
   {
+    "id": 2,
     "level": 1,
     "title": "شاهد الحال",
     "pdf_page": 4,
-    "printed_page": 4,
-    "id": 2
+    "printed_page": 4
   },
   {
+    "id": 3,
     "level": 1,
     "title": "المقدمة",
     "pdf_page": 5,
-    "printed_page": 5,
-    "id": 3
+    "printed_page": 5
   },
   {
+    "id": 4,
     "level": 1,
     "title": "المرحلة الأولى",
     "pdf_page": 23,
-    "printed_page": 23,
-    "id": 4
+    "printed_page": 23
   },
   {
+    "id": 5,
     "level": 1,
     "title": "المرحلة الثانية: ( 7 – 10 )",
     "pdf_page": 24,
-    "printed_page": 24,
-    "id": 5
+    "printed_page": 24
   },
   {
+    "id": 6,
     "level": 2,
     "title": "الأب الأم المعلم",
     "pdf_page": 25,
-    "printed_page": 25,
-    "id": 6
+    "printed_page": 25
   }
 ]

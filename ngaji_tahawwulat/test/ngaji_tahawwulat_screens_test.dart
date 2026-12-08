@@ -399,10 +399,10 @@ void main() {
     expect(find.text('Komunitas'), findsNothing);
     expect(find.text('Modul'), findsNothing);
 
-    // Pindah ke tab Maktabah & verifikasi penghapusan Bundel / Kode Akses / Cari Isi
+    // Pindah ke tab Maktabah & verifikasi penghapusan header besar / Bundel / Kode Akses / Cari Isi
     await tester.tap(find.text('Maktabah').first);
     await tester.pump(const Duration(milliseconds: 150));
-    expect(find.text('Fikih Tahawwulat'), findsOneWidget);
+    expect(find.text('Fikih Tahawwulat'), findsNothing);
     expect(find.text('Bundel'), findsNothing);
     expect(find.text('Kode Akses'), findsNothing);
     expect(find.text('Cari Isi'), findsNothing);
@@ -511,7 +511,7 @@ void main() {
     await tester.tap(find.text('Maktabah').last);
     await tester.pump(const Duration(milliseconds: 150));
     expect(tester.takeException(), isNull);
-    expect(find.text('Fikih Tahawwulat'), findsOneWidget);
+    expect(find.text('Semua'), findsOneWidget);
 
     await tester.tap(find.text('Cari').last);
     await tester.pump(const Duration(milliseconds: 150));
@@ -951,5 +951,41 @@ void main() {
     } finally {
       AppConfig.localeNotifier.value = prev;
     }
+  });
+
+  test('MaktabahBook.publicationDetails separates printing editions from real publishers',
+      () {
+    const editionOnly = MaktabahBook(
+      bookId: 'an_nubdzah_as_sughra',
+      titleAr: 'النبذة الصغرى',
+      titleId: 'An-Nubdzah as-Sughra',
+      authorAr: 'الحبيب أبو بكر',
+      publisherAr: 'الطبعة الثالثة ١٤٣٧ هـ',
+      pageCount: 70,
+    );
+    expect(editionOnly.publicationDetails.publisher, isEmpty);
+    expect(editionOnly.publicationDetails.edition, 'الطبعة الثالثة ١٤٣٧ هـ');
+
+    const combined = MaktabahBook(
+      bookId: 'al_watsiqah',
+      titleAr: 'الوثيقة',
+      titleId: 'Al-Watsiqah',
+      authorAr: 'الحبيب أبو بكر',
+      publisherAr: 'دار المعين للنشر والتوزيع · الطبعة الثالثة ١٤٣٦ هـ - ٢٠١٥ م',
+      pageCount: 352,
+    );
+    expect(combined.publicationDetails.publisher, 'دار المعين للنشر والتوزيع');
+    expect(combined.publicationDetails.edition, 'الطبعة الثالثة ١٤٣٦ هـ - ٢٠١٥ م');
+
+    const releaseNote = MaktabahBook(
+      bookId: 'al_wishaj_al_masruj',
+      titleAr: 'الوشاج المسروج',
+      titleId: 'Al-Wisyaj al-Masruj',
+      authorAr: 'الحبيب أبو بكر',
+      publisherAr: 'رسالة تربوية للمؤلف',
+      pageCount: 37,
+    );
+    expect(releaseNote.publicationDetails.publisher, isEmpty);
+    expect(releaseNote.publicationDetails.releaseNote, 'رسالة تربوية للمؤلف');
   });
 }

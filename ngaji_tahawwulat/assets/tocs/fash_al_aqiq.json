@@ -1,135 +1,135 @@
 [
   {
+    "id": 1,
     "level": 1,
     "title": "بسم الله الرحمن الرحيم",
     "pdf_page": 5,
-    "printed_page": 4,
-    "id": 1
+    "printed_page": 4
   },
   {
+    "id": 2,
     "level": 2,
     "title": "الباحث",
     "pdf_page": 6,
-    "printed_page": 5,
-    "id": 2
+    "printed_page": 5
   },
   {
+    "id": 3,
     "level": 1,
     "title": "الإطلالة",
     "pdf_page": 7,
-    "printed_page": 6,
-    "id": 3
+    "printed_page": 6
   },
   {
+    "id": 4,
     "level": 1,
     "title": "المقدمة",
     "pdf_page": 9,
-    "printed_page": 8,
-    "id": 4
+    "printed_page": 8
   },
   {
+    "id": 5,
     "level": 2,
     "title": "والمدارس الأهلي",
     "pdf_page": 89,
-    "printed_page": 88,
-    "id": 5
+    "printed_page": 88
   },
   {
+    "id": 6,
     "level": 2,
     "title": "• السيد علي بن أبي بكر خرد",
     "pdf_page": 91,
-    "printed_page": 90,
-    "id": 6
+    "printed_page": 90
   },
   {
+    "id": 7,
     "level": 1,
     "title": "مرحلة الغثائية وتأثيرها على الطريقة",
     "pdf_page": 103,
-    "printed_page": 102,
-    "id": 7
+    "printed_page": 102
   },
   {
+    "id": 8,
     "level": 1,
     "title": "مرحلة هجرة الأشياخ خارج الوطن",
     "pdf_page": 107,
-    "printed_page": 106,
-    "id": 8
+    "printed_page": 106
   },
   {
+    "id": 9,
     "level": 1,
     "title": "أهمية دراسة رباعية الأركان في المرحلة المعاصرة",
     "pdf_page": 111,
-    "printed_page": 110,
-    "id": 9
+    "printed_page": 110
   },
   {
+    "id": 10,
     "level": 1,
     "title": "الأسانيد المعتبرة في منهج مدرسة حضرموت",
     "pdf_page": 112,
-    "printed_page": 111,
-    "id": 10
+    "printed_page": 111
   },
   {
+    "id": 11,
     "level": 1,
     "title": "تسلسل كتب الأسانيد للمدرسة والطريقة بحضرموت",
     "pdf_page": 117,
-    "printed_page": 116,
-    "id": 11
+    "printed_page": 116
   },
   {
+    "id": 12,
     "level": 1,
     "title": "أسانيدنا المرتبطة بالطرق الصوفية والمذاهب الإسلامية",
     "pdf_page": 131,
-    "printed_page": 130,
-    "id": 12
+    "printed_page": 130
   },
   {
+    "id": 13,
     "level": 1,
     "title": "شمول النقض والقبض والتحريش في المرحلة الغثائية",
     "pdf_page": 132,
-    "printed_page": 131,
-    "id": 13
+    "printed_page": 131
   },
   {
+    "id": 14,
     "level": 1,
     "title": "قيمة الاهتمام بالإسناد الخاص في المرحلة الغثائية",
     "pdf_page": 133,
-    "printed_page": 132,
-    "id": 14
+    "printed_page": 132
   },
   {
+    "id": 15,
     "level": 1,
     "title": "تسلسل الإسناد للطرق الأخرى والمذاهب الفقهية",
     "pdf_page": 135,
-    "printed_page": 134,
-    "id": 15
+    "printed_page": 134
   },
   {
+    "id": 16,
     "level": 1,
     "title": "إسناد المؤلف الخاص بآل المشهور",
     "pdf_page": 139,
-    "printed_page": 138,
-    "id": 16
+    "printed_page": 138
   },
   {
+    "id": 17,
     "level": 1,
     "title": "أسانيد الأمر الرابع من أمور الدين (فقه التحولات)",
     "pdf_page": 141,
-    "printed_page": 140,
-    "id": 17
+    "printed_page": 140
   },
   {
+    "id": 18,
     "level": 1,
     "title": "ختام المنظومة",
     "pdf_page": 147,
-    "printed_page": 146,
-    "id": 18
+    "printed_page": 146
   },
   {
+    "id": 19,
     "level": 1,
     "title": "متن منظومة مراحل فقه الطريق",
     "pdf_page": 154,
-    "printed_page": 153,
-    "id": 19
+    "printed_page": 153
   }
 ]

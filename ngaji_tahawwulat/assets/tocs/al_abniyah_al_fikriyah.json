@@ -1,51 +1,51 @@
 [
   {
+    "id": 1,
     "level": 1,
     "title": "بسم الله الرحمن الرحيم",
     "pdf_page": 4,
-    "printed_page": 4,
-    "id": 1
+    "printed_page": 4
   },
   {
+    "id": 2,
     "level": 2,
     "title": "ا طلع القرآ",
     "pdf_page": 5,
-    "printed_page": 5,
-    "id": 2
+    "printed_page": 5
   },
   {
+    "id": 3,
     "level": 1,
     "title": "الإهداء",
     "pdf_page": 7,
-    "printed_page": 7,
-    "id": 3
+    "printed_page": 7
   },
   {
+    "id": 4,
     "level": 1,
     "title": "المقدمة",
     "pdf_page": 9,
-    "printed_page": 9,
-    "id": 4
+    "printed_page": 9
   },
   {
+    "id": 5,
     "level": 1,
     "title": "الخاتمة",
     "pdf_page": 73,
-    "printed_page": 73,
-    "id": 5
+    "printed_page": 73
   },
   {
+    "id": 6,
     "level": 1,
     "title": "المطلب الأول: عرض للآثارات التي ألفت في هذا الموضوع",
     "pdf_page": 76,
-    "printed_page": 76,
-    "id": 6
+    "printed_page": 76
   },
   {
+    "id": 7,
     "level": 1,
     "title": "المطلب الثاني : دراسة حول احتمالية مذهب المهاجر لمذهب",
     "pdf_page": 83,
-    "printed_page": 83,
-    "id": 7
+    "printed_page": 83
   }
 ]

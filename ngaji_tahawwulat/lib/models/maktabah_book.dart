@@ -300,6 +300,50 @@ class MaktabahBook {
     return _shortFallbacks[bookId]?.$2 ?? titleId;
   }
 
+  static final RegExp _editionTokenRe = RegExp(r'(?:الطبعة|طبعة|المحقق|المحقّق)');
+  static final RegExp _publisherTokenRe =
+      RegExp(r'(?:^|\s)(?:دار|مكتبة|مركز|فرع|منتديات|مؤسسة|مطبعة)');
+  static final RegExp _noteTokenRe = RegExp(r'(?:رسالة|إصدار|مقالات|الجزء)');
+
+  /// Memisahkan nama penerbit asli, informasi cetakan, dan keterangan edisi dari [publisherAr].
+  ({String publisher, String edition, String releaseNote})
+      get publicationDetails {
+    final raw = publisherAr.trim();
+    if (raw.isEmpty) {
+      return (publisher: '', edition: '', releaseNote: '');
+    }
+    final parts = raw
+        .split('·')
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+    final pubs = <String>[];
+    final eds = <String>[];
+    final notes = <String>[];
+
+    for (final part in parts) {
+      if (_publisherTokenRe.hasMatch(part)) {
+        pubs.add(part);
+      } else if (_editionTokenRe.hasMatch(part)) {
+        eds.add(part);
+      } else if (_noteTokenRe.hasMatch(part) || parts.length > 1) {
+        if (part.contains('هـ') || part.contains('م') && eds.isNotEmpty) {
+          eds.add(part);
+        } else {
+          notes.add(part);
+        }
+      } else {
+        pubs.add(part);
+      }
+    }
+
+    return (
+      publisher: pubs.join(' · '),
+      edition: eds.join(' · '),
+      releaseNote: notes.join(' · '),
+    );
+  }
+
   bool get isExclusiveEdition => !isFree;
   bool get isTranslationEdition =>
       language != 'ar' && language.isNotEmpty;

@@ -804,6 +804,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
         ),
     ];
 
+    final pubInfo = _book.publicationDetails;
     final facts = <BookFact>[
       if (_book.authorAr.isNotEmpty)
         BookFact(
@@ -819,11 +820,25 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
           _book.editorAr,
           isArabic: true,
         ),
-      if (_book.publisherAr.isNotEmpty)
+      if (pubInfo.publisher.isNotEmpty)
         BookFact(
           Icons.apartment_rounded,
           Loc.pick('Penerbit', 'Publisher', 'الناشر'),
-          _book.publisherAr,
+          pubInfo.publisher,
+          isArabic: true,
+        ),
+      if (pubInfo.edition.isNotEmpty)
+        BookFact(
+          Icons.history_edu_outlined,
+          Loc.pick('Cetakan', 'Edition', 'الطبعة'),
+          pubInfo.edition,
+          isArabic: true,
+        ),
+      if (pubInfo.releaseNote.isNotEmpty)
+        BookFact(
+          Icons.auto_stories_outlined,
+          Loc.pick('Keterangan Terbitan', 'Edition Note', 'صفة الإصدار'),
+          pubInfo.releaseNote,
           isArabic: true,
         ),
       if (_book.dimensionsCm.isNotEmpty)

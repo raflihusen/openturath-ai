@@ -1,163 +1,163 @@
 [
   {
+    "id": 1,
     "level": 2,
     "title": "المطلع القرآني",
     "pdf_page": 5,
-    "printed_page": 5,
-    "id": 1
+    "printed_page": 5
   },
   {
+    "id": 2,
     "level": 2,
     "title": "المطلع النبوي",
     "pdf_page": 6,
-    "printed_page": 6,
-    "id": 2
+    "printed_page": 6
   },
   {
+    "id": 3,
     "level": 2,
     "title": "المطلع الأبوي",
     "pdf_page": 7,
-    "printed_page": 7,
-    "id": 3
+    "printed_page": 7
   },
   {
+    "id": 4,
     "level": 2,
     "title": "شاهد الحال",
     "pdf_page": 8,
-    "printed_page": 8,
-    "id": 4
+    "printed_page": 8
   },
   {
+    "id": 5,
     "level": 2,
     "title": "مقدمة الحجج البينات",
     "pdf_page": 9,
-    "printed_page": 9,
-    "id": 5
+    "printed_page": 9
   },
   {
+    "id": 6,
     "level": 2,
     "title": "فقه التحولات وسنّة المواقف",
     "pdf_page": 18,
-    "printed_page": 18,
-    "id": 6
+    "printed_page": 18
   },
   {
+    "id": 7,
     "level": 2,
     "title": "فقه التحولات وعلاقة آل البيت والصحابة",
     "pdf_page": 23,
-    "printed_page": 23,
-    "id": 7
+    "printed_page": 23
   },
   {
+    "id": 8,
     "level": 2,
     "title": "سنة المواقف وعلاقتها بفقه التحولات",
     "pdf_page": 30,
-    "printed_page": 30,
-    "id": 8
+    "printed_page": 30
   },
   {
+    "id": 9,
     "level": 2,
     "title": "سنة الدلالة وعلاقتها بفقه التحولات",
     "pdf_page": 42,
-    "printed_page": 42,
-    "id": 9
+    "printed_page": 42
   },
   {
+    "id": 10,
     "level": 2,
     "title": "مقدمة دراسة فقه التحولات أسس وقواعد تاريخية هامة",
     "pdf_page": 50,
-    "printed_page": 50,
-    "id": 10
+    "printed_page": 50
   },
   {
+    "id": 11,
     "level": 2,
     "title": "جُذور الفِتَن وتَحَديد هُويَتها التَّأريخية",
     "pdf_page": 61,
-    "printed_page": 61,
-    "id": 11
+    "printed_page": 61
   },
   {
+    "id": 12,
     "level": 2,
     "title": "تَأْصيل منهج الدَّعوةِ إلى اللَّه",
     "pdf_page": 74,
-    "printed_page": 74,
-    "id": 12
+    "printed_page": 74
   },
   {
+    "id": 13,
     "level": 2,
     "title": "الربط بين الديانة والتاريخ في فقه التحولات عهد الرسالة",
     "pdf_page": 80,
-    "printed_page": 80,
-    "id": 13
+    "printed_page": 80
   },
   {
+    "id": 14,
     "level": 2,
     "title": "القرآن العظيم وفقه التحولات",
     "pdf_page": 87,
-    "printed_page": 87,
-    "id": 14
+    "printed_page": 87
   },
   {
+    "id": 15,
     "level": 2,
     "title": "فِقْهُ التَّحَوُّلات من مَبْدَأ التَّكْوين حَتَّى نِهَايةِ الحَيَاةِ",
     "pdf_page": 109,
-    "printed_page": 109,
-    "id": 15
+    "printed_page": 109
   },
   {
+    "id": 16,
     "level": 2,
     "title": "التَسلسلُ الأبويُّ القَائِمُ عَلى التَّحَوُّلاتِ الزمانيَّةِ",
     "pdf_page": 117,
-    "printed_page": 117,
-    "id": 16
+    "printed_page": 117
   },
   {
+    "id": 17,
     "level": 2,
     "title": "بُزُوغُ فَجْرِ الرِّسالَةِ – المَشْروعُ الشَّرْعيُّ الأَخِيرُ",
     "pdf_page": 121,
-    "printed_page": 121,
-    "id": 17
+    "printed_page": 121
   },
   {
+    "id": 18,
     "level": 2,
     "title": "تَفْصيلُ فِقْهِ التَّحَوُّلاتِ وِلادته صلى الله عليه وسلم إلى البِعْثَةِ",
     "pdf_page": 127,
-    "printed_page": 127,
-    "id": 18
+    "printed_page": 127
   },
   {
+    "id": 19,
     "level": 2,
     "title": "مِنْ فِقْهِ التَّحَوُّلات في المَرْحَلةِ المَكيَّةِ قَبلَ البَعْثَةِ",
     "pdf_page": 129,
-    "printed_page": 129,
-    "id": 19
+    "printed_page": 129
   },
   {
+    "id": 20,
     "level": 2,
     "title": "نَمَاذِجُ مِنَ الأَفْكَارِ وَالعَادَاتِ الجَاهِلِيَّةِ",
     "pdf_page": 132,
-    "printed_page": 132,
-    "id": 20
+    "printed_page": 132
   },
   {
+    "id": 21,
     "level": 2,
     "title": "فِقْهُ التَّحَوُّلات في المَرْحَلةِ المَدنِيَّةِ",
     "pdf_page": 153,
-    "printed_page": 153,
-    "id": 21
+    "printed_page": 153
   },
   {
+    "id": 22,
     "level": 2,
     "title": "ومِن فِقْهِ تَحَوُّلاتِ بَدْرٍ نُزُولُ الملائكَةِ واشتِرَاكُهم في الحَرْبِ",
     "pdf_page": 167,
-    "printed_page": 167,
-    "id": 22
+    "printed_page": 167
   },
   {
+    "id": 23,
     "level": 1,
     "title": "الخاتمة نسأل الله حسنها",
     "pdf_page": 172,
-    "printed_page": 172,
-    "id": 23
+    "printed_page": 172
   }
 ]

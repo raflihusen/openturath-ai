@@ -31,7 +31,7 @@ _BIBLIOGRAPHY_MARKER_RE = re.compile(
 )
 _FIHRIS_END_NUM_RE = re.compile(r"^(.+?)\s+([0-9١٢٣٤٥٦٧٨٩٠]{1,4})\s*$")
 _FIHRIS_PREFIX_NUM_RE = re.compile(
-    r"^([0-9١٢٣٤٥٦٧٨٩٠]{1,4})[\s.\-–—]+(.+?)\s*$"
+    r"^([0-9١٢٣٤٥٦٧٨٩٠]{1,4})(?:\t+|\s{2,})(.+?)\s*$"
 )
 _CLASSICAL_HEADING_RE = re.compile(
     r"^(?:"
@@ -511,15 +511,23 @@ def _parse_fihris_lines(
                 pending_title = None
                 continue
 
-        # Kasus 2: Nomor di awal kolom ("123   Judul Bab")
+        # Kasus 2: Nomor halaman di awal kolom dua kolom ("123   Judul Bab", bukan butir "1. ...")
         m2 = _FIHRIS_PREFIX_NUM_RE.match(line)
         if m2:
             num = arabic_digits_to_int(m2.group(1))
             title = _clean_toc_title(m2.group(2))
+            looks_like_small_seq = (
+                num is not None
+                and num <= 10
+                and (not entries or num == len(entries) + 1)
+                and total_pdf_pages >= 25
+                and max_pr_seen <= 10
+            )
             if (
                 title
                 and num
                 and 1 <= num <= total_pdf_pages
+                and not looks_like_small_seq
                 and 4 <= len(title) <= 95
                 and not title[0].isdigit()
                 and _is_meaningful_toc_title(title, allow_short_classical=True, book_title_ar=book_title_ar)

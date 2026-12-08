@@ -252,19 +252,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 children: [
                   const UpdateReadyBanner(),
 
-                  // ── 1. Judul Pustaka Terpusat ──
-                  Text(
-                    Loc.pick(
-                      'Fikih Tahawwulat',
-                      'Fiqh al-Tahawwulat',
-                      'فقه التحولات',
-                    ),
-                    textAlign: TextAlign.center,
-                    style: OTTypography.displayLarge(color: primary),
-                  ),
-                  const SizedBox(height: OTSpacing.lg),
-
-                  // ── 2. Kolom Saring Judul Kitab (Murni Ikon Cari) ──
+                  // ── 1. Kolom Saring Judul Kitab (Murni Ikon Cari) ──
                   Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 560),
