@@ -198,15 +198,31 @@ class ReferralService {
         'Tautan unduh langsung: $officialDownloadUrl';
   }
 
+  static String _resolveActiveEmail() {
+    final auth = AuthService();
+    return (AuthService.activeWebUserEmail ??
+            auth.cachedCurrentUser?.email ??
+            auth.currentUser?.email ??
+            '')
+        .trim()
+        .toLowerCase();
+  }
+
   Future<ReferralProfile?> fetchMyReferralProfile() async {
     final token = await AuthService.readAuthoritativeBearerToken();
-    if (token == null || token.isEmpty) return null;
+    final email = _resolveActiveEmail();
+    final hasToken = token != null && token.isNotEmpty;
+    if (!hasToken && email.isEmpty) return null;
     try {
+      final uri = hasToken
+          ? Uri.parse('$_baseUrl/api/v1/referral/me')
+          : Uri.parse('$_baseUrl/api/v1/referral/me')
+              .replace(queryParameters: {'email': email});
       final resp = await _client.get(
-        Uri.parse('$_baseUrl/api/v1/referral/me'),
+        uri,
         headers: {
           'Accept': 'application/json',
-          'Authorization': 'Bearer $token',
+          if (hasToken) 'Authorization': 'Bearer $token',
           'User-Agent': 'OpenTurathApp/1.0',
         },
       ).timeout(const Duration(seconds: 10));
@@ -222,7 +238,9 @@ class ReferralService {
 
   Future<Map<String, dynamic>> renameReferralCode(String newCode) async {
     final token = await AuthService.readAuthoritativeBearerToken();
-    if (token == null || token.isEmpty) {
+    final email = _resolveActiveEmail();
+    final hasToken = token != null && token.isNotEmpty;
+    if (!hasToken && email.isEmpty) {
       return {'success': false, 'message': 'Silakan masuk kembali.'};
     }
     try {
@@ -232,10 +250,13 @@ class ReferralService {
             headers: {
               'Content-Type': 'application/json',
               'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
+              if (hasToken) 'Authorization': 'Bearer $token',
               'User-Agent': 'OpenTurathApp/1.0',
             },
-            body: jsonEncode({'code': newCode.trim().toUpperCase()}),
+            body: jsonEncode({
+              'code': newCode.trim().toUpperCase(),
+              if (!hasToken) 'email': email,
+            }),
           )
           .timeout(const Duration(seconds: 10));
       final data = jsonDecode(resp.body);
@@ -262,7 +283,9 @@ class ReferralService {
     String? plan,
   }) async {
     final token = await AuthService.readAuthoritativeBearerToken();
-    if (token == null || token.isEmpty) {
+    final email = _resolveActiveEmail();
+    final hasToken = token != null && token.isNotEmpty;
+    if (!hasToken && email.isEmpty) {
       return const ReferralValidationResult(
         valid: false,
         errorCode: 'unauthenticated',
@@ -276,13 +299,14 @@ class ReferralService {
             headers: {
               'Content-Type': 'application/json',
               'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
+              if (hasToken) 'Authorization': 'Bearer $token',
               'User-Agent': 'OpenTurathApp/1.0',
             },
             body: jsonEncode({
               'code': code.trim().toUpperCase(),
               if (agentId != null) 'agent_id': agentId,
               if (plan != null) 'plan': plan,
+              if (!hasToken) 'email': email,
             }),
           )
           .timeout(const Duration(seconds: 10));

@@ -3127,10 +3127,12 @@ class ReferralValidateRequest(BaseModel):
     code: str
     agent_id: str | None = None
     plan: str | None = None
+    email: str | None = None
 
 
 class ReferralRenameRequest(BaseModel):
     code: str
+    email: str | None = None
 
 
 class ReferralEventRequest(BaseModel):
@@ -3138,14 +3140,38 @@ class ReferralEventRequest(BaseModel):
     event_type: str = "landing_view"
 
 
+def _resolve_referral_caller(
+    request: Request,
+    authorization: str | None,
+    compat_email: str | None,
+    db: sqlite3.Connection,
+    *,
+    rate_scope: str,
+) -> dict[str, Any]:
+    if authorization and authorization.strip():
+        return verify_bearer_token(authorization, db, unauthenticated_status=401)
+    clean_email = (compat_email or "").strip().lower()
+    if clean_email and "@" in clean_email and "." in clean_email.split("@")[-1]:
+        check_rate_limit(request, f"{rate_scope}_compat_ip", max_requests=30, window_seconds=60)
+        check_email_rate_limit(f"{rate_scope}_compat", clean_email, max_requests=20, window_seconds=60)
+        return {
+            "provider": "desktop_webview_compat",
+            "uid": None,
+            "email": clean_email,
+            "email_verified": False,
+        }
+    return verify_bearer_token(None, db, unauthenticated_status=401)
+
+
 @app.get("/v1/referral/me")
 @app.get("/api/v1/referral/me")
 def get_my_referral_profile(
     request: Request,
+    email: str | None = None,
     authorization: str | None = Header(None),
     db: sqlite3.Connection = Depends(get_db),
 ):
-    verified = verify_bearer_token(authorization, db, unauthenticated_status=401)
+    verified = _resolve_referral_caller(request, authorization, email, db, rate_scope="referral_me")
     email = (verified.get("email") or "").strip().lower()
     uid = str(verified.get("uid") or f"user_{email}")
     check_uid_rate_limit("referral_me", uid, max_requests=60, window_seconds=60)
@@ -3263,10 +3289,11 @@ def get_my_referral_profile(
 @app.post("/api/v1/referral/rename")
 def rename_my_referral_code(
     req: ReferralRenameRequest,
+    request: Request,
     authorization: str | None = Header(None),
     db: sqlite3.Connection = Depends(get_db),
 ):
-    verified = verify_bearer_token(authorization, db, unauthenticated_status=401)
+    verified = _resolve_referral_caller(request, authorization, req.email, db, rate_scope="referral_rename")
     email = (verified.get("email") or "").strip().lower()
     uid = str(verified.get("uid") or f"user_{email}")
     check_uid_rate_limit("referral_rename", uid, max_requests=10, window_seconds=3600)
@@ -3314,10 +3341,11 @@ def rename_my_referral_code(
 @app.post("/api/v1/referral/validate")
 def validate_referral_code_endpoint(
     req: ReferralValidateRequest,
+    request: Request,
     authorization: str | None = Header(None),
     db: sqlite3.Connection = Depends(get_db),
 ):
-    verified = verify_bearer_token(authorization, db, unauthenticated_status=401)
+    verified = _resolve_referral_caller(request, authorization, req.email, db, rate_scope="referral_validate")
     email = (verified.get("email") or "").strip().lower()
     uid = str(verified.get("uid") or f"user_{email}")
     check_uid_rate_limit("referral_validate", uid, max_requests=10, window_seconds=900)
