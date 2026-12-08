@@ -1,158 +1,162 @@
-# Peta Jalan Produk & Arsitektur Baru: Langganan Pro, Edisi Tahqiq (*Thab'ah Maktabah*), Terjemahan, & Rilis Play Store
+# Peta Jalan Produk & Arsitektur Baru (Revisi Final): Langganan Pro, Edisi Tahqiq (*Thab'ah Maktabah*), Terjemahan, & Rilis Lintas Platform
 
-> **Dokumen:** Master Plan Strategis & Teknis — Maktabah Fikih Tahawwulat  
-> **Tanggal Penyusunan:** 9 Desember 2026  
-> **Status Kode Dasar Saat Ini:** Commit `d0091329` (44 kitab terkalibrasi penuh, *audit TOC* 44/44 lulus, *Flutter test* 91/91 lulus, *backend pytest* 18/18 lulus)
-
----
-
-## 1. Visi Inti & Nilai Jual Utama (Mengapa Pengguna Mau Berlangganan)
-
-Jika aplikasi hanya menyajikan pindaian PDF cetakan lama, pengguna tidak memiliki alasan kuat untuk berlangganan karena PDF sering dianggap bisa ditemukan gratis. Dengan memadukan **dua kekuatan yang tidak dimiliki PDF biasa**, **Maktabah Fikih Tahawwulat** bertransformasi menjadi **ruang kerja ilmiah & kanon rujukan digital utama**:
-
-1. **Cetakan Khusus *"Thab'ah Maktabah Fikih Tahawwulat"* (الطبعة المحقّقة):**
-   - Naskah yang telah **di-tahqiq per-ibarah**: membersihkan salah cetak dari edisi asli, menyeragamkan harakat serta tanda baca, memverifikasi rasm dan nomor ayat Al-Qur'an, melengkapi takhrij ringkas hadis, menghadirkan catatan kaki interaktif, dan menyinkronkan nomor halaman serta Daftar Isi (*Fahras*).
-   - **Nilai psikologisnya tinggi:** Ustadz, mahasiswa, dan peneliti yang sudah memegang buku fisik tetap memerlukan edisi digital ini untuk memverifikasi ketepatan lafaz sebelum mengutip dalam majelis atau karya tulis.
-2. **Akses Terpadu Kitab Terjemahan + Mesin Riset Syamilah:**
-   - Satu langganan membuka seluruh **kitab terjemahan Bahasa Indonesia** (memperluas pasar dari kalangan pesantren/pembaca kitab gundul ke masyarakat umum & jamaah majelis), ditambah alat riset cepat lintas 44+ kitab yang bisa diakses *offline* di HP maupun laptop.
+> **Dokumen:** Master Plan Strategis & Teknis (Revisi Pasca-Audit) — Maktabah Fikih Tahawwulat  
+> **Tanggal Revisi:** 9 Desember 2026  
+> **Status Kode Dasar:** Commit `d0091329` (44 kitab terkalibrasi penuh, *audit TOC* 44/44 lulus, *Flutter test* 91/91 lulus, *backend pytest* 18/18 lulus)
 
 ---
 
-## 2. Tolok Ukur Pasar: Belajar dari Gramedia Digital
+## 1. Visi Inti & Prinsip Produk (Yang Tidak Boleh Dilanggar)
 
-| Aspek | Gramedia Digital (Pasar Umum) | Maktabah Fikih Tahawwulat (Mandiri) |
-| :--- | :--- | :--- |
-| **Paket Kategori** | Rp 49.000 / 30 hari (Fiksi / Non-Fiksi) | — |
-| **Paket Full Access** | **Rp 99.000 / 30 hari** (*All You Can Read*) | **Rp 29.000 / bln** *(Direct)* · **Rp 35.000 / bln** *(Play Store)* |
-| **Opsi Beli Satuan** | Tetap ada; buku satuan menjadi **milik selamanya** | Tetap ada untuk kitab induk tertentu (mis. *Syarh al-Usus*) |
-| **Struktur Margin** | Harus bagi hasil ke puluhan penerbit pihak ketiga | **100% milik mandiri** (tanpa bagi hasil penerbit eksternal) |
-
-**Kesimpulan Strategis (Model Hybrid *All-Access* + *Beli Satuan Opsional*):**
-- Karena tidak ada pembagian royalti ke penerbit pihak ketiga, kita dapat mematok harga **sepertiga harga Gramedia Digital** namun tetap bermargin tinggi.
-- Seperti Gramedia Digital: **Langganan Pro** membuka seluruh katalog eksklusif, edisi tahqiq, dan buku terjemahan **selama langganan aktif**; sementara **Beli Satuan** tetap disediakan bagi kolektor yang ingin memiliki judul tertentu **seumur hidup** tanpa langganan rutin.
+1. **Matan Asli Tetap Gratis Tanpa Hambatan:**
+   - Seluruh **43 kitab Arab dasar (PDF standar)** dan **pencarian Frasa Persis lintas 44 kitab** tetap gratis, *offline*, tanpa wajib login, tanpa kuota harian, dan tanpa batas perangkat pada tier gratis.
+   - Tidak ada leaderboard khatam publik atau fitur pamer progres agar selaras dengan adab penuntut ilmu (menghindari *riya'*).
+2. **Alasan Orang Berlangganan Pro = Naskah Ter-Tahqiq + Terjemahan + Alat Kerja Riset:**
+   - **"Thab'ah Maktabah Fikih Tahawwulat" (الطبعة المحقّقة):** naskah yang telah di-tahqiq per ibarah (perbaikan salah cetak edisi lama, penyeragaman harakat & rasm Al-Qur'an, takhrij hadis ringkas, catatan kaki interaktif, & sinkronisasi *Fahras*).
+   - **Buku Terjemahan Indonesia (+ Mode Dwibahasa):** membuka pasar ke masyarakat umum dan jamaah majelis, tidak terbatas pada pembaca kitab gundul.
+   - **Alat Kerja Ilmiah (*Workflow*):** *Tautan Matan–Syarh*, *Lembar Majelis*, *Muraja'ah Harian*, *Sitasi Otomatis*, dan sinkronisasi 3 perangkat.
 
 ---
 
-## 3. Matriks Tier & Hak Akses Pengguna
+## 2. Landasan Hukum, Hak Cipta, & Tata Kelola Keilmuan (Prasyarat Sebelum Monetisasi)
 
-| Fitur / Aset Konten | Gratis (`free`) | Langganan Pro *All-Access* (`pro`) | Pemilik Satuan Putus (mis. `syarh_al_usus`) |
-| :--- | :--- | :--- | :--- |
-| **43 Kitab Arab Dasar (PDF Standar)** | Penuh & Offline | Penuh & Offline | Penuh & Offline |
-| **Cetakan Tahqiq (*Thab'ah Maktabah*)** | Sampel bab awal | **Penuh semua kitab + rilis baru OTA** | Sesuai kitab yang dibeli (jika berlaku) |
-| **Buku Terjemahan Indonesia (+ Dual-Lang)** | Sampel awal | **Penuh semua judul terjemahan** | Jika membeli judul terjemahan satuan |
-| **Kitab Induk `Syarh al-Usus`** | Sampel 30 halaman | **Terbuka penuh selama Pro aktif** | **Milik permanen selamanya** |
-| **Pencarian Lintas Kitab (Syamilah)** | Kuota harian (**5–10x/hari**) | **Tanpa batas harian + filter kitab/bab + akar kata** | Sesuai tier akun (`free` / `pro`) |
-| **Salin Teks & Sitasi Akademis** | Baca saja | **Salin per ibarah + sitasi otomatis** | Aktif di kitab miliknya |
-| **Markah, Sorotan & Dossier Kajian** | Maks. 10 markah lokal | **Tanpa batas + Dossier + ekspor `.md`/`.docx`/PDF** | Sesuai tier akun (`free` / `pro`) |
-| **Perangkat Aktif** | 1 perangkat | **Hingga 3 perangkat lintas OS** (Android/iOS/macOS/Win) | Hingga 3 perangkat |
+Al-Habib Abu Bakr al-'Adni bin Ali al-Masyhur wafat pada **27 Juli 2022**. Oleh karena itu, penerbitan **edisi Tahqiq** dan **terjemahan** berstatus sebagai karya turunan yang wajib memiliki dasar hukum dan keilmuan yang sah sebelum berjualan:
 
----
-
-## 4. Peta Lengkap Fitur Pro (*Scholar & Workspace*)
-
-Agar terasa jauh lebih bernilai daripada sekadar "buka batas pencarian", fitur Pro dibagi ke dalam **4 kelompok utama** dan dirilis bertahap dalam 3 gelombang:
-
-### A. Scholar Engine (Riset & Tahqiq Mendalam)
-1. **Reader Edisi *Thab'ah Maktabah*:** tampilan teks Arab *reflow* bersih berkaligrafi tajam dengan catatan kaki aktif (ketuk nomor catatan kaki untuk *popover* tanpa pindah halaman).
-2. **Panel Koreksi Tahqiq (*Apparatus Criticus* Ringan):** penanda halus pada ibarah yang telah ditashih — saat diklik, menampilkan perbandingan *"Cetakan Lama vs Hasil Tahqiq Maktabah"* serta takhrij ayat/hadis.
-3. **Kamus Istilah Khas (*Musthalahat Fikih Tahawwulat*):** ketuk istilah kunci (*al-Rukn al-Rabi'*, *al-Ghusya'iyyah*, *Fikih al-Mawaqif*, *al-Abawiyyah vs al-Anawiyyah*, *al-Qawasim al-Musytarakah*) untuk melihat kartu definisi resmi & rujukan lintas kitab.
-4. **Pencarian Syamilah Peneliti:** tanpa batas harian, pencarian **frasa persis**, **kedekatan kata (*proximity*)** dalam satu halaman, **berbasis akar kata Arab (*stem/root*)**, filter per kitab/kategori, serta peta sebaran hasil.
-
-### B. Teaching & Dakwah Workspace (Alat Kerja Ustadz, Da'i & Penulis)
-5. **Dossier / Folder Kajian:** kumpulkan potongan ibarah dan catatan pribadi dari berbagai kitab ke dalam satu folder tematik (mis. *"Khutbah Qawasim Musytarakah"*), susun urutannya, lalu **ekspor langsung menjadi draf materi (`.docx` / `.md` / PDF)** lengkap dengan daftar rujukan otomatis.
-6. **Salin Ibarah + Sitasi Otomatis:** sekali salin, clipboard otomatis menyertakan atribusi sumber (Penulis, Judul Kitab, Edisi Tahqiq Maktabah, Bab, Halaman), disertai Kartu Kutipan (*Quote Card*) siap sebar.
-7. **Mode Komparasi Multi-Tab (Desktop & Tablet):** buka 2–4 kitab bersebelahan (mis. *Matan Al-Usus* vs *Syarh al-Usus*, atau perbandingan antar-bagian *Al-Marsad*) sekaligus.
-
-### C. Guided Mastery (Belajar Terstruktur)
-8. **Manhaj Mutalaah Terpandu:** kurikulum baca berjenjang (*Mubtadi' → Mutawassith → Muntahi*) dengan checklist progres, target baca harian (*wird mutalaah*), dan pelacak khatam.
-9. **Audio Dars Tersinkron:** audio kajian terpasang per pelajaran/bab dengan kontrol kecepatan (`1x`–`2x`) dan pemutaran latar belakang.
-10. **Diagram Interaktif Tahawwulat:** skema 4 Rukun Agama, 5 Ilmu Tahawwulat, dan klasifikasi tanda kiamat (*Sughra–Wustha–Kubra*) yang cabangnya bisa diklik langsung ke bab terkait.
-
-### D. Ekosistem & Kenyamanan
-11. **Mode Dwibahasa Sejajar (Arab–Indonesia):** khusus kitab terjemahan, pembaca Pro bisa menampilkan teks Arab dan terjemahan Indonesia bersebelahan/berpasangan per paragraf.
-12. **Sinkronisasi Penuh 3 Perangkat:** halaman terakhir, sorotan warna, dossier kajian, dan riwayat pencarian sinkron otomatis antar HP dan laptop.
-
-### Prioritas Rilis Fitur (Agar Tidak Terlambat Meluncur)
-- **Gelombang Peluncuran (MVP Pro):** (1) Edisi Tahqiq 5–10 kitab inti + 1–2 terjemahan perdana, (2) Pencarian Syamilah tanpa batas + kedekatan/akar kata, (3) Salin dengan sitasi otomatis + Dossier & ekspor Markdown/PDF, (4) Sinkronisasi 3 perangkat.
-- **Gelombang Ekspansi 1 (Bulan 1–2):** Kamus Istilah *Musthalahat*, Manhaj Mutalaah Terpandu, Mode Komparasi Multi-Tab.
-- **Gelombang Ekspansi 2 (Bulan 3+):** Panel Koreksi Tahqiq interaktif, Mode Dwibahasa Arab–Indonesia sejajar per paragraf, Audio Dars, & Diagram Interaktif.
+1. **Izin Tertulis Pemegang Hak Cipta:**
+   - Mengamankan perjanjian/izin tertulis dari ahli waris atau lembaga pemegang hak karya penulis (mencakup distribusi digital, penyuntingan *tahqiq*, dan penerjemahan), serta memperjelas skema royalti/bagi hasil jika ada.
+   - *(Catatan: klaim margin bersih baru boleh diputuskan setelah struktur perjanjian hak cipta dan status pajak — PKP vs PPh Final UMKM — dipastikan).*
+2. **Legitimasi Keilmuan (*Lajnah & Taqdim*):**
+   - Menetapkan dokumen tertulis **Manhaj Tahqiq** (kebijakan harakat, rasm ayat, penandaan takhrij, alur koreksi/ralat).
+   - Menunjuk **Muhaqqiq, Lajnah Pentashih, dan Penerjemah** yang tercantum di halaman kolofon tiap kitab, serta mengupayakan **kata pengantar (*taqdim*)** dari pihak otoritatif agar *"Thab'ah Maktabah"* diakui sebagai khidmah ilmiah.
+   - **Pilot Terukur:** men-tahqiq **1 kitab penuh (*Al-Usus wa al-Munthalaqat*)** terlebih dahulu untuk mengukur kecepatan nyata (halaman/pekan) sebelum menjanjikan jadwal rilis publik 2–4 mingguan.
+3. **Kepatuhan Negara & Kebijakan:**
+   - Pendaftaran **PSE Lingkup Privat (Komdigi)** sebelum menerima pembayaran langganan publik.
+   - Pembaruan [`LegalCopy`](file:///Users/apple/Downloads/ramadhan/ngaji_tahawwulat/lib/core/legal_copy.dart) untuk mencakup pasal langganan, hak akses vs milik permanen, serta **halaman web Hapus Akun** sebagai pasangan fitur `DELETE /api/v1/maktabah/me` yang sudah aktif di aplikasi.
 
 ---
 
-## 5. Standar Naskah *"Thab'ah Maktabah"* & Pipeline OTA Kitab
+## 3. Matriks Tier & Hak Akses (*Gratis* vs *Pro* vs *Milik* vs *Lembaga*)
 
-1. **Struktur Kontainer `.otbook` v3 (Tahqiq & Terjemahan):**
-   - Mempertahankan enkripsi per-chunk AES-256-GCM + verifikasi lisensi offline Ed25519 yang sudah ada.
-   - Menambahkan/mengaktifkan payload terenkripsi **`reflow` (Naskah Tahqiq Terstruktur JSON)** dan **`bilingual` (Terjemahan per-Ibarah)** di samping PDF asli, sehingga seluruh teks Tahqiq & terjemahan tetap terlindungi (*Zero-Word-On-Client* mentah sebelum dibuka oleh CEK berlisensi Pro).
-2. **Metadata Katalog (`books_catalog.json` & VPS `/api/v1/maktabah/catalog`):**
-   - Menjaga kalibrasi Fahras **44/44 akurat** ([`docx_corpus.py`](file:///Users/apple/Downloads/ramadhan/ecosystem/openturath_maktabah/app/docx_corpus.py)) serta pemisahan bersih **Penerbit** vs **Cetakan** vs **Keterangan Terbitan** ([`maktabah_book.dart`](file:///Users/apple/Downloads/ramadhan/ngaji_tahawwulat/lib/models/maktabah_book.dart#L303-L343)).
-   - Menambahkan metadata baru per kitab:
-     - `has_tahqiq`: boolean
-     - `tahqiq_version`: integer
-     - `has_translation`: boolean
-     - `pro_included`: boolean
-3. **Siklus Update OTA Kitab (Retensi Pelanggan):**
-   - Tidak perlu menunggu seluruh 44 kitab selesai di-tahqiq untuk mulai membuka langganan.
-   - Rilis awal dengan 5–10 kitab utama berlabel **"Edisi Tahqiq Maktabah v1"**, lalu rilis berkala tiap 2–4 minggu (2–3 kitab Tahqiq / terjemahan baru) melalui OTA katalog VPS — membuat pelanggan selalu melihat nilai nyata untuk memperpanjang langganan.
+Daripada membatasi jumlah pencarian atau perangkat gratis, monetisasi diarahkan pada **kedalaman konten & alat produktivitas**.
 
----
-
-## 6. Strategi Harga & Simulasi Margin (Play Store vs Direct)
-
-| Paket | SKU Google Play (`playstore`) | Harga Play Store *(incl. buffer 15% + PPN)* | Estimasi Bersih Play Store | Harga Direct *(Midtrans / Web)* |
+| Komponen | Gratis (`free`) | Pro *All-Access* (`pro`) | Pemilik Satuan (`owned`, mis. `syarh_al_usus`) | Lembaga (`majelis`) |
 | :--- | :--- | :--- | :--- | :--- |
-| **Pro Bulanan** | `maktabah_pro_monthly` | **Rp 35.000 / bln** | ~Rp 26.800 | **Rp 29.000 / bln** |
-| **Pro 6 Bulan** | `maktabah_pro_semiannual` | **Rp 169.000 / 6 bln** | ~Rp 129.400 | **Rp 139.000 / 6 bln** |
-| **Pro Tahunan** *(Utama)* | `maktabah_pro_yearly` | **Rp 249.000 / thn** | ~Rp 190.600 | **Rp 199.000 / thn** |
-| **Syarh al-Usus (Putus)** | `book_syarh_al_usus` | **Rp 129.000** *(sekali)* | ~Rp 98.800 | **Rp 99.000** *(tetap)* |
+| **43 Kitab Arab Dasar (PDF Standar)** | Penuh & Offline *(bebas login)* | Penuh & Offline | Penuh & Offline | Penuh & Offline |
+| **Pencarian Frasa Persis Lintas Kitab** | **Tanpa batas harian** (pada 43 kitab gratis) | **Tanpa batas** seluruh korpus + filter bab + kedekatan kata | Sesuai tier akun | Penuh |
+| **Edisi *Thab'ah Maktabah* (Tahqiq)** | Sampel awal per kitab | **Penuh seluruh kitab bertahqiq + update OTA** | Sesuai kitab dibeli | Penuh per kursi |
+| **Buku Terjemahan Indonesia (+ Dwibahasa)** | Sampel awal per kitab | **Penuh semua terjemahan** | Jika dibeli satuan | Penuh per kursi |
+| **Kitab Induk `Syarh al-Usus`** | Sampel 30 halaman | **Terbuka selama Pro aktif** *(+ permanen jika 24 bln)* | **Milik permanen selamanya** | Penuh per kursi |
+| **Alat Riset & Majelis** | Markah lokal & Wird dasar | Tautan Matan–Syarh, Lembar Majelis, Sitasi, Muraja'ah Harian | Sesuai tier akun | Ditambah penugasan kelas ustadz |
+| **Batas Perangkat Terautentikasi** | Tanpa batas (konten gratis offline) | **3 perangkat** lintas OS | **3 perangkat** lintas OS | **1–3 perangkat / kursi** |
+| **Tetap Milik Setelah Berhenti?** | Ya (43 kitab gratis) | **Ya setelah 24 bulan Pro berturut-turut** *(kebijakan Legacy)* | **Ya, selamanya** | Selama kontrak lembaga |
 
-> **Taktik Konversi Play Store:** Aktifkan **Uji Coba Gratis (*Free Trial*) 7 Hari** atau **Harga Perkenalan Bulan Pertama Rp 9.000** pada `maktabah_pro_monthly` / `maktabah_pro_yearly` untuk mengurangi keraguan pengguna baru.
-
----
-
-## 7. Arsitektur Lintas Jalur Distribusi (Play Store vs Direct Release)
-
-Untuk memenuhi kebijakan Google Play Store sekaligus mempertahankan kebebasan penuh di jalur Direct APK, macOS DMG, dan Windows EXE, aplikasi memisahkan **2 Build Flavor**:
-
-### Jalur 1 — Google Play Store (`--flavor playstore -t lib/main.dart --dart-define=DIST_CHANNEL=playstore`)
-- **Penyesuaian Manifest & Kode Wajib (Syarat Lulus Review Play Store):**
-  1. **Hapus izin `REQUEST_INSTALL_PACKAGES`** dari manifest flavor `playstore` serta nonaktifkan UI/layanan OTA self-update APK (pembaruan biner Play Store sepenuhnya ditangani Google Play).
-  2. **Ganti pembayaran Midtrans dengan Google Play Billing (`in_app_purchase`):** tidak ada WebView/tautan pembayaran eksternal di dalam build Play Store agar lolos kebijakan *Google Play Payments*.
-  3. **Kelengkapan Administratif Play Console:** isi formulir *Data Safety* (email, device hash untuk manajemen maksimal 3 perangkat), siapkan akun reviewer demo, pertahankan fitur *Hapus Akun Permanen*, dan jalankan **uji tertutup (*closed testing*) 12–20 tester selama 14 hari** sebelum rilis produksi.
-
-### Jalur 2 — Direct Release (Android APK / macOS / Windows)
-- **Tetap Independen & 0% Potongan Toko:** memakai Midtrans (QRIS/VA/E-Wallet), Aktivasi Kode Akses majelis, dan OTA self-update resmi.
-- **Akun Terpadu:** akun `email` yang berlangganan lewat Google Play Billing di Android **tetap sinkron otomatis** ke aplikasi macOS dan Windows melalui VPS `maktabah.openturath.id`.
+> **Aturan Pencarian:** Mode pencarian baku **tetap Frasa Persis** (*exact phrase*). Jika kelak ditambahkan *Mode Akar Kata*, posisikan sebagai **toggle eksplisit terpisah** (*"Perluas dengan Akar Kata"*) — tidak pernah aktif diam-diam agar selaras dengan komitmen akurasi Syamilah.
 
 ---
 
-## 8. Rancangan Teknis Backend VPS (`maktabah.openturath.id`)
+## 4. Peta Fitur Pro (*Scholar & Workspace*) Berdasarkan Prioritas
 
-### A. Penambahan Skema & Endpoint
-1. **Tabel `subscriptions` / kolom pada `users`:**
-   - `pro_tier` (`none` / `pro`), `pro_source` (`google_play` / `midtrans` / `redeem` / `vip`), `pro_product_id`, `pro_expires_at`, `pro_auto_renew`, `external_purchase_token`.
-2. **Endpoint Baru:**
-   - `POST /api/v1/maktabah/billing/google-play/verify`: memvalidasi `purchaseToken` langsung ke **Google Play Developer API** (`purchases.subscriptionsv2.get` / `purchases.products.get`), menyimpan hasil secara idempoten, lalu memperbarui status user.
-   - `POST /api/v1/maktabah/billing/google-play/rtdn`: webhook **Real-Time Developer Notifications** untuk memperbarui status otomatis saat terjadi *renewal*, *cancel*, *grace period*, atau *refund*.
-   - `GET /api/v1/maktabah/me`: mengembalikan `is_pro`, `pro_expires_at`, `pro_source`, dan daftar entitlement kitab secara utuh.
-3. **Kebijakan Lisensi & Kuota Pencarian:**
-   - Kunci dekripsi `.otbook` untuk edisi Tahqiq / terjemahan **tidak** dibundel di `BundledFreeBookKeys`; hanya diterbitkan oleh `POST /api/v1/maktabah/license` bila `user.is_pro_active` atau `user.is_vip` atau `book_id in owned_book_ids`.
-   - Penghitung kuota pencarian harian akun gratis disimpan di ruang terlindungi lokal (`FlutterSecureKeyValueStore`) dengan *timestamp* harian yang terverifikasi.
+### Gelombang MVP Pro (Peluncuran Direct Perdana)
+1. **Reader Naskah Tahqiq (*Thab'ah Maktabah*) & Dwibahasa:** tampilan *reflow* Arab terverifikasi dengan *popover* catatan kaki, pembeda visual versi koreksi (*v1 → v2*), dan mode sejajar Arab–Indonesia untuk judul terjemahan.
+2. **Tautan Matan–Syarh:** mengetuk ibarah pada *Al-Usus wa al-Munthalaqat* langsung membuka syarahnya di *Syarh al-Usus* berdampingan (dan rujukan silang antar-kitab).
+3. **Lembar Majelis (*Dossier Kajian*):** mengumpulkan kutipan ibarah bertashih + terjemah + catatan pribadi ke dalam folder tematik, lalu mengekspornya langsung menjadi teks siap kirim WhatsApp, `.docx` / `.md` / PDF ber-daftar pustaka, atau tampilan presentasi.
+4. **Salin Ibarah dengan Sitasi Otomatis (Terbatas Wajar):** setiap salinan otomatis melampirkan rujukan kitab, bab, halaman cetak, & edisi tahqiq; dibatasi batas salin wajar per sesi/hari untuk mencegah penyedotan naskah massal.
+5. **Muraja'ah Harian & Wird Mutalaah Privat:** memunculkan kembali 3–5 ibarah yang pernah ditandai pengguna (*spaced repetition*) + target mutalaah pribadi dengan **2 hari jeda/pekan** agar konsisten tanpa tekanan publik.
+6. **Pencarian Syamilah Lanjutan & Catatan Rilis Edisi:** filter per kitab/bab, kedekatan kata dalam satu halaman, log pembaruan ralat/kitab baru tiap rilis, serta sinkronisasi penuh 3 perangkat.
+7. **Langganan Wakaf & Kebijakan Milik 24 Bulan:** fitur donatur membeli kursi Pro dalam bentuk kode akses (`redeem_codes` yang sudah ada) untuk dibagikan ke santri/majelis, serta hak milik permanen konten terunduh bagi pelanggan setia **24 bulan Pro berturut-turut**.
+
+### Gelombang Ekspansi 1 (Pasca Peluncuran Pro)
+8. **X-Ray Musthalahat & A'lam:** panel istilah khas Fikih Tahawwulat (*al-Rukn al-Rabi'*, *al-Ghusya'iyyah*, *Fikih al-Mawaqif*, *al-Qawasim*), kartu definisi resmi, & seluruh kemunculannya lintas 44 kitab.
+9. **Kartu Ayat & Hadis:** ketuk ayat atau hadis di naskah Tahqiq untuk rasm Utsmani, nomor ayat, dan takhrij ringkas.
+10. **Mode Skripsi:** ekspor sitasi RIS/BibTeX (Zotero/Mendeley) + format catatan kaki akademis.
+11. **Mode Komparasi Multi-Tab (Desktop & Tablet):** buka 2–4 kitab bersebelahan secara bersamaan.
+
+### Gelombang Ekspansi 2 (Lembaga & Lanjutan)
+12. **Lisensi Majelis / Pesantren (B2B):** kursi santri kolektif, penugasan bab oleh pengajar, dan pantau progres baca santri (tanpa mengakses catatan pribadi).
+13. **Audio Dars Tersinkron:** audio kajian terhubung langsung ke posisi halaman/bab terkait.
+14. **Tanya Pustaka Berbasis Kutipan *(Opsional/Riset)*:** tanya-jawab bahasa alami yang **hanya** mengutip teks 44 kitab + tautan halaman, menolak pertanyaan fatwa, dan terpisah penuh dari mesin pencarian Frasa Persis.
 
 ---
 
-## 9. Peta Jalan Eksekusi Bertahap (Checklist Implementasi)
+## 5. Strategi Harga & Unit Ekonomi Nyata (Midtrans vs Play Store)
 
-- [ ] **Fase 0 — Sinkronisasi VPS & Rilis Saat Ini**
-  - Deploy pembaruan backend terbaru (`api.py` + `maktabah.db` dengan `publisher_ar` & `toc_count` bersih + seluruh `.otbook` v2 hasil kalibrasi `d0091329`) ke VPS `maktabah.openturath.id`.
-  - Pastikan `/api/v1/maktabah/books/{id}/free-package`, `/banners`, dan `/config/update` merespons normal (`200 OK`).
-- [ ] **Fase 1 — Fondasi Sistem Langganan & Build Flavor Play Store**
-  - Tambah skema `subscriptions`, Google Play Billing verifier + RTDN di backend, dan SKU Midtrans langganan Pro di backend.
-  - Tambah build flavor `direct` vs `playstore` di `ngaji_tahawwulat/android/app/build.gradle.kts` (`REQUEST_INSTALL_PACKAGES` khusus `direct`, `in_app_purchase` aktif pada `playstore`).
-  - Tambah kuota pencarian harian (`GlobalSearchScreen`) + UI layar langganan Pro (`SubscriptionScreen`) yang menampilkan perbandingan Gratis vs Pro secara jernih.
-- [ ] **Fase 2 — Pengalaman Baca *Thab'ah Maktabah* & Sitasi**
-  - Aktifkan reader mode *Naskah Tahqiq (Reflow Arab terstruktur)* + *popover* catatan kaki + tombol **Salin dengan Sitasi Otomatis** + **Dossier Materi Kajian** + mode **Dwibahasa Sejajar**.
-- [ ] **Fase 3 — Produksi Gelombang 1 Naskah Tahqiq & Terjemahan**
-  - Mulai dari 5–10 kitab inti (*Al-Usus*, *An-Nubdzah*, *Al-Iqlid*, *Dawa'ir al-I'adah*, *Al-Muwajahah*) + judul terjemahan perdana, kemas ke `.otbook` v3, dan unggah ke VPS.
-- [ ] **Fase 4 — Peluncuran Play Store & Siklus Rilis OTA**
-  - Lengkapi Data Safety & akun uji Play Console, jalankan Closed Testing 14 hari, rilis versi `playstore` ke Google Play & versi `direct` ke APK/macOS/Windows, lalu jalankan jadwal rilis kitab Tahqiq & terjemahan baru setiap 2–4 minggu via OTA.
+### A. Struktur Harga yang Disarankan
+
+| Paket | Harga Direct *(Midtrans)* | Harga Play Store *(incl. buffer 15% + PPN)* | Catatan |
+| :--- | :--- | :--- | :--- |
+| **Pro Bulanan** | **Rp 29.000 / bln** *(Non-VA)* | **Rp 35.000 / bln** | Jangkar pembanding; Direct tanpa VA agar margin tidak tergerus Rp 4.000 |
+| **Harga Intro Bulan Pertama** | **Rp 9.000** *(bulan ke-1)* | **Rp 9.000** *(Intro Price)* | **Menggantikan Free Trial 7 hari** agar tidak dieksploitasi untuk *bulk download* |
+| **Pro 6 Bulan** | **Rp 139.000 / 6 bln** | **Rp 169.000 / 6 bln** | Cocok per semester pesantren/kuliah |
+| **Pro Tahunan** *(Jangkar Utama)* | **Rp 199.000 / thn** | **Rp 249.000 / thn** | ~Rp 16–20 rb/bln; rasio 6,9× bulanan sesuai pola industri riset |
+| **Syarh al-Usus (Putus)** | **Rp 99.000** | **Rp 129.000** | Tetap ada untuk pembeli satuan permanen |
+| **Paket Santri & Wakaf** | Diskon kolektif / kode | *Redeem via Web* | Khusus pesantren & program wakaf santri |
+
+### B. Pengendalian Kebocoran Margin & Churn di Jalur Direct
+- **Blokir Virtual Account (VA) untuk Paket Bulanan Rp 29.000:** biaya tetap VA (±Rp 4.000 + PPN) memakan >15% nominal transaksi (lebih kecil bersihnya dibanding Play Store). Untuk Direct bulanan, sediakan **auto-debit GoPay/Kartu** atau **QRIS (0,7%)** saja; VA hanya aktif mulai paket 6 bulan / tahunan.
+- **Dorong Paket Tahunan sebagai Fokus Utama:** baik di QRIS (Rp 197 rb bersih), VA (Rp 194 rb bersih), maupun Play Store (Rp 190 rb bersih jika incl. PPN + 15% fee), margin paket tahunan hampir seragam dan menekan *churn*.
+
+---
+
+## 6. Arsitektur Lintas Jalur Distribusi (`Direct` → `Play Store` → `iOS`)
+
+| Jalur | Mekanisme Pembayaran | Aturan Kepatuhan Toko & Teknis |
+| :--- | :--- | :--- |
+| **Direct Release (APK Android, macOS, Windows, Web)** | Midtrans (QRIS/GoPay/Kartu/VA >Rp 50rb) + Kode Akses / Wakaf | OTA self-update resmi tetap aktif; diluncurkan **lebih dulu** sebagai kanal utama. |
+| **Google Play Store (`flavor: playstore`)** | Google Play Billing (`in_app_purchase`) + RTDN Pub/Sub OIDC | 1) Pisahkan source set `src/direct/` agar **`REQUEST_INSTALL_PACKAGES` & installer APK hilang 100%** (cek `aapt dump permissions` di CI).<br>2) **Anti-Steering Keras:** sembunyikan UI Midtrans **dan tombol Kode Akses/Redeem** di build Play Store (penukaran kode/wakaf dilakukan di web, lalu cukup login di app Play Store).<br>3) Disarankan mendaftar akun **Organisasi (badan usaha + D-U-N-S)** agar bebas syarat 12 tester × 14 hari & siap *User Choice Billing* Indonesia. |
+| **iOS App Store** | **Mode Reader App** (*consumption-only*, tanpa IAP di tahap awal) | Pengguna membeli lewat web/Direct lalu login di iOS. Jika ingin tautan ke web akun, wajib memakai *External Link Account Entitlement* tanpa menawarkan StoreKit IAP bersamaan. |
+
+---
+
+## 7. Penguatan Teknis & Keamanan Model Langganan (`maktabah.openturath.id`)
+
+### Status Aktual Backend & Klien Hari Ini (Hasil Audit Kode Nyata)
+- **Sudah Ada:** `DELETE /api/v1/maktabah/me`, verifikasi `signature_key` webhook Midtrans, `token_version` untuk revokasi sesi, `max_devices = 3`, `/health` bebas field `env`, dan kalibrasi *Fahras* 44/44 serta pemisah `Penerbit`/`Cetakan` di klien (`d0091329`).
+- **Yang Harus Ditingkatkan Sebelum Menjual Pro:**
+  1. **Deploy Sinkronisasi VPS:** pastikan endpoint `/free-package`, `/banners`, `/config/update`, dan 44 berkas `.otbook` + `maktabah.db` terbaru sudah aktif di VPS produksi.
+  2. **Tabel `entitlements` Agnostik Sumber:** satukan sumber hak (`midtrans`, `google_play`, `code`, `wakaf`, `vip`, `legacy_24m`) dengan `scope` (`pro` atau `book:<id>`). Berhenti berlangganan Pro **tidak pernah** mencabut hak `owned` satuan (mis. *Syarh al-Usus*) maupun hak permanen `legacy_24m`.
+  3. **TTL Lisensi Konten Pro Pendek:** hentikan TTL 180 hari untuk konten langganan. Konten Pro memakai **`expires_at = min(pro_expires_at + 7 hari grace, now + 30 hari)`** dan diperbarui otomatis di latar belakang selama langganan aktif.
+  4. **Verifikasi Ketat Billing Play Store:** `POST /api/v1/maktabah/billing/google-play/verify` wajib memverifikasi `purchaseToken` ke Google Play Developer API secara idempoten, dan endpoint RTDN wajib memvalidasi token **OIDC Pub/Sub + `audience`**.
+  5. **Perlindungan Naskah Tahqiq / Terjemahan:** seluruh payload `reflow` / `bilingual` tetap berada dalam kontainer terenkripsi `.otbook` (hanya didekripsi dengan CEK dari lisensi Pro aktif), disertai batas salin/ekspor harian per akun agar tidak mudah disedot otomatis.
+
+---
+
+## 8. Peta Jalan Eksekusi Bertahap (Dengan Gerbang Lulus Per Fase)
+
+### Fase 0 — Legalitas, Keamanan, & Sinkronisasi Produksi *(2–3 Pekan, Paralel)*
+- [ ] Amankan izin tertulis hak cipta karya Al-Habib Abu Bakr al-'Adni + tetapkan Manhaj Tahqiq & Muhaqqiq/Pentashih.
+- [ ] Daftarkan PSE Lingkup Privat Komdigi, verifikasi badan usaha/pajak, & bangun **halaman web Hapus Akun** + perbarui `LegalCopy` untuk Pro.
+- [ ] Deploy pembaruan backend lokal + 44 `.otbook` terkalibrasi + `maktabah.db` bersih ke VPS `maktabah.openturath.id`.
+- *Gerbang Lulus:* perjanjian hak cipta ditandatangani & seluruh endpoint produksi (`health`, `free-package`, `catalog`) terverifikasi bersih.
+
+### Fase 1 — Mesin Entitlement Pro & Penguatan Keamanan *(2 Pekan)*
+- [ ] Tambah tabel `entitlements` agnostik sumber + dukungan *TTL dinamis 30 hari* untuk lisensi Pro + kebijakan *Legacy 24 Bulan*.
+- [ ] Tambah paket langganan Pro di Midtrans (Tahunan + Bulanan non-VA via QRIS/GoPay/Kartu + Harga Intro Rp 9.000) & sistem *Langganan Wakaf* pada `redeem_codes`.
+- [ ] Pisahkan build flavor Android `direct` vs `playstore` sejak awal di Gradle & CI (`aapt dump permissions`).
+
+### Fase 2 — Pilot Tahqiq & Reader Pro *(3–5 Pekan, Paralel dengan Fase 1)*
+- [ ] Selesaikan **1 kitab pilot (*Al-Usus wa al-Munthalaqat*)** dalam format *Thab'ah Maktabah* lengkap dengan penjajaran **Tautan Matan–Syarh**.
+- [ ] Bangun UI **Reader Tahqiq + Mode Dwibahasa**, **Lembar Majelis**, **Muraja'ah Harian**, **Wird Privat**, **Salin + Sitasi Otomatis**, dan **Catatan Rilis Edisi**.
+- [ ] Ukur kecepatan nyata tim Muhaqqiq & Pentashih sebelum menetapkan jadwal rilis rutin bulanan.
+- *Gerbang Lulus:* Lajnah menyetujui kitab pilot & simulasi uji penetrasi lisensi Pro (TTL + batas salin) lulus.
+
+### Fase 3 — Peluncuran Pro Jalur Direct *(APK, macOS, Windows, Web)*
+- [ ] Rilis paket Pro Direct terlebih dahulu dengan Tahunan sebagai paket utama + Langganan Wakaf.
+- [ ] Pantau konversi Harga Intro → perpanjangan, rasio Tahunan/Bulanan, dan *feedback* majelis sebelum masuk toko aplikasi.
+
+### Fase 4 — Rilis Google Play Store (`playstore` flavor)
+- [ ] Integrasi `in_app_purchase` (Play Billing) + verifier server-to-server + webhook RTDN tervalidasi OIDC.
+- [ ] Lengkapi formulir Data Safety, siapkan akun reviewer Play Console, dan rilis (disarankan pakai akun **Organisasi**; siapkan *User Choice Billing* Indonesia bila tersedia).
+
+### Fase 5 — Ekspansi iOS (*Reader App*) & Lisensi Majelis/Pesantren (B2B)
+- [ ] Rilis iOS App Store sebagai *Reader App* (login akun Pro/Direct).
+- [ ] Bangun fitur *X-Ray Musthalahat*, *Mode Skripsi (RIS/BibTeX)*, *Audio Dars Tersinkron*, dan paket kolektif *Lisensi Majelis/Pesantren*.
+
+---
+
+## Keputusan Pemilik Sebelum Eksekusi Dimulai
+
+- [ ] **Pemegang Hak & Royalti:** kepastian pihak ahli waris/lembaga penulis, bentuk izin tertulis, dan persentase bagi hasil (bila ada).
+- [ ] **Tim Ilmiah:** nama Muhaqqiq, Lajnah Pentashih, Penerjemah, dan pihak pemberi *taqdim*.
+- [ ] **Entitas Usaha & Pajak:** badan usaha penjual untuk PSE, akun Play Organisasi (D-U-N-S), dan skema PKP vs UMKM.
+- [ ] **Keputusan Kanal iOS:** *Reader App* (tanpa IAP) atau StoreKit IAP penuh.
+- [ ] **Kebijakan *Milik Permanen 24 Bulan* & Harga Santri/Wakaf:** kepastian pemberlakuannya saat peluncuran Pro perdana.
