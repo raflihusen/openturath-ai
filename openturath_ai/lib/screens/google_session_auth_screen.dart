@@ -92,6 +92,7 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
   // formulir masuk Google resmi benar-benar selesai dimuat dan siap dipakai.
   bool _isShieldActive = true;
   bool _isCheckingAccount = false;
+  bool _pendingFinishedCheck = false;
   // Halaman penolakan Google ("Couldn't sign you in") terdeteksi: tawarkan
   // tombol kirim laporan agar pemilik dapat menganalisa penyebabnya.
   bool _googleRejected = false;
@@ -115,18 +116,25 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
   }
 
   /// Skrip pelindung awal (AT_DOCUMENT_START) yang HANYA menyembunyikan host
-  /// Notebook & myaccount agar tidak pernah melukis satu frame pun saat transisi.
-  /// Tidak pernah menyentuh `accounts.google.com` sedikit pun.
+  /// Notebook & beranda `myaccount.google.com` agar tidak melukis frame
+  /// sebelum transisi selesai. Tidak menyentuh `accounts.google.com` maupun
+  /// langkah recovery/interstitial pada `myaccount.google.com`.
   static const String _stealthCloakUserScript = '''
 (function() {
   try {
     var h = (window.location.hostname || '').toLowerCase();
-    if (h !== 'notebook.google.com' &&
-        h !== 'notebooklm.google.com' &&
-        h !== 'myaccount.google.com') {
+    var p = (window.location.pathname || '').toLowerCase();
+    var styleId = 'ot-stealth-auth-cloak';
+    var isInteractiveAccountPath = h === 'myaccount.google.com' &&
+      /\\/(signin|challenge|reauth|rejected|intro|interstitials|embedded)(\\/|\$)/.test(p);
+    if ((h !== 'notebook.google.com' &&
+         h !== 'notebooklm.google.com' &&
+         h !== 'myaccount.google.com') ||
+        isInteractiveAccountPath) {
+      var prev = document.getElementById(styleId);
+      if (prev && prev.parentNode) prev.parentNode.removeChild(prev);
       return;
     }
-    var styleId = 'ot-stealth-auth-cloak';
     var style = document.getElementById(styleId) || document.createElement('style');
     style.id = styleId;
     style.textContent = 'html, body { background-color: #09090B !important; color: transparent !important; overflow: hidden !important; } body * { opacity: 0 !important; pointer-events: none !important; visibility: hidden !important; }';
@@ -363,9 +371,7 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
   }
 
   bool _isCloakedHost(Uri uri) {
-    final host = uri.host.toLowerCase();
     return NotebookNavigation.isNotebookHost(uri) ||
-        host == 'myaccount.google.com' ||
         GoogleConnectionNavigation.isAccountPage(uri);
   }
 
@@ -564,16 +570,30 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
         if (match && isValidEmail(match[0])) return match[0].toLowerCase();
       }
     }
-    // 2. Cek variabel global Google WIZ (khusus field otoritatif oPEP7c)
-    if (window.WIZ_global_data &&
-        typeof window.WIZ_global_data.oPEP7c === 'string' &&
-        isValidEmail(window.WIZ_global_data.oPEP7c)) {
-      return window.WIZ_global_data.oPEP7c.trim().toLowerCase();
+    // 2. Cek variabel global Google WIZ (khusus field otoritatif oPEP7c, lalu fallback properti string)
+    if (window.WIZ_global_data) {
+      if (typeof window.WIZ_global_data.oPEP7c === 'string' &&
+          isValidEmail(window.WIZ_global_data.oPEP7c)) {
+        return window.WIZ_global_data.oPEP7c.trim().toLowerCase();
+      }
+      var wizKeys = Object.keys(window.WIZ_global_data);
+      for (var wk = 0; wk < wizKeys.length; wk++) {
+        var wv = window.WIZ_global_data[wizKeys[wk]];
+        if (typeof wv === 'string' && wv.indexOf('@') !== -1 && isValidEmail(wv)) {
+          return wv.trim().toLowerCase();
+        }
+      }
     }
-    // 3. Cek text di header / navbar
-    var header = document.querySelector('header') || document.querySelector('nav');
-    if (header) {
-      var raw = header.textContent || header.innerText || '';
+    // 3. Cek text di header / navbar / main / role="main" (myaccount menampilkan email di <main>)
+    var regions = [
+      document.querySelector('header'),
+      document.querySelector('nav'),
+      document.querySelector('main'),
+      document.querySelector('[role="main"]')
+    ];
+    for (var r = 0; r < regions.length; r++) {
+      if (!regions[r]) continue;
+      var raw = regions[r].textContent || regions[r].innerText || '';
       var m = raw.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}/);
       if (m && isValidEmail(m[0])) return m[0].toLowerCase();
     }
@@ -582,6 +602,24 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
     if (emailAttr) {
       var val = emailAttr.getAttribute('data-email') || emailAttr.getAttribute('data-profile-email');
       if (val && isValidEmail(val)) return val.trim().toLowerCase();
+    }
+    // 5. Fallback pada myaccount/notebook: cari email tunggal pada script AF_initDataCallback atau body
+    var host = (window.location.hostname || '').toLowerCase();
+    if (host === 'myaccount.google.com' || host === 'notebooklm.google.com' || host === 'notebook.google.com') {
+      var scripts = document.querySelectorAll('script');
+      for (var s = 0; s < scripts.length; s++) {
+        var st = scripts[s].textContent || '';
+        if (st.indexOf('AF_initDataCallback') === -1 && st.indexOf('WIZ_global_data') === -1) continue;
+        var sm = st.match(/[a-zA-Z0-9._%+-]+@(?:gmail\\.com|googlemail\\.com|[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,})/g);
+        if (sm) {
+          for (var si = 0; si < sm.length; si++) {
+            if (isValidEmail(sm[si])) return sm[si].toLowerCase();
+          }
+        }
+      }
+      var bodyTxt = (document.body && (document.body.innerText || document.body.textContent)) || '';
+      var bm = bodyTxt.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}/);
+      if (bm && isValidEmail(bm[0])) return bm[0].toLowerCase();
     }
     return null;
   } catch(e) {
@@ -739,6 +777,18 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
       if (_isCurrentVerification(epoch)) _showVerificationRecovery();
     } finally {
       _isCheckingAccount = false;
+      if (_pendingFinishedCheck &&
+          _isCurrentVerification(epoch) &&
+          !_isCompletingSession &&
+          !_isSessionReady) {
+        _pendingFinishedCheck = false;
+        Future<void>.delayed(const Duration(milliseconds: 120), () {
+          if (mounted &&
+              identical(controller.platform, _webController?.platform)) {
+            unawaited(_checkApplicationEntry(controller, pageFinished: true));
+          }
+        });
+      }
     }
 
     if (inconclusive && _isCurrentVerification(epoch)) {
@@ -755,11 +805,15 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
   }) async {
     if (!identical(controller.platform, _webController?.platform) ||
         !_isCurrentVerification(_connectionEpoch) ||
-        _isCheckingAccount ||
         _isCompletingSession) {
       return;
     }
+    if (_isCheckingAccount) {
+      if (pageFinished) _pendingFinishedCheck = true;
+      return;
+    }
     _isCheckingAccount = true;
+    _pendingFinishedCheck = false;
     final epoch = _connectionEpoch;
     try {
       final url = await controller.getUrl().timeout(const Duration(seconds: 3));
@@ -830,7 +884,7 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
         }
         email = probe;
       } else {
-        final maxAttempts = isMyAccount ? 12 : 8;
+        final maxAttempts = isMyAccount ? 16 : 8;
         for (var attempt = 0; attempt < maxAttempts; attempt++) {
           if (!_isCurrentVerification(epoch)) return;
           email = await _detectGoogleEmail(controller);
@@ -891,6 +945,18 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
       // Browser verification must not block the explicit app-entry action.
     } finally {
       _isCheckingAccount = false;
+      if (_pendingFinishedCheck &&
+          _isCurrentVerification(epoch) &&
+          !_isCompletingSession &&
+          !_isSessionReady) {
+        _pendingFinishedCheck = false;
+        Future<void>.delayed(const Duration(milliseconds: 120), () {
+          if (mounted &&
+              identical(controller.platform, _webController?.platform)) {
+            unawaited(_checkApplicationEntry(controller, pageFinished: true));
+          }
+        });
+      }
     }
   }
 

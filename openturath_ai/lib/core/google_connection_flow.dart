@@ -12,6 +12,31 @@ enum GoogleConnectionResult {
 }
 
 abstract final class GoogleConnectionNavigation {
+  static const interactiveAccountSteps = {
+    'signin',
+    'challenge',
+    'reauth',
+    'rejected',
+    'intro',
+    'interstitials',
+    'embedded',
+  };
+
+  /// True when `myaccount.google.com` is showing an interactive sign-in,
+  /// recovery phone/address prompt, or interstitial that the user must see
+  /// (for example to complete or skip).
+  static bool isInteractiveAccountStep(Uri uri) {
+    if (uri.scheme != 'https' ||
+        uri.userInfo.isNotEmpty ||
+        uri.port != 443 ||
+        uri.host.toLowerCase() != 'myaccount.google.com') {
+      return false;
+    }
+    return uri.pathSegments
+        .map((part) => part.toLowerCase())
+        .any(interactiveAccountSteps.contains);
+  }
+
   /// A return-to-app signal only. This never verifies the WebView account.
   static bool isAccountPage(Uri uri) {
     if (uri.scheme != 'https' ||
@@ -20,15 +45,6 @@ abstract final class GoogleConnectionNavigation {
         uri.host.toLowerCase() != 'myaccount.google.com') {
       return false;
     }
-    const authenticationSteps = {
-      'signin',
-      'challenge',
-      'reauth',
-      'rejected',
-      'intro',
-    };
-    return !uri.pathSegments
-        .map((part) => part.toLowerCase())
-        .any(authenticationSteps.contains);
+    return !isInteractiveAccountStep(uri);
   }
 }

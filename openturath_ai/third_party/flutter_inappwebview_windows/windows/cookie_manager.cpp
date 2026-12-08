@@ -150,6 +150,10 @@ namespace flutter_inappwebview_plugin
             });
         }
         else if (string_equals(methodName, "getCookies")) {
+          if (!getNativeCookieManager(plugin, webViewEnvironment)) {
+            result_->Error("0", "CookieManager is unavailable");
+            return;
+          }
           auto url = get_fl_map_value<std::string>(arguments, "url");
           getCookies(webViewEnvironment, url, [result_](const flutter::EncodableList& cookies)
             {

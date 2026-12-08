@@ -1,3 +1,5 @@
+import 'google_connection_flow.dart';
+
 class NotebookNavigation {
   // Google redirects the legacy host here. Use the destination directly so
   // unavailable legacy DNS routes cannot prevent the redirect from starting.
@@ -113,14 +115,18 @@ class NotebookNavigation {
   static bool isNotebookHost(Uri uri) =>
       _trustedHttps(uri) && hosts.contains(uri.host.toLowerCase());
 
-  /// Benar HANYA pada halaman masuk/OAuth/verifikasi interaktif milik Google
-  /// (`accounts.google.*`, `consent.google.com`, `accounts.youtube.com`),
-  /// dan TIDAK pernah benar pada host Notebook ataupun `myaccount.google.com`.
+  /// Benar HANYA pada halaman masuk/OAuth/verifikasi/pemulihan interaktif
+  /// milik Google (`accounts.google.*`, `consent.google.com`, `gds.google.com`,
+  /// serta langkah interstitial/recovery pada `myaccount.google.com`),
+  /// dan TIDAK pernah benar pada host Notebook ataupun beranda `myaccount.google.com/`.
   static bool isInteractiveGoogleSignIn(Uri uri) {
     if (!_trustedHttps(uri)) return false;
     final host = uri.host.toLowerCase();
-    if (hosts.contains(host) || host == 'myaccount.google.com') {
+    if (hosts.contains(host)) {
       return false;
+    }
+    if (host == 'myaccount.google.com') {
+      return GoogleConnectionNavigation.isInteractiveAccountStep(uri);
     }
     return host == 'accounts.google.com' ||
         host == 'accounts.google.co.id' ||

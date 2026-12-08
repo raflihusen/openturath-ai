@@ -48,6 +48,17 @@ void main() {
             Uri.parse('https://myaccount.google.com/')),
         isFalse,
       );
+      for (final recoveryUrl in [
+        'https://myaccount.google.com/interstitials/birthday',
+        'https://myaccount.google.com/embedded/setup/chrome',
+        'https://myaccount.google.com/challenge/dp',
+      ]) {
+        expect(
+          NotebookNavigation.isInteractiveGoogleSignIn(Uri.parse(recoveryUrl)),
+          isTrue,
+          reason: recoveryUrl,
+        );
+      }
       expect(
         NotebookNavigation.isInteractiveGoogleSignIn(
             Uri.parse('https://accounts.google.com/v3/signin/identifier')),

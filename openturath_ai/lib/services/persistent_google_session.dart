@@ -48,6 +48,8 @@ class PersistentGoogleSession {
       WebUri(NotebookNavigation.canonicalOrigin),
       WebUri('https://notebooklm.google.com'),
       WebUri('https://accounts.google.com'),
+      WebUri('https://myaccount.google.com'),
+      WebUri('https://www.google.com'),
     ];
     var anyReadSucceeded = false;
     for (final url in urls) {
