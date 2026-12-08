@@ -17,7 +17,9 @@ import hashlib
 import hmac
 import json
 import logging
+import math
 import os
+import re
 import secrets
 import sqlite3
 import subprocess
@@ -42,11 +44,18 @@ from prod.constants import (
     NOTEBOOKLM_STORAGE_PATH,
     OPEN_CHECKOUT_SCOPES,
     OTA_REVISION,
+    PRIVATE_EXCLUSIVE_SCOPES,
+    PRIVATE_PUBLIC_NOTEBOOKS,
+    REFERRAL_CODE_PREFIX,
+    REFERRAL_MAX_ROLLING_365D,
+    REFERRAL_MIN_AMOUNT_IDR,
+    RESERVED_REFERRAL_WORDS,
     SERVER_PRICING,
     SHARING_ADAPTER_PATH,
     SHARING_PYTHON_PATH,
     VIRTUAL_BUNDLE_IDS,
     canonical_plan_name,
+    daily_price_idr_for_scope,
     duration_days_for_plan,
     escape_tg,
     get_midtrans_server_key,
@@ -58,6 +67,7 @@ from prod.constants import (
     normalize_canonical_scope,
     notify_owner_telegram,
     parse_iso_utc,
+    referee_bonus_days_for_plan,
     resolve_entity_for_agent,
 )
 from prod.ed25519_utils import (
@@ -70,8 +80,10 @@ from prod.fulfillment import (
     enqueue_refund_revocations_atomic,
     ensure_runtime_schema,
     fulfill_paid_order_atomic,
+    get_or_create_referral_code,
     get_user_identifiers,
     normalize_midtrans_status,
+    validate_referral_for_order,
 )
 from prod.seat_allocator import (
     CapacityExhaustedError,
@@ -126,6 +138,7 @@ def _on_startup_migrate_schema() -> None:
         conn = sqlite3.connect(DB_PATH, timeout=15.0)
         conn.row_factory = sqlite3.Row
         try:
+            conn.execute("PRAGMA foreign_keys = ON")
             conn.execute("PRAGMA journal_mode = WAL")
             conn.execute("PRAGMA busy_timeout = 10000")
             ensure_runtime_schema(conn)
@@ -146,6 +159,7 @@ async def security_headers_middleware(request: Request, call_next):
 def get_db():
     conn = sqlite3.connect(DB_PATH, timeout=15.0, check_same_thread=False)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA journal_mode = WAL")
     conn.execute("PRAGMA busy_timeout = 10000")
     try:
@@ -1115,7 +1129,7 @@ def _compute_authoritative_entitlements(
         canonical_scope: str,
         plan_val: str,
         starts_iso: str,
-        expiry_iso: str,
+        expiry_iso: str | None,
         exp_dt: datetime.datetime,
         kind: str,
         source: str,
@@ -1138,6 +1152,27 @@ def _compute_authoritative_entitlements(
             "source": source,
         }
 
+    def _build_unlocked_private_agents() -> list[dict[str, Any]]:
+        unlocked: list[dict[str, Any]] = []
+        for sc, meta in PRIVATE_PUBLIC_NOTEBOOKS.items():
+            ent = entitlements.get(sc)
+            if ent and ent.get("status") == "active":
+                unlocked.append({
+                    "id": meta["id"],
+                    "title": meta["title"],
+                    "titleArabic": meta["titleArabic"],
+                    "subtitleAcademic": meta["subtitleAcademic"],
+                    "description": meta["description"],
+                    "arabicCalligraphy": meta["arabicCalligraphy"],
+                    "focusTagId": meta["focusTagId"],
+                    "focusTagEn": meta["focusTagEn"],
+                    "focusTagAr": meta["focusTagAr"],
+                    "badgeLabel": meta["badgeLabel"],
+                    "portraitAsset": meta["portraitAsset"],
+                    "suggestedPrompts": list(meta.get("suggestedPrompts") or []),
+                })
+        return unlocked
+
     # 1. Active grants from access_grants (strict datetime validation)
     if user_ids:
         placeholders = ",".join("?" for _ in user_ids)
@@ -1156,9 +1191,12 @@ def _compute_authoritative_entitlements(
             if not sc:
                 continue
             exp_raw = g["expires_at_utc"]
-            if norm_kind == "vip" or exp_raw is None:
+            if norm_kind == "vip":
                 exp_dt = datetime.datetime(2099, 12, 31, 23, 59, 59, tzinfo=datetime.timezone.utc)
-                exp_iso_str = "2099-12-31T23:59:59Z"
+                exp_iso_str: str | None = "2099-12-31T23:59:59Z"
+            elif exp_raw is None:
+                exp_dt = datetime.datetime(2099, 12, 31, 23, 59, 59, tzinfo=datetime.timezone.utc)
+                exp_iso_str = None if sc in PRIVATE_EXCLUSIVE_SCOPES else "2099-12-31T23:59:59Z"
             else:
                 exp_dt = parse_iso_utc(exp_raw)
                 if not exp_dt or exp_dt <= now_dt:
@@ -1168,7 +1206,10 @@ def _compute_authoritative_entitlements(
             st_iso = st_dt.isoformat()
             src = (g["source_reference"] or g["id"] or "").strip()
             order_plan = order_plan_map.get(src)
-            plan_val = canonical_plan_name(order_plan, st_iso, exp_iso_str, kind=norm_kind)
+            if sc in PRIVATE_EXCLUSIVE_SCOPES and exp_raw is None:
+                plan_val = "permanent"
+            else:
+                plan_val = canonical_plan_name(order_plan, st_iso, exp_iso_str or "2099-12-31T23:59:59Z", kind=norm_kind)
             _consider_entitlement(sc, plan_val, st_iso, exp_iso_str, exp_dt, norm_kind, src)
 
     # 2. Reconcile paid orders that may not have a grant row yet (excluding refunded/cancelled)
@@ -1221,6 +1262,7 @@ def _compute_authoritative_entitlements(
     provisioning_ready = (pending_share_count == 0)
 
     # 3. VIP authoritative entitlements
+    unlocked_private_agents = _build_unlocked_private_agents()
     if is_vip:
         vip_exp_str = "2099-12-31T23:59:59Z"
         vip_exp_dt = datetime.datetime(2099, 12, 31, 23, 59, 59, tzinfo=datetime.timezone.utc)
@@ -1235,6 +1277,7 @@ def _compute_authoritative_entitlements(
             "plan": "all_ai",
             "serviceTitle": "Akses VIP Permanen (Seluruh Modul)",
             "entitlements": entitlements,
+            "unlocked_private_agents": unlocked_private_agents,
             "replaceEntitlements": True,
             "sourceOfTruth": "vps_sqlite",
             "provisioningReady": provisioning_ready,
@@ -1243,12 +1286,13 @@ def _compute_authoritative_entitlements(
 
     # 4. Non-VIP active summary
     if entitlements:
-        # Furthest active expiry across all active entitlements
-        furthest_scope = max(entitlement_exp_dt, key=lambda k: entitlement_exp_dt[k])
+        non_private_scopes = [sc for sc in entitlement_exp_dt if sc not in PRIVATE_EXCLUSIVE_SCOPES]
+        summary_pool = non_private_scopes if non_private_scopes else list(entitlement_exp_dt.keys())
+        furthest_scope = max(summary_pool, key=lambda k: entitlement_exp_dt[k])
         expiry_iso = entitlements[furthest_scope]["expiry"]
 
         # Prioritize paid modules over voucher for top-level canonical plan & title
-        paid_scopes = [sc for sc, ent in entitlements.items() if ent["kind"] == "payment"]
+        paid_scopes = [sc for sc in summary_pool if entitlements[sc]["kind"] == "payment"]
         primary_scope = (
             max(paid_scopes, key=lambda k: entitlement_exp_dt[k])
             if paid_scopes
@@ -1273,6 +1317,7 @@ def _compute_authoritative_entitlements(
             "plan": plan_key,
             "serviceTitle": service_title,
             "entitlements": entitlements,
+            "unlocked_private_agents": unlocked_private_agents,
             "replaceEntitlements": True,
             "sourceOfTruth": "vps_sqlite",
             "provisioningReady": provisioning_ready,
@@ -1288,6 +1333,7 @@ def _compute_authoritative_entitlements(
         "plan": "none",
         "serviceTitle": "Belum Ada Akses Aktif",
         "entitlements": {},
+        "unlocked_private_agents": [],
         "replaceEntitlements": True,
         "sourceOfTruth": "vps_sqlite",
         "provisioningReady": provisioning_ready,
@@ -1296,10 +1342,12 @@ def _compute_authoritative_entitlements(
 
 
 def _has_module_access(status_summary: dict[str, Any], canonical_scope: str) -> bool:
-    if status_summary.get("isVip"):
-        return True
     ents = status_summary.get("entitlements") or {}
     sc = normalize_canonical_scope(canonical_scope)
+    if sc in PRIVATE_EXCLUSIVE_SCOPES:
+        return bool(sc in ents and ents[sc].get("status") == "active")
+    if status_summary.get("isVip"):
+        return True
     if sc in ents and ents[sc].get("status") == "active":
         return True
     for global_key in ("all_ai", "all_access", "maktabah_all"):
@@ -1409,6 +1457,37 @@ def _resolve_agent_url_core(
     )
     is_vip = bool(status_summary.get("isVip"))
 
+    scope = normalize_canonical_scope(agent_id)
+    if scope in PRIVATE_PUBLIC_NOTEBOOKS:
+        if not _has_module_access(status_summary, scope):
+            raise HTTPException(
+                status_code=403,
+                detail={
+                    "error": {
+                        "status": "PERMISSION_DENIED",
+                        "code": "permission-denied",
+                        "reason": "entitlement_required",
+                        "message": "Akses AI khusus ini memerlukan kode aktivasi resmi di menu Tukar Kode.",
+                        "requires_subscription": False,
+                        "scope": scope,
+                    }
+                },
+            )
+        priv_meta = PRIVATE_PUBLIC_NOTEBOOKS[scope]
+        priv_nid = str(priv_meta["notebook_id"])
+        if response is not None:
+            response.headers["X-OT-Assignment-Rev"] = "1"
+        priv_payload = {
+            "status": "ready",
+            "url": f"https://notebooklm.google.com/notebook/{priv_nid}",
+            "notebookId": priv_nid,
+            "scope": scope,
+            "is_clone": False,
+            "is_public_private": True,
+            "agentId": agent_id,
+        }
+        return {"result": priv_payload, **priv_payload} if legacy_envelope else priv_payload
+
     if agent_id not in ACTIVE_AGENT_ID_SET and not is_vip:
         raise HTTPException(
             status_code=403,
@@ -1423,7 +1502,6 @@ def _resolve_agent_url_core(
             },
         )
 
-    scope = normalize_canonical_scope(agent_id)
     if not _has_module_access(status_summary, scope):
         raise HTTPException(
             status_code=403,
@@ -1757,6 +1835,7 @@ class UserProfileResponse(BaseModel):
     plan: str
     subscription_expiry: str | None
     entitlements: dict[str, dict]
+    unlocked_private_agents: list[dict[str, Any]] = []
 
 
 @app.get("/v1/user/profile", response_model=UserProfileResponse)
@@ -1791,6 +1870,7 @@ def get_user_profile(
         plan=summary["plan"],
         subscription_expiry=summary["expiryIso"],
         entitlements=summary["entitlements"],
+        unlocked_private_agents=summary.get("unlocked_private_agents") or [],
     )
 
 
@@ -1916,14 +1996,14 @@ async def create_checkout(
     agent_id_lower = agent_id_raw.lower()
     canonical_scope = normalize_canonical_scope(agent_id_lower)
 
-    # Reject closed / coming-soon modules strictly via server OTA config
-    if agent_id_lower not in ACTIVE_AGENT_ID_SET or canonical_scope not in OPEN_CHECKOUT_SCOPES:
+    # Reject closed / coming-soon / private-code-only modules strictly via server config
+    if canonical_scope in PRIVATE_EXCLUSIVE_SCOPES or agent_id_lower not in ACTIVE_AGENT_ID_SET or canonical_scope not in OPEN_CHECKOUT_SCOPES:
         raise HTTPException(
             status_code=403,
             detail={
                 "error": {
                     "code": "agent_unavailable",
-                    "message": f"Modul '{agent_id_raw}' sedang ditutup / Coming Soon dan belum tersedia untuk pembelian.",
+                    "message": f"Modul '{agent_id_raw}' sedang ditutup / hanya tersedia via kode khusus.",
                     "agentId": agent_id_raw,
                 }
             },
@@ -1950,6 +2030,31 @@ async def create_checkout(
             status_code=500,
             detail={"error": {"code": "invalid_server_price", "message": "Konfigurasi harga server tidak valid."}},
         )
+
+    # Referral V1 attachment: requires verified Bearer token if referral_code or use_referral_credit is provided
+    raw_referral_code = str(data.get("referral_code") or data.get("referralCode") or "").strip().upper()
+    use_referral_credit = bool(data.get("use_referral_credit") or data.get("useReferralCredit"))
+    device_id_val = str(data.get("device_id") or data.get("deviceId") or "").strip()[:120] or None
+    validated_ref_code: str | None = None
+    if raw_referral_code or use_referral_credit:
+        if verified is None:
+            verify_bearer_token(None, db, unauthenticated_status=401)
+        buyer_uids = get_user_identifiers(email, db, uid=uid)
+        if raw_referral_code:
+            v_ref = validate_referral_for_order(
+                db,
+                code=raw_referral_code,
+                referee_email=email,
+                referee_user_ids=buyer_uids,
+                referee_plan=plan,
+                referee_amount_idr=amount,
+            )
+            if not v_ref.get("valid"):
+                raise HTTPException(
+                    status_code=400,
+                    detail={"error": {"code": v_ref.get("reason") or "invalid_referral", "message": v_ref.get("message") or "Kode referral tidak valid."}},
+                )
+            validated_ref_code = str(v_ref["code"]).upper()
 
     name = str(data.get("customer_name") or data.get("customerName") or data.get("name") or email.split("@")[0]).strip()[:80]
     phone = str(data.get("customer_phone") or data.get("customerPhone") or data.get("phone") or "").strip()[:32]
@@ -2021,16 +2126,34 @@ async def create_checkout(
     # Preserve exact user-selected agent_id (never silently overwritten to fiqh_syafii)
     stored_product_id = agent_id_lower
     c = db.cursor()
+    order_uid = uid
+    if order_uid:
+        u_existing = c.execute(
+            "SELECT id FROM users WHERE lower(email) = ? OR id = ? LIMIT 1",
+            (email, order_uid),
+        ).fetchone()
+        if u_existing:
+            order_uid = u_existing["id"]
+        else:
+            c.execute(
+                """
+                INSERT OR IGNORE INTO users (id, email, name, role, is_vip, plan, created_at_utc, updated_at_utc)
+                VALUES (?, ?, ?, 'user', 0, 'trial', ?, ?)
+                """,
+                (order_uid, email, name, now_utc, now_utc),
+            )
     c.execute(
         """
         INSERT INTO orders (
             id, user_id, customer_name, customer_email, customer_phone,
-            product_id, plan, amount_idr, status, source, gateway, created_at_utc, updated_at_utc
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, 'midtrans', ?, ?)
+            product_id, plan, amount_idr, status, source, gateway,
+            referral_code, device_id, use_referral_credit,
+            created_at_utc, updated_at_utc
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, 'midtrans', ?, ?, ?, ?, ?)
         """,
         (
             invoice_number,
-            uid,
+            order_uid,
             name,
             email,
             phone,
@@ -2038,10 +2161,18 @@ async def create_checkout(
             plan,
             amount,
             f"idem_{idem_key[:64]}" if idem_key else "app",
+            validated_ref_code,
+            device_id_val,
+            1 if use_referral_credit else 0,
             now_utc,
             now_utc,
         ),
     )
+    if validated_ref_code:
+        c.execute(
+            "INSERT INTO referral_events (code, event_type, created_at_utc) VALUES (?, 'checkout_attached', ?)",
+            (validated_ref_code, now_utc),
+        )
     db.commit()
 
     return {
@@ -2450,6 +2581,8 @@ def _voucher_service_title(
     duration_days: int,
     duration_minutes: int,
     raw_code: str,
+    *,
+    permanent_grant: bool = False,
 ) -> str:
     """Clean, duplication-free serviceTitle for voucher redemption responses."""
     if duration_minutes > 0:
@@ -2460,6 +2593,8 @@ def _voucher_service_title(
     if sc in ALL_AI_SCOPES:
         return f"Semua AI (+ Fikih Tahawwulat · {duration_days} Hari)"
     base = get_service_title(entitlement_scope, kind="payment")
+    if permanent_grant or sc in PRIVATE_EXCLUSIVE_SCOPES:
+        return f"{base} (Tanpa Batas Waktu)" if permanent_grant else f"{base} ({duration_days} Hari)"
     return f"{base} ({duration_days} Hari)"
 
 
@@ -2469,17 +2604,25 @@ def _check_voucher_anti_downgrade(
     voucher_exp_dt: datetime.datetime,
     now_dt: datetime.datetime,
 ) -> tuple[bool, str, str]:
-    """Sacred VIP Law & Anti-Downgrade check for voucher redemption.
+    """Sacred VIP Law & Anti-Downgrade check for voucher redemption."""
+    norm_scope = normalize_canonical_scope(entitlement_scope)
+    ents = status_summary.get("entitlements") or {}
 
-    Returns (blocked, reason, message).
-    - VIP users are ALWAYS rejected politely without modifying VIP status or grants.
-    - Paid users who already hold an active paid subscription covering the entire
-      voucher scope with expiry > voucher_exp_dt are rejected politely (never downgraded).
-    - Users who already have an active voucher covering the same scope are rejected
-      with reason='trial_active'.
-    - Paid users of a single module (e.g. fiqh_syafii 30d) redeeming a broader voucher
-      (e.g. TURATH7 all_access 7d) are allowed; their paid grant and longer expiry remain intact.
-    """
+    # Private code-gated scholars (e.g. hasyim_asyari / KHHA83) NEVER inherit VIP or all_ai;
+    # allow VIP and active subscribers to redeem them unless they already hold this exact private scope.
+    if norm_scope in PRIVATE_EXCLUSIVE_SCOPES:
+        existing_priv = ents.get(norm_scope)
+        if existing_priv and existing_priv.get("status") == "active":
+            exp_raw = existing_priv.get("expiry")
+            exp_parsed = parse_iso_utc(exp_raw) if exp_raw else None
+            if exp_raw is None or (exp_parsed and exp_parsed > now_dt):
+                return (
+                    True,
+                    "already_redeemed",
+                    "AI khusus ini sudah aktif di akun Anda.",
+                )
+        return False, "", ""
+
     if status_summary.get("isVip"):
         return (
             True,
@@ -2487,7 +2630,6 @@ def _check_voucher_anti_downgrade(
             "Akun Anda sudah memiliki akses VIP permanen.",
         )
 
-    ents = status_summary.get("entitlements") or {}
     if not ents:
         return False, "", ""
 
@@ -2499,8 +2641,6 @@ def _check_voucher_anti_downgrade(
             return None
         dt = parse_iso_utc(ent.get("expiry"))
         return dt if (dt and dt > now_dt) else None
-
-    norm_scope = normalize_canonical_scope(entitlement_scope)
 
     # 1. Check active PAID coverage with expiry longer than the voucher (anti-downgrade)
     paid_all_ai = _active_exp("all_ai", "payment")
@@ -2637,12 +2777,31 @@ def _redeem_voucher_core(
     check_email_rate_limit("voucher_redeem", email, max_requests=5, window_seconds=60)
 
     c = db.cursor()
-    voucher = c.execute("SELECT * FROM redeem_codes WHERE code = ?", (raw_code,)).fetchone()
+    # Friendly guard: catch referral codes pasted into voucher input
+    is_ref_row = c.execute(
+        "SELECT 1 FROM referral_codes WHERE replace(code, '-', '') = ? COLLATE NOCASE LIMIT 1",
+        (raw_code,),
+    ).fetchone()
+    if raw_code.startswith("OTR") or is_ref_row:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "error": {
+                    "code": "is_referral_code",
+                    "reason": "is_referral_code",
+                    "message": "Ini adalah kode referral teman. Silakan tempel di halaman Langganan saat memilih paket untuk bonus ekstra hari.",
+                }
+            },
+        )
+
+    voucher = c.execute("SELECT * FROM redeem_codes WHERE code = ? COLLATE NOCASE", (raw_code,)).fetchone()
     if not voucher:
         raise HTTPException(status_code=404, detail={"error": {"code": "not_found", "reason": "not_found", "message": "Kode voucher tidak ditemukan."}})
     if voucher["is_active"] == 0:
         raise HTTPException(status_code=400, detail={"error": {"code": "inactive", "reason": "inactive", "message": "Kode voucher sudah tidak aktif."}})
-    if voucher["current_uses"] >= voucher["max_uses"]:
+    raw_max_uses = voucher["max_uses"]
+    unlimited_uses = raw_max_uses is None or int(raw_max_uses) < 0
+    if not unlimited_uses and int(voucher["current_uses"] or 0) >= int(raw_max_uses):
         raise HTTPException(status_code=400, detail={"error": {"code": "quota", "reason": "quota", "message": "Kuota voucher sudah habis."}})
 
     now_dt = _now_utc()
@@ -2651,15 +2810,29 @@ def _redeem_voucher_core(
     if v_exp_dt and v_exp_dt < now_dt:
         raise HTTPException(status_code=400, detail={"error": {"code": "expired", "reason": "expired", "message": "Masa berlaku kode voucher telah berakhir."}})
 
-    entitlement_scope = _resolve_voucher_scope(voucher, raw_code)
-    share_targets = get_share_notebooks_for_scope(entitlement_scope, active_only=False)
-    if not entitlement_scope or not share_targets:
-        logger.error("Voucher %s misconfigured: entitlement_scope=%s", raw_code, entitlement_scope)
+    v_keys = set(voucher.keys())
+    bypass_device_limit = bool(voucher["bypass_device_limit"]) if "bypass_device_limit" in v_keys else False
+    permanent_grant = bool(voucher["permanent_grant"]) if "permanent_grant" in v_keys else False
+    canonical_code = str(voucher["code"])
+
+    entitlement_scope = normalize_canonical_scope(_resolve_voucher_scope(voucher, canonical_code))
+    is_public_private = entitlement_scope in PRIVATE_PUBLIC_NOTEBOOKS
+    share_targets = [] if is_public_private else get_share_notebooks_for_scope(entitlement_scope, active_only=False)
+    if not entitlement_scope or (not is_public_private and not share_targets):
+        logger.error("Voucher %s misconfigured: entitlement_scope=%s", canonical_code, entitlement_scope)
         raise HTTPException(status_code=500, detail={"error": {"code": "misconfigured", "reason": "misconfigured", "message": "Konfigurasi cakupan voucher tidak valid."}})
 
-    duration_days, duration_minutes, exp_dt = _resolve_voucher_duration(voucher, raw_code, now_dt)
-    exp_iso = exp_dt.isoformat()
-    service_title = _voucher_service_title(entitlement_scope, duration_days, duration_minutes, raw_code)
+    if permanent_grant:
+        duration_days = 0
+        duration_minutes = 0
+        exp_dt = datetime.datetime(2099, 12, 31, 23, 59, 59, tzinfo=datetime.timezone.utc)
+        exp_iso: str | None = None
+    else:
+        duration_days, duration_minutes, exp_dt = _resolve_voucher_duration(voucher, canonical_code, now_dt)
+        exp_iso = exp_dt.isoformat()
+    service_title = _voucher_service_title(
+        entitlement_scope, duration_days, duration_minutes, canonical_code, permanent_grant=permanent_grant
+    )
 
     is_owner_qa = email == "openturath@gmail.com"
     if not is_owner_qa:
@@ -2674,30 +2847,32 @@ def _redeem_voucher_core(
         if all_uids:
             ph = ",".join("?" for _ in all_uids)
             if c.execute(
-                f"SELECT 1 FROM voucher_claims WHERE code = ? AND user_id IN ({ph}) LIMIT 1",
-                (raw_code, *all_uids),
+                f"SELECT 1 FROM voucher_claims WHERE code = ? COLLATE NOCASE AND user_id IN ({ph}) LIMIT 1",
+                (canonical_code, *all_uids),
             ).fetchone():
-                raise HTTPException(status_code=409, detail={"error": {"code": "already_redeemed", "reason": "already_redeemed", "message": "Akun ini sudah pernah menukarkan kode voucher tersebut."}})
+                raise HTTPException(status_code=409, detail={"error": {"code": "already_redeemed", "reason": "already_redeemed", "message": "Akun ini sudah pernah menukarkan kode tersebut."}})
 
-        if device_id:
+        if device_id and not bypass_device_limit:
             if c.execute(
-                "SELECT 1 FROM voucher_claims WHERE code = ? AND device_id = ? LIMIT 1",
-                (raw_code, device_id),
+                "SELECT 1 FROM voucher_claims WHERE code = ? COLLATE NOCASE AND device_id = ? LIMIT 1",
+                (canonical_code, device_id),
             ).fetchone():
                 raise HTTPException(status_code=409, detail={"error": {"code": "device_used", "reason": "device_used", "message": "Perangkat ini sudah pernah menukarkan kode voucher tersebut."}})
 
     is_vip = is_user_vip(db, email=email, uid=uid)
     _begin_immediate(db)
     try:
-        # SEC-04: Atomic quota check & increment inside BEGIN IMMEDIATE
+        # SEC-04: Atomic quota check & increment inside BEGIN IMMEDIATE (supports max_uses < 0 / NULL unlimited)
         quota_row = c.execute(
             """
             UPDATE redeem_codes
             SET current_uses = current_uses + 1
-            WHERE code = ? AND is_active = 1 AND current_uses < max_uses
+            WHERE code = ? COLLATE NOCASE
+              AND is_active = 1
+              AND (max_uses IS NULL OR max_uses < 0 OR current_uses < max_uses)
             RETURNING code
             """,
-            (raw_code,),
+            (canonical_code,),
         ).fetchone()
         if quota_row is None:
             db.rollback()
@@ -2706,7 +2881,7 @@ def _redeem_voucher_core(
         u = c.execute("SELECT id, subscription_expiry_utc FROM users WHERE lower(email) = ?", (email,)).fetchone()
         if u:
             user_id = u["id"]
-            if not is_vip:
+            if not is_vip and exp_iso is not None:
                 cur_dt = parse_iso_utc(u["subscription_expiry_utc"])
                 effective_exp = exp_iso if (not cur_dt or exp_dt > cur_dt) else cur_dt.isoformat()
                 c.execute(
@@ -2723,29 +2898,33 @@ def _redeem_voucher_core(
                 (user_id, email, email.split("@")[0], exp_iso, now_iso, now_iso),
             )
 
-        claim_id = f"claim_{hashlib.sha256(f'{raw_code}_{user_id}_{now_iso}'.encode()).hexdigest()[:16]}"
+        claim_id = f"claim_{hashlib.sha256(f'{canonical_code}_{user_id}_{now_iso}'.encode()).hexdigest()[:16]}"
+        stored_device_id = None if bypass_device_limit else (device_id or None)
         c.execute(
             "INSERT INTO voucher_claims (id, code, user_id, device_id, claimed_at_utc) VALUES (?, ?, ?, ?, ?)",
-            (claim_id, raw_code, user_id, device_id or None, now_iso),
+            (claim_id, canonical_code, user_id, stored_device_id, now_iso),
         )
-        grant_id = f"grant_voucher_{raw_code}_{user_id}"
+        grant_id = f"grant_voucher_{canonical_code}_{user_id}"
         c.execute(
             """
             INSERT OR REPLACE INTO access_grants (
                 id, user_id, scope, kind, source_reference, starts_at_utc, expires_at_utc, is_active, created_at_utc, updated_at_utc
             ) VALUES (?, ?, ?, 'voucher', ?, ?, ?, 1, ?, ?)
             """,
-            (grant_id, user_id, entitlement_scope, raw_code, now_iso, exp_iso, now_iso, now_iso),
+            (grant_id, user_id, entitlement_scope, canonical_code, now_iso, exp_iso, now_iso, now_iso),
         )
-        allocations = reserve_seats_for_scope_atomic(
-            db,
-            user_id=user_id,
-            email=email,
-            scope=entitlement_scope,
-            is_vip=is_vip,
-            outbox_prefix=f"outbox_v_{raw_code}",
-            in_existing_tx=True,
-        )
+        if is_public_private:
+            allocations = []
+        else:
+            allocations = reserve_seats_for_scope_atomic(
+                db,
+                user_id=user_id,
+                email=email,
+                scope=entitlement_scope,
+                is_vip=is_vip,
+                outbox_prefix=f"outbox_v_{canonical_code}",
+                in_existing_tx=True,
+            )
         db.commit()
     except HTTPException:
         raise
@@ -2756,7 +2935,7 @@ def _redeem_voucher_core(
         msg_err = (
             "Perangkat ini sudah pernah menukarkan kode voucher tersebut."
             if code_err == "device_used"
-            else "Akun ini sudah pernah menukarkan kode voucher tersebut."
+            else "Akun ini sudah pernah menukarkan kode tersebut."
         )
         raise HTTPException(
             status_code=409,
@@ -2770,25 +2949,31 @@ def _redeem_voucher_core(
         raise
 
     pending_cnt = sum(1 for a in allocations if a.get("outbox_id"))
+    validity_txt = "Tanpa Batas Waktu" if exp_iso is None else f"{exp_iso[:19].replace('T', ' ')} UTC"
+    nb_count_txt = "Public Link Privat" if is_public_private else f"{len(allocations)} notebook"
     notif_msg = (
-        "🎟️ <b>[KLAIM VOUCHER BERHASIL]</b>\n"
-        f"• <b>Kode:</b> <code>{escape_tg(raw_code)}</code>\n"
+        "🎟️ <b>[KLAIM KODE BERHASIL]</b>\n"
+        f"• <b>Kode:</b> <code>{escape_tg(canonical_code)}</code>\n"
         f"• <b>Email:</b> <code>{escape_tg(email)}</code>\n"
         f"• <b>Paket/Layanan:</b> {escape_tg(service_title)}\n"
-        f"• <b>Cakupan:</b> <code>{escape_tg(entitlement_scope)}</code> ({len(allocations)} notebook)\n"
-        f"• <b>Berlaku Hingga:</b> {exp_iso[:19].replace('T', ' ')} UTC"
+        f"• <b>Cakupan:</b> <code>{escape_tg(entitlement_scope)}</code> ({nb_count_txt})\n"
+        f"• <b>Berlaku Hingga:</b> {escape_tg(validity_txt)}"
     )
     background_tasks.add_task(notify_owner_telegram, notif_msg)
 
+    refreshed_summary = _compute_authoritative_entitlements(email_clean=email, db=db, uid=user_id)
     return {
         "success": True,
-        "message": f"Voucher {raw_code} berhasil diaktifkan!",
+        "message": f"Kode {canonical_code} berhasil diaktifkan!",
         "serviceTitle": service_title,
         "entitlementKey": entitlement_scope,
         "durationDays": duration_days,
         "durationMinutes": duration_minutes,
         "expiryIso": exp_iso,
         "expiresAt": exp_iso,
+        "permanent": permanent_grant,
+        "isPrivateScholar": is_public_private,
+        "unlocked_private_agents": refreshed_summary.get("unlocked_private_agents") or [],
         "provisioningReady": pending_cnt == 0,
         "email": email,
     }
@@ -2925,3 +3110,309 @@ async def callable_redeem_code(
         db=db,
     )
     return {"result": res}
+
+
+# =============================================================================
+# REFERRAL V1 API ENDPOINTS + PUBLIC WEB LANDING (/r/{code})
+# =============================================================================
+class ReferralValidateRequest(BaseModel):
+    code: str
+    agent_id: str | None = None
+    plan: str | None = None
+
+
+class ReferralRenameRequest(BaseModel):
+    code: str
+
+
+class ReferralEventRequest(BaseModel):
+    code: str
+    event_type: str = "landing_view"
+
+
+@app.get("/v1/referral/me")
+@app.get("/api/v1/referral/me")
+def get_my_referral_profile(
+    request: Request,
+    authorization: str | None = Header(None),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    verified = verify_bearer_token(authorization, db, unauthenticated_status=401)
+    email = (verified.get("email") or "").strip().lower()
+    uid = str(verified.get("uid") or f"user_{email}")
+    check_uid_rate_limit("referral_me", uid, max_requests=60, window_seconds=60)
+    if not email or "@" not in email:
+        raise HTTPException(status_code=400, detail={"error": {"code": "invalid_email", "message": "Email akun wajib valid."}})
+
+    c = db.cursor()
+    u_row = c.execute("SELECT name FROM users WHERE lower(email) = ?", (email,)).fetchone()
+    ref_row = get_or_create_referral_code(
+        db,
+        user_id=uid,
+        email=email,
+        name=(u_row["name"] if u_row else None) or verified.get("name"),
+    )
+    code = str(ref_row["code"])
+    now_dt = _now_utc()
+    cutoff_365 = (now_dt - datetime.timedelta(days=365)).isoformat()
+
+    rolling_used = int(
+        (
+            c.execute(
+                """
+                SELECT COUNT(*) FROM referral_redemptions
+                WHERE lower(referrer_email) = ?
+                  AND status IN ('pending_settlement', 'credited')
+                  AND created_at_utc >= ?
+                """,
+                (email, cutoff_365),
+            ).fetchone()
+            or [0]
+        )[0]
+        or 0
+    )
+
+    credits_rows = c.execute(
+        """
+        SELECT amount_idr, remaining_idr, status, available_at_utc, expires_at_utc
+        FROM referral_credits
+        WHERE lower(owner_email) = ? AND status IN ('pending', 'available') AND remaining_idr > 0
+        ORDER BY expires_at_utc ASC
+        """,
+        (email,),
+    ).fetchall()
+    available_credit_idr = 0
+    pending_credit_idr = 0
+    earliest_exp: str | None = None
+    for cr in credits_rows:
+        exp_dt = parse_iso_utc(cr["expires_at_utc"])
+        if not exp_dt or exp_dt <= now_dt:
+            continue
+        rem = int(cr["remaining_idr"] or 0)
+        if cr["status"] == "available":
+            available_credit_idr += rem
+            if earliest_exp is None:
+                earliest_exp = cr["expires_at_utc"]
+        elif cr["status"] == "pending":
+            pending_credit_idr += rem
+
+    clicks_row = c.execute(
+        "SELECT COUNT(*) FROM referral_events WHERE code = ? COLLATE NOCASE AND event_type IN ('landing_view', 'copy_click')",
+        (code,),
+    ).fetchone()
+    history_rows = c.execute(
+        """
+        SELECT referee_plan, referee_amount_idr, referrer_bonus_days, referrer_credit_idr,
+               referrer_reward_mode, status, release_at_utc, credited_at_utc, created_at_utc
+        FROM referral_redemptions
+        WHERE lower(referrer_email) = ?
+        ORDER BY created_at_utc DESC
+        LIMIT 25
+        """,
+        (email,),
+    ).fetchall()
+
+    pending_cnt = sum(1 for h in history_rows if h["status"] == "pending_settlement")
+    credited_cnt = sum(1 for h in history_rows if h["status"] == "credited")
+    is_vip = is_user_vip(db, email=email, uid=uid)
+
+    return {
+        "success": True,
+        "code": code,
+        "share_url": f"https://openturath.id/r/{code}",
+        "first_name": ref_row["first_name"],
+        "custom_renamed": bool(ref_row["custom_renamed"]),
+        "is_active": bool(ref_row["is_active"]),
+        "is_vip": is_vip,
+        "rolling_365d_used": rolling_used,
+        "rolling_365d_limit": int(ref_row["max_rolling_365d"] or REFERRAL_MAX_ROLLING_365D),
+        "available_credit_idr": available_credit_idr,
+        "pending_credit_idr": pending_credit_idr,
+        "credit_expires_at_utc": earliest_exp,
+        "stats": {
+            "clicks": int((clicks_row[0] if clicks_row else 0) or 0),
+            "total_claims": len(history_rows),
+            "pending_count": pending_cnt,
+            "credited_count": credited_cnt,
+        },
+        "history": [
+            {
+                "plan": h["referee_plan"],
+                "reward_mode": h["referrer_reward_mode"],
+                "bonus_days": int(h["referrer_bonus_days"] or 0),
+                "credit_idr": int(h["referrer_credit_idr"] or 0),
+                "status": h["status"],
+                "release_at_utc": h["release_at_utc"],
+                "credited_at_utc": h["credited_at_utc"],
+                "created_at_utc": h["created_at_utc"],
+            }
+            for h in history_rows
+        ],
+    }
+
+
+@app.post("/v1/referral/rename")
+@app.post("/api/v1/referral/rename")
+def rename_my_referral_code(
+    req: ReferralRenameRequest,
+    authorization: str | None = Header(None),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    verified = verify_bearer_token(authorization, db, unauthenticated_status=401)
+    email = (verified.get("email") or "").strip().lower()
+    uid = str(verified.get("uid") or f"user_{email}")
+    check_uid_rate_limit("referral_rename", uid, max_requests=10, window_seconds=3600)
+
+    c = db.cursor()
+    current = get_or_create_referral_code(db, user_id=uid, email=email, name=verified.get("name"))
+    if int(current["custom_renamed"] or 0) >= 1:
+        raise HTTPException(
+            status_code=409,
+            detail={"error": {"code": "already_renamed", "message": "Kode referral hanya dapat diubah 1 kali."}},
+        )
+
+    raw_tail = req.code.strip().upper().replace(" ", "")
+    if raw_tail.startswith(REFERRAL_CODE_PREFIX):
+        raw_tail = raw_tail[len(REFERRAL_CODE_PREFIX):]
+    if not re.fullmatch(r"[A-Z0-9]{4,10}", raw_tail):
+        raise HTTPException(
+            status_code=400,
+            detail={"error": {"code": "invalid_format", "message": "Gunakan 4–10 huruf/angka tanpa spasi atau simbol."}},
+        )
+    if raw_tail in RESERVED_REFERRAL_WORDS or any(w in raw_tail for w in ("OPENTURATH", "ADMIN", "OFFICIAL")):
+        raise HTTPException(
+            status_code=400,
+            detail={"error": {"code": "reserved_word", "message": "Kata tersebut dicadangkan oleh sistem."}},
+        )
+    new_code = f"{REFERRAL_CODE_PREFIX}{raw_tail}"
+
+    try:
+        c.execute(
+            "UPDATE referral_codes SET code = ?, custom_renamed = 1 WHERE owner_email = ? COLLATE NOCASE",
+            (new_code, email),
+        )
+        db.commit()
+    except sqlite3.IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail={"error": {"code": "code_taken", "message": f"Kode {new_code} sudah dipakai pengguna lain."}},
+        ) from exc
+
+    return {"success": True, "code": new_code, "share_url": f"https://openturath.id/r/{new_code}", "custom_renamed": True}
+
+
+@app.post("/v1/referral/validate")
+@app.post("/api/v1/referral/validate")
+def validate_referral_code_endpoint(
+    req: ReferralValidateRequest,
+    authorization: str | None = Header(None),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    verified = verify_bearer_token(authorization, db, unauthenticated_status=401)
+    email = (verified.get("email") or "").strip().lower()
+    uid = str(verified.get("uid") or f"user_{email}")
+    check_uid_rate_limit("referral_validate", uid, max_requests=10, window_seconds=900)
+
+    raw_code = req.code.strip().upper().replace(" ", "")
+    buyer_uids = get_user_identifiers(email, db, uid=uid)
+    plan = (req.plan or "tholib_1m").strip().lower()
+    scope = normalize_canonical_scope(req.agent_id or "fiqh_syafii")
+    price_table = _get_server_price_table(db)
+    amount = int(((price_table.get(scope) or {}).get(plan) or {}).get("amount") or REFERRAL_MIN_AMOUNT_IDR)
+
+    res = validate_referral_for_order(
+        db,
+        code=raw_code,
+        referee_email=email,
+        referee_user_ids=buyer_uids,
+        referee_plan=plan,
+        referee_amount_idr=amount,
+    )
+    if not res.get("valid"):
+        raise HTTPException(
+            status_code=400,
+            detail={"error": {"code": res.get("reason") or "invalid_referral", "message": res.get("message") or "Kode referral tidak sah."}},
+        )
+
+    db.cursor().execute(
+        "INSERT INTO referral_events (code, event_type, created_at_utc) VALUES (?, 'validate_ok', ?)",
+        (res["code"], _now_iso()),
+    )
+    db.commit()
+
+    return {
+        "valid": True,
+        "code": res["code"],
+        "referrer_first_name": res["referrer_first_name"],
+        "bonus_days": res["referee_bonus_days"],
+        "bonuses": {"tholib_1m": 7, "tholib_6m": 14, "bahits_1y": 30},
+    }
+
+
+@app.post("/v1/referral/event")
+@app.post("/api/v1/referral/event")
+def record_referral_event(
+    req: ReferralEventRequest,
+    request: Request,
+    db: sqlite3.Connection = Depends(get_db),
+):
+    check_rate_limit(request, "referral_event_ip", max_requests=30, window_seconds=60)
+    ev_type = req.event_type.strip().lower()
+    if ev_type not in ("landing_view", "copy_click"):
+        raise HTTPException(status_code=400, detail="Unsupported event_type")
+    code = req.code.strip().upper()
+    if not code or len(code) > 32:
+        return {"recorded": False}
+    c = db.cursor()
+    exists = c.execute("SELECT code FROM referral_codes WHERE code = ? COLLATE NOCASE AND is_active = 1", (code,)).fetchone()
+    if not exists:
+        return {"recorded": False}
+    c.execute(
+        "INSERT INTO referral_events (code, event_type, created_at_utc) VALUES (?, ?, ?)",
+        (exists["code"], ev_type, _now_iso()),
+    )
+    db.commit()
+    return {"recorded": True}
+
+
+@app.get("/r/{code}", response_class=HTMLResponse)
+def referral_landing_route(code: str, db: sqlite3.Connection = Depends(get_db)):
+    clean_code = re.sub(r"[^A-Za-z0-9-]", "", code.strip().upper())[:24] or "OTR-TURATH"
+    c = db.cursor()
+    ref_row = c.execute(
+        "SELECT code, first_name FROM referral_codes WHERE code = ? COLLATE NOCASE AND is_active = 1",
+        (clean_code,),
+    ).fetchone()
+    if ref_row:
+        clean_code = str(ref_row["code"])
+        sender_label = f"Undangan dari {escape_tg(ref_row['first_name'])}"
+    else:
+        sender_label = "Undangan dari Sahabat OpenTurath"
+
+    repo_r_html = os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "..", "..", "openturath_ai", "public", "r.html")
+    )
+    if os.path.exists(repo_r_html):
+        try:
+            with open(repo_r_html, "r", encoding="utf-8") as f:
+                raw_html = f.read()
+            rendered = raw_html.replace("__REF_CODE__", escape_tg(clean_code)).replace(
+                "__REF_SENDER_LABEL__", sender_label
+            )
+            return HTMLResponse(content=rendered, status_code=200)
+        except Exception:
+            pass
+    fallback_html = (
+        "<!doctype html><html lang='id'><head><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+        f"<title>{sender_label} — OpenTurath AI</title>"
+        "</head><body style='font-family:sans-serif;max-width:560px;margin:48px auto;padding:20px;color:#111;background:#fff;'>"
+        f"<p style='font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#666'>{sender_label}</p>"
+        "<h1>Ekstra +7 hingga +30 Hari di OpenTurath AI</h1>"
+        f"<p>Salin kode referral berikut lalu tempel di halaman Langganan aplikasi:</p>"
+        f"<div style='padding:16px;border:1.5px solid #111;font-size:24px;font-weight:700;letter-spacing:2px;text-align:center'>{escape_tg(clean_code)}</div>"
+        "<p style='margin-top:20px'><a href='https://openturath.id/id/unduh' style='display:inline-block;padding:12px 20px;background:#111;color:#fff;text-decoration:none'>Unduh OpenTurath AI</a></p>"
+        "</body></html>"
+    )
+    return HTMLResponse(content=fallback_html, status_code=200)

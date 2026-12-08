@@ -10,6 +10,7 @@ import datetime
 import html
 import json
 import logging
+import math
 import os
 import sqlite3
 import threading
@@ -754,6 +755,13 @@ def normalize_canonical_scope(agent_or_scope: str | None) -> str:
         return "aqidah"
     if raw in {"bibliografi_faharis", "bibliografi", "faharis", "26_bibliografi_dan_faharis"}:
         return "bibliografi_faharis"
+    if raw in {
+        "hasyim_asyari",
+        "kh_hasyim_asyari",
+        "hasyim-asyari",
+        "pesantren_hasyim_asyari",
+    }:
+        return "hasyim_asyari"
     return raw
 
 
@@ -790,6 +798,7 @@ PRODUCT_SERVICE_TITLES: dict[str, str] = {
     "tarikh": "Akses AI Tarikh & Sirah",
     "tasawwuf": "Akses AI Tasawwuf & Adzkar",
     "bibliografi_faharis": "Akses AI Bibliografi & Faharis",
+    "hasyim_asyari": "AI K.H. Hasyim Asy'ari",
 }
 
 
@@ -1069,3 +1078,127 @@ FREE_PUBLIC_NOTEBOOKS: dict[str, str] = {
     "prof_ahmad_mabad": "345d6b26-9bb8-4d6e-acb9-3c65d2669d8e",
     "syaikh_awwamah": "7d18211c-1c63-435e-8883-db16322f415e",
 }
+
+# =============================================================================
+# 4. PRIVATE CODE-GATED SCHOLARS (ISOLATED FROM ALL_AI, ALL_SPECIALISTS & TRIAL)
+# =============================================================================
+PRIVATE_PUBLIC_NOTEBOOKS: dict[str, dict[str, object]] = {
+    "hasyim_asyari": {
+        "id": "hasyim_asyari",
+        "notebook_id": "449141e2-a66f-4251-a350-e4904ef0d63d",
+        "entity": "PESANTREN_HASYIM_ASYARI",
+        "scope": "hasyim_asyari",
+        "is_public_link": True,
+        "title": "K.H. Hasyim Asy'ari",
+        "titleArabic": "الشيخ محمد هاشم أشعري",
+        "subtitleAcademic": "Hadratussyaikh · Khazanah Pesantren",
+        "description": "Telusuri pemikiran, fatwa, risalah, dan karya-karya Hadratussyaikh K.H. Hasyim Asy'ari.",
+        "arabicCalligraphy": "هاشم أشعري",
+        "focusTagId": "Khazanah Nusantara",
+        "focusTagEn": "Archipelago Turath",
+        "focusTagAr": "التراث الإندونيسي",
+        "badgeLabel": "EKSKLUSIF",
+        "portraitAsset": "assets/images/scholars/hasyim_asyari.png",
+        "suggestedPrompts": [
+            "Apa pokok pemikiran K.H. Hasyim Asy'ari dalam Adabul 'Alim wal Muta'allim?",
+            "Bagaimana fatwa dan pandangan K.H. Hasyim Asy'ari tentang persatuan umat?",
+            "Jelaskan isi utama Risalah Ahlussunnah wal Jama'ah karya K.H. Hasyim Asy'ari.",
+        ],
+    },
+}
+
+PRIVATE_EXCLUSIVE_SCOPES: frozenset[str] = frozenset(PRIVATE_PUBLIC_NOTEBOOKS.keys())
+
+# =============================================================================
+# 5. REFERRAL V1 CONSTANTS & SINGLE-FORMULA REWARD CALCULATOR
+# =============================================================================
+REFERRAL_CODE_PREFIX = "OTR-"
+REFERRAL_MAX_ROLLING_365D = 12
+REFERRAL_HOLD_DAYS = 7
+REFERRAL_CREDIT_EXPIRY_DAYS = 365
+REFERRAL_MIN_AMOUNT_IDR = 49000
+
+REFERRAL_REFEREE_BONUS_DAYS: dict[str, int] = {
+    "tholib_1m": 7,
+    "tholib_6m": 14,
+    "bahits_1y": 30,
+}
+
+RESERVED_REFERRAL_WORDS: frozenset[str] = frozenset({
+    "OPENTURATH",
+    "ADMIN",
+    "RESMI",
+    "OFFICIAL",
+    "OWNER",
+    "STAFF",
+    "SUPPORT",
+    "GRATIS",
+    "FREE",
+    "PROMO",
+    "DISKON",
+    "TEST",
+    "TESTING",
+    "TURATH",
+    "KHHA",
+    "KHHA83",
+    "SAHABAT",
+    "VOUCHER",
+    "SISTEM",
+    "VIP",
+    "MURSYID",
+    "TAHAWWULAT",
+})
+
+
+def daily_price_idr_for_scope(scope: str | None) -> float:
+    """Returns baseline daily IDR rate from canonical SERVER_PRICING tholib_1m / 30."""
+    sc = normalize_canonical_scope(scope)
+    if sc in SERVER_PRICING and "tholib_1m" in SERVER_PRICING[sc]:
+        return float(SERVER_PRICING[sc]["tholib_1m"]["amount"]) / 30.0
+    return float(_SPECIALIST_DEFAULT_PLANS["tholib_1m"]["amount"]) / 30.0
+
+
+def referee_bonus_days_for_plan(plan: str | None) -> int:
+    """Maps canonical checkout plan (tholib_1m / tholib_6m / bahits_1y) to referee bonus days."""
+    p = (plan or "").strip().lower()
+    if p in REFERRAL_REFEREE_BONUS_DAYS:
+        return REFERRAL_REFEREE_BONUS_DAYS[p]
+    days = duration_days_for_plan(p)
+    if days >= 365:
+        return 30
+    if days >= 180:
+        return 14
+    if days >= 30:
+        return 7
+    return 0
+
+
+def compute_referral_rewards(
+    *,
+    referee_plan: str,
+    referee_amount_idr: int,
+    referrer_scope: str | None = None,
+) -> dict[str, int]:
+    """Single 25% formula across all tiers including all_ai, all_specialists, and single modules."""
+    referee_bonus = referee_bonus_days_for_plan(referee_plan)
+    if referee_bonus <= 0 or referee_amount_idr < REFERRAL_MIN_AMOUNT_IDR:
+        return {
+            "referee_bonus_days": 0,
+            "referrer_bonus_days": 0,
+            "referrer_credit_idr": 0,
+        }
+    reward_budget_idr = int(math.floor(0.25 * float(referee_amount_idr)))
+    if referrer_scope:
+        daily = daily_price_idr_for_scope(referrer_scope)
+        raw_days = int(math.floor(float(reward_budget_idr) / max(1.0, daily)))
+        referrer_days = max(1, min(referee_bonus, raw_days))
+        return {
+            "referee_bonus_days": referee_bonus,
+            "referrer_bonus_days": referrer_days,
+            "referrer_credit_idr": 0,
+        }
+    return {
+        "referee_bonus_days": referee_bonus,
+        "referrer_bonus_days": 0,
+        "referrer_credit_idr": reward_budget_idr,
+    }

@@ -29,6 +29,7 @@ from prod.constants import (
     DB_PATH,
     MASTER_OWNER_EMAIL,
     NOTEBOOKLM_STORAGE_PATH,
+    PRIVATE_EXCLUSIVE_SCOPES,
     SHARING_ADAPTER_PATH,
     SHARING_PYTHON_PATH,
     VIRTUAL_BUNDLE_IDS,
@@ -49,6 +50,7 @@ from prod.fulfillment import (
     get_user_identifiers,
 )
 from prod.seat_allocator import (
+    _begin_immediate,
     classify_sharing_error,
     compute_backoff_seconds,
     mark_seat_revoked,
@@ -552,6 +554,7 @@ def run_reaper_cycle():
 
     conn = sqlite3.connect(DB_PATH, timeout=15.0)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA journal_mode = WAL")
     conn.execute("PRAGMA busy_timeout = 10000")
     ensure_runtime_schema(conn)
@@ -708,6 +711,160 @@ def reconcile_pending_midtrans_orders(
     return {"checked": len(pending_orders), "activated": activated, "closed": closed}
 
 
+def settle_pending_referral_rewards(conn: sqlite3.Connection) -> dict[str, int]:
+    """Releases 7-day held referral rewards (direct_extend or credit_idr) and expires 12m credits."""
+    now_dt = _now_utc()
+    now_iso = now_dt.isoformat()
+    c = conn.cursor()
+
+    expired_credits = 0
+    for cr in c.execute(
+        "SELECT id, expires_at_utc FROM referral_credits WHERE status IN ('available', 'pending')",
+    ).fetchall():
+        c_exp = parse_iso_utc(cr["expires_at_utc"])
+        if c_exp and c_exp <= now_dt:
+            c.execute("UPDATE referral_credits SET status = 'expired' WHERE id = ?", (cr["id"],))
+            expired_credits += 1
+    if expired_credits:
+        conn.commit()
+
+    due_rows = c.execute(
+        """
+        SELECT r.*
+        FROM referral_redemptions r
+        WHERE r.status = 'pending_settlement'
+          AND r.release_at_utc <= ?
+        ORDER BY r.release_at_utc ASC
+        LIMIT 100
+        """,
+        (now_iso,),
+    ).fetchall()
+    credited_count = 0
+    revoked_count = 0
+
+    for row in due_rows:
+        red_id = row["id"]
+        _begin_immediate(conn)
+        try:
+            fresh = c.execute("SELECT * FROM referral_redemptions WHERE id = ?", (red_id,)).fetchone()
+            if not fresh or (fresh["status"] or "").lower() != "pending_settlement":
+                conn.rollback()
+                continue
+            ord_row = c.execute("SELECT status FROM orders WHERE id = ?", (fresh["order_id"],)).fetchone()
+            if not ord_row or (ord_row["status"] or "").lower() not in ("paid", "settlement", "success"):
+                c.execute("UPDATE referral_redemptions SET status = 'revoked' WHERE id = ?", (red_id,))
+                c.execute(
+                    "UPDATE referral_credits SET status = 'revoked', remaining_idr = 0 WHERE redemption_id = ?",
+                    (red_id,),
+                )
+                conn.commit()
+                revoked_count += 1
+                continue
+
+            mode = (fresh["referrer_reward_mode"] or "").strip().lower()
+            r_email = (fresh["referrer_email"] or "").strip().lower()
+            if (
+                mode == "direct_extend"
+                and int(fresh["referrer_bonus_days"] or 0) > 0
+                and r_email
+                and not is_user_vip(conn, email=r_email)
+            ):
+                bonus_days = int(fresh["referrer_bonus_days"])
+                r_grant_id = fresh["referrer_grant_id"]
+                g_row = (
+                    c.execute(
+                        "SELECT id, user_id, scope, expires_at_utc, is_active FROM access_grants WHERE id = ?",
+                        (r_grant_id,),
+                    ).fetchone()
+                    if r_grant_id
+                    else None
+                )
+                g_exp_check = parse_iso_utc(g_row["expires_at_utc"]) if g_row else None
+                if not g_row or int(g_row["is_active"] or 0) != 1 or not g_exp_check or g_exp_check <= now_dt:
+                    r_uids = get_user_identifiers(r_email, conn)
+                    g_row = None
+                    if r_uids:
+                        ph = ",".join("?" for _ in r_uids)
+                        for cand in c.execute(
+                            f"""
+                            SELECT id, user_id, scope, expires_at_utc, is_active
+                            FROM access_grants
+                            WHERE user_id IN ({ph}) AND is_active = 1 AND expires_at_utc IS NOT NULL
+                            ORDER BY expires_at_utc ASC
+                            """,
+                            tuple(r_uids),
+                        ).fetchall():
+                            c_exp = parse_iso_utc(cand["expires_at_utc"])
+                            if c_exp and c_exp > now_dt and normalize_canonical_scope(cand["scope"]) not in PRIVATE_EXCLUSIVE_SCOPES:
+                                g_row = cand
+                                break
+                if g_row:
+                    cur_exp = parse_iso_utc(g_row["expires_at_utc"]) or now_dt
+                    new_exp = max(now_dt, cur_exp) + datetime.timedelta(days=bonus_days)
+                    new_exp_iso = new_exp.isoformat()
+                    c.execute(
+                        "UPDATE access_grants SET expires_at_utc = ?, updated_at_utc = ? WHERE id = ?",
+                        (new_exp_iso, now_iso, g_row["id"]),
+                    )
+                    c.execute(
+                        """
+                        UPDATE users
+                        SET subscription_expiry_utc = CASE
+                            WHEN subscription_expiry_utc IS NULL OR subscription_expiry_utc < ? THEN ?
+                            ELSE subscription_expiry_utc
+                        END,
+                        updated_at_utc = ?
+                        WHERE id = ? AND is_vip = 0
+                        """,
+                        (new_exp_iso, new_exp_iso, now_iso, g_row["user_id"]),
+                    )
+                    c.execute(
+                        "UPDATE referral_redemptions SET referrer_grant_id = ?, referrer_scope = ? WHERE id = ?",
+                        (g_row["id"], normalize_canonical_scope(g_row["scope"]), red_id),
+                    )
+                else:
+                    import math
+                    fallback_idr = int(math.floor(0.25 * float(fresh["referee_amount_idr"] or 0)))
+                    credit_exp_iso = (now_dt + datetime.timedelta(days=365)).isoformat()
+                    c.execute(
+                        """
+                        INSERT OR IGNORE INTO referral_credits (
+                            id, owner_email, redemption_id, amount_idr, remaining_idr,
+                            status, available_at_utc, expires_at_utc, created_at_utc
+                        ) VALUES (?, ?, ?, ?, ?, 'available', ?, ?, ?)
+                        """,
+                        (f"cred_{red_id}", r_email, red_id, fallback_idr, fallback_idr, now_iso, credit_exp_iso, now_iso),
+                    )
+                    c.execute(
+                        "UPDATE referral_redemptions SET referrer_reward_mode = 'credit_idr', referrer_bonus_days = 0, referrer_credit_idr = ? WHERE id = ?",
+                        (fallback_idr, red_id),
+                    )
+            elif mode == "credit_idr":
+                c.execute(
+                    "UPDATE referral_credits SET status = 'available' WHERE redemption_id = ? AND status = 'pending'",
+                    (red_id,),
+                )
+
+            c.execute(
+                "UPDATE referral_redemptions SET status = 'credited', credited_at_utc = ? WHERE id = ?",
+                (now_iso, red_id),
+            )
+            c.execute(
+                "INSERT INTO audit_logs (actor, action, target_id, details, created_at_utc) VALUES ('reaper_daemon', 'settle_referral', ?, ?, ?)",
+                (red_id, json.dumps({"referrer": r_email, "mode": mode}), now_iso),
+            )
+            conn.commit()
+            credited_count += 1
+        except Exception as exc:
+            try:
+                conn.rollback()
+            except Exception:
+                pass
+            logger.error("Failed settling referral %s: %s", red_id, exc)
+
+    return {"credited": credited_count, "revoked": revoked_count, "expired_credits": expired_credits}
+
+
 def _run_reaper_db_work(conn: sqlite3.Connection, session_healthy: bool):
     c = conn.cursor()
 
@@ -716,6 +873,12 @@ def _run_reaper_db_work(conn: sqlite3.Connection, session_healthy: bool):
         reconcile_pending_midtrans_orders(conn)
     except Exception as exc:
         logger.error("Pending Midtrans reconcile error: %s", exc)
+
+    # 0b. Settle 7-day held referral rewards & expire 12-month referral credits
+    try:
+        settle_pending_referral_rewards(conn)
+    except Exception as exc:
+        logger.error("Referral settlement error: %s", exc)
 
     # 1. Process pending provisioning_outbox retries first (so paying users get instant access!)
     try:
@@ -800,6 +963,14 @@ def _run_reaper_db_work(conn: sqlite3.Connection, session_healthy: bool):
         if notebooks_to_revoke and email and "@" in email:
             logger.info("Queueing %d asynchronous revocation outbox job(s) for %s (scope=%s)", len(notebooks_to_revoke), email, expired_scope)
             for nid in sorted(notebooks_to_revoke):
+                c.execute(
+                    """
+                    INSERT OR IGNORE INTO notebook_catalog (
+                        id, title, entity, scope, is_master, max_capacity, current_viewers, is_active
+                    ) VALUES (?, 'Revoke Target Notebook', ?, ?, 0, 2000, 0, 0)
+                    """,
+                    (nid, expired_scope.upper(), expired_scope),
+                )
                 c.execute(
                     """
                     INSERT OR REPLACE INTO provisioning_outbox (

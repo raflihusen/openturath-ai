@@ -9,10 +9,21 @@ import datetime
 import hashlib
 import json
 import logging
+import math
+import secrets
 import sqlite3
 from typing import Any, Callable
 
 from prod.constants import (
+    PRIVATE_EXCLUSIVE_SCOPES,
+    REFERRAL_CODE_PREFIX,
+    REFERRAL_CREDIT_EXPIRY_DAYS,
+    REFERRAL_HOLD_DAYS,
+    REFERRAL_MAX_ROLLING_365D,
+    REFERRAL_MIN_AMOUNT_IDR,
+    RESERVED_REFERRAL_WORDS,
+    compute_referral_rewards,
+    daily_price_idr_for_scope,
     duration_days_for_plan,
     escape_tg,
     get_revoke_notebook_ids_for_scope,
@@ -44,6 +55,10 @@ def _now_iso() -> str:
 
 def ensure_runtime_schema(conn: sqlite3.Connection) -> None:
     """Idempotently creates missing runtime tables, columns, and expression indexes."""
+    try:
+        conn.execute("PRAGMA foreign_keys = ON")
+    except Exception:
+        pass
     ensure_seat_schema(conn)
     c = conn.cursor()
 
@@ -54,6 +69,22 @@ def ensure_runtime_schema(conn: sqlite3.Connection) -> None:
             c.execute("ALTER TABLE redeem_codes ADD COLUMN duration_minutes INTEGER NOT NULL DEFAULT 0")
         if "entitlement_scope" not in rc_cols:
             c.execute("ALTER TABLE redeem_codes ADD COLUMN entitlement_scope TEXT")
+        if "bypass_device_limit" not in rc_cols:
+            c.execute("ALTER TABLE redeem_codes ADD COLUMN bypass_device_limit INTEGER NOT NULL DEFAULT 0")
+        if "permanent_grant" not in rc_cols:
+            c.execute("ALTER TABLE redeem_codes ADD COLUMN permanent_grant INTEGER NOT NULL DEFAULT 0")
+    except sqlite3.OperationalError:
+        pass
+
+    # Additional columns on orders (referral V1)
+    try:
+        ord_cols = {r[1] for r in c.execute("PRAGMA table_info(orders)").fetchall()}
+        if "referral_code" not in ord_cols:
+            c.execute("ALTER TABLE orders ADD COLUMN referral_code TEXT")
+        if "device_id" not in ord_cols:
+            c.execute("ALTER TABLE orders ADD COLUMN device_id TEXT")
+        if "use_referral_credit" not in ord_cols:
+            c.execute("ALTER TABLE orders ADD COLUMN use_referral_credit INTEGER NOT NULL DEFAULT 0")
     except sqlite3.OperationalError:
         pass
 
@@ -67,7 +98,7 @@ def ensure_runtime_schema(conn: sqlite3.Connection) -> None:
     except sqlite3.OperationalError:
         pass
 
-    # Expression & performance indexes (DEBT-04 + SEC-04)
+    # Expression & performance indexes + Referral V1 tables
     for ddl in (
         "CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users(lower(email))",
         "CREATE INDEX IF NOT EXISTS idx_orders_email_lower ON orders(lower(customer_email))",
@@ -98,12 +129,351 @@ def ensure_runtime_schema(conn: sqlite3.Connection) -> None:
             created_at_utc TEXT NOT NULL
         )""",
         "CREATE INDEX IF NOT EXISTS idx_diag_kind_created ON diagnostic_reports(kind, created_at_utc)",
+        """CREATE TABLE IF NOT EXISTS referral_codes (
+            code TEXT PRIMARY KEY COLLATE NOCASE,
+            owner_user_id TEXT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+            owner_email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            first_name TEXT NOT NULL,
+            custom_renamed INTEGER NOT NULL DEFAULT 0,
+            is_active INTEGER NOT NULL DEFAULT 1,
+            max_rolling_365d INTEGER NOT NULL DEFAULT 12,
+            created_at_utc TEXT NOT NULL
+        )""",
+        "CREATE INDEX IF NOT EXISTS idx_ref_codes_owner_email ON referral_codes(owner_email COLLATE NOCASE)",
+        """CREATE TABLE IF NOT EXISTS referral_credits (
+            id TEXT PRIMARY KEY,
+            owner_email TEXT NOT NULL COLLATE NOCASE,
+            redemption_id TEXT NOT NULL UNIQUE,
+            amount_idr INTEGER NOT NULL,
+            remaining_idr INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending',
+            available_at_utc TEXT NOT NULL,
+            expires_at_utc TEXT NOT NULL,
+            created_at_utc TEXT NOT NULL
+        )""",
+        "CREATE INDEX IF NOT EXISTS idx_ref_credits_owner ON referral_credits(owner_email COLLATE NOCASE, status, expires_at_utc)",
+        """CREATE TABLE IF NOT EXISTS referral_redemptions (
+            id TEXT PRIMARY KEY,
+            code TEXT NOT NULL COLLATE NOCASE REFERENCES referral_codes(code) ON UPDATE CASCADE,
+            referrer_email TEXT NOT NULL COLLATE NOCASE,
+            referee_email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            referee_user_id TEXT NOT NULL,
+            order_id TEXT NOT NULL UNIQUE REFERENCES orders(id),
+            gateway TEXT NOT NULL,
+            referee_device_id TEXT,
+            referee_product_id TEXT NOT NULL,
+            referee_plan TEXT NOT NULL,
+            referee_amount_idr INTEGER NOT NULL,
+            referee_bonus_days INTEGER NOT NULL,
+            referrer_grant_id TEXT,
+            referrer_scope TEXT,
+            referrer_bonus_days INTEGER NOT NULL DEFAULT 0,
+            referrer_credit_idr INTEGER NOT NULL DEFAULT 0,
+            referrer_reward_mode TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending_settlement',
+            release_at_utc TEXT NOT NULL,
+            credited_at_utc TEXT,
+            created_at_utc TEXT NOT NULL
+        )""",
+        "CREATE INDEX IF NOT EXISTS idx_ref_redemptions_referrer ON referral_redemptions(referrer_email COLLATE NOCASE, status, created_at_utc)",
+        "CREATE INDEX IF NOT EXISTS idx_ref_redemptions_release ON referral_redemptions(status, release_at_utc)",
+        "CREATE INDEX IF NOT EXISTS idx_ref_redemptions_device ON referral_redemptions(referee_device_id, created_at_utc)",
+        """CREATE TABLE IF NOT EXISTS referral_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            code TEXT NOT NULL COLLATE NOCASE,
+            event_type TEXT NOT NULL,
+            created_at_utc TEXT NOT NULL
+        )""",
+        "CREATE INDEX IF NOT EXISTS idx_ref_events_code_type ON referral_events(code COLLATE NOCASE, event_type)",
+        """INSERT OR IGNORE INTO redeem_codes (
+            code, promo_family, duration_days, duration_minutes, entitlement_scope,
+            max_uses, current_uses, is_active, expires_at_utc, bypass_device_limit, permanent_grant
+        ) VALUES (
+            'KHHA83', 'private_scholar_unlimited', 36500, 0, 'hasyim_asyari',
+            -1, 0, 1, NULL, 1, 1
+        )""",
     ):
         try:
             c.execute(ddl)
         except sqlite3.OperationalError as exc:
             logger.debug("Schema migration index/table notice: %s", exc)
     conn.commit()
+
+
+_REF_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+def _extract_first_name(name: str | None, email: str | None) -> str:
+    raw = (name or "").strip()
+    if raw and raw != "-":
+        first = raw.split()[0]
+    else:
+        first = ((email or "Sahabat").split("@")[0]).split(".")[0].split("_")[0]
+    cleaned = "".join(ch for ch in first if ch.isalnum())[:18]
+    return cleaned.capitalize() if cleaned else "Sahabat"
+
+
+def has_user_ever_paid(
+    db: sqlite3.Connection,
+    email: str,
+    user_ids: list[str] | None = None,
+    *,
+    exclude_order_id: str | None = None,
+) -> bool:
+    """Returns True if the user ever had a paid order or a paid/legacy grant (including Firestore imports)."""
+    email_clean = (email or "").strip().lower()
+    uids = user_ids if user_ids is not None else get_user_identifiers(email_clean, db)
+    c = db.cursor()
+    if email_clean:
+        if exclude_order_id:
+            row = c.execute(
+                """
+                SELECT 1 FROM orders
+                WHERE lower(customer_email) = ? AND id != ? AND lower(status) IN ('paid', 'settlement', 'success')
+                LIMIT 1
+                """,
+                (email_clean, exclude_order_id),
+            ).fetchone()
+        else:
+            row = c.execute(
+                """
+                SELECT 1 FROM orders
+                WHERE lower(customer_email) = ? AND lower(status) IN ('paid', 'settlement', 'success')
+                LIMIT 1
+                """,
+                (email_clean,),
+            ).fetchone()
+        if row:
+            return True
+
+    if uids:
+        ph = ",".join("?" for _ in uids)
+        if exclude_order_id:
+            row_o = c.execute(
+                f"""
+                SELECT 1 FROM orders
+                WHERE user_id IN ({ph}) AND id != ? AND lower(status) IN ('paid', 'settlement', 'success')
+                LIMIT 1
+                """,
+                (*uids, exclude_order_id),
+            ).fetchone()
+        else:
+            row_o = c.execute(
+                f"""
+                SELECT 1 FROM orders
+                WHERE user_id IN ({ph}) AND lower(status) IN ('paid', 'settlement', 'success')
+                LIMIT 1
+                """,
+                tuple(uids),
+            ).fetchone()
+        if row_o:
+            return True
+
+        row_g = c.execute(
+            f"""
+            SELECT 1 FROM access_grants
+            WHERE user_id IN ({ph}) AND lower(kind) IN ('payment', 'legacy')
+            LIMIT 1
+            """,
+            tuple(uids),
+        ).fetchone()
+        if row_g:
+            return True
+    return False
+
+
+def get_or_create_referral_code(
+    db: sqlite3.Connection,
+    *,
+    user_id: str,
+    email: str,
+    name: str | None = None,
+) -> sqlite3.Row:
+    """Fetches or atomically creates a deterministic unique OTR-XXXXXX referral code for an account."""
+    email_clean = (email or "").strip().lower()
+    c = db.cursor()
+    existing = c.execute(
+        "SELECT * FROM referral_codes WHERE lower(owner_email) = ? OR owner_user_id = ? LIMIT 1",
+        (email_clean, user_id),
+    ).fetchone()
+    if existing:
+        return existing
+
+    now_iso = _now_iso()
+    first_name = _extract_first_name(name, email_clean)
+    u_row = c.execute("SELECT id, name FROM users WHERE lower(email) = ?", (email_clean,)).fetchone()
+    if u_row:
+        effective_uid = u_row["id"]
+        if not name and u_row["name"]:
+            first_name = _extract_first_name(u_row["name"], email_clean)
+    else:
+        effective_uid = user_id or f"user_{email_clean}"
+        c.execute(
+            """
+            INSERT OR IGNORE INTO users (id, email, name, role, is_vip, plan, created_at_utc, updated_at_utc)
+            VALUES (?, ?, ?, 'user', 0, 'trial', ?, ?)
+            """,
+            (effective_uid, email_clean, first_name, now_iso, now_iso),
+        )
+
+    prefix_stem = "".join(ch for ch in first_name.upper() if ch in "ABCDEFGHJKLMNPQRSTUVWXYZ")[:4]
+    for attempt in range(12):
+        if attempt < 4 and len(prefix_stem) >= 3:
+            suffix_len = max(2, 6 - len(prefix_stem))
+            candidate_tail = prefix_stem + "".join(secrets.choice(_REF_ALPHABET) for _ in range(suffix_len))
+        else:
+            candidate_tail = "".join(secrets.choice(_REF_ALPHABET) for _ in range(6))
+        if candidate_tail in RESERVED_REFERRAL_WORDS:
+            continue
+        code = f"{REFERRAL_CODE_PREFIX}{candidate_tail}"
+        try:
+            c.execute(
+                """
+                INSERT INTO referral_codes (
+                    code, owner_user_id, owner_email, first_name, custom_renamed, is_active, max_rolling_365d, created_at_utc
+                ) VALUES (?, ?, ?, ?, 0, 1, ?, ?)
+                """,
+                (code, effective_uid, email_clean, first_name, REFERRAL_MAX_ROLLING_365D, now_iso),
+            )
+            db.commit()
+            row = c.execute("SELECT * FROM referral_codes WHERE code = ?", (code,)).fetchone()
+            if row:
+                return row
+        except sqlite3.IntegrityError:
+            # Another worker may have just inserted this user's referral_code
+            db.rollback()
+            existing_after = c.execute(
+                "SELECT * FROM referral_codes WHERE lower(owner_email) = ? OR owner_user_id = ? LIMIT 1",
+                (email_clean, effective_uid),
+            ).fetchone()
+            if existing_after:
+                return existing_after
+    raise RuntimeError("Gagal menghasilkan kode referral unik")
+
+
+def validate_referral_for_order(
+    db: sqlite3.Connection,
+    *,
+    code: str,
+    referee_email: str,
+    referee_user_ids: list[str],
+    referee_plan: str | None = None,
+    referee_amount_idr: int | None = None,
+    exclude_order_id: str | None = None,
+) -> dict[str, Any]:
+    """Validates a referral code cleanly, never leaking owner email or penalizing referee if referrer is capped."""
+    raw_code = (code or "").strip().upper()
+    if not raw_code:
+        return {"valid": False, "reason": "empty_code", "message": "Kode referral kosong."}
+
+    c = db.cursor()
+    ref_row = c.execute(
+        "SELECT * FROM referral_codes WHERE code = ? COLLATE NOCASE",
+        (raw_code,),
+    ).fetchone()
+    if not ref_row:
+        return {"valid": False, "reason": "not_found", "message": "Kode referral tidak ditemukan."}
+    if int(ref_row["is_active"] or 0) != 1:
+        return {"valid": False, "reason": "inactive", "message": "Kode referral ini sudah dinonaktifkan."}
+
+    ref_email = (ref_row["owner_email"] or "").strip().lower()
+    email_clean = (referee_email or "").strip().lower()
+    if not email_clean or "@" not in email_clean:
+        return {"valid": False, "reason": "invalid_email", "message": "Email akun wajib valid."}
+
+    if ref_email == email_clean or (ref_row["owner_user_id"] in referee_user_ids):
+        return {
+            "valid": False,
+            "reason": "self_referral",
+            "message": "Anda tidak dapat menggunakan kode referral milik akun sendiri.",
+        }
+
+    # First-time paid buyer check across orders + legacy grants + prior redemptions
+    existing_redemption = c.execute(
+        "SELECT 1 FROM referral_redemptions WHERE lower(referee_email) = ? LIMIT 1",
+        (email_clean,),
+    ).fetchone()
+    if existing_redemption or has_user_ever_paid(db, email_clean, referee_user_ids, exclude_order_id=exclude_order_id):
+        return {
+            "valid": False,
+            "reason": "not_first_purchase",
+            "message": "Kode referral hanya berlaku untuk pembelian pertama Anda.",
+        }
+
+    now_dt = _now_utc()
+    cutoff_365_iso = (now_dt - datetime.timedelta(days=365)).isoformat()
+    rolling_used_row = c.execute(
+        """
+        SELECT COUNT(*) FROM referral_redemptions
+        WHERE lower(referrer_email) = ?
+          AND status IN ('pending_settlement', 'credited')
+          AND created_at_utc >= ?
+        """,
+        (ref_email, cutoff_365_iso),
+    ).fetchone()
+    rolling_used = int(rolling_used_row[0] or 0) if rolling_used_row else 0
+    max_rolling = int(ref_row["max_rolling_365d"] or REFERRAL_MAX_ROLLING_365D)
+
+    referrer_uids = get_user_identifiers(ref_email, db, uid=ref_row["owner_user_id"])
+    referrer_is_vip = is_user_vip(db, email=ref_email, uid=ref_row["owner_user_id"])
+    referrer_grant_id: str | None = None
+    referrer_scope: str | None = None
+    if not referrer_is_vip and referrer_uids:
+        ph = ",".join("?" for _ in referrer_uids)
+        grant_rows = c.execute(
+            f"""
+            SELECT id, scope, kind, expires_at_utc
+            FROM access_grants
+            WHERE user_id IN ({ph}) AND is_active = 1 AND expires_at_utc IS NOT NULL
+            ORDER BY expires_at_utc ASC
+            """,
+            tuple(referrer_uids),
+        ).fetchall()
+        for gr in grant_rows:
+            g_kind = (gr["kind"] or "").strip().lower()
+            g_scope = normalize_canonical_scope(gr["scope"])
+            if g_scope in PRIVATE_EXCLUSIVE_SCOPES or g_kind not in ("payment", "legacy"):
+                continue
+            exp_dt = parse_iso_utc(gr["expires_at_utc"])
+            if exp_dt and exp_dt > now_dt:
+                referrer_grant_id = gr["id"]
+                referrer_scope = g_scope
+                break
+
+    if referrer_is_vip:
+        reward_mode = "vip_noop"
+    elif rolling_used >= max_rolling:
+        reward_mode = "capped"
+    elif referrer_grant_id and referrer_scope:
+        reward_mode = "direct_extend"
+    else:
+        reward_mode = "credit_idr"
+
+    plan_eff = (referee_plan or "tholib_1m").strip().lower()
+    amt_eff = int(referee_amount_idr or REFERRAL_MIN_AMOUNT_IDR)
+    rewards = compute_referral_rewards(
+        referee_plan=plan_eff,
+        referee_amount_idr=amt_eff,
+        referrer_scope=referrer_scope if reward_mode == "direct_extend" else None,
+    )
+    if reward_mode in ("vip_noop", "capped"):
+        rewards["referrer_bonus_days"] = 0
+        rewards["referrer_credit_idr"] = 0
+
+    return {
+        "valid": True,
+        "code": ref_row["code"],
+        "referrer_email": ref_email,
+        "referrer_first_name": ref_row["first_name"] or _extract_first_name(None, ref_email),
+        "referrer_reward_mode": reward_mode,
+        "referrer_grant_id": referrer_grant_id,
+        "referrer_scope": referrer_scope,
+        "referee_bonus_days": rewards["referee_bonus_days"],
+        "referrer_bonus_days": rewards["referrer_bonus_days"],
+        "referrer_credit_idr": rewards["referrer_credit_idr"],
+        "rolling_used": rolling_used,
+        "rolling_limit": max_rolling,
+    }
 
 
 def get_user_identifiers(
@@ -268,6 +638,14 @@ def enqueue_refund_revocations_atomic(
     to_revoke = candidate_nids - still_allowed_nids
     queued = 0
     for nid in sorted(to_revoke):
+        c.execute(
+            """
+            INSERT OR IGNORE INTO notebook_catalog (
+                id, title, entity, scope, is_master, max_capacity, current_viewers, is_active
+            ) VALUES (?, 'Revoke Target Notebook', ?, ?, 0, 2000, 0, 0)
+            """,
+            (nid, revoked_scope.upper(), revoked_scope),
+        )
         ob_id = f"refund_{order_id}_{nid[:8]}"
         c.execute(
             """
@@ -284,6 +662,81 @@ def enqueue_refund_revocations_atomic(
             "UPDATE users SET plan = 'trial', subscription_expiry_utc = NULL, updated_at_utc = ? WHERE id = ? AND is_vip = 0",
             (now_iso, uid_eff),
         )
+
+    # Clawback / revoke linked referral redemption cleanly (0 Google RPC needed if pending_settlement!)
+    red = c.execute(
+        "SELECT * FROM referral_redemptions WHERE order_id = ?",
+        (order_id,),
+    ).fetchone()
+    if red:
+        red_status = (red["status"] or "").strip().lower()
+        c.execute(
+            "UPDATE referral_redemptions SET status = 'revoked' WHERE id = ?",
+            (red["id"],),
+        )
+        c.execute(
+            "UPDATE referral_credits SET status = 'revoked', remaining_idr = 0 WHERE redemption_id = ? AND status IN ('pending', 'available')",
+            (red["id"],),
+        )
+        if red_status == "credited" and red["referrer_reward_mode"] == "direct_extend":
+            r_grant_id = red["referrer_grant_id"]
+            r_bonus_days = int(red["referrer_bonus_days"] or 0)
+            r_email = (red["referrer_email"] or "").strip().lower()
+            if r_grant_id and r_bonus_days > 0 and r_email and not is_user_vip(db, email=r_email):
+                g_row = c.execute(
+                    "SELECT id, user_id, scope, expires_at_utc, is_active FROM access_grants WHERE id = ?",
+                    (r_grant_id,),
+                ).fetchone()
+                if g_row and int(g_row["is_active"] or 0) == 1 and g_row["expires_at_utc"]:
+                    cur_g_exp = parse_iso_utc(g_row["expires_at_utc"])
+                    if cur_g_exp:
+                        new_g_exp = cur_g_exp - datetime.timedelta(days=r_bonus_days)
+                        if new_g_exp <= now_dt:
+                            c.execute(
+                                "UPDATE access_grants SET is_active = 0, expires_at_utc = ?, updated_at_utc = ? WHERE id = ?",
+                                (new_g_exp.isoformat(), now_iso, r_grant_id),
+                            )
+                            # Revoke Google notebooks if referrer no longer has coverage for g_row["scope"]
+                            r_uids = get_user_identifiers(r_email, db, uid=g_row["user_id"])
+                            r_still_scopes: set[str] = set()
+                            if r_uids:
+                                ph_r = ",".join("?" for _ in r_uids)
+                                for ag_r in c.execute(
+                                    f"SELECT scope, expires_at_utc FROM access_grants WHERE user_id IN ({ph_r}) AND is_active = 1",
+                                    tuple(r_uids),
+                                ).fetchall():
+                                    ag_exp = parse_iso_utc(ag_r["expires_at_utc"])
+                                    if ag_r["expires_at_utc"] is None or (ag_exp and ag_exp > now_dt):
+                                        r_still_scopes.add(normalize_canonical_scope(ag_r["scope"]))
+                            r_still_nids: set[str] = set()
+                            for asc in r_still_scopes:
+                                for _, nid in get_share_notebooks_for_scope(asc, active_only=False):
+                                    r_still_nids.add(nid)
+                                r_still_nids.update(get_revoke_notebook_ids_for_scope(asc))
+                            r_scope_norm = normalize_canonical_scope(g_row["scope"])
+                            r_cand = set(get_revoke_notebook_ids_for_scope(r_scope_norm))
+                            for nid in sorted(r_cand - r_still_nids):
+                                c.execute(
+                                    """
+                                    INSERT OR IGNORE INTO notebook_catalog (
+                                        id, title, entity, scope, is_master, max_capacity, current_viewers, is_active
+                                    ) VALUES (?, 'Revoke Target Notebook', ?, ?, 0, 2000, 0, 0)
+                                    """,
+                                    (nid, r_scope_norm.upper(), r_scope_norm),
+                                )
+                                c.execute(
+                                    """
+                                    INSERT OR REPLACE INTO provisioning_outbox (
+                                        id, user_id, email, notebook_id, entity, desired, attempts, status, last_error, next_retry_at_utc, created_at_utc, updated_at_utc
+                                    ) VALUES (?, ?, ?, ?, ?, 0, 0, 'pending', 'referral_clawback', NULL, ?, ?)
+                                    """,
+                                    (f"refrev_{order_id}_{nid[:8]}", g_row["user_id"], r_email, nid, r_scope_norm, now_iso, now_iso),
+                                )
+                        else:
+                            c.execute(
+                                "UPDATE access_grants SET expires_at_utc = ?, updated_at_utc = ? WHERE id = ?",
+                                (new_g_exp.isoformat(), now_iso, r_grant_id),
+                            )
 
     if not in_existing_tx:
         db.commit()
@@ -381,6 +834,125 @@ def fulfill_paid_order_atomic(
                         base_dt = g_exp
 
         expires_dt = base_dt + datetime.timedelta(days=duration_days)
+
+        # Optional: convert available referral IDR credits into extra days for this order
+        credit_bonus_days = 0
+        consumed_credit_idr = 0
+        use_credit_flag = int(order["use_referral_credit"] or 0) if "use_referral_credit" in order.keys() else 0
+        if use_credit_flag == 1 and canonical_scope not in PRIVATE_EXCLUSIVE_SCOPES and customer_email:
+            avail_rows = c.execute(
+                """
+                SELECT id, remaining_idr, expires_at_utc
+                FROM referral_credits
+                WHERE lower(owner_email) = ? AND status = 'available' AND remaining_idr > 0
+                ORDER BY expires_at_utc ASC
+                """,
+                (customer_email,),
+            ).fetchall()
+            total_avail_idr = 0
+            consumed_ids: list[str] = []
+            for cr in avail_rows:
+                c_exp = parse_iso_utc(cr["expires_at_utc"])
+                if c_exp and c_exp > now_dt:
+                    total_avail_idr += int(cr["remaining_idr"] or 0)
+                    consumed_ids.append(cr["id"])
+            if total_avail_idr > 0:
+                daily_rate = daily_price_idr_for_scope(canonical_scope)
+                credit_bonus_days = int(math.floor(float(total_avail_idr) / max(1.0, daily_rate)))
+                if credit_bonus_days >= 1:
+                    expires_dt = expires_dt + datetime.timedelta(days=credit_bonus_days)
+                    consumed_credit_idr = total_avail_idr
+                    for cid in consumed_ids:
+                        c.execute(
+                            "UPDATE referral_credits SET status = 'consumed', remaining_idr = 0 WHERE id = ?",
+                            (cid,),
+                        )
+
+        # Referral V1 fulfillment: INSERT INTO referral_redemptions ON CONFLICT DO NOTHING FIRST!
+        ref_bonus_days = 0
+        applied_ref_code = (order["referral_code"] or "").strip().upper() if "referral_code" in order.keys() and order["referral_code"] else ""
+        order_gw = (order["gateway"] or "midtrans").strip().lower()
+        order_dev_id = (order["device_id"] or "").strip() if "device_id" in order.keys() and order["device_id"] else ""
+        if (
+            applied_ref_code
+            and order_gw in ("midtrans", "manual")
+            and int(round(gross_amount_val)) >= max(expected_amount, REFERRAL_MIN_AMOUNT_IDR)
+            and canonical_scope not in PRIVATE_EXCLUSIVE_SCOPES
+        ):
+            v_ref = validate_referral_for_order(
+                db,
+                code=applied_ref_code,
+                referee_email=customer_email,
+                referee_user_ids=user_ids,
+                referee_plan=plan,
+                referee_amount_idr=int(round(gross_amount_val)),
+                exclude_order_id=order_id,
+            )
+            if v_ref.get("valid") and int(v_ref.get("referee_bonus_days") or 0) > 0:
+                red_id = f"ref_{hashlib.sha256(f'{order_id}_{customer_email}'.encode()).hexdigest()[:16]}"
+                release_at_iso = (now_dt + datetime.timedelta(days=REFERRAL_HOLD_DAYS)).isoformat()
+                credit_exp_iso = (now_dt + datetime.timedelta(days=REFERRAL_CREDIT_EXPIRY_DAYS)).isoformat()
+                c.execute(
+                    """
+                    INSERT INTO referral_redemptions (
+                        id, code, referrer_email, referee_email, referee_user_id,
+                        order_id, gateway, referee_device_id, referee_product_id, referee_plan,
+                        referee_amount_idr, referee_bonus_days, referrer_grant_id, referrer_scope,
+                        referrer_bonus_days, referrer_credit_idr, referrer_reward_mode,
+                        status, release_at_utc, credited_at_utc, created_at_utc
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_settlement', ?, NULL, ?)
+                    ON CONFLICT DO NOTHING
+                    """,
+                    (
+                        red_id,
+                        v_ref["code"],
+                        v_ref["referrer_email"],
+                        customer_email,
+                        user_id,
+                        order_id,
+                        order_gw,
+                        order_dev_id or None,
+                        canonical_scope,
+                        plan,
+                        int(round(gross_amount_val)),
+                        int(v_ref["referee_bonus_days"]),
+                        v_ref.get("referrer_grant_id"),
+                        v_ref.get("referrer_scope"),
+                        int(v_ref.get("referrer_bonus_days") or 0),
+                        int(v_ref.get("referrer_credit_idr") or 0),
+                        v_ref["referrer_reward_mode"],
+                        release_at_iso,
+                        now_iso,
+                    ),
+                )
+                if c.rowcount == 1:
+                    ref_bonus_days = int(v_ref["referee_bonus_days"])
+                    expires_dt = expires_dt + datetime.timedelta(days=ref_bonus_days)
+                    if (
+                        v_ref["referrer_reward_mode"] == "credit_idr"
+                        and int(v_ref.get("referrer_credit_idr") or 0) > 0
+                    ):
+                        cred_id = f"cred_{red_id}"
+                        cred_amt = int(v_ref["referrer_credit_idr"])
+                        c.execute(
+                            """
+                            INSERT OR IGNORE INTO referral_credits (
+                                id, owner_email, redemption_id, amount_idr, remaining_idr,
+                                status, available_at_utc, expires_at_utc, created_at_utc
+                            ) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?)
+                            """,
+                            (
+                                cred_id,
+                                v_ref["referrer_email"],
+                                red_id,
+                                cred_amt,
+                                cred_amt,
+                                release_at_iso,
+                                credit_exp_iso,
+                                now_iso,
+                            ),
+                        )
+
         expires_iso = expires_dt.isoformat()
 
         c.execute(
@@ -391,12 +963,13 @@ def fulfill_paid_order_atomic(
             """
             INSERT OR IGNORE INTO payment_transactions (
                 id, order_id, gateway, payment_type, gross_amount_idr, status, signature_hash, raw_payload, paid_at_utc, created_at_utc
-            ) VALUES (?, ?, 'midtrans', ?, ?, 'settlement', ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, 'settlement', ?, ?, ?, ?)
             """,
             (
                 tx_pk,
                 order_id,
-                payment_type or "midtrans",
+                order_gw,
+                payment_type or order_gw,
                 int(round(gross_amount_val)),
                 signature_hash or "",
                 json.dumps(raw_payload),
@@ -456,6 +1029,9 @@ def fulfill_paid_order_atomic(
                     "transaction_id": tx_pk,
                     "expires_at_utc": expires_iso,
                     "allocated_seats": len(allocations),
+                    "referral_bonus_days": ref_bonus_days,
+                    "credit_bonus_days": credit_bonus_days,
+                    "consumed_credit_idr": consumed_credit_idr,
                 }),
                 now_iso,
             ),
@@ -468,6 +1044,11 @@ def fulfill_paid_order_atomic(
             pass
         raise
 
+    extra_bonus_txt = ""
+    if ref_bonus_days > 0:
+        extra_bonus_txt += f" (+{ref_bonus_days} Hr Referral)"
+    if credit_bonus_days > 0:
+        extra_bonus_txt += f" (+{credit_bonus_days} Hr Kredit)"
     amount_rp = f"{int(round(gross_amount_val)):,}".replace(",", ".")
     pay_notif = (
         f"💳 <b>{escape_tg(notif_header)}</b>\n"
@@ -475,7 +1056,7 @@ def fulfill_paid_order_atomic(
         f"• <b>Email:</b> <code>{escape_tg(customer_email)}</code>\n"
         f"• <b>Paket:</b> {escape_tg(plan)} (<code>{escape_tg(canonical_scope)}</code>)\n"
         f"• <b>Nominal:</b> Rp {amount_rp}\n"
-        f"• <b>Durasi:</b> +{duration_days} Hari\n"
+        f"• <b>Durasi:</b> +{duration_days} Hari{escape_tg(extra_bonus_txt)}\n"
         f"• <b>Masa Aktif:</b> {expires_iso[:19].replace('T', ' ')} UTC"
     )
     if on_notify:
@@ -492,4 +1073,6 @@ def fulfill_paid_order_atomic(
         "scope": canonical_scope,
         "is_vip": buyer_is_vip,
         "allocations": allocations,
+        "referral_bonus_days": ref_bonus_days,
+        "credit_bonus_days": credit_bonus_days,
     }

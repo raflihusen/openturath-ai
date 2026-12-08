@@ -1,0 +1,411 @@
+"""Comprehensive tests for K.H. Hasyim Asy'ari (KHHA83) & Referral V1 system."""
+from __future__ import annotations
+
+import datetime
+import hashlib
+import importlib
+import sqlite3
+import sys
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+import pytest
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
+
+
+@pytest.fixture()
+def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    db_path = tmp_path / "test_openturath_ref.db"
+    rl_path = tmp_path / "test_ratelimit_ref.db"
+    manifest_path = tmp_path / "update_manifest.json"
+    priv_pem_path = tmp_path / "ed25519_private.pem"
+    pub_b64_path = tmp_path / "ed25519_public.b64"
+
+    monkeypatch.setenv("OT_DB_PATH", str(db_path))
+    monkeypatch.setenv("OT_RATELIMIT_DB_PATH", str(rl_path))
+    monkeypatch.setenv("OT_UPDATE_MANIFEST_PATH", str(manifest_path))
+    monkeypatch.setenv("OT_ED25519_PRIVATE_KEY_PATH", str(priv_pem_path))
+    monkeypatch.setenv("OT_ED25519_PUBLIC_KEY_PATH", str(pub_b64_path))
+    monkeypatch.setenv("OT_DYNAMIC_CONFIG_DIR", str(BACKEND_DIR / "prod" / "dynamic_config"))
+    monkeypatch.delenv("OT_STRICT_BEARER", raising=False)
+
+    from prod.ed25519_utils import generate_keypair_bytes
+
+    priv_pem, pub_b64 = generate_keypair_bytes()
+    priv_pem_path.write_bytes(priv_pem)
+    pub_b64_path.write_text(pub_b64 + "\n", encoding="utf-8")
+    manifest_path.write_text('{"latest_version": "2.0.0", "latest_version_code": 94}', encoding="utf-8")
+
+    schema_sql = (BACKEND_DIR / "prod" / "schema.sql").read_text(encoding="utf-8")
+    conn = sqlite3.connect(str(db_path))
+    conn.row_factory = sqlite3.Row
+    conn.executescript(schema_sql)
+
+    from prod.constants import OFFICIAL_24_MASTERS, invalidate_vip_cache
+    from prod.fulfillment import ensure_runtime_schema
+
+    ensure_runtime_schema(conn)
+    for ent, meta in OFFICIAL_24_MASTERS.items():
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO notebook_catalog (
+                id, title, entity, scope, is_master, max_capacity, current_viewers, is_active, clone_index, status, is_public
+            ) VALUES (?, ?, ?, ?, 1, 2000, 0, 1, 0, 'active', 0)
+            """,
+            (meta["id"], meta["title"], ent, meta["scope"]),
+        )
+    conn.commit()
+    conn.close()
+
+    import prod.constants as constants_mod
+    import prod.security as security_mod
+    import prod.fulfillment as fulfillment_mod
+    import prod.reaper_worker as reaper_mod
+    import prod.owner_bot_vps as bot_mod
+    import prod.main as main_mod
+
+    importlib.reload(constants_mod)
+    importlib.reload(security_mod)
+    importlib.reload(fulfillment_mod)
+    importlib.reload(reaper_mod)
+    importlib.reload(bot_mod)
+    importlib.reload(main_mod)
+    invalidate_vip_cache()
+    security_mod._rl_initialized = False
+
+    yield {
+        "db_path": str(db_path),
+        "client": TestClient(main_mod.app),
+        "main": main_mod,
+        "constants": constants_mod,
+        "fulfillment": fulfillment_mod,
+        "reaper": reaper_mod,
+        "bot": bot_mod,
+    }
+
+
+def _create_session(db_path: str, uid: str, email: str, token: str | None = None, *, is_vip: bool = False) -> str:
+    tok = token or f"tok_{uid}_{email.replace('@', '_')}_valid_20_chars"
+    now_dt = datetime.datetime.now(datetime.timezone.utc)
+    exp_iso = (now_dt + datetime.timedelta(days=30)).isoformat()
+    conn = sqlite3.connect(db_path)
+    conn.execute(
+        "INSERT OR IGNORE INTO users (id, email, name, role, is_vip, plan, created_at_utc, updated_at_utc) VALUES (?, ?, ?, ?, ?, 'trial', ?, ?)",
+        (uid, email.lower(), email.split("@")[0].title(), "vip" if is_vip else "user", 1 if is_vip else 0, now_dt.isoformat(), now_dt.isoformat()),
+    )
+    if is_vip:
+        conn.execute(
+            "INSERT OR IGNORE INTO vip_registry (email, name, kind, granted_by, notes, created_at_utc) VALUES (?, ?, 'VIP_PERMANENT', 'test', 'VIP', ?)",
+            (email.lower(), email.split("@")[0], now_dt.isoformat()),
+        )
+    conn.execute(
+        "INSERT OR REPLACE INTO user_sessions (token_hash, user_id, email, expires_at_utc, created_at_utc) VALUES (?, ?, ?, ?, ?)",
+        (hashlib.sha256(tok.encode()).hexdigest(), uid, email.lower(), exp_iso, now_dt.isoformat()),
+    )
+    conn.commit()
+    conn.close()
+    return tok
+
+
+def test_khha83_isolated_unlimited_permanent_and_vip_compatible(isolated_env):
+    db_path = isolated_env["db_path"]
+    client: TestClient = isolated_env["client"]
+    constants = isolated_env["constants"]
+
+    # 1. hasyim_asyari MUST NEVER leak into all_ai, all_specialists, or FREE_PUBLIC_NOTEBOOKS
+    assert "hasyim_asyari" not in constants.FREE_PUBLIC_NOTEBOOKS
+    all_ai_ids = {nid for _, nid in constants.get_share_notebooks_for_scope("all_ai")}
+    assert "449141e2-a66f-4251-a350-e4904ef0d63d" not in all_ai_ids
+
+    # 2. Seed all_ai subscriber & VIP user who HAVE NOT redeemed KHHA83 -> MUST NOT see or access it
+    sub_tok = _create_session(db_path, "uid_all_ai", "subscriber@gmail.com")
+    vip_tok = _create_session(db_path, "uid_vip", "vip@gmail.com", is_vip=True)
+    now_dt = datetime.datetime.now(datetime.timezone.utc)
+    conn = sqlite3.connect(db_path)
+    conn.execute(
+        "INSERT INTO access_grants (id, user_id, scope, kind, source_reference, starts_at_utc, expires_at_utc, is_active, created_at_utc, updated_at_utc) VALUES ('g_all_ai', 'uid_all_ai', 'all_ai', 'payment', 'OT-ALL-1', ?, ?, 1, ?, ?)",
+        (now_dt.isoformat(), (now_dt + datetime.timedelta(days=30)).isoformat(), now_dt.isoformat(), now_dt.isoformat()),
+    )
+    conn.commit()
+    conn.close()
+
+    for tok in (sub_tok, vip_tok):
+        st = client.get("/api/user-status", headers={"Authorization": f"Bearer {tok}"}).json()
+        assert st["unlocked_private_agents"] == []
+        res_open = client.post(
+            "/api/getAgentUrl",
+            headers={"Authorization": f"Bearer {tok}"},
+            json={"agentId": "hasyim_asyari"},
+        )
+        assert res_open.status_code == 403
+
+    # 3. Checkout for hasyim_asyari is strictly blocked
+    co_priv = client.post(
+        "/api/v1/payment/checkout",
+        headers={"Authorization": f"Bearer {sub_tok}"},
+        json={"agent_id": "hasyim_asyari", "plan": "tholib_1m"},
+    )
+    assert co_priv.status_code == 403
+
+    # 4. Multiple santri on SAME physical deviceId + VIP user CAN all redeem KHHA83 (unlimited & permanent)
+    shared_device = "pesantren_lab_pc_01"
+    s1_tok = _create_session(db_path, "uid_s1", "santri1@gmail.com")
+    s2_tok = _create_session(db_path, "uid_s2", "santri2@gmail.com")
+
+    for email, tok in (("santri1@gmail.com", s1_tok), ("santri2@gmail.com", s2_tok), ("vip@gmail.com", vip_tok), ("subscriber@gmail.com", sub_tok)):
+        r = client.post(
+            "/api/redeem-code",
+            headers={"Authorization": f"Bearer {tok}"},
+            json={"code": "KHHA83", "email": email, "deviceId": shared_device},
+        )
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["success"] is True
+        assert body["permanent"] is True
+        assert body["expiryIso"] is None
+        assert body["provisioningReady"] is True
+        assert len(body["unlocked_private_agents"]) == 1
+        assert body["unlocked_private_agents"][0]["id"] == "hasyim_asyari"
+
+        # Verify zero outbox jobs created & NotebookLM URL resolves immediately
+        url_resp = client.post(
+            "/api/getAgentUrl",
+            headers={"Authorization": f"Bearer {tok}"},
+            json={"agentId": "hasyim_asyari"},
+        )
+        assert url_resp.status_code == 200
+        assert "449141e2-a66f-4251-a350-e4904ef0d63d" in url_resp.json()["url"]
+
+    # 5. Same account redeeming KHHA83 twice is blocked politely
+    dup = client.post(
+        "/api/redeem-code",
+        headers={"Authorization": f"Bearer {s1_tok}"},
+        json={"code": "KHHA83", "email": "santri1@gmail.com", "deviceId": shared_device},
+    )
+    assert dup.status_code == 409
+
+    # 6. Verify 0 outbox rows were generated for hasyim_asyari
+    conn = sqlite3.connect(db_path)
+    ob_cnt = conn.execute("SELECT COUNT(*) FROM provisioning_outbox").fetchone()[0]
+    assert ob_cnt == 0
+    conn.close()
+
+
+def test_referral_formula_and_redeem_vs_referral_guard(isolated_env):
+    constants = isolated_env["constants"]
+    db_path = isolated_env["db_path"]
+    client: TestClient = isolated_env["client"]
+
+    # 25% formula checks matching table across Satuan, 299rb, and all_ai 499rb
+    assert constants.compute_referral_rewards(referee_plan="tholib_1m", referee_amount_idr=49000, referrer_scope="fiqh_syafii")["referrer_bonus_days"] == 7
+    assert constants.compute_referral_rewards(referee_plan="tholib_1m", referee_amount_idr=49000, referrer_scope="all_specialists")["referrer_bonus_days"] == 1
+    assert constants.compute_referral_rewards(referee_plan="tholib_6m", referee_amount_idr=249000, referrer_scope="all_specialists")["referrer_bonus_days"] == 6
+    assert constants.compute_referral_rewards(referee_plan="bahits_1y", referee_amount_idr=499000, referrer_scope="all_specialists")["referrer_bonus_days"] == 12
+    assert constants.compute_referral_rewards(referee_plan="bahits_1y", referee_amount_idr=499000, referrer_scope="all_ai")["referrer_bonus_days"] == 7
+    assert constants.compute_referral_rewards(referee_plan="tholib_1m", referee_amount_idr=499000, referrer_scope="all_ai")["referrer_bonus_days"] == 7
+    assert constants.compute_referral_rewards(referee_plan="tholib_1m", referee_amount_idr=49000, referrer_scope=None)["referrer_credit_idr"] == 12250
+
+    tok = _create_session(db_path, "u_ahmad", "ahmad@gmail.com")
+    # Unauthenticated referral endpoints rejected
+    assert client.get("/api/v1/referral/me").status_code == 401
+    assert client.post("/api/v1/referral/validate", json={"code": "OTR-XXXXXX"}).status_code == 401
+
+    me = client.get("/api/v1/referral/me", headers={"Authorization": f"Bearer {tok}"}).json()
+    assert me["code"].startswith("OTR-")
+
+    # Reserved word blocked
+    bad_rename = client.post("/api/v1/referral/rename", headers={"Authorization": f"Bearer {tok}"}, json={"code": "ADMIN"})
+    assert bad_rename.status_code == 400
+
+    # Valid 1x rename succeeds, second attempt fails
+    ok_rename = client.post("/api/v1/referral/rename", headers={"Authorization": f"Bearer {tok}"}, json={"code": "AHMAD99"})
+    assert ok_rename.status_code == 200
+    assert ok_rename.json()["code"] == "OTR-AHMAD99"
+    assert client.post("/api/v1/referral/rename", headers={"Authorization": f"Bearer {tok}"}, json={"code": "AHMAD88"}).status_code == 409
+
+    # Entering referral code in voucher Redeem Code returns friendly is_referral_code guard
+    b_tok = _create_session(db_path, "u_budi", "budi@gmail.com")
+    wrong_box = client.post(
+        "/api/redeem-code",
+        headers={"Authorization": f"Bearer {b_tok}"},
+        json={"code": "OTR-AHMAD99", "email": "budi@gmail.com"},
+    )
+    assert wrong_box.status_code == 400
+    assert wrong_box.json()["reason"] == "is_referral_code"
+
+
+def test_referral_idempotency_rolling_cap_hold_and_clawback(isolated_env):
+    db_path = isolated_env["db_path"]
+    fulfillment = isolated_env["fulfillment"]
+    reaper = isolated_env["reaper"]
+    client: TestClient = isolated_env["client"]
+
+    # Referrer Ahmad has 2 active paid grants: short fiqh_syafii (5d) and long hadits (60d)
+    ahmad_tok = _create_session(db_path, "uid_ahmad", "ahmad@gmail.com")
+    me = client.get("/api/v1/referral/me", headers={"Authorization": f"Bearer {ahmad_tok}"}).json()
+    ref_code = me["code"]
+
+    now_dt = datetime.datetime.now(datetime.timezone.utc)
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    short_exp = (now_dt + datetime.timedelta(days=5)).isoformat()
+    long_exp = (now_dt + datetime.timedelta(days=60)).isoformat()
+    conn.execute(
+        "INSERT INTO access_grants (id, user_id, scope, kind, source_reference, starts_at_utc, expires_at_utc, is_active, created_at_utc, updated_at_utc) VALUES ('g_short', 'uid_ahmad', 'fiqh_syafii', 'payment', 'OT-A1', ?, ?, 1, ?, ?)",
+        (now_dt.isoformat(), short_exp, now_dt.isoformat(), now_dt.isoformat()),
+    )
+    conn.execute(
+        "INSERT INTO access_grants (id, user_id, scope, kind, source_reference, starts_at_utc, expires_at_utc, is_active, created_at_utc, updated_at_utc) VALUES ('g_long', 'uid_ahmad', 'hadits', 'payment', 'OT-A2', ?, ?, 1, ?, ?)",
+        (now_dt.isoformat(), long_exp, now_dt.isoformat(), now_dt.isoformat()),
+    )
+    # Seed legacy buyer without orders row -> must be blocked from self-claiming referral
+    conn.execute(
+        "INSERT INTO users (id, email, name, role, is_vip, plan, created_at_utc, updated_at_utc) VALUES ('uid_legacy', 'legacy@gmail.com', 'Legacy', 'subscriber', 0, 'tholib_1m', ?, ?)",
+        (now_dt.isoformat(), now_dt.isoformat()),
+    )
+    conn.execute(
+        "INSERT INTO access_grants (id, user_id, scope, kind, source_reference, starts_at_utc, expires_at_utc, is_active, created_at_utc, updated_at_utc) VALUES ('g_leg', 'uid_legacy', 'fiqh_syafii', 'legacy', 'FS-1', ?, ?, 1, ?, ?)",
+        (now_dt.isoformat(), short_exp, now_dt.isoformat(), now_dt.isoformat()),
+    )
+    conn.commit()
+    conn.close()
+
+    leg_tok = _create_session(db_path, "uid_legacy", "legacy@gmail.com")
+    assert client.post("/api/v1/referral/validate", headers={"Authorization": f"Bearer {leg_tok}"}, json={"code": ref_code}).status_code == 400
+
+    # First buyer Zainab checks out with referral code & pays via atomic fulfillment
+    _create_session(db_path, "uid_zainab", "Zainab@gmail.com")
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute(
+        """
+        INSERT INTO orders (id, user_id, customer_name, customer_email, product_id, plan, amount_idr, status, source, gateway, referral_code, created_at_utc, updated_at_utc)
+        VALUES ('OT-ZAINAB-1', 'uid_zainab', 'Zainab', 'Zainab@gmail.com', 'fiqh_syafii', 'tholib_1m', 49000, 'pending', 'app', 'midtrans', ?, ?, ?)
+        """,
+        (ref_code, now_dt.isoformat(), now_dt.isoformat()),
+    )
+    conn.commit()
+    res1 = fulfillment.fulfill_paid_order_atomic(
+        db=conn, order_id="OT-ZAINAB-1", gross_amount_val=49000.0, transaction_id="tx-z1",
+        payment_type="qris", signature_hash="", raw_payload={}, on_notify=lambda _: None,
+    )
+    assert res1["referral_bonus_days"] == 7
+
+    # Replay call -> idempotent, zero extra bonus
+    res_rep = fulfillment.fulfill_paid_order_atomic(
+        db=conn, order_id="OT-ZAINAB-1", gross_amount_val=49000.0, transaction_id="tx-z1",
+        payment_type="qris", signature_hash="", raw_payload={}, on_notify=lambda _: None,
+    )
+    assert res_rep["already_processed"] is True
+
+    # Zainab grant has ~37 days total; referrer redemption is held 7 days (g_short unchanged yet!)
+    z_exp = conn.execute("SELECT expires_at_utc FROM access_grants WHERE id = 'grant_OT-ZAINAB-1'").fetchone()["expires_at_utc"]
+    assert (datetime.datetime.fromisoformat(z_exp) - now_dt).days in (36, 37)
+    red_row = conn.execute("SELECT * FROM referral_redemptions WHERE order_id = 'OT-ZAINAB-1'").fetchone()
+    assert red_row["status"] == "pending_settlement"
+    assert red_row["referrer_grant_id"] == "g_short"
+    assert conn.execute("SELECT expires_at_utc FROM access_grants WHERE id = 'g_short'").fetchone()["expires_at_utc"] == short_exp
+
+    # Fast-forward release_at_utc past now and run reaper -> settles +7 days onto g_short
+    conn.execute(
+        "UPDATE referral_redemptions SET release_at_utc = ? WHERE order_id = 'OT-ZAINAB-1'",
+        ((now_dt - datetime.timedelta(minutes=5)).isoformat(),),
+    )
+    conn.commit()
+    reaper_res = reaper.settle_pending_referral_rewards(conn)
+    assert reaper_res["credited"] == 1
+    new_short_exp = conn.execute("SELECT expires_at_utc FROM access_grants WHERE id = 'g_short'").fetchone()["expires_at_utc"]
+    assert (datetime.datetime.fromisoformat(new_short_exp) - datetime.datetime.fromisoformat(short_exp)).days == 7
+
+    # Refund clawback subtracts the 7 days back from g_short
+    conn.execute("UPDATE orders SET status = 'refunded' WHERE id = 'OT-ZAINAB-1'")
+    conn.execute("UPDATE access_grants SET is_active = 0 WHERE id = 'grant_OT-ZAINAB-1'")
+    fulfillment.enqueue_refund_revocations_atomic(
+        db=conn, order_id="OT-ZAINAB-1", customer_email="zainab@gmail.com", user_id="uid_zainab", scope="fiqh_syafii", in_existing_tx=True,
+    )
+    conn.commit()
+    clawed_exp = conn.execute("SELECT expires_at_utc FROM access_grants WHERE id = 'g_short'").fetchone()["expires_at_utc"]
+    assert clawed_exp == short_exp
+    assert conn.execute("SELECT status FROM referral_redemptions WHERE order_id = 'OT-ZAINAB-1'").fetchone()["status"] == "revoked"
+
+    # Rolling 365-day cap (12): fill 12 redemptions for Ahmad -> 13th referee STILL gets +7 days while referrer is 'capped'
+    for idx in range(12):
+        oid = f"OT-CAP-{idx}"
+        conn.execute(
+            "INSERT OR IGNORE INTO users (id, email, name, role, is_vip, plan, created_at_utc, updated_at_utc) VALUES (?, ?, ?, 'user', 0, 'trial', ?, ?)",
+            (f"u_c_{idx}", f"cap{idx}@gmail.com", f"C{idx}", now_dt.isoformat(), now_dt.isoformat()),
+        )
+        conn.execute(
+            "INSERT INTO orders (id, user_id, customer_name, customer_email, product_id, plan, amount_idr, status, source, gateway, referral_code, created_at_utc, updated_at_utc) VALUES (?, ?, ?, ?, 'fiqh_syafii', 'tholib_1m', 49000, 'paid', 'app', 'midtrans', ?, ?, ?)",
+            (oid, f"u_c_{idx}", f"C{idx}", f"cap{idx}@gmail.com", ref_code, now_dt.isoformat(), now_dt.isoformat()),
+        )
+        conn.execute(
+            """
+            INSERT INTO referral_redemptions (
+                id, code, referrer_email, referee_email, referee_user_id, order_id, gateway,
+                referee_product_id, referee_plan, referee_amount_idr, referee_bonus_days,
+                referrer_bonus_days, referrer_credit_idr, referrer_reward_mode,
+                status, release_at_utc, created_at_utc
+            ) VALUES (?, ?, 'ahmad@gmail.com', ?, ?, ?, 'midtrans', 'fiqh_syafii', 'tholib_1m', 49000, 7, 7, 0, 'direct_extend', 'credited', ?, ?)
+            """,
+            (f"red_c_{idx}", ref_code, f"cap{idx}@gmail.com", f"u_c_{idx}", oid, now_dt.isoformat(), now_dt.isoformat()),
+        )
+    conn.execute(
+        "INSERT OR IGNORE INTO users (id, email, name, role, is_vip, plan, created_at_utc, updated_at_utc) VALUES ('u_c_13', 'cap13@gmail.com', 'C13', 'user', 0, 'trial', ?, ?)",
+        (now_dt.isoformat(), now_dt.isoformat()),
+    )
+    conn.execute(
+        "INSERT INTO orders (id, user_id, customer_name, customer_email, product_id, plan, amount_idr, status, source, gateway, referral_code, created_at_utc, updated_at_utc) VALUES ('OT-CAP-13', 'u_c_13', 'C13', 'cap13@gmail.com', 'fiqh_syafii', 'tholib_1m', 49000, 'pending', 'app', 'manual', ?, ?, ?)",
+        (ref_code, now_dt.isoformat(), now_dt.isoformat()),
+    )
+    conn.commit()
+    res13 = fulfillment.fulfill_paid_order_atomic(
+        db=conn, order_id="OT-CAP-13", gross_amount_val=49000.0, transaction_id="tx-cap-13",
+        payment_type="manual_transfer", signature_hash="", raw_payload={}, actor="manual_wa_transfer", on_notify=lambda _: None,
+    )
+    assert res13["referral_bonus_days"] == 7
+    red13 = conn.execute("SELECT * FROM referral_redemptions WHERE order_id = 'OT-CAP-13'").fetchone()
+    assert red13["referrer_reward_mode"] == "capped"
+    assert red13["referrer_bonus_days"] == 0
+
+    # Non-active referrer earns credit_idr (held 7d -> available), which converts cleanly on next checkout or expires after 12m
+    _create_session(db_path, "uid_nonactive", "nonactive@gmail.com")
+    me_na = client.get("/api/v1/referral/me", headers={"Authorization": f"Bearer {_create_session(db_path, 'uid_nonactive', 'nonactive@gmail.com')}"}).json()
+    na_code = me_na["code"]
+    _create_session(db_path, "uid_budi2", "budi2@gmail.com")
+    conn.execute(
+        "INSERT INTO orders (id, user_id, customer_name, customer_email, product_id, plan, amount_idr, status, source, gateway, referral_code, created_at_utc, updated_at_utc) VALUES ('OT-NA-1', 'uid_budi2', 'Budi2', 'budi2@gmail.com', 'fiqh_syafii', 'tholib_1m', 49000, 'pending', 'app', 'midtrans', ?, ?, ?)",
+        (na_code, now_dt.isoformat(), now_dt.isoformat()),
+    )
+    conn.commit()
+    fulfillment.fulfill_paid_order_atomic(
+        db=conn, order_id="OT-NA-1", gross_amount_val=49000.0, transaction_id="tx-na-1",
+        payment_type="qris", signature_hash="", raw_payload={}, on_notify=lambda _: None,
+    )
+    conn.execute(
+        "UPDATE referral_redemptions SET release_at_utc = ? WHERE order_id = 'OT-NA-1'",
+        ((now_dt - datetime.timedelta(minutes=5)).isoformat(),),
+    )
+    conn.commit()
+    reaper.settle_pending_referral_rewards(conn)
+    cred_row = conn.execute("SELECT * FROM referral_credits WHERE lower(owner_email) = 'nonactive@gmail.com'").fetchone()
+    assert cred_row["status"] == "available"
+    assert cred_row["remaining_idr"] == 12250
+
+    # Consume available IDR credit when nonactive user buys 1m Satuan (~49k/30d -> +7 days from 12250 IDR!)
+    conn.execute(
+        "INSERT INTO orders (id, user_id, customer_name, customer_email, product_id, plan, amount_idr, status, source, gateway, use_referral_credit, created_at_utc, updated_at_utc) VALUES ('OT-USECRED-1', 'uid_nonactive', 'Nonactive', 'nonactive@gmail.com', 'fiqh_syafii', 'tholib_1m', 49000, 'pending', 'app', 'midtrans', 1, ?, ?)",
+        (now_dt.isoformat(), now_dt.isoformat()),
+    )
+    conn.commit()
+    res_cred = fulfillment.fulfill_paid_order_atomic(
+        db=conn, order_id="OT-USECRED-1", gross_amount_val=49000.0, transaction_id="tx-uc-1",
+        payment_type="qris", signature_hash="", raw_payload={}, on_notify=lambda _: None,
+    )
+    assert res_cred["credit_bonus_days"] == 7
+    assert conn.execute("SELECT status FROM referral_credits WHERE id = ?", (cred_row["id"],)).fetchone()["status"] == "consumed"
+    conn.close()

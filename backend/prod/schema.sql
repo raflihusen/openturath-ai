@@ -67,6 +67,9 @@ CREATE TABLE IF NOT EXISTS orders (
     status TEXT NOT NULL DEFAULT 'pending',    -- 'pending', 'paid', 'expired', 'cancelled', 'refunded'
     source TEXT NOT NULL DEFAULT 'app',        -- 'app', 'website', 'admin'
     gateway TEXT NOT NULL DEFAULT 'midtrans',
+    referral_code TEXT COLLATE NOCASE,
+    device_id TEXT,
+    use_referral_credit INTEGER NOT NULL DEFAULT 0,
     created_at_utc TEXT NOT NULL,
     updated_at_utc TEXT NOT NULL
 );
@@ -127,7 +130,9 @@ CREATE TABLE IF NOT EXISTS redeem_codes (
     max_uses INTEGER NOT NULL DEFAULT 1000,
     current_uses INTEGER NOT NULL DEFAULT 0,
     is_active INTEGER NOT NULL DEFAULT 1,
-    expires_at_utc TEXT
+    expires_at_utc TEXT,
+    bypass_device_limit INTEGER NOT NULL DEFAULT 0,
+    permanent_grant INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS voucher_claims (
@@ -225,7 +230,68 @@ CREATE TABLE IF NOT EXISTS diagnostic_reports (
 );
 CREATE INDEX IF NOT EXISTS idx_diag_kind_created ON diagnostic_reports(kind, created_at_utc);
 
--- 9. AUDIT & LOG HISTORIS
+-- 9. SISTEM REFERRAL V1 (COLLATE NOCASE + ON UPDATE CASCADE)
+CREATE TABLE IF NOT EXISTS referral_codes (
+    code TEXT PRIMARY KEY COLLATE NOCASE,
+    owner_user_id TEXT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+    owner_email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    first_name TEXT NOT NULL,
+    custom_renamed INTEGER NOT NULL DEFAULT 0,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    max_rolling_365d INTEGER NOT NULL DEFAULT 12,
+    created_at_utc TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ref_codes_owner_email ON referral_codes(owner_email COLLATE NOCASE);
+
+CREATE TABLE IF NOT EXISTS referral_credits (
+    id TEXT PRIMARY KEY,
+    owner_email TEXT NOT NULL COLLATE NOCASE,
+    redemption_id TEXT NOT NULL UNIQUE,
+    amount_idr INTEGER NOT NULL,
+    remaining_idr INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',    -- 'pending', 'available', 'consumed', 'expired', 'revoked'
+    available_at_utc TEXT NOT NULL,
+    expires_at_utc TEXT NOT NULL,
+    created_at_utc TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ref_credits_owner ON referral_credits(owner_email COLLATE NOCASE, status, expires_at_utc);
+
+CREATE TABLE IF NOT EXISTS referral_redemptions (
+    id TEXT PRIMARY KEY,
+    code TEXT NOT NULL COLLATE NOCASE REFERENCES referral_codes(code) ON UPDATE CASCADE,
+    referrer_email TEXT NOT NULL COLLATE NOCASE,
+    referee_email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    referee_user_id TEXT NOT NULL,
+    order_id TEXT NOT NULL UNIQUE REFERENCES orders(id),
+    gateway TEXT NOT NULL,
+    referee_device_id TEXT,
+    referee_product_id TEXT NOT NULL,
+    referee_plan TEXT NOT NULL,
+    referee_amount_idr INTEGER NOT NULL,
+    referee_bonus_days INTEGER NOT NULL,
+    referrer_grant_id TEXT,
+    referrer_scope TEXT,
+    referrer_bonus_days INTEGER NOT NULL DEFAULT 0,
+    referrer_credit_idr INTEGER NOT NULL DEFAULT 0,
+    referrer_reward_mode TEXT NOT NULL,        -- 'direct_extend', 'credit_idr', 'capped', 'vip_noop'
+    status TEXT NOT NULL DEFAULT 'pending_settlement', -- 'pending_settlement', 'credited', 'revoked'
+    release_at_utc TEXT NOT NULL,
+    credited_at_utc TEXT,
+    created_at_utc TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ref_redemptions_referrer ON referral_redemptions(referrer_email COLLATE NOCASE, status, created_at_utc);
+CREATE INDEX IF NOT EXISTS idx_ref_redemptions_release ON referral_redemptions(status, release_at_utc);
+CREATE INDEX IF NOT EXISTS idx_ref_redemptions_device ON referral_redemptions(referee_device_id, created_at_utc);
+
+CREATE TABLE IF NOT EXISTS referral_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT NOT NULL COLLATE NOCASE,
+    event_type TEXT NOT NULL,
+    created_at_utc TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ref_events_code_type ON referral_events(code COLLATE NOCASE, event_type);
+
+-- 10. AUDIT & LOG HISTORIS
 CREATE TABLE IF NOT EXISTS audit_logs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     actor TEXT NOT NULL,                       -- 'system', 'midtrans_webhook', 'admin'
