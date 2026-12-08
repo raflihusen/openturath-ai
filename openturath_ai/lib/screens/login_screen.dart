@@ -1,9 +1,12 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart' show NumberFormat;
+import '../core/app_platform.dart';
 import '../core/scholarly_fonts.dart';
+import '../services/auth_service.dart';
 
 import '../core/localization.dart';
 import '../core/app_copy.dart';
@@ -69,11 +72,26 @@ class _LoginScreenState extends State<LoginScreen> {
       _desktopError = null;
     });
     try {
+      if (AppPlatform.isLinux && InAppWebViewPlatform.instance == null) {
+        final user = await AuthService().signInWithGoogle();
+        if (mounted && user != null) {
+          await Navigator.pushNamedAndRemoveUntil(
+            context,
+            AppRoutes.dashboard,
+            (_) => false,
+          );
+        }
+        return;
+      }
       await Navigator.pushNamed(
         context,
         AppRoutes.googleSessionAuth,
         arguments: GoogleConnectionPurpose.appEntry,
       );
+    } catch (e) {
+      if (mounted) {
+        setState(() => _desktopError = '$e');
+      }
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);

@@ -6,8 +6,16 @@ abstract final class AppPlatform {
       (defaultTargetPlatform == TargetPlatform.macOS ||
           defaultTargetPlatform == TargetPlatform.windows ||
           defaultTargetPlatform == TargetPlatform.linux);
+  static bool get isMacOS =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS;
   static bool get isWindows =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+  static bool get isLinux =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.linux;
   static bool get isAndroid =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  /// FlutterFire C++ SDK hanya tersedia untuk Android, iOS, macOS, Web, dan Windows.
+  /// Linux berjalan murni di mode VPS mandiri (`maktabah.openturath.id`).
+  static bool get supportsNativeFirebase => !isLinux;
 }

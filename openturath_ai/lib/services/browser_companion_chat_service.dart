@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 import 'agent_service.dart';
 import 'browser_companion.dart';
@@ -35,8 +36,9 @@ class BrowserCompanionChatService extends NotebookChatService {
   static int _generation = 0;
   static Future<void>? _starting;
 
-  static CompanionIdentity? currentIdentity() =>
-      _identityFromUser(FirebaseAuth.instance.currentUser);
+  static CompanionIdentity? currentIdentity() => Firebase.apps.isNotEmpty
+      ? _identityFromUser(FirebaseAuth.instance.currentUser)
+      : null;
 
   static CompanionIdentity? _identityFromUser(User? user) {
     if (user == null || user.isAnonymous || !user.emailVerified) return null;
@@ -81,9 +83,11 @@ class BrowserCompanionChatService extends NotebookChatService {
           message: 'Akun berubah ketika penghubung disiapkan.');
     }
     _ownerKey = key;
-    _accountChanges ??= FirebaseAuth.instance.userChanges().listen((user) {
-      if (_ownerKey != _key(_identityFromUser(user))) unawaited(stop());
-    });
+    if (Firebase.apps.isNotEmpty) {
+      _accountChanges ??= FirebaseAuth.instance.userChanges().listen((user) {
+        if (_ownerKey != _key(_identityFromUser(user))) unawaited(stop());
+      });
+    }
     await runtime.start();
     if (generation != _generation || _key(currentIdentity()) != key) {
       await stop();

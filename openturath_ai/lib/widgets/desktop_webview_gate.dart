@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../core/external_launcher.dart';
 import '../services/desktop_webview_runtime.dart';
 import '../core/localization.dart';
 
@@ -32,7 +34,7 @@ class _DesktopWebViewGateState extends State<DesktopWebViewGate> {
                 TextButton(
                     onPressed: () async {
                       try {
-                        if (!await launchUrl(widget.externalUrl!,
+                        if (!await ExternalLauncher.openUrl(widget.externalUrl!,
                             mode: LaunchMode.externalApplication)) {
                           throw StateError('Browser unavailable');
                         }
@@ -47,25 +49,28 @@ class _DesktopWebViewGateState extends State<DesktopWebViewGate> {
               if (widget.onClose != null)
                 TextButton(
                     onPressed: widget.onClose, child: Text(Loc.tr('close'))),
-              const SizedBox(height: 16),
-              FilledButton(
-                  onPressed: () async {
-                    try {
-                      final opened = await launchUrl(
-                        Uri.parse(
-                            'https://developer.microsoft.com/microsoft-edge/webview2/'),
-                        mode: LaunchMode.externalApplication,
-                      );
-                      if (!opened) throw StateError('Browser unavailable');
-                    } catch (_) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(Loc.tr('browserOpenFailed'))),
+              if (defaultTargetPlatform == TargetPlatform.windows) ...[
+                const SizedBox(height: 16),
+                FilledButton(
+                    onPressed: () async {
+                      try {
+                        final opened = await ExternalLauncher.openUrl(
+                          Uri.parse(
+                              'https://developer.microsoft.com/microsoft-edge/webview2/'),
+                          mode: LaunchMode.externalApplication,
                         );
+                        if (!opened) throw StateError('Browser unavailable');
+                      } catch (_) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                                content: Text(Loc.tr('browserOpenFailed'))),
+                          );
+                        }
                       }
-                    }
-                  },
-                  child: Text(Loc.tr('downloadWebView2'))),
+                    },
+                    child: Text(Loc.tr('downloadWebView2'))),
+              ],
               TextButton(
                   onPressed: _busy
                       ? null

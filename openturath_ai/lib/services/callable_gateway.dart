@@ -7,6 +7,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import '../core/app_platform.dart';
+import 'auth_service.dart';
 
 /// Uses the documented callable wire protocol where FlutterFire has no plugin.
 /// The same server functions continue to enforce authentication and entitlements.
@@ -16,15 +18,26 @@ class CallableGateway {
   final Duration timeout;
 
   Future<dynamic> call(String name, [Map<String, dynamic>? data]) async {
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
+    if (!kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.windows ||
+            defaultTargetPlatform == TargetPlatform.linux ||
+            Firebase.apps.isEmpty)) {
       final client = http.Client();
+      final projectId = Firebase.apps.isNotEmpty
+          ? Firebase.app().options.projectId
+          : 'open-turath';
       try {
         return await CallableHttpTransport(
           client: client,
-          projectId: Firebase.app().options.projectId,
-          token: () async => FirebaseAuth.instance.currentUser?.getIdToken(),
-          refreshToken: () async =>
-              FirebaseAuth.instance.currentUser?.getIdToken(true),
+          projectId: projectId,
+          token: () async => AppPlatform.supportsNativeFirebase &&
+                  Firebase.apps.isNotEmpty
+              ? FirebaseAuth.instance.currentUser?.getIdToken()
+              : AuthService.readAuthoritativeBearerToken(),
+          refreshToken: () async => AppPlatform.supportsNativeFirebase &&
+                  Firebase.apps.isNotEmpty
+              ? FirebaseAuth.instance.currentUser?.getIdToken(true)
+              : AuthService.readAuthoritativeBearerToken(forceRefresh: true),
           timeout: timeout,
         ).call(name, data);
       } finally {

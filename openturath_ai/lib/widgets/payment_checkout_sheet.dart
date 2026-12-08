@@ -1,6 +1,7 @@
 import '../services/desktop_webview_runtime.dart';
 import '../widgets/desktop_webview_gate.dart';
 import '../core/app_platform.dart';
+import '../core/external_launcher.dart';
 import '../core/webview_cookie_policy.dart';
 import '../core/localization.dart';
 import 'dart:async';
@@ -802,7 +803,7 @@ class _PaymentCheckoutSheetState extends State<PaymentCheckoutSheet> {
                                       uri.scheme != 'https' &&
                                       _isAllowedExternalScheme(uri)) {
                                     try {
-                                      await launchUrl(uri,
+                                      await ExternalLauncher.openUrl(uri,
                                           mode: AppPlatform.isDesktop
                                               ? LaunchMode.externalApplication
                                               : LaunchMode
@@ -855,7 +856,7 @@ class _PaymentCheckoutSheetState extends State<PaymentCheckoutSheet> {
                           if (_isAllowedExternalScheme(uri)) {
                             var opened = false;
                             try {
-                              opened = await launchUrl(uri,
+                              opened = await ExternalLauncher.openUrl(uri,
                                   mode: AppPlatform.isDesktop
                                       ? LaunchMode.externalApplication
                                       : LaunchMode

@@ -154,6 +154,21 @@ class DeviceService {
           isPhysicalDevice: true,
         );
       }
+      if (Platform.isLinux) {
+        final info = await _deviceInfo.linuxInfo;
+        // PC lab Linux hasil Disk Clone berbagi /etc/machine-id yang sama.
+        // Wajib gunakan identitas acak persisten per pengguna agar tidak
+        // bentrok kuota perangkat lintas santri.
+        final rawId = await _persistentId();
+        final model =
+            info.prettyName.trim().isNotEmpty ? info.prettyName : info.name;
+        return DeviceFingerprint(
+          deviceId: computeHash(rawId: rawId, brand: 'linux', model: model),
+          brand: 'linux',
+          model: model,
+          isPhysicalDevice: true,
+        );
+      }
     } catch (e) {
       debugPrint('[DeviceService] Warning failed to inspect device info: $e');
     }

@@ -73,6 +73,9 @@ void _configureAfterFirebaseInit() {
         ),
   );
   unawaited(UpdateService().checkForUpdatesSilently());
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    debugPrint('[OpenTurath] OpenTurathApp first-frame ready');
+  });
   if (kReleaseMode) {
     ErrorWidget.builder = (_) => const ReleaseErrorSurface();
   }
@@ -130,6 +133,12 @@ Future<void> main() async {
       statusBarIconBrightness: Brightness.dark,
     ),
   );
+
+  if (!AppPlatform.supportsNativeFirebase) {
+    _configureAfterFirebaseInit();
+    runApp(const OpenTurathApp());
+    return;
+  }
 
   try {
     // ── Inisialisasi Firebase ──

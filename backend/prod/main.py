@@ -812,6 +812,7 @@ def get_app_version():
     platforms = manifest.get("platforms") or {}
     mac = platforms.get("macos") or {}
     win = platforms.get("windows") or {}
+    lin = platforms.get("linux") or {}
     return {
         "android": {
             "version": manifest.get("latest_version", "2.0.0"),
@@ -827,6 +828,13 @@ def get_app_version():
             "installer_url": win.get("url", "https://openturath.id/OpenTurath_AI_Windows_Setup.exe"),
             "sha256": win.get("sha256"),
             "protocol": win.get("installer_protocol", 1),
+        },
+        "linux": {
+            "version": lin.get("version", "2.0.0"),
+            "version_code": lin.get("build", 0),
+            "installer_url": lin.get("url", "https://openturath.id/OpenTurath_AI_Linux_amd64.deb"),
+            "sha256": lin.get("sha256"),
+            "protocol": lin.get("installer_protocol", 1),
         },
         "macos": {
             "version": mac.get("version", "2.0.0"),

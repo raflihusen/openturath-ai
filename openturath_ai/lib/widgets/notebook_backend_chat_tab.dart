@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import '../services/agent_session_manager.dart';
+import '../services/auth_service.dart';
 import '../services/notebook_chat_controller.dart';
 import 'native_turath_chat_view.dart';
 
@@ -29,11 +31,17 @@ class _NotebookBackendChatTabState extends State<NotebookBackendChatTab> {
     _chat = widget.controller ??
         NotebookChatController(
             agentId: widget.session.agent.id,
-            currentUid: () => FirebaseAuth.instance.currentUser?.uid);
+            currentUid: () => Firebase.apps.isNotEmpty
+                ? FirebaseAuth.instance.currentUser?.uid
+                : AuthService().cachedCurrentUser?.uid);
     _chat.synchronizeOwner();
     _chat.addListener(_changed);
     _auth = (widget.accountChanges ??
-            FirebaseAuth.instance.authStateChanges().map((user) => user?.uid))
+            (Firebase.apps.isNotEmpty
+                ? FirebaseAuth.instance
+                    .authStateChanges()
+                    .map((user) => user?.uid)
+                : AuthService().userStream.map((user) => user?.uid)))
         .listen((_) => _chat.synchronizeOwner());
   }
 

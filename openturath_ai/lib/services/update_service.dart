@@ -120,7 +120,9 @@ class UpdateService extends ChangeNotifier {
   TargetPlatform? _platformOverride;
   TargetPlatform get platform => _platformOverride ?? defaultTargetPlatform;
   bool get _desktop =>
-      platform == TargetPlatform.macOS || platform == TargetPlatform.windows;
+      platform == TargetPlatform.macOS ||
+      platform == TargetPlatform.windows ||
+      platform == TargetPlatform.linux;
   Future<int> Function()? _buildLoader;
   Future<Map<String, dynamic>?> Function()? _manifestLoader;
   Future<void> Function(UpdateInfo)? _installer;
@@ -377,12 +379,16 @@ class UpdateService extends ChangeNotifier {
               'Release is not compatible with verified installation');
         }
         final ext = p.extension(release.url.path).toLowerCase();
-        if (ext !=
-            (platform == TargetPlatform.macOS
-                ? '.dmg'
-                : platform == TargetPlatform.windows
-                    ? '.exe'
-                    : '.apk')) {
+        final validLinux = release.url.path.toLowerCase().endsWith('.appimage') ||
+            release.url.path.toLowerCase().endsWith('.deb') ||
+            release.url.path.toLowerCase().endsWith('.tar.gz');
+        final validExt = switch (platform) {
+          TargetPlatform.macOS => ext == '.dmg',
+          TargetPlatform.windows => ext == '.exe',
+          TargetPlatform.linux => validLinux,
+          _ => ext == '.apk',
+        };
+        if (!validExt) {
           throw const FormatException('Unsupported installer format');
         }
         _updateInfo = UpdateInfo(

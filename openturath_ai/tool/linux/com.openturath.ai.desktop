@@ -1,0 +1,14 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=OpenTurath AI
+GenericName=Islamic Classical Texts AI
+Comment=AI for Islamic Scholarship
+Exec=/usr/bin/openturath-ai %U
+Icon=com.openturath.ai
+Terminal=false
+Categories=Education;Science;Literature;
+Keywords=islam;turath;kitab;fiqh;hadits;tafsir;arabic;
+StartupNotify=true
+StartupWMClass=com.openturath.ai
+MimeType=x-scheme-handler/openturath;

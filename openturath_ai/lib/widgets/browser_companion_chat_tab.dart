@@ -2,9 +2,11 @@ import '../core/localization.dart';
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import '../services/agent_session_manager.dart';
+import '../services/auth_service.dart';
 import '../services/browser_companion_chat_service.dart';
 import '../services/notebook_chat_controller.dart';
 import 'notebook_backend_chat_tab.dart';
@@ -27,7 +29,9 @@ class _BrowserCompanionChatTabState extends State<BrowserCompanionChatTab> {
     super.initState();
     _chat = NotebookChatController(
         agentId: widget.session.agent.id,
-        currentUid: () => FirebaseAuth.instance.currentUser?.uid,
+        currentUid: () => Firebase.apps.isNotEmpty
+            ? FirebaseAuth.instance.currentUser?.uid
+            : AuthService().cachedCurrentUser?.uid,
         service: BrowserCompanionChatService());
     BrowserCompanionChatService.runtime.addListener(_changed);
     unawaited(_start());

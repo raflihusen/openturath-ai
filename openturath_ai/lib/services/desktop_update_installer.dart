@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import '../core/external_launcher.dart';
 
 class OtaInstallException implements Exception {
   const OtaInstallException(
@@ -35,15 +36,21 @@ class DesktopUpdateInstaller {
       p.join((await getApplicationSupportDirectory()).path, 'updates'));
 
   static Future<void> confirmStartup() async {
-    if (!Platform.isMacOS && !Platform.isWindows) return;
+    if (!Platform.isMacOS && !Platform.isWindows && !Platform.isLinux) return;
     try {
       final receipt =
           File(p.join((await updateDirectory()).path, 'pending_install.json'));
       if (!await receipt.exists()) return;
       final info = await PackageInfo.fromPlatform();
+      final appImage = Platform.environment['APPIMAGE']?.trim();
+      final executable = (Platform.isLinux &&
+              appImage != null &&
+              appImage.isNotEmpty)
+          ? appImage
+          : Platform.resolvedExecutable;
       await confirmReceipt(
           receipt: receipt,
-          executable: Platform.resolvedExecutable,
+          executable: executable,
           build: int.tryParse(info.buildNumber) ?? 0);
     } catch (error) {
       debugPrint(
@@ -59,7 +66,9 @@ class DesktopUpdateInstaller {
     final plan =
         jsonDecode(await receipt.readAsString()) as Map<String, dynamic>;
     final target = plan['target'] as String;
-    if (!p.isWithin(target, File(executable).absolute.path)) return;
+    final exeAbs = File(executable).absolute.path;
+    final matchesTarget = p.equals(target, exeAbs) || p.isWithin(target, exeAbs);
+    if (!matchesTarget) return;
     final stage = Directory(plan['stage'] as String);
     final inParent = p.equals(p.dirname(stage.path), p.dirname(target));
     var inLocalStage = p.equals(p.dirname(stage.path),
@@ -132,7 +141,8 @@ class DesktopUpdateInstaller {
   }) async {
     final normalizedHash = hash.toLowerCase();
     final windows = Platform.isWindows;
-    if (!windows && !Platform.isMacOS) {
+    final linux = Platform.isLinux;
+    if (!windows && !Platform.isMacOS && !linux) {
       throw UnsupportedError('Desktop updater');
     }
     if (kReleaseMode && allowAdhocForTesting) {
@@ -142,24 +152,43 @@ class DesktopUpdateInstaller {
       throw const FormatException(
           'This Windows installer does not support automatic updating');
     }
+    if (linux && !package.path.toLowerCase().endsWith('.appimage')) {
+      throw const OtaInstallException(
+        'not_writable',
+        'Pembaruan .deb/.tar.gz perlu dipasang lewat manajer paket sistem',
+        canOpenPackage: true,
+      );
+    }
+    final appImageEnv = Platform.environment['APPIMAGE']?.trim();
     final target = windows
         ? p.dirname(Platform.resolvedExecutable)
-        : p.dirname(p.dirname(p.dirname(Platform.resolvedExecutable)));
+        : linux
+            ? (appImageEnv != null && appImageEnv.isNotEmpty
+                ? appImageEnv
+                : p.dirname(Platform.resolvedExecutable))
+            : p.dirname(p.dirname(p.dirname(Platform.resolvedExecutable)));
     if (target.contains('\n') ||
         target.contains('\r') ||
+        (linux && (appImageEnv == null || appImageEnv.isEmpty)) ||
         (Platform.isMacOS &&
             (!target.endsWith('.app') ||
                 target.startsWith('/Volumes/') ||
                 target.contains('/AppTranslocation/')))) {
-      throw const OtaInstallException(
-        'app_location',
-        'Run the installed application from Applications before updating',
+      throw OtaInstallException(
+        linux ? 'not_writable' : 'app_location',
+        linux
+            ? 'Jalankan dari AppImage atau pasang pembaruan via paket .deb'
+            : 'Run the installed application from Applications before updating',
         canOpenPackage: true,
       );
     }
     final dir = await updateDirectory();
     await dir.create(recursive: true);
-    final asset = windows ? 'windows_update.ps1' : 'macos_update.sh';
+    final asset = windows
+        ? 'windows_update.ps1'
+        : linux
+            ? 'linux_update.sh'
+            : 'macos_update.sh';
     final helper = File(p.join(dir.path, asset));
     await helper.writeAsString(
         await rootBundle.loadString('assets/updater/$asset'),
@@ -253,7 +282,8 @@ class DesktopUpdateInstaller {
       required int installerProtocol}) async {
     final normalizedHash = hash.toLowerCase();
     final windows = Platform.isWindows;
-    if (!windows && !Platform.isMacOS) {
+    final linux = Platform.isLinux;
+    if (!windows && !Platform.isMacOS && !linux) {
       throw UnsupportedError('Desktop updater');
     }
     if (kReleaseMode && allowAdhocForTesting) {
@@ -263,24 +293,43 @@ class DesktopUpdateInstaller {
       throw const FormatException(
           'This Windows installer does not support automatic updating');
     }
+    if (linux && !package.path.toLowerCase().endsWith('.appimage')) {
+      throw const OtaInstallException(
+        'not_writable',
+        'Pembaruan .deb/.tar.gz perlu dipasang lewat manajer paket sistem',
+        canOpenPackage: true,
+      );
+    }
+    final appImageEnv = Platform.environment['APPIMAGE']?.trim();
     final target = windows
         ? p.dirname(Platform.resolvedExecutable)
-        : p.dirname(p.dirname(p.dirname(Platform.resolvedExecutable)));
+        : linux
+            ? (appImageEnv != null && appImageEnv.isNotEmpty
+                ? appImageEnv
+                : p.dirname(Platform.resolvedExecutable))
+            : p.dirname(p.dirname(p.dirname(Platform.resolvedExecutable)));
     if (target.contains('\n') ||
         target.contains('\r') ||
+        (linux && (appImageEnv == null || appImageEnv.isEmpty)) ||
         (Platform.isMacOS &&
             (!target.endsWith('.app') ||
                 target.startsWith('/Volumes/') ||
                 target.contains('/AppTranslocation/')))) {
-      throw const OtaInstallException(
-        'app_location',
-        'Run the installed application from Applications before updating',
+      throw OtaInstallException(
+        linux ? 'not_writable' : 'app_location',
+        linux
+            ? 'Jalankan dari AppImage atau pasang pembaruan via paket .deb'
+            : 'Run the installed application from Applications before updating',
         canOpenPackage: true,
       );
     }
     final dir = await updateDirectory();
     await dir.create(recursive: true);
-    final asset = windows ? 'windows_update.ps1' : 'macos_update.sh';
+    final asset = windows
+        ? 'windows_update.ps1'
+        : linux
+            ? 'linux_update.sh'
+            : 'macos_update.sh';
     final helper = File(p.join(dir.path, asset));
     await helper.writeAsString(
         await rootBundle.loadString('assets/updater/$asset'),
@@ -448,6 +497,9 @@ class DesktopUpdateInstaller {
           mode: ProcessStartMode.detached,
         );
         return true;
+      }
+      if (Platform.isLinux) {
+        return ExternalLauncher.openUrl(Uri.file(package.path));
       }
     } catch (e) {
       debugPrint('[Updater] Failed to open package manually: $e');

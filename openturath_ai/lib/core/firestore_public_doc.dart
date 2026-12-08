@@ -15,9 +15,11 @@ class FirestorePublicDoc {
 
   static const String _projectId = 'open-turath';
 
-  /// Benar bila platform aktif adalah desktop Windows non-web.
+  /// Benar bila platform aktif adalah desktop Windows atau Linux non-web.
   static bool get preferRestOnCurrentPlatform =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.windows ||
+          defaultTargetPlatform == TargetPlatform.linux);
 
   static Uri documentUri(String collection, String docId) => Uri.https(
         'firestore.googleapis.com',

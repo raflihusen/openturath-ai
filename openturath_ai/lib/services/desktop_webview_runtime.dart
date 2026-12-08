@@ -18,8 +18,15 @@ class DesktopWebViewRuntime {
       _preparing ??= _prepare().whenComplete(() => _preparing = null);
 
   static Future<void> _prepare() async {
-    if (kIsWeb ||
-        defaultTargetPlatform != TargetPlatform.windows ||
+    if (kIsWeb) return;
+    if (defaultTargetPlatform == TargetPlatform.linux) {
+      if (environment == null && InAppWebViewPlatform.instance == null) {
+        problem =
+            'Mesin WebView tertanam untuk Linux belum diaktifkan pada build ini. Gunakan browser sistem untuk melanjutkan.';
+      }
+      return;
+    }
+    if (defaultTargetPlatform != TargetPlatform.windows ||
         environment != null) {
       return;
     }
@@ -84,13 +91,19 @@ class DesktopWebViewRuntime {
     if (hasWindowsEnvironment) {
       try {
         await cookies.deleteAllCookies();
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('[DesktopWebViewRuntime] deleteAllCookies failed: $e');
+      }
     }
     try {
       await InAppWebViewController.clearAllCache();
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[DesktopWebViewRuntime] clearAllCache failed: $e');
+    }
     try {
       await WebStorageManager.instance().deleteAllData();
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[DesktopWebViewRuntime] deleteAllData failed: $e');
+    }
   }
 }

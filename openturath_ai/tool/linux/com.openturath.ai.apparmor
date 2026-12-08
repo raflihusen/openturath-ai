@@ -1,0 +1,9 @@
+# AppArmor profile for OpenTurath AI on Ubuntu 24.04+ (permits unprivileged Chromium/CEF userns safely).
+abi <abi/4.0>,
+include <tunables/global>
+
+profile com.openturath.ai /opt/openturath-ai/openturath_ai flags=(unconfined) {
+  userns,
+
+  include if exists <local/com.openturath.ai>
+}

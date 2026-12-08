@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $bundle = Join-Path $PSScriptRoot '../build/windows/x64/runner/Release'
 $armBundle = Join-Path $PSScriptRoot '../build/windows/arm64/runner/Release'
 if (!(Test-Path $bundle) -and (Test-Path $armBundle)) {
@@ -16,7 +16,17 @@ $downloads = @{
 }
 foreach ($name in $downloads.Keys) {
   $file = Join-Path $prerequisites $name
-  Invoke-WebRequest -Uri $downloads[$name] -OutFile $file
+  $downloaded = $false
+  for ($attempt = 1; $attempt -le 3; $attempt++) {
+    try {
+      Invoke-WebRequest -Uri $downloads[$name] -OutFile $file -TimeoutSec 60
+      $downloaded = $true
+      break
+    } catch {
+      if ($attempt -eq 3) { throw }
+      Start-Sleep -Seconds (3 * $attempt)
+    }
+  }
   $signature = Get-AuthenticodeSignature $file
   if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') {
     throw "Invalid Microsoft signature: $name"

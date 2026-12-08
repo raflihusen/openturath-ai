@@ -61,6 +61,7 @@ class PlatformRelease {
       TargetPlatform.android => 'android',
       TargetPlatform.macOS => 'macos',
       TargetPlatform.windows => 'windows',
+      TargetPlatform.linux => 'linux',
       _ => null,
     };
     if (key == null) return null;
@@ -111,6 +112,7 @@ class PlatformRelease {
           '.msixbundle',
           '.zip'
         ],
+      TargetPlatform.linux => ['.appimage', '.deb', '.tar.gz'],
       _ => <String>[],
     };
     if (!extensions.any(path.endsWith)) return null;

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.openturath.ai</id>
+  <metadata_license>FSFAP</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <name>OpenTurath AI</name>
+  <summary>Asisten AI Keilmuan Islam Berbasis Kitab Turats Muktabar</summary>
+  <description>
+    <p>
+      OpenTurath AI adalah ruang telaah digital untuk meneliti, membandingkan, dan memahami kitab turats keislaman lintas mazhab dan disiplin ilmu beserta rujukan ibarah aslinya.
+    </p>
+  </description>
+  <launchable type="desktop-id">com.openturath.ai.desktop</launchable>
+  <url type="homepage">https://openturath.id</url>
+  <developer id="id.openturath">
+    <name>OpenTurath</name>
+  </developer>
+  <provides>
+    <binary>openturath_ai</binary>
+  </provides>
+  <content_rating type="oars-1.1" />
+</component>

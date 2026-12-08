@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/desktop_oauth_config.dart';
+import '../core/external_launcher.dart';
 import '../core/localization.dart';
 
 /// Hasil otorisasi Google OAuth dari browser desktop untuk dioper ke Firebase Auth.
@@ -109,7 +110,7 @@ class DesktopAuthGateway {
       _activeCompleter = null;
       throw PlatformException(
         code: 'desktop_loopback_failed',
-        message: 'Gagal menginisialisasi server loopback lokal Windows: $e',
+        message: 'Gagal menginisialisasi server loopback lokal desktop: $e',
       );
     }
     _shutdownTimer?.cancel();
@@ -207,7 +208,10 @@ class DesktopAuthGateway {
     });
     try {
       final launcher = urlLauncher ??
-          (uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
+          (uri) => ExternalLauncher.openUrl(
+                uri,
+                mode: LaunchMode.externalApplication,
+              );
       if (!await launcher(authUrl)) {
         throw Exception('Gagal membuka peramban bawaan sistem.');
       }

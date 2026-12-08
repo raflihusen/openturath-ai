@@ -9,6 +9,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import '../models/user_model.dart';
+import '../core/app_platform.dart';
 import '../core/constants.dart';
 import 'agent_service.dart';
 import 'agent_session_manager.dart';
@@ -521,21 +522,49 @@ class AuthService {
           isCurrent: current,
         ).timeout(const Duration(minutes: 5));
         firebaseUser = result?.user;
-      } else if (defaultTargetPlatform == TargetPlatform.windows) {
-        // Platform desktop Windows: gunakan DesktopAuthGateway (Loopback + Firebase Web Auth)
+      } else if (defaultTargetPlatform == TargetPlatform.windows ||
+          defaultTargetPlatform == TargetPlatform.linux) {
+        // Desktop Windows & Linux: gunakan DesktopAuthGateway (Loopback OAuth + PKCE)
         stage = 'desktop-gateway';
         final desktopAuth = await DesktopAuthGateway.signIn();
         if (desktopAuth == null || !current()) {
           return null; // Pengguna membatalkan login
         }
 
-        stage = 'firebase-credential';
         final rawDesktopIdToken = desktopAuth.idToken;
         if (rawDesktopIdToken != null && rawDesktopIdToken.isNotEmpty) {
           await VpsSessionStore.instance
               .exchangeGoogleIdToken(rawDesktopIdToken)
-              .timeout(const Duration(seconds: 4), onTimeout: () => false);
+              .timeout(const Duration(seconds: 6), onTimeout: () => false);
         }
+
+        if (!AppPlatform.supportsNativeFirebase ||
+            (_providedAuth == null && Firebase.apps.isEmpty)) {
+          final email = (desktopAuth.email ??
+                  await VpsSessionStore.instance.email ??
+                  '')
+              .trim()
+              .toLowerCase();
+          if (email.isEmpty || !current()) {
+            return null;
+          }
+          await rememberWebSessionOwner(email);
+          if (!current()) return null;
+          await establishVerifiedWebUser(
+            email,
+            displayName: desktopAuth.displayName,
+          );
+          if (!current()) return null;
+          await syncUserStatusWithVps(email);
+          if (!current()) return null;
+          final prefs = await SharedPreferences.getInstance();
+          if (!current()) return null;
+          await prefs.remove(explicitLogoutKey);
+          _setLogoutRequested(false);
+          return _activeWebUser;
+        }
+
+        stage = 'firebase-credential';
         final credential = GoogleAuthProvider.credential(
           accessToken: desktopAuth.accessToken,
           idToken: rawDesktopIdToken,
@@ -547,7 +576,7 @@ class AuthService {
         ).timeout(_authenticationTimeout);
         firebaseUser = userCredential?.user;
       } else {
-        // Platform desktop lain (Linux) langsung via Firebase OAuth Provider
+        // Platform fallback lain dengan Firebase SDK aktif
         final provider = GoogleAuthProvider();
         final userCredential = await _queueAuthMutation<UserCredential>(
           () => _auth.signInWithProvider(provider),
@@ -1417,7 +1446,9 @@ class AuthService {
     } catch (_) {}
 
     try {
-      if (kIsWeb || defaultTargetPlatform != TargetPlatform.windows) {
+      if (kIsWeb ||
+          (defaultTargetPlatform != TargetPlatform.windows &&
+              defaultTargetPlatform != TargetPlatform.linux)) {
         await _googleSignIn.signOut();
       }
     } catch (_) {}
@@ -1588,12 +1619,16 @@ class AuthService {
 
     // 5. Putuskan hubungan Google Sign In
     try {
-      if (kIsWeb || defaultTargetPlatform != TargetPlatform.windows) {
+      if (kIsWeb ||
+          (defaultTargetPlatform != TargetPlatform.windows &&
+              defaultTargetPlatform != TargetPlatform.linux)) {
         await _googleSignIn.disconnect();
       }
     } catch (_) {
       try {
-        if (kIsWeb || defaultTargetPlatform != TargetPlatform.windows) {
+        if (kIsWeb ||
+            (defaultTargetPlatform != TargetPlatform.windows &&
+                defaultTargetPlatform != TargetPlatform.linux)) {
           await _googleSignIn.signOut();
         }
       } catch (_) {}
@@ -1601,7 +1636,9 @@ class AuthService {
 
     // 6. Pastikan sign-out bersih
     try {
-      await _auth.signOut();
+      if (_providedAuth != null || Firebase.apps.isNotEmpty) {
+        await _auth.signOut();
+      }
     } catch (_) {}
   }
 }
