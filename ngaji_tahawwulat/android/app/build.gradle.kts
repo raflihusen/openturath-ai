@@ -51,6 +51,16 @@ android {
         versionName = flutter.versionName
     }
 
+    flavorDimensions += "channel"
+    productFlavors {
+        create("direct") {
+            dimension = "channel"
+        }
+        create("playstore") {
+            dimension = "channel"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true

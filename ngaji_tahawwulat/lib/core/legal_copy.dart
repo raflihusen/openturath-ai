@@ -81,10 +81,10 @@ abstract final class LegalCopy {
     ),
     LegalSection(
       id: 'terms_05',
-      title: '5. Akses Gratis, Pembelian Eksklusif, dan Aktivasi',
+      title: '5. Akses Gratis, Langganan Maktabah Pro, dan Pembelian Satuan',
       content:
-          'Sebanyak 43 kitab dalam katalog tersedia secara gratis tanpa biaya langganan, sedangkan kitab induk eksklusif seperti Syarh al-Usus wa al-Munthalaqat memerlukan pembelian satu kali atau aktivasi kode akses resmi.\n\n'
-          'Tidak ada penagihan otomatis berulang (no auto-debit) pada pembelian kitab. Harga dan cakupan kitab ditampilkan secara transparan sebelum Anda melakukan pembayaran melalui Midtrans atau menukarkan kode akses.',
+          'Sebanyak 43 kitab Arab dasar tetap tersedia gratis secara offline tanpa wajib login dan tanpa batas pencarian. Kitab induk Syarh al-Usus dapat dibeli satuan secara permanen atau dibuka selama berlangganan Maktabah Pro.\n\n'
+          'Langganan Maktabah Pro membuka edisi Thab\'ah Maktabah (Tahqiq), terjemahan Indonesia, Tautan Matan-Syarh, dan alat riset. Setelah berlangganan Pro selama 24 bulan berturut-turut, hak akses katalog yang telah terbit diberikan sebagai hak milik permanen (kebijakan Legacy).',
     ),
     LegalSection(
       id: 'terms_06',
@@ -278,8 +278,8 @@ abstract final class LegalCopy {
       id: 'privacy_11',
       title: '11. Hak Akses, Perbaikan, dan Penghapusan Akun',
       content:
-          'Anda berhak menghapus akun dan seluruh data mutalaah pribadi Anda langsung dari menu Pengaturan -> Hapus Akun secara Permanen, atau menghubungi $contactPrivacyEmail.\n\n'
-          'Penghapusan akun melalui menu Pengaturan langsung mencabut seluruh sesi, memutus perangkat, menghapus profil serta data sinkronisasi baca, dan membersihkan data akun lokal pada perangkat.',
+          'Anda berhak menghapus akun dan seluruh data mutalaah pribadi Anda langsung dari menu Profil -> Hapus Akun secara Permanen, melalui halaman web resmi https://maktabah.openturath.id/account-delete, atau dengan menghubungi $contactPrivacyEmail.\n\n'
+          'Penghapusan akun langsung mencabut seluruh sesi, memutus perangkat, menghapus profil serta data sinkronisasi baca, dan membersihkan data akun lokal pada perangkat.',
     ),
     LegalSection(
       id: 'privacy_12',
@@ -331,21 +331,21 @@ abstract final class LegalCopy {
   static const List<LegalSection> refundSections = [
     LegalSection(
       id: 'refund_01',
-      title: '1. Model Pembelian Satu Kali',
+      title: '1. Model Akses Gratis, Pro All-Access, dan Milik Satuan',
       content:
-          'Maktabah Fikih Tahawwulat menyediakan 43 kitab gratis sepenuhnya tanpa biaya. Pembelian hanya berlaku untuk kitab induk eksklusif berbayar (seperti Syarh al-Usus wa al-Munthalaqat).',
+          'Maktabah Fikih Tahawwulat menyediakan 43 kitab dasar gratis sepenuhnya tanpa biaya. Pengguna dapat memilih membeli kitab eksklusif secara satuan permanen (seperti Syarh al-Usus) atau berlangganan Maktabah Pro untuk edisi Tahqiq, terjemahan, dan alat riset.',
     ),
     LegalSection(
       id: 'refund_02',
-      title: '2. Metode Pembayaran dan Kode Akses',
+      title: '2. Metode Pembayaran Direct, Google Play, dan Kode Wakaf',
       content:
-          'Pembelian daring di dalam aplikasi diproses resmi melalui Midtrans (QRIS, Transfer Bank/Virtual Account, dan dompet digital yang tersedia). Aktivasi pembelian dari majelis atau WhatsApp resmi juga dapat dilakukan melalui penukaran Kode Akses.',
+          'Pada kanal distribusi Direct, pembayaran diproses melalui Midtrans (khusus QRIS dan dompet digital untuk paket bulanan di bawah Rp 50.000, serta tambahan Virtual Account untuk paket 6 bulan, tahunan, dan beli putus) atau kode akses/wakaf resmi. Pada Google Play Store, pembayaran dan langganan dikelola melalui Google Play Billing.',
     ),
     LegalSection(
       id: 'refund_03',
-      title: '3. Tanpa Perpanjangan Otomatis (Manual)',
+      title: '3. Perpanjangan Manual Jalur Direct vs Otomatis Google Play',
       content:
-          'Pembelian akses kitab berlaku secara permanen untuk edisi tersebut melalui pembayaran satu kali atau aktivasi manual, tanpa penagihan otomatis berulang (no auto-debit).',
+          'Pembelian kitab satuan dan pembayaran Midtrans jalur Direct berlaku manual tanpa penagihan otomatis berulang (tanpa auto-debit). Khusus langganan melalui Google Play Billing, perpanjangan otomatis mengikuti pengaturan akun Google Play Anda dan dapat dibatalkan kapan saja sebelum tanggal tagih berikutnya.',
     ),
     LegalSection(
       id: 'refund_04',

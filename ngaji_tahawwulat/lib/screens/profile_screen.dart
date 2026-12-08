@@ -5,6 +5,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../core/app_config.dart';
 import '../core/app_snackbar.dart';
+import '../core/channel_policy.dart';
 import '../core/design/ot_buttons.dart';
 import '../core/design/ot_colors.dart';
 import '../core/design/ot_radius.dart';
@@ -797,31 +798,49 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    hasFullAccess
+                                    _user?.hasLegacy24m == true
                                         ? Loc.pick(
-                                            'Akses semua $_totalBooksCount kitab',
-                                            'Full access to all $_totalBooksCount volumes',
-                                            'وصول كامل لجميع الكتب ($_totalBooksCount)',
+                                            'Milik Permanen 24 Bulan (Legacy) · $_totalBooksCount kitab',
+                                            '24-Month Legacy Permanent · $_totalBooksCount volumes',
+                                            'تمليك دائم ٢٤ شهرًا · $_totalBooksCount كتابًا',
                                           )
-                                        : Loc.pick(
-                                            'Akses $_freeBooksCount kitab Fikih Tahawwulat',
-                                            '$_freeBooksCount Fiqh al-Tahawwulat volumes open',
-                                            '$_freeBooksCount كتابًا متاحًا مجانًا',
-                                          ),
+                                        : (_user?.hasProAccess == true
+                                            ? Loc.pick(
+                                                'Maktabah Pro Aktif · Semua $_totalBooksCount kitab & fitur riset',
+                                                'Maktabah Pro Active · All $_totalBooksCount volumes & tools',
+                                                'مكتبة برو مفعّلة · جميع الكتب ($_totalBooksCount)',
+                                              )
+                                            : (hasFullAccess
+                                                ? Loc.pick(
+                                                    'Akses semua $_totalBooksCount kitab',
+                                                    'Full access to all $_totalBooksCount volumes',
+                                                    'وصول كامل لجميع الكتب ($_totalBooksCount)',
+                                                  )
+                                                : Loc.pick(
+                                                    'Akses $_freeBooksCount kitab Fikih Tahawwulat',
+                                                    '$_freeBooksCount Fiqh al-Tahawwulat volumes open',
+                                                    '$_freeBooksCount كتابًا متاحًا مجانًا',
+                                                  ))),
                                     style: OTTypography.bodyMedium(color: primary),
                                   ),
                                   Text(
-                                    hasFullAccess
+                                    _user?.hasProAccess == true
                                         ? Loc.pick(
-                                            'Termasuk Syarh al-Usus & brankas offline penuh',
-                                            'Includes Syarh al-Usus & full encrypted vault',
-                                            'يشمل شرح الأسس والمنطلقات كاملة',
+                                            'Thab\'ah Maktabah Tahqiq, Terjemahan, & Syarh al-Usus terbuka',
+                                            'Tahqiq editions, Indonesian translations & Syarh al-Usus unlocked',
+                                            'تشمل الطبعة المحقّقة والترجمة وشرح الأسس',
                                           )
-                                        : Loc.pick(
-                                            'Aktifkan Edisi Eksklusif Syarh al-Usus',
-                                            'Unlock Syarh al-Usus Exclusive Edition',
-                                            'افتح الإصدار الخاص لشرح الأسس',
-                                          ),
+                                        : (hasFullAccess
+                                            ? Loc.pick(
+                                                'Termasuk Syarh al-Usus & brankas offline penuh',
+                                                'Includes Syarh al-Usus & full encrypted vault',
+                                                'يشمل شرح الأسس والمنطلقات كاملة',
+                                              )
+                                            : Loc.pick(
+                                                'Tingkatkan ke Maktabah Pro atau miliki Syarh al-Usus permanen',
+                                                'Upgrade to Maktabah Pro or own Syarh al-Usus permanently',
+                                                'اشترك في برو أو اقتنِ شرح الأسس بشكل دائم',
+                                              )),
                                     style: OTTypography.caption(color: secondary),
                                   ),
                                 ],
@@ -865,36 +884,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     ),
                                   ),
                                 ),
-                              const SizedBox(height: OTSpacing.sm),
-                              SizedBox(
-                                height: 44,
-                                child: FilledButton.icon(
-                                  style: OTButtons.compactTonal(dark),
-                                  onPressed: () async {
-                                    if (_user == null) {
-                                      AppSnackBar.show(
+                              if (AppChannelPolicy.allowRedeemAccessCodeUi) ...[
+                                const SizedBox(height: OTSpacing.sm),
+                                SizedBox(
+                                  height: 44,
+                                  child: FilledButton.icon(
+                                    style: OTButtons.compactTonal(dark),
+                                    onPressed: () async {
+                                      if (_user == null) {
+                                        AppSnackBar.show(
+                                          context,
+                                          message: Loc.tr('redeemSignInFirst'),
+                                        );
+                                        await Navigator.of(context)
+                                            .pushNamed(AppRoutes.login);
+                                        return;
+                                      }
+                                      await RedeemCodeSheet.show(
                                         context,
-                                        message: Loc.tr('redeemSignInFirst'),
+                                        onSuccess: _load,
                                       );
-                                      await Navigator.of(context)
-                                          .pushNamed(AppRoutes.login);
-                                      return;
-                                    }
-                                    await RedeemCodeSheet.show(
-                                      context,
-                                      onSuccess: _load,
-                                    );
-                                  },
-                                  icon: const Icon(Icons.confirmation_number_outlined, size: 17),
-                                  label: Text(
-                                    Loc.pick(
-                                      'Gunakan kode akses',
-                                      'Redeem access code',
-                                      'استخدام رمز التفعيل',
+                                    },
+                                    icon: const Icon(Icons.confirmation_number_outlined, size: 17),
+                                    label: Text(
+                                      Loc.pick(
+                                        'Gunakan kode akses',
+                                        'Redeem access code',
+                                        'استخدام رمز التفعيل',
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
+                              ],
                             ],
                           ),
                         ),

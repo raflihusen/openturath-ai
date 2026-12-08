@@ -32,6 +32,104 @@ class MaktabahApiException implements Exception {
   String toString() => 'MaktabahApiException($statusCode/$reason): $message';
 }
 
+class MaktabahProPlan {
+  final String planId;
+  final String titleId;
+  final String subtitleId;
+  final int priceIdr;
+  final int regularPriceIdr;
+  final int playPriceIdr;
+  final int durationDays;
+  final int monthsCredited;
+  final String playProductId;
+  final bool isIntro;
+  final bool isFeatured;
+  final bool nonVaOnly;
+
+  const MaktabahProPlan({
+    required this.planId,
+    required this.titleId,
+    required this.subtitleId,
+    required this.priceIdr,
+    required this.regularPriceIdr,
+    required this.playPriceIdr,
+    required this.durationDays,
+    required this.monthsCredited,
+    required this.playProductId,
+    this.isIntro = false,
+    this.isFeatured = false,
+    this.nonVaOnly = false,
+  });
+
+  factory MaktabahProPlan.fromJson(Map<String, dynamic> j) => MaktabahProPlan(
+        planId: (j['plan_id'] ?? '').toString(),
+        titleId: (j['title_id'] ?? '').toString(),
+        subtitleId: (j['subtitle_id'] ?? '').toString(),
+        priceIdr: (j['price_idr'] as num?)?.toInt() ?? 0,
+        regularPriceIdr: (j['regular_price_idr'] as num?)?.toInt() ?? 0,
+        playPriceIdr: (j['play_price_idr'] as num?)?.toInt() ??
+            (j['price_idr'] as num?)?.toInt() ??
+            0,
+        durationDays: (j['duration_days'] as num?)?.toInt() ?? 30,
+        monthsCredited: (j['months_credited'] as num?)?.toInt() ?? 1,
+        playProductId: (j['play_product_id'] ?? '').toString(),
+        isIntro: j['is_intro'] == true,
+        isFeatured: j['is_featured'] == true,
+        nonVaOnly: j['non_va_only'] == true,
+      );
+
+  static const List<MaktabahProPlan> defaultCatalog = [
+    MaktabahProPlan(
+      planId: 'pro_yearly',
+      titleId: 'Maktabah Pro — Tahunan',
+      subtitleId: 'Paket utama · hemat ~43% & menuju milik permanen 24 bulan',
+      priceIdr: 199000,
+      regularPriceIdr: 348000,
+      playPriceIdr: 249000,
+      durationDays: 365,
+      monthsCredited: 12,
+      playProductId: 'maktabah_pro_yearly',
+      isFeatured: true,
+    ),
+    MaktabahProPlan(
+      planId: 'pro_semiannual',
+      titleId: 'Maktabah Pro — 6 Bulan',
+      subtitleId: 'Ideal untuk 1 semester kajian & penelitian majelis',
+      priceIdr: 139000,
+      regularPriceIdr: 174000,
+      playPriceIdr: 169000,
+      durationDays: 180,
+      monthsCredited: 6,
+      playProductId: 'maktabah_pro_semiannual',
+    ),
+    MaktabahProPlan(
+      planId: 'pro_monthly',
+      titleId: 'Maktabah Pro — Bulanan',
+      subtitleId: 'Pembayaran Direct khusus QRIS & dompet digital (non-VA)',
+      priceIdr: 29000,
+      regularPriceIdr: 29000,
+      playPriceIdr: 35000,
+      durationDays: 30,
+      monthsCredited: 1,
+      playProductId: 'maktabah_pro_monthly',
+      nonVaOnly: true,
+    ),
+    MaktabahProPlan(
+      planId: 'pro_intro',
+      titleId: 'Maktabah Pro — Bulan Pertama',
+      subtitleId: 'Harga intro bulan ke-1 (pengganti free trial)',
+      priceIdr: 9000,
+      regularPriceIdr: 29000,
+      playPriceIdr: 9000,
+      durationDays: 30,
+      monthsCredited: 1,
+      playProductId: 'maktabah_pro_monthly',
+      isIntro: true,
+      nonVaOnly: true,
+    ),
+  ];
+}
+
 class MaktabahSessionUser {
   final String email;
   final String name;
@@ -41,6 +139,16 @@ class MaktabahSessionUser {
   final int maxDevices;
   final bool hasPassword;
   final List<String> ownedBookIds;
+  final List<String> permanentOwnedBookIds;
+  final bool isPro;
+  final String proPlanId;
+  final String proSource;
+  final String proStatus;
+  final String? proExpiresAt;
+  final bool autoRenew;
+  final int proMonthsAccumulated;
+  final bool hasLegacy24m;
+  final bool eligibleForIntro;
 
   const MaktabahSessionUser({
     required this.email,
@@ -51,12 +159,32 @@ class MaktabahSessionUser {
     this.maxDevices = 3,
     this.hasPassword = false,
     this.ownedBookIds = const [],
+    this.permanentOwnedBookIds = const [],
+    this.isPro = false,
+    this.proPlanId = '',
+    this.proSource = '',
+    this.proStatus = 'none',
+    this.proExpiresAt,
+    this.autoRenew = false,
+    this.proMonthsAccumulated = 0,
+    this.hasLegacy24m = false,
+    this.eligibleForIntro = true,
   });
+
+  bool get hasProAccess => isPro || isVip || hasLegacy24m;
 
   factory MaktabahSessionUser.fromJson(Map<String, dynamic> j) {
     final roleStr = (j['role'] ?? 'reader').toString().trim().toLowerCase();
     final rawAdmin = j['is_admin'];
     final resolvedAdmin = rawAdmin is bool ? rawAdmin : roleStr == 'admin';
+    final owned = (j['owned_book_ids'] as List? ?? [])
+        .map((e) => e.toString())
+        .toList();
+    final permOwned = j['permanent_owned_book_ids'] is List
+        ? (j['permanent_owned_book_ids'] as List)
+            .map((e) => e.toString())
+            .toList()
+        : owned;
     return MaktabahSessionUser(
       email: (j['email'] ?? '').toString().trim().toLowerCase(),
       name: (j['name'] ?? '').toString(),
@@ -65,9 +193,17 @@ class MaktabahSessionUser {
       isAdmin: resolvedAdmin,
       maxDevices: ((j['max_devices'] as num?)?.toInt() ?? 3).clamp(3, 99),
       hasPassword: j['has_password'] == true,
-      ownedBookIds: (j['owned_book_ids'] as List? ?? [])
-          .map((e) => e.toString())
-          .toList(),
+      ownedBookIds: owned,
+      permanentOwnedBookIds: permOwned,
+      isPro: j['is_pro'] == true || j['is_vip'] == true || resolvedAdmin,
+      proPlanId: (j['pro_plan_id'] ?? '').toString(),
+      proSource: (j['pro_source'] ?? '').toString(),
+      proStatus: (j['pro_status'] ?? 'none').toString(),
+      proExpiresAt: j['pro_expires_at']?.toString(),
+      autoRenew: j['auto_renew'] == true,
+      proMonthsAccumulated: (j['pro_months_accumulated'] as num?)?.toInt() ?? 0,
+      hasLegacy24m: j['has_legacy_24m'] == true,
+      eligibleForIntro: j['eligible_for_intro'] != false,
     );
   }
 
@@ -80,17 +216,29 @@ class MaktabahSessionUser {
         'max_devices': maxDevices,
         'has_password': hasPassword,
         'owned_book_ids': ownedBookIds,
+        'permanent_owned_book_ids': permanentOwnedBookIds,
+        'is_pro': isPro,
+        'pro_plan_id': proPlanId,
+        'pro_source': proSource,
+        'pro_status': proStatus,
+        'pro_expires_at': proExpiresAt,
+        'auto_renew': autoRenew,
+        'pro_months_accumulated': proMonthsAccumulated,
+        'has_legacy_24m': hasLegacy24m,
+        'eligible_for_intro': eligibleForIntro,
       };
 }
 
 class MaktabahCatalogSnapshot {
   final List<MaktabahBook> books;
   final List<MaktabahBundle> bundles;
+  final List<MaktabahProPlan> proPlans;
   final String ed25519PubB64;
 
   const MaktabahCatalogSnapshot({
     required this.books,
     required this.bundles,
+    this.proPlans = const [],
     required this.ed25519PubB64,
   });
 }
@@ -552,10 +700,18 @@ class MaktabahApiService {
               b.footnotesCount > 0 ? b.footnotesCount : existing.footnotesCount,
           tocCount: b.tocCount > 0 ? b.tocCount : existing.tocCount,
           hasReflow: existing.hasReflow && b.hasReflow,
+          hasTahqiq: b.hasTahqiq || existing.hasTahqiq,
+          tahqiqVersion: b.tahqiqVersion.isNotEmpty
+              ? b.tahqiqVersion
+              : existing.tahqiqVersion,
+          hasTranslation: b.hasTranslation || existing.hasTranslation,
+          proIncluded: b.proIncluded,
           isFree: existing.isFree ||
               BundledFreeBookKeys.hasKey(b.bookId) ||
               (b.isFree && b.bookId != 'syarh_al_usus'),
           isOwned: b.isOwned || existing.isOwned,
+          isPermanentlyOwned:
+              b.isPermanentlyOwned || existing.isPermanentlyOwned,
           priceIdr: b.priceIdr,
           regularPriceIdr: b.regularPriceIdr,
           priceUsd: b.priceUsd,
@@ -588,6 +744,9 @@ class MaktabahApiService {
     return MaktabahCatalogSnapshot(
       books: [for (final id in orderedIds) byId[id]!],
       bundles: [for (final id in bundleOrder) bundleMap[id]!],
+      proPlans: incoming.proPlans.isNotEmpty
+          ? incoming.proPlans
+          : base.proPlans,
       ed25519PubB64: incoming.ed25519PubB64.isNotEmpty
           ? incoming.ed25519PubB64
           : base.ed25519PubB64,
@@ -617,10 +776,15 @@ class MaktabahApiService {
           .whereType<Map>()
           .map((e) => MaktabahBundle.fromJson(Map<String, dynamic>.from(e)))
           .toList();
+      final proPlans = (data['pro_plans'] as List? ?? [])
+          .whereType<Map>()
+          .map((e) => MaktabahProPlan.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
 
       final remoteSnap = MaktabahCatalogSnapshot(
         books: books,
         bundles: bundles,
+        proPlans: proPlans,
         ed25519PubB64: pub,
       );
       final merged = _mergeSnapshots(bundled, remoteSnap);
@@ -890,6 +1054,41 @@ class MaktabahApiService {
         )
         .timeout(const Duration(seconds: 10));
     return _parseBodyOrThrow(res);
+  }
+
+  Future<List<MaktabahProPlan>> fetchPlans() async {
+    try {
+      final res = await _client
+          .get(_uri('/plans'), headers: await _headers())
+          .timeout(const Duration(seconds: 10));
+      final data = _parseBodyOrThrow(res);
+      final parsed = (data['plans'] as List? ?? [])
+          .whereType<Map>()
+          .map((e) => MaktabahProPlan.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+      if (parsed.isNotEmpty) return parsed;
+    } catch (_) {}
+    return MaktabahProPlan.defaultCatalog;
+  }
+
+  Future<MaktabahSessionUser> verifyGooglePlayPurchase({
+    required String productId,
+    required String purchaseToken,
+    String orderId = '',
+  }) async {
+    final res = await _client
+        .post(
+          _uri('/billing/google-play/verify'),
+          headers: await _headers(),
+          body: jsonEncode({
+            'product_id': productId,
+            'purchase_token': purchaseToken,
+            'order_id': orderId,
+          }),
+        )
+        .timeout(const Duration(seconds: 15));
+    _parseBodyOrThrow(res);
+    return (await refreshMe()) ?? currentUserNotifier.value!;
   }
 
   /// Silent refresh lisensi Ed25519 di latar belakang bila sisa masa tenggang < 45 hari.

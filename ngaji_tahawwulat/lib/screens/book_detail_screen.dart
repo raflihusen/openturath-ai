@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/app_snackbar.dart';
+import '../core/channel_policy.dart';
 import '../core/design/ot_colors.dart';
 import '../core/design/ot_motion.dart';
 import '../core/design/ot_radius.dart';
@@ -19,6 +20,7 @@ import '../services/offline_license_service.dart';
 import '../services/otbook_search_service.dart';
 import '../services/otbook_vault_service.dart';
 import '../services/payment_service.dart';
+import '../services/play_billing_service.dart';
 import '../services/reading_progress_service.dart';
 import '../widgets/book_cover_frame.dart';
 import '../widgets/book_detail_parts.dart';
@@ -264,22 +266,35 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     }
     setState(() => _purchasing = true);
     try {
-      final session = await _paymentService.createCheckoutSession(
-        itemType: 'book',
-        itemId: _book.bookId,
-        name: user.name,
-      );
-      if (!mounted) return;
-      final paid = await PaymentCheckoutSheet.show(
-        context,
-        paymentUrl: session['paymentUrl'].toString(),
-        invoiceNumber: session['invoiceNumber'].toString(),
-        trxId: session['trxId']?.toString(),
-        planTitle: _book.titleId,
-        amount: _book.priceIdr,
-        regularAmount: _book.regularPriceIdr,
-      );
-      if (paid == true && mounted) {
+      bool paid = false;
+      if (AppChannelPolicy.usePlayBilling) {
+        final productId = _book.bookId == 'syarh_al_usus'
+            ? 'syarh_al_usus_permanent'
+            : _book.bookId;
+        await PlayBillingService().purchaseAndVerify(
+          productId: productId,
+          isSubscription: false,
+        );
+        paid = true;
+      } else {
+        final session = await _paymentService.createCheckoutSession(
+          itemType: 'book',
+          itemId: _book.bookId,
+          name: user.name,
+        );
+        if (!mounted) return;
+        paid = (await PaymentCheckoutSheet.show(
+              context,
+              paymentUrl: session['paymentUrl'].toString(),
+              invoiceNumber: session['invoiceNumber'].toString(),
+              trxId: session['trxId']?.toString(),
+              planTitle: _book.titleId,
+              amount: _book.priceIdr,
+              regularAmount: _book.regularPriceIdr,
+            )) ==
+            true;
+      }
+      if (paid && mounted) {
         await _refreshStatus();
         if (!mounted) return;
         await PaymentSuccessDialog.show(
@@ -674,16 +689,17 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                         '${Loc.pick('Beli', 'Acquire', 'اقتناء')} · ${ProductPricing.formatLocalPrice(_book.priceIdr)}',
                       ),
               ),
-              OutlinedButton(
-                onPressed: _openRedeemCode,
-                child: Text(
-                  Loc.pick(
-                    'Punya Kode Akses?',
-                    'Redeem Code',
-                    'تفعيل رمز وصول',
+              if (AppChannelPolicy.allowRedeemAccessCodeUi)
+                OutlinedButton(
+                  onPressed: _openRedeemCode,
+                  child: Text(
+                    Loc.pick(
+                      'Punya Kode Akses?',
+                      'Redeem Code',
+                      'تفعيل رمز وصول',
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
         ],
