@@ -837,11 +837,56 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ? 'A referenced classical Islamic scholarship assistant across madhhabs — spanning Fiqh, Usul al-Fiqh, Qawaid, Tafsir, Hadith, Aqidah, and Fiqh al-Tahawwulat. Friends can try 7 Khazanah Ulama AIs for free.'
                     : 'Asisten riset dan tanya-jawab kitab turats klasik lintas mazhab berbasis rujukan asli — mencakup Fikih 4 Mazhab, Usul Fikih, Qawaid, Tafsir, Hadis, Akidah, hingga Fikih Tahawwulat. Sahabat Anda langsung bisa mencoba 7 AI Khazanah Ulama secara gratis.');
 
-            final benefitLine = Loc.isArabic
-                ? 'يحصل صديقك على +٧ إلى +٣٠ يومًا عند أول اشتراك، وتُضاف لك أيام إضافية تلقائيًا.'
+            final benefitHeader = Loc.isArabic
+                ? 'مزايا الدعوة'
                 : (Loc.language == 'en'
-                    ? 'Friends get +7 to +30 bonus days on first purchase; you earn extra days automatically.'
-                    : 'Sahabat mendapat +7 s/d +30 hari pada pembelian pertama, dan Anda mendapat ekstra hari otomatis.');
+                    ? 'What you both get'
+                    : 'Keuntungan untuk Anda & Sahabat');
+
+            final benefitBullets = Loc.isArabic
+                ? const [
+                    (
+                      'لصديقك:',
+                      'تجربة ٧ ذكاءات مجانًا، وإضافة +٧ أيام (شهر)، +١٤ يومًا (٦ أشهر)، أو +٣٠ يومًا (سنة) على أول اشتراك.'
+                    ),
+                    (
+                      'لك أنت:',
+                      'مكافأة بقيمة ٢٥٪ من اشتراك صديقك الأول — تُضاف كأيام إضافية تلقائيًا إذا كان اشتراكك نشطًا، أو كرصيد خصم عند اشتراكك.'
+                    ),
+                    (
+                      'التفعيل:',
+                      'تُصرف تلقائيًا بعد فترة تحقق مدتها ٧ أيام (بحد أقصى ١٢ دعوة في السنة).'
+                    ),
+                  ]
+                : (Loc.language == 'en'
+                    ? const [
+                        (
+                          'For your friend:',
+                          'Try 7 AIs free, plus +7 days (1m), +14 days (6m), or +30 days (12m) on their first purchase.'
+                        ),
+                        (
+                          'For you:',
+                          '25% reward of their first plan — added automatically as extra access days if subscribed, or as referral credit for your next checkout.'
+                        ),
+                        (
+                          'Payout:',
+                          'Credited automatically after a 7-day verification window (up to 12 referrals/year).'
+                        ),
+                      ]
+                    : const [
+                        (
+                          'Untuk sahabat:',
+                          'Coba gratis 7 AI Khazanah Ulama, ditambah bonus +7 hari (paket 1 bln), +14 hari (6 bln), atau +30 hari (12 bln) di pembelian pertama.'
+                        ),
+                        (
+                          'Untuk Anda:',
+                          'Mendapat imbalan senilai 25% dari paket pertama sahabat — otomatis menambah ekstra hari akses bila berlangganan, atau menjadi kredit referral saat Anda checkout nanti.'
+                        ),
+                        (
+                          'Pencairan:',
+                          'Masuk otomatis setelah masa verifikasi 7 hari (maks. 12 undangan per tahun).'
+                        ),
+                      ]);
 
             return Dialog(
               backgroundColor: surface,
@@ -895,13 +940,52 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           height: 1.6,
                         ),
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 16),
                       Text(
-                        benefitLine,
-                        style: OTTypography.caption(color: ink).copyWith(
-                          height: 1.5,
-                        ),
+                        benefitHeader,
+                        style: OTTypography.captionMedium(color: ink),
                       ),
+                      const SizedBox(height: 8),
+                      for (final item in benefitBullets)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsetsDirectional.only(
+                                    top: 7, end: 8),
+                                child: Container(
+                                  width: 4,
+                                  height: 4,
+                                  decoration: BoxDecoration(
+                                    color: ink,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                child: Text.rich(
+                                  TextSpan(
+                                    children: [
+                                      TextSpan(
+                                        text: '${item.$1} ',
+                                        style: OTTypography.captionMedium(
+                                                color: ink)
+                                            .copyWith(height: 1.5),
+                                      ),
+                                      TextSpan(
+                                        text: item.$2,
+                                        style: OTTypography.caption(color: muted)
+                                            .copyWith(height: 1.5),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
 
                       const SizedBox(height: 20),
                       Divider(height: 1, color: borderSubtle),
