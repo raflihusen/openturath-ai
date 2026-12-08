@@ -12,11 +12,12 @@ import '../core/localization.dart';
 import '../models/maktabah_book.dart';
 import '../services/maktabah_api_service.dart';
 import '../services/reading_progress_service.dart';
+import '../services/scholar_workspace_service.dart';
 import '../widgets/bookstore_surfaces.dart';
 import 'main_shell_screen.dart';
 import 'secure_book_reader_screen.dart';
 
-enum _BookmarkTab { bookmarks, notes }
+enum _BookmarkTab { bookmarks, notes, dossiers, murajaah }
 
 class BookmarkScreen extends StatefulWidget {
   const BookmarkScreen({super.key});
@@ -27,9 +28,12 @@ class BookmarkScreen extends StatefulWidget {
 
 class _BookmarkScreenState extends State<BookmarkScreen> {
   final ReadingProgressService _progressService = ReadingProgressService();
+  final ScholarWorkspaceService _workspace = ScholarWorkspaceService.instance;
   List<BookPageBookmark> _bookmarks = const [];
   List<BookPageNote> _notes = const [];
   List<MaktabahBook> _books = [MaktabahBook.syarhAlUsusFallback];
+  List<DossierFolder> _dossiers = const [];
+  List<MurajaahCard> _murajaahQueue = const [];
   _BookmarkTab _tab = _BookmarkTab.bookmarks;
   bool _loading = true;
   String? _loadError;
@@ -48,16 +52,32 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
     try {
       final bm = await _progressService.loadBookmarks();
       final notes = await _progressService.loadNotes();
-      final catalog = await MaktabahApiService.instance.loadCachedCatalog() ??
-          await MaktabahApiService.instance.loadBundledCatalog();
+      final dossiers = await _workspace.loadDossiers();
+      final queue = await _workspace.generateDailyMurajaahQueue(
+        bookmarks: bm,
+        notes: notes,
+        books: _books,
+      );
       if (!mounted) return;
       setState(() {
         _bookmarks = bm;
         _notes = notes;
-        if (catalog != null && catalog.books.isNotEmpty) {
-          _books = catalog.books;
-        }
+        _dossiers = dossiers;
+        _murajaahQueue = queue;
         _loading = false;
+      });
+      final catalog = await MaktabahApiService.instance.loadCachedCatalog() ??
+          await MaktabahApiService.instance.loadBundledCatalog();
+      if (!mounted || catalog == null || catalog.books.isEmpty) return;
+      final refreshedQueue = await _workspace.generateDailyMurajaahQueue(
+        bookmarks: bm,
+        notes: notes,
+        books: catalog.books,
+      );
+      if (!mounted) return;
+      setState(() {
+        _books = catalog.books;
+        _murajaahQueue = refreshedQueue;
       });
     } catch (_) {
       if (!mounted) return;
@@ -169,6 +189,22 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
                         'الملاحظات (${toArabicIndicDigits(_notes.length)})',
                       ),
                     ),
+                    (
+                      value: _BookmarkTab.dossiers,
+                      label: Loc.pick(
+                        'Majelis (${_dossiers.length})',
+                        'Dossiers (${_dossiers.length})',
+                        'المجالس (${toArabicIndicDigits(_dossiers.length)})',
+                      ),
+                    ),
+                    (
+                      value: _BookmarkTab.murajaah,
+                      label: Loc.pick(
+                        'Muraja\'ah (${_murajaahQueue.length})',
+                        'Review (${_murajaahQueue.length})',
+                        'المراجعة (${toArabicIndicDigits(_murajaahQueue.length)})',
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -187,8 +223,12 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
                 )
               else if (_tab == _BookmarkTab.bookmarks)
                 _buildBookmarksList(dark, primary, secondary)
+              else if (_tab == _BookmarkTab.notes)
+                _buildNotesList(dark, primary, secondary)
+              else if (_tab == _BookmarkTab.dossiers)
+                _buildDossiersSection(dark, primary, secondary)
               else
-                _buildNotesList(dark, primary, secondary),
+                _buildMurajaahSection(dark, primary, secondary),
             ],
           ),
         ),
@@ -296,6 +336,23 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
                   ),
                 ],
               ),
+            ),
+            IconButton(
+              tooltip: Loc.pick(
+                'Simpan ke Lembar Majelis',
+                'Add to Dossier',
+                'إضافة إلى ملف المجلس',
+              ),
+              onPressed: () => _addToDossier(
+                bookId: bm.bookId,
+                bookTitle: bm.bookTitle,
+                chapterTitle: bm.chapterTitle,
+                printedPage: bm.printedPage,
+                pdfPage: bm.pdfPage,
+                arabicQuote: bm.chapterTitle,
+                noteText: bm.label,
+              ),
+              icon: Icon(Icons.folder_copy_outlined, size: 19, color: primary),
             ),
             IconButton(
               tooltip: Loc.pick('Hapus markah', 'Remove bookmark', 'إزالة العلامة'),
@@ -407,6 +464,25 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
                   ),
                 ),
                 IconButton(
+                  tooltip: Loc.pick(
+                    'Simpan ke Lembar Majelis',
+                    'Add to Dossier',
+                    'إضافة إلى ملف المجلس',
+                  ),
+                  onPressed: () => _addToDossier(
+                    bookId: note.bookId,
+                    bookTitle: note.bookId,
+                    chapterTitle: note.chapterTitle,
+                    printedPage: note.printedPage,
+                    pdfPage: note.pdfPage,
+                    arabicQuote: note.chapterTitle,
+                    noteText: note.title.isNotEmpty
+                        ? '${note.title}: ${note.body}'
+                        : note.body,
+                  ),
+                  icon: Icon(Icons.folder_copy_outlined, size: 18, color: primary),
+                ),
+                IconButton(
                   tooltip: Loc.pick('Hapus catatan', 'Delete note', 'حذف الملاحظة'),
                   onPressed: () async {
                     final removed = note;
@@ -454,6 +530,305 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _createDossierDialog() async {
+    final ctrl = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          Loc.pick('Buat Lembar Majelis', 'Create Study Dossier', 'إنشاء ملف مجلس'),
+        ),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          decoration: InputDecoration(
+            hintText: Loc.pick(
+              'Mis. Kajian Pekan Ahad — Fikih Mawaqif',
+              'e.g. Sunday Lecture — Fiqh Mawaqif',
+              'مثال: درس الأحد — فقه المواقف',
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(Loc.pick('Batal', 'Cancel', 'إلغاء')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(ctrl.text),
+            child: Text(Loc.pick('Buat', 'Create', 'إنشاء')),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (name != null && name.trim().isNotEmpty) {
+      await _workspace.createDossier(name);
+      await _load();
+    }
+  }
+
+  Future<void> _addToDossier({
+    required String bookId,
+    required String bookTitle,
+    required String chapterTitle,
+    required int printedPage,
+    required int pdfPage,
+    required String arabicQuote,
+    required String noteText,
+  }) async {
+    var folders = await _workspace.loadDossiers();
+    if (folders.isEmpty) {
+      final created = await _workspace.createDossier(
+        Loc.pick('Lembar Kajian Utama', 'Primary Dossier', 'الملف الرئيسي'),
+      );
+      folders = [created];
+    }
+    final resolvedTitle = _books
+        .where((b) => b.bookId == bookId)
+        .map((b) => b.titleId)
+        .firstOrNull ??
+        bookTitle;
+    final entry = DossierEntry(
+      id: 'ent_${DateTime.now().microsecondsSinceEpoch}',
+      bookId: bookId,
+      bookTitle: resolvedTitle,
+      chapterTitle: chapterTitle,
+      printedPage: printedPage,
+      pdfPage: pdfPage,
+      arabicQuote: arabicQuote,
+      translationOrNote: noteText,
+      createdAt: DateTime.now().toUtc().toIso8601String(),
+    );
+    await _workspace.addEntryToDossier(folders.first.id, entry);
+    await _load();
+    if (!mounted) return;
+    AppSnackBar.show(
+      context,
+      message: Loc.pick(
+        'Disimpan ke Lembar Majelis "${folders.first.title}".',
+        'Saved to dossier "${folders.first.title}".',
+        'تم الحفظ في ملف المجلس "${folders.first.title}".',
+      ),
+    );
+  }
+
+  Widget _buildDossiersSection(bool dark, Color primary, Color secondary) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: OTSpacing.sm,
+          runSpacing: OTSpacing.sm,
+          children: [
+            Text(
+              Loc.pick(
+                'Kumpulkan ibarah & catatan menjadi berkas siap bagikan',
+                'Collect quotes & notes into shareable study dossiers',
+                'اجمع النصوص والفوائد في ملفات جاهزة للمشاركة',
+              ),
+              style: OTTypography.caption(color: secondary),
+            ),
+            FilledButton.icon(
+              onPressed: _createDossierDialog,
+              icon: const Icon(Icons.create_new_folder_outlined, size: 17),
+              label: Text(
+                Loc.pick('Folder Baru', 'New Dossier', 'ملف جديد'),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: OTSpacing.md),
+        if (_dossiers.isEmpty)
+          QuietStateView.empty(
+            icon: Icons.folder_copy_outlined,
+            title: Loc.pick(
+              'Belum ada Lembar Majelis',
+              'No study dossiers yet',
+              'لا توجد ملفات مجالس بعد',
+            ),
+            message: Loc.pick(
+              'Buat folder kajian baru atau tekan ikon folder pada Markah/Catatan Anda.',
+              'Create a dossier or tap the folder icon on any bookmark/note.',
+              'أنشئ ملفًا جديدًا أو اضغط أيقونة المجلد في الفواصل.',
+            ),
+          )
+        else
+          for (final d in _dossiers) ...[
+            QuietSurfaceCard(
+              padding: const EdgeInsets.all(OTSpacing.base),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          d.title,
+                          style: OTTypography.cardTitle(color: primary),
+                        ),
+                      ),
+                      Text(
+                        Loc.pick(
+                          '${d.entries.length} butir',
+                          '${d.entries.length} items',
+                          '${toArabicIndicDigits(d.entries.length)} فقرة',
+                        ),
+                        style: OTTypography.caption(color: secondary),
+                      ),
+                      IconButton(
+                        tooltip: Loc.pick('Hapus folder', 'Delete', 'حذف'),
+                        onPressed: () async {
+                          await _workspace.deleteDossier(d.id);
+                          await _load();
+                        },
+                        icon: Icon(
+                          Icons.delete_outline_rounded,
+                          size: 18,
+                          color: OTColors.destructive(dark),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: OTSpacing.sm),
+                  Wrap(
+                    spacing: OTSpacing.sm,
+                    runSpacing: OTSpacing.sm,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: d.entries.isEmpty
+                            ? null
+                            : () {
+                                Clipboard.setData(
+                                    ClipboardData(text: d.exportWhatsApp()));
+                                AppSnackBar.show(
+                                  context,
+                                  message: Loc.pick(
+                                    'Lembar Majelis disalin siap tempel ke WhatsApp.',
+                                    'Dossier copied in WhatsApp format.',
+                                    'تم نسخ الملف بصيغة واتساب.',
+                                  ),
+                                );
+                              },
+                        icon: const Icon(Icons.share_outlined, size: 16),
+                        label: Text(
+                          Loc.pick('Salin WhatsApp', 'Copy WhatsApp', 'نسخ لواتساب'),
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: d.entries.isEmpty
+                            ? null
+                            : () {
+                                Clipboard.setData(
+                                    ClipboardData(text: d.exportMarkdown()));
+                                AppSnackBar.show(
+                                  context,
+                                  message: Loc.pick(
+                                    'Lembar Majelis & daftar pustaka disalin (.md).',
+                                    'Dossier & bibliography copied (.md).',
+                                    'تم نسخ الملف مع قائمة المصادر.',
+                                  ),
+                                );
+                              },
+                        icon: const Icon(Icons.description_outlined, size: 16),
+                        label: Text(
+                          Loc.pick('Salin Markdown', 'Copy Markdown', 'نسخ Markdown'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: OTSpacing.md),
+          ],
+      ],
+    );
+  }
+
+  Widget _buildMurajaahSection(bool dark, Color primary, Color secondary) {
+    if (_murajaahQueue.isEmpty) {
+      return QuietStateView.empty(
+        icon: Icons.history_edu_outlined,
+        title: Loc.pick(
+          'Antrean Muraja\'ah hari ini selesai',
+          'Today\'s review queue complete',
+          'اكتملت مراجعة اليوم',
+        ),
+        message: Loc.pick(
+          'Simpan markah atau catatan saat mutalaah agar muncul berkala dalam jadwal muraja\'ah harian.',
+          'Bookmark or take notes while reading to feed your spaced-repetition queue.',
+          'أضف علامات وملاحظات لتظهر في جدول المراجعة اليومي.',
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final card in _murajaahQueue) ...[
+          QuietSurfaceCard(
+            padding: const EdgeInsets.all(OTSpacing.base),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${card.bookTitle} · Hal. ${card.printedPage}',
+                  style: OTTypography.captionMedium(color: secondary),
+                ),
+                const SizedBox(height: OTSpacing.xs),
+                if (card.excerpt.isNotEmpty)
+                  Text(card.excerpt, style: OTTypography.cardTitle(color: primary)),
+                if (card.note.isNotEmpty && card.note != card.excerpt) ...[
+                  const SizedBox(height: OTSpacing.xs),
+                  Text(card.note, style: OTTypography.body(color: primary)),
+                ],
+                const SizedBox(height: OTSpacing.md),
+                Wrap(
+                  spacing: OTSpacing.sm,
+                  runSpacing: OTSpacing.sm,
+                  children: [
+                    FilledButton(
+                      onPressed: () async {
+                        await _workspace.markMurajaahReviewed(
+                          card.id,
+                          remembered: true,
+                        );
+                        await _load();
+                      },
+                      child: Text(
+                        Loc.pick('Masih Ingat', 'Remembered', 'أتذكّره جيدًا'),
+                      ),
+                    ),
+                    OutlinedButton(
+                      onPressed: () async {
+                        await _workspace.markMurajaahReviewed(
+                          card.id,
+                          remembered: false,
+                        );
+                        await _load();
+                      },
+                      child: Text(
+                        Loc.pick('Ulang Besok', 'Review Tomorrow', 'إعادة غدًا'),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => _openAtPage(card.bookId, card.pdfPage),
+                      child: Text(Loc.pick('Buka Hal.', 'Open Page', 'افتح الصفحة')),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: OTSpacing.md),
+        ],
+      ],
     );
   }
 }

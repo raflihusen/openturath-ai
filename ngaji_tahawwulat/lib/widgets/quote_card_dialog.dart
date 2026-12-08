@@ -3,7 +3,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -13,6 +12,8 @@ import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
 import '../core/localization.dart';
+import '../models/maktabah_book.dart';
+import '../services/scholar_workspace_service.dart';
 import 'bookstore_surfaces.dart';
 
 enum _QuoteCardTheme { archivalWhite, obsidianOled, archivalBlue }
@@ -113,16 +114,38 @@ class _QuoteCardDialogState extends State<QuoteCardDialog> {
     }
   }
 
-  void _copyQuoteText() {
-    final text =
-        '«${widget.quoteText.trim()}»\n\n${widget.sourceTitle} · ${widget.authorName}\nMaktabah Fikih Tahawwulat';
-    Clipboard.setData(ClipboardData(text: text));
+  Future<void> _copyQuoteText() async {
+    final fallbackBook = MaktabahBook(
+      bookId: 'quote',
+      titleAr: widget.sourceTitle,
+      titleId: widget.sourceTitle,
+      authorAr: widget.authorName,
+      authorId: widget.authorName,
+      pageCount: 1,
+    );
+    final res = await CitationCopyService.copyWithCitation(
+      quoteText: widget.quoteText,
+      book: fallbackBook,
+      chapterTitle: widget.subtitle,
+    );
+    if (!mounted) return;
+    if (!res.allowed) {
+      AppSnackBar.show(
+        context,
+        message: Loc.pick(
+          'Batas salin wajar harian tercapai (sisa ${res.remainingWords} kata). Coba lagi besok.',
+          'Daily fair copy limit reached (${res.remainingWords} words left today).',
+          'تم بلوغ الحد اليومي للنسخ العادل.',
+        ),
+      );
+      return;
+    }
     AppSnackBar.show(
       context,
       message: Loc.pick(
-        'Teks kutipan beserta sumber disalin.',
-        'Quote and source copied.',
-        'تم نسخ الاقتباس والمصدر.',
+        'Kutipan & sitasi disalin (sisa ${res.remainingWords} kata hari ini).',
+        'Quote & citation copied (${res.remainingWords} words remaining today).',
+        'تم نسخ الاقتباس مع التوثيق.',
       ),
     );
   }

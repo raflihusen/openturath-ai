@@ -15,6 +15,7 @@ import '../models/maktabah_book.dart';
 import '../services/maktabah_api_service.dart';
 import '../services/otbook_vault_service.dart';
 import '../services/reading_progress_service.dart';
+import '../services/scholar_workspace_service.dart';
 import '../widgets/book_cover_frame.dart';
 import '../widgets/dual_calendar.dart';
 import '../widgets/openturath_brand.dart';
@@ -41,6 +42,7 @@ class _HomeScreenState extends State<HomeScreen> {
   List<MaktabahBook> _books = [MaktabahBook.syarhAlUsusFallback];
   List<MaktabahBanner> _banners = MaktabahBanner.curatedFallbacks;
   BookReadingProgress? _lastRead = ReadingProgressService.lastReadSync;
+  WirdStatus _wird = const WirdStatus();
   String _displayName = _extractUserName(
     MaktabahApiService.instance.currentUserNotifier.value,
   );
@@ -57,9 +59,17 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     ReadingProgressService.progressRevision.addListener(_onProgressChanged);
+    ScholarWorkspaceService.instance.addListener(_refreshWird);
     MaktabahApiService.instance.currentUserNotifier
         .addListener(_onUserChanged);
     _hydrate();
+    _refreshWird();
+  }
+
+  Future<void> _refreshWird() async {
+    final st = await ScholarWorkspaceService.instance.loadWirdStatus();
+    if (!mounted) return;
+    setState(() => _wird = st);
   }
 
   void _onUserChanged() {
@@ -131,6 +141,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     MaktabahApiService.instance.currentUserNotifier
         .removeListener(_onUserChanged);
+    ScholarWorkspaceService.instance.removeListener(_refreshWird);
     ReadingProgressService.progressRevision.removeListener(_onProgressChanged);
     super.dispose();
   }
@@ -316,8 +327,26 @@ class _HomeScreenState extends State<HomeScreen> {
                         onOpenLibrary: () =>
                             MainShellController.switchTo(ShellTab.library),
                       ),
-                      const SizedBox(height: OTSpacing.xl),
+                      const SizedBox(height: OTSpacing.base),
                     ],
+                    _PrivateWirdCard(
+                      wird: _wird,
+                      dark: dark,
+                      onCycleGoal: () {
+                        final next = switch (_wird.dailyGoalPages) {
+                          < 10 => 10,
+                          < 20 => 20,
+                          _ => 5,
+                        };
+                        unawaited(ScholarWorkspaceService.instance
+                            .setDailyGoal(next));
+                      },
+                      onUseFreeze: () async {
+                        await ScholarWorkspaceService.instance
+                            .useStreakFreezeToday();
+                      },
+                    ),
+                    const SizedBox(height: OTSpacing.xl),
 
                     // ── Footer Kolofon Editorial & Adab Mutalaah ──
                     _HomeEditorialFooter(
@@ -1578,6 +1607,118 @@ class _FooterFeatureRow extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _PrivateWirdCard extends StatelessWidget {
+  const _PrivateWirdCard({
+    required this.wird,
+    required this.dark,
+    required this.onCycleGoal,
+    required this.onUseFreeze,
+  });
+
+  final WirdStatus wird;
+  final bool dark;
+  final VoidCallback onCycleGoal;
+  final VoidCallback onUseFreeze;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = OTColors.textPrimary(dark);
+    final secondary = OTColors.textSecondary(dark);
+    return Container(
+      padding: const EdgeInsets.all(OTSpacing.base),
+      decoration: BoxDecoration(
+        color: OTColors.surface(dark),
+        borderRadius: OTRadius.cardBorder,
+        border: Border.all(color: OTColors.borderSubtle(dark)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: OTSpacing.sm,
+            runSpacing: OTSpacing.xs,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.lock_outline_rounded, size: 16, color: secondary),
+                  const SizedBox(width: OTSpacing.xs),
+                  Text(
+                    Loc.pick(
+                      'Wird Mutalaah Privat',
+                      'Private Daily Reading Wird',
+                      'ورد المطالعة الخاص',
+                    ),
+                    style: OTTypography.cardTitle(color: primary),
+                  ),
+                ],
+              ),
+              Text(
+                Loc.pick(
+                  '${wird.todayPages}/${wird.dailyGoalPages} hal. · Jeda pekan ini: ${wird.freezesRemainingThisWeek}/2',
+                  '${wird.todayPages}/${wird.dailyGoalPages} p. · Freezes left: ${wird.freezesRemainingThisWeek}/2',
+                  '${toArabicIndicDigits(wird.todayPages)}/${toArabicIndicDigits(wird.dailyGoalPages)} ص · أيام الراحة المتبقية: ${toArabicIndicDigits(wird.freezesRemainingThisWeek)}/٢',
+                ),
+                style: OTTypography.captionMedium(color: primary),
+              ),
+            ],
+          ),
+          const SizedBox(height: OTSpacing.xs),
+          Text(
+            Loc.pick(
+              'Hanya tampil untuk Anda (tanpa papan peringkat publik agar mutalaah tetap ikhlas).',
+              'Visible only to you — zero public leaderboards.',
+              'يظهر لك وحدك دون لوحة صدارة عامة.',
+            ),
+            style: OTTypography.caption(color: secondary),
+          ),
+          const SizedBox(height: OTSpacing.sm),
+          ClipRRect(
+            borderRadius: OTRadius.pillBorder,
+            child: LinearProgressIndicator(
+              value: wird.fraction,
+              minHeight: 5,
+              backgroundColor: OTColors.borderSubtle(dark),
+              color: OTColors.accent(dark),
+            ),
+          ),
+          const SizedBox(height: OTSpacing.sm),
+          Wrap(
+            spacing: OTSpacing.sm,
+            runSpacing: OTSpacing.xs,
+            children: [
+              OutlinedButton(
+                onPressed: onCycleGoal,
+                child: Text(
+                  Loc.pick(
+                    'Target: ${wird.dailyGoalPages} hal/hari',
+                    'Goal: ${wird.dailyGoalPages} p/day',
+                    'الهدف: ${toArabicIndicDigits(wird.dailyGoalPages)} ص/يوم',
+                  ),
+                ),
+              ),
+              if (!wird.goalMetToday && wird.freezesRemainingThisWeek > 0)
+                TextButton.icon(
+                  onPressed: onUseFreeze,
+                  icon: const Icon(Icons.pause_circle_outline_rounded, size: 16),
+                  label: Text(
+                    Loc.pick(
+                      'Pakai Jeda Hari Ini',
+                      'Use Today Freeze',
+                      'استخدام يوم راحة اليوم',
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

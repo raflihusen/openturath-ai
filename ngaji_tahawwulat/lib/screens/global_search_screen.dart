@@ -519,6 +519,15 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                         ),
                     ],
                   ),
+                  const SizedBox(height: OTSpacing.sm),
+                  Text(
+                    Loc.pick(
+                      'Mode Frasa Persis · Pencarian bebas batas harian untuk seluruh 43 kitab gratis.',
+                      'Exact-Phrase Mode · Unlimited offline search across all 43 free books.',
+                      'البحث بالعبارة الدقيقة · مجاني بلا حدود يومية عبر ٤٣ كتابًا.',
+                    ),
+                    style: OTTypography.caption(color: secondary),
+                  ),
                   const SizedBox(height: OTSpacing.md),
                 ],
 
