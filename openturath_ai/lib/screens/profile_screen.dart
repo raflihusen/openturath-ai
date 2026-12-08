@@ -26,12 +26,12 @@ import '../models/user_model.dart';
 import '../models/agent_model.dart';
 import '../services/agent_service.dart';
 import '../services/auth_service.dart';
-import '../services/persistent_google_session.dart';
 import '../services/referral_service.dart';
 import '../core/navigation_guard.dart';
 import '../core/membership_pass_state.dart';
 import '../widgets/legal_document_sheet.dart';
 import '../widgets/redeem_code_sheet.dart';
+import '../widgets/app_loader.dart';
 
 import 'package:openturath_ai/core/design/ot_buttons.dart';
 
@@ -50,6 +50,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _appVersion = '—';
   ReferralProfile? _referralProfile;
   bool _loadingReferral = false;
+  final ValueNotifier<int> _referralTick = ValueNotifier<int>(0);
 
   @override
   void initState() {
@@ -66,16 +67,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
   }
 
+  @override
+  void dispose() {
+    _referralTick.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadReferralProfile() async {
     if (_loadingReferral) return;
-    _loadingReferral = true;
+    setState(() => _loadingReferral = true);
+    _referralTick.value++;
     try {
       final profile = await _referralService.fetchMyReferralProfile();
       if (mounted && profile != null) {
         setState(() => _referralProfile = profile);
       }
     } finally {
-      _loadingReferral = false;
+      if (mounted) {
+        setState(() => _loadingReferral = false);
+      } else {
+        _loadingReferral = false;
+      }
+      _referralTick.value++;
     }
   }
 
@@ -499,6 +512,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           : null,
                     )),
 
+                    const SizedBox(height: 16),
+
+                    OTReveal(
+                      child: _ReferralSpotlightCard(
+                        profile: _referralProfile,
+                        isLoading: _loadingReferral,
+                        isDark: isDark,
+                        onTap: () => _showReferralSpotlightDialog(
+                          context,
+                          isDark: isDark,
+                        ),
+                      ),
+                    ),
+
                     const SizedBox(height: 18),
 
                     // ── Card 2: Mode Tampilan 3 Pilihan & Bahasa ──
@@ -661,53 +688,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                     const SizedBox(height: 16),
 
-                    if (_referralProfile != null) ...[
-                      _ReferralInviteCard(
-                        profile: _referralProfile!,
-                        isDark: isDark,
-                        onCopyCode: () async {
-                          await Clipboard.setData(
-                              ClipboardData(text: _referralProfile!.code));
-                          if (!context.mounted) return;
-                          AppSnackBar.success(
-                            context,
-                            Loc.isArabic
-                                ? 'تم نسخ رمز الدعوة'
-                                : (Loc.language == 'en'
-                                    ? 'Referral code copied'
-                                    : 'Kode referral ${_referralProfile!.code} disalin'),
-                          );
-                        },
-                        onShareInvite: () async {
-                          final msg = ReferralService.buildInviteMessage(
-                            code: _referralProfile!.code,
-                            shareUrl: _referralProfile!.shareUrl,
-                            language: Loc.language,
-                          );
-                          await Clipboard.setData(ClipboardData(text: msg));
-                          final waUri = Uri.parse(
-                              'https://wa.me/?text=${Uri.encodeComponent(msg)}');
-                          final opened = await launchUrl(waUri,
-                              mode: LaunchMode.externalApplication);
-                          if (!opened && context.mounted) {
-                            AppSnackBar.success(
-                              context,
-                              Loc.isArabic
-                                  ? 'تم نسخ رسالة الدعوة للمشاركة'
-                                  : (Loc.language == 'en'
-                                      ? 'Invite message & link copied to clipboard'
-                                      : 'Pesan & tautan undangan disalin ke papan klip'),
-                            );
-                          }
-                        },
-                        onRename: _referralProfile!.customRenamed
-                            ? null
-                            : () => _showRenameReferralDialog(
-                                context, _referralProfile!, isDark),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-
                     // ── Tentang & akun: satu kelompok baris ──
                     Container(
                       clipBehavior: Clip.antiAlias,
@@ -807,6 +787,544 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
             );
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showReferralSpotlightDialog(
+    BuildContext context, {
+    required bool isDark,
+  }) async {
+    if (_referralProfile == null && !_loadingReferral) {
+      _loadReferralProfile();
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (dialogCtx) => ValueListenableBuilder<int>(
+        valueListenable: _referralTick,
+        builder: (dialogCtx, _, __) => StatefulBuilder(
+          builder: (dialogCtx, setModalState) {
+          final profile = _referralProfile;
+          final surface = OTColors.surface(isDark);
+          final surfaceSubtle = OTColors.surfaceSubtle(isDark);
+          final border = OTColors.border(isDark);
+          final ink = OTColors.textPrimary(isDark);
+          final muted = OTColors.textSecondary(isDark);
+          final heroBg = isDark ? const Color(0xFF1A1B1E) : const Color(0xFF121316);
+          const heroInk = Color(0xFFFAF9F6);
+          const heroMuted = Color(0xFFD0D2D6);
+
+          final code = profile?.code ?? '';
+          final shareUrl = (profile != null && profile.shareUrl.trim().isNotEmpty)
+              ? profile.shareUrl.trim()
+              : ReferralService.officialDownloadUrl;
+          final inviteMessage = ReferralService.buildInviteMessage(
+            code: code,
+            shareUrl: shareUrl,
+            language: Loc.language,
+          );
+
+          final introBody = Loc.isArabic
+              ? 'تطبيق OpenTurath AI هو مساعد معرفي للبحث في كتب التراث الإسلامي عبر المذاهب الأربعة بمراجع موثقة — يشمل الفقه، وأصول الفقه، والقواعد، والتفسير، والحديث، والعقيدة، وفقه التحولات. يمكن لأصدقائك تجربة ٧ ذكاءات من خزانة العلماء مجانًا داخل التطبيق.'
+              : (Loc.language == 'en'
+                  ? 'OpenTurath AI is a referenced classical Islamic scholarship assistant across madhhabs — spanning Fiqh, Usul al-Fiqh, Qawaid, Tafsir, Hadith, Aqidah, and Fiqh al-Tahawwulat. Friends can try 7 Khazanah Ulama AIs for free inside the app.'
+                  : 'OpenTurath AI adalah asisten riset & tanya-jawab kitab turats klasik lintas mazhab berbasis rujukan asli — mencakup Fikih 4 Mazhab, Usul Fikih, Qawaid, Tafsir, Hadis, Akidah, hingga Fikih Tahawwulat. Sahabat Anda langsung bisa mencoba tanya gratis 7 AI Khazanah Ulama di aplikasi.');
+
+          return Dialog(
+            backgroundColor: surface,
+            insetPadding:
+                const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+              side: BorderSide(color: border),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520, maxHeight: 720),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // ── Editorial Inverted Ink Header ──
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(22, 20, 14, 22),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            heroBg,
+                            Color.lerp(heroBg, Colors.black, 0.18) ?? heroBg,
+                          ],
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 34,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  color: heroInk.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: heroInk.withValues(alpha: 0.22),
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: const OpenTurathMark(size: 20),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  Loc.isArabic
+                                      ? 'برنامج دعوة الأصدقاء'
+                                      : (Loc.language == 'en'
+                                          ? 'OPENTURATH AI · REFERRAL'
+                                          : 'PROGRAM SAHABAT OPENTURATH'),
+                                  style: ScholarlyFonts.outfit(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 1.2,
+                                    color: heroMuted,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: MaterialLocalizations.of(dialogCtx)
+                                    .closeButtonTooltip,
+                                icon: const Icon(Icons.close_rounded,
+                                    size: 20, color: heroInk),
+                                onPressed: () => Navigator.of(dialogCtx).pop(),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            Loc.isArabic
+                                ? 'ادعُ أصدقاءك إلى OpenTurath AI'
+                                : (Loc.language == 'en'
+                                    ? 'Share OpenTurath AI & Earn Bonus Days'
+                                    : 'Kenalkan OpenTurath AI ke Sahabat'),
+                            style: OTTypography.screenTitle(color: heroInk)
+                                .copyWith(fontSize: OTFontSize.s22),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            Loc.isArabic
+                                ? 'شارك نبذة التطبيق ورابط التحميل الرسمي لتحصل أنت وصديقك على أيام إضافية.'
+                                : (Loc.language == 'en'
+                                    ? 'Send a crisp introduction and the official download link so both of you earn extra access days.'
+                                    : 'Bagikan pengenalan singkat & tautan unduh resmi agar Anda dan sahabat sama-sama mendapat bonus hari akses.'),
+                            style: OTTypography.caption(color: heroMuted)
+                                .copyWith(height: 1.45),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // ── Modal Body ──
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // 1. Apa itu OpenTurath AI?
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: surfaceSubtle,
+                              borderRadius: OTRadius.cardBorder,
+                              border: Border.all(color: border),
+                            ),
+                            child: IntrinsicHeight(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Container(
+                                    width: 3,
+                                    margin: const EdgeInsetsDirectional.only(
+                                        end: 12, top: 2, bottom: 2),
+                                    decoration: BoxDecoration(
+                                      color: ink,
+                                      borderRadius: BorderRadius.circular(2),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          Loc.isArabic
+                                              ? 'ما هو تطبيق OpenTurath AI؟'
+                                              : (Loc.language == 'en'
+                                                  ? 'WHAT IS OPENTURATH AI?'
+                                                  : 'APA ITU OPENTURATH AI?'),
+                                          style: ScholarlyFonts.outfit(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: 0.9,
+                                            color: muted,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          introBody,
+                                          style: OTTypography.body(color: ink)
+                                              .copyWith(
+                                            fontSize: OTFontSize.s14,
+                                            height: 1.5,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(height: 12),
+
+                          // 2. Reward Split Strip
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _ReferralBenefitPill(
+                                  label: Loc.isArabic
+                                      ? 'لصديقك'
+                                      : (Loc.language == 'en'
+                                          ? 'For Your Friend'
+                                          : 'Untuk Sahabat'),
+                                  value: Loc.isArabic
+                                      ? '+٧ إلى +٣٠ يومًا'
+                                      : (Loc.language == 'en'
+                                          ? '+7 to +30 Days'
+                                          : '+7 s/d +30 Hari'),
+                                  note: Loc.isArabic
+                                      ? 'عند أول اشتراك'
+                                      : (Loc.language == 'en'
+                                          ? 'On first purchase'
+                                          : 'Pembelian pertama'),
+                                  isDark: isDark,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: _ReferralBenefitPill(
+                                  label: Loc.isArabic
+                                      ? 'لك أنت'
+                                      : (Loc.language == 'en'
+                                          ? 'For You'
+                                          : 'Untuk Anda'),
+                                  value: Loc.isArabic
+                                      ? 'أيام / رصيد إضافي'
+                                      : (Loc.language == 'en'
+                                          ? 'Bonus Days / Credit'
+                                          : 'Ekstra Hari / Kredit'),
+                                  note: Loc.isArabic
+                                      ? 'يُضاف تلقائيًا'
+                                      : (Loc.language == 'en'
+                                          ? 'Credited automatically'
+                                          : 'Masuk otomatis'),
+                                  isDark: isDark,
+                                ),
+                              ),
+                            ],
+                          ),
+
+                          const SizedBox(height: 16),
+
+                          // 3. Personal Referral Code Box
+                          if (profile != null) ...[
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    Loc.isArabic
+                                        ? 'رمز الدعوة الخاص بك'
+                                        : (Loc.language == 'en'
+                                            ? 'YOUR REFERRAL CODE'
+                                            : 'KODE REFERRAL ANDA'),
+                                    style: ScholarlyFonts.outfit(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.9,
+                                      color: muted,
+                                    ),
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: surfaceSubtle,
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(color: border),
+                                  ),
+                                  child: Text(
+                                    '${profile.rolling365dUsed}/${profile.rolling365dLimit}',
+                                    style: OTTypography.caption(color: muted),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: OTColors.canvas(isDark),
+                                borderRadius: OTRadius.inputBorder,
+                                border: Border.all(
+                                  color: ink.withValues(alpha: 0.3),
+                                  width: 1.2,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: SelectableText(
+                                      profile.code,
+                                      style: OTTypography.cardTitle(color: ink)
+                                          .copyWith(
+                                        letterSpacing: 1.6,
+                                        fontSize: OTFontSize.s18,
+                                      ),
+                                    ),
+                                  ),
+                                  if (!profile.customRenamed)
+                                    TextButton(
+                                      onPressed: () async {
+                                        await _showRenameReferralDialog(
+                                            dialogCtx, profile, isDark);
+                                        if (dialogCtx.mounted) {
+                                          setModalState(() {});
+                                        }
+                                      },
+                                      child: Text(Loc.isArabic
+                                          ? 'تعديل'
+                                          : (Loc.language == 'en'
+                                              ? 'Edit'
+                                              : 'Ubah (1x)')),
+                                    ),
+                                  IconButton(
+                                    tooltip: Loc.isArabic
+                                        ? 'نسخ الرمز'
+                                        : (Loc.language == 'en'
+                                            ? 'Copy code'
+                                            : 'Salin kode'),
+                                    icon: Icon(Icons.copy_rounded,
+                                        size: 18, color: ink),
+                                    onPressed: () async {
+                                      await Clipboard.setData(
+                                          ClipboardData(text: profile.code));
+                                      if (!dialogCtx.mounted) return;
+                                      AppSnackBar.success(
+                                        dialogCtx,
+                                        Loc.isArabic
+                                            ? 'تم نسخ رمز الدعوة'
+                                            : (Loc.language == 'en'
+                                                ? 'Referral code copied'
+                                                : 'Kode referral ${profile.code} disalin'),
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (!profile.isVip &&
+                                (profile.pendingCount > 0 ||
+                                    profile.availableCreditIdr > 0)) ...[
+                              const SizedBox(height: 8),
+                              if (profile.availableCreditIdr > 0)
+                                Text(
+                                  Loc.isArabic
+                                      ? 'رصيد الدعوات المتاح: Rp ${_ReferralSpotlightCard.fmtIdr(profile.availableCreditIdr)}'
+                                      : (Loc.language == 'en'
+                                          ? 'Available credit: Rp ${_ReferralSpotlightCard.fmtIdr(profile.availableCreditIdr)} (usable at checkout)'
+                                          : 'Kredit referral aktif: Rp ${_ReferralSpotlightCard.fmtIdr(profile.availableCreditIdr)} (bisa dipakai saat checkout)'),
+                                  style: OTTypography.caption(color: ink),
+                                ),
+                              if (profile.pendingCount > 0)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: Text(
+                                    Loc.isArabic
+                                        ? '${profile.pendingCount} مكافآت قيد التحقق (٧ أيام)'
+                                        : (Loc.language == 'en'
+                                            ? '${profile.pendingCount} reward(s) in 7-day verification'
+                                            : '${profile.pendingCount} hadiah dalam masa verifikasi 7 hari'),
+                                    style: OTTypography.caption(color: muted),
+                                  ),
+                                ),
+                            ],
+                            if (profile.isVip && profile.totalClaims > 0) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                Loc.isArabic
+                                    ? 'المساهمة: ${profile.totalClaims} أصدقاء انضموا عبر رابطك'
+                                    : (Loc.language == 'en'
+                                        ? 'Impact: ${profile.totalClaims} friend(s) joined via your link'
+                                        : 'Kontribusi Anda: ${profile.totalClaims} sahabat terbantu bergabung'),
+                                style: OTTypography.caption(color: muted),
+                              ),
+                            ],
+                            const SizedBox(height: 16),
+                          ] else if (_loadingReferral) ...[
+                            Container(
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              alignment: Alignment.center,
+                              child: AppLoader(color: ink, dotSize: 6, spacing: 4),
+                            ),
+                          ],
+
+                          // 4. Shareable Download & Invite Link
+                          Text(
+                            Loc.isArabic
+                                ? 'رابط المشاركة والتحميل'
+                                : (Loc.language == 'en'
+                                    ? 'SHARE & DOWNLOAD LINK'
+                                    : 'TAUTAN UNDUH & UNDANGAN'),
+                            style: ScholarlyFonts.outfit(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.9,
+                              color: muted,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+                            decoration: BoxDecoration(
+                              color: surfaceSubtle,
+                              borderRadius: OTRadius.inputBorder,
+                              border: Border.all(color: border),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(Icons.link_rounded, size: 18, color: muted),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      SelectableText(
+                                        shareUrl,
+                                        textDirection: TextDirection.ltr,
+                                        style: OTTypography.bodyMedium(
+                                                color: ink)
+                                            .copyWith(fontSize: OTFontSize.s14),
+                                      ),
+                                      if (shareUrl !=
+                                          ReferralService.officialDownloadUrl)
+                                        Text(
+                                          '${Loc.isArabic ? 'التحميل المباشر' : (Loc.language == 'en' ? 'Direct download' : 'Unduh langsung')}: ${ReferralService.officialDownloadUrl}',
+                                          textDirection: TextDirection.ltr,
+                                          style:
+                                              OTTypography.caption(color: muted)
+                                                  .copyWith(fontSize: 11),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: Loc.isArabic
+                                      ? 'نسخ الرابط'
+                                      : (Loc.language == 'en'
+                                          ? 'Copy link'
+                                          : 'Salin tautan'),
+                                  icon: Icon(Icons.copy_rounded,
+                                      size: 18, color: ink),
+                                  onPressed: () async {
+                                    await Clipboard.setData(
+                                        ClipboardData(text: shareUrl));
+                                    if (!dialogCtx.mounted) return;
+                                    AppSnackBar.success(
+                                      dialogCtx,
+                                      Loc.isArabic
+                                          ? 'تم نسخ رابط التحميل'
+                                          : (Loc.language == 'en'
+                                              ? 'Download link copied'
+                                              : 'Tautan unduh disalin'),
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          const SizedBox(height: 18),
+
+                          // 5. Primary & Secondary Share Actions
+                          FilledButton.icon(
+                            onPressed: () async {
+                              await Clipboard.setData(
+                                  ClipboardData(text: inviteMessage));
+                              final waUri = Uri.parse(
+                                  'https://wa.me/?text=${Uri.encodeComponent(inviteMessage)}');
+                              final opened = await launchUrl(waUri,
+                                  mode: LaunchMode.externalApplication);
+                              if (!opened && dialogCtx.mounted) {
+                                AppSnackBar.success(
+                                  dialogCtx,
+                                  Loc.isArabic
+                                      ? 'تم نسخ الرسالة ورابط التحميل'
+                                      : (Loc.language == 'en'
+                                          ? 'Message & download link copied'
+                                          : 'Pesan & tautan unduh disalin ke papan klip'),
+                                );
+                              }
+                            },
+                            icon: const Icon(Icons.share_outlined, size: 18),
+                            label: Text(
+                              Loc.isArabic
+                                  ? 'مشاركة عبر واتساب / وسائل التواصل'
+                                  : (Loc.language == 'en'
+                                      ? 'Share via WhatsApp / Social'
+                                      : 'Bagikan ke WhatsApp / Sosial'),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          OutlinedButton.icon(
+                            onPressed: () async {
+                              await Clipboard.setData(
+                                  ClipboardData(text: inviteMessage));
+                              if (!dialogCtx.mounted) return;
+                              AppSnackBar.success(
+                                dialogCtx,
+                                Loc.isArabic
+                                    ? 'تم نسخ رسالة التعريف ورابط التحميل'
+                                    : (Loc.language == 'en'
+                                        ? 'Intro message & download link copied'
+                                        : 'Pesan pengenalan & tautan unduh disalin'),
+                              );
+                            },
+                            icon: const Icon(Icons.content_copy_rounded,
+                                size: 17),
+                            label: Text(
+                              Loc.isArabic
+                                  ? 'نسخ الرسالة ورابط التحميل'
+                                  : (Loc.language == 'en'
+                                      ? 'Copy Intro Message & Download Link'
+                                      : 'Salin Pesan & Link Download'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
           },
         ),
       ),
@@ -1234,27 +1752,6 @@ class _MembershipPass extends StatelessWidget {
                   Text(email.replaceAll('@', '@\u200b'),
                       textDirection: TextDirection.ltr,
                       style: OTTypography.caption(color: muted)),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    _StatusDotLabel(
-                      label: Loc.tr('statusAppAccount'),
-                      ok: email.isNotEmpty,
-                      ink: ink,
-                      muted: muted,
-                    ),
-                    _StatusDotLabel(
-                      label: Loc.tr('statusAiSession'),
-                      ok: (PersistentGoogleSession.instance.verifiedOwner ?? '')
-                          .isNotEmpty,
-                      ink: ink,
-                      muted: muted,
-                    ),
-                  ],
-                ),
               ])),
           if (summary.isOpen) ...[
             const SizedBox(width: 8),
@@ -1520,58 +2017,20 @@ class _SettingsTile extends StatelessWidget {
   }
 }
 
-class _StatusDotLabel extends StatelessWidget {
-  const _StatusDotLabel({
-    required this.label,
-    required this.ok,
-    required this.ink,
-    required this.muted,
-  });
-  final String label;
-  final bool ok;
-  final Color ink;
-  final Color muted;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 7,
-          height: 7,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: ok ? ink : Colors.transparent,
-            border: Border.all(color: ok ? ink : muted, width: 1.2),
-          ),
-        ),
-        const SizedBox(width: 5),
-        Text(
-          '$label: ${ok ? Loc.tr('statusConnected') : Loc.tr('statusNeedsAttention')}',
-          style: OTTypography.caption(color: ok ? ink : muted),
-        ),
-      ],
-    );
-  }
-}
-
-class _ReferralInviteCard extends StatelessWidget {
-  const _ReferralInviteCard({
+class _ReferralSpotlightCard extends StatelessWidget {
+  const _ReferralSpotlightCard({
     required this.profile,
+    required this.isLoading,
     required this.isDark,
-    required this.onCopyCode,
-    required this.onShareInvite,
-    this.onRename,
+    required this.onTap,
   });
 
-  final ReferralProfile profile;
+  final ReferralProfile? profile;
+  final bool isLoading;
   final bool isDark;
-  final VoidCallback onCopyCode;
-  final VoidCallback onShareInvite;
-  final VoidCallback? onRename;
+  final VoidCallback onTap;
 
-  static String _fmtIdr(int amount) {
+  static String fmtIdr(int amount) {
     final s = amount.toString();
     final buf = StringBuffer();
     for (var i = 0; i < s.length; i++) {
@@ -1583,151 +2042,213 @@ class _ReferralInviteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final surface = OTColors.surface(isDark);
-    final border = OTColors.border(isDark);
-    final textPrimary = OTColors.textPrimary(isDark);
-    final textSecondary = OTColors.textSecondary(isDark);
+    final bgTop = isDark ? const Color(0xFF1E2024) : const Color(0xFF141518);
+    final bgBottom = isDark ? const Color(0xFF141518) : const Color(0xFF0A0B0D);
+    const inkLight = Color(0xFFFAF9F6);
+    const mutedLight = Color(0xFFD0D3D8);
+    final borderColor = isDark
+        ? const Color(0xFF3A3D45)
+        : const Color(0xFF282A30);
 
+    final badgeText = Loc.isArabic
+        ? 'برنامج الأصدقاء'
+        : (Loc.language == 'en'
+            ? 'INVITE FRIENDS · BONUS +30D'
+            : 'PROGRAM SAHABAT · BONUS +30 HARI');
     final titleText = Loc.isArabic
-        ? 'ادعُ أصدقاءك إلى OpenTurath'
+        ? 'ادعُ أصدقاءك إلى OpenTurath AI'
         : (Loc.language == 'en'
-            ? 'Invite Friends to OpenTurath'
-            : 'Undang Sahabat ke OpenTurath');
-    final subText = Loc.isArabic
-        ? 'يحصل صديقك على +٧ إلى +٣٠ يومًا عند الشراء الأول، وتكسب أنت أيامًا إضافية تلقائيًا.'
+            ? 'Share OpenTurath AI with Friends'
+            : 'Undang Sahabat ke OpenTurath AI');
+    final subtitleText = Loc.isArabic
+        ? 'اضغط لعرض نبذة التطبيق ورمز الدعوة ورابط التحميل المباشر.'
         : (Loc.language == 'en'
-            ? 'Your friend gets +7 to +30 days on first purchase, and you earn bonus days automatically.'
-            : 'Teman mendapat +7 s/d +30 hari pada pembelian pertama, dan Anda otomatis mendapat tambahan hari.');
+            ? 'Tap to view the app overview, referral code, and shareable download link.'
+            : 'Ketuk untuk lihat ringkasan OpenTurath AI, kode referral, dan tautan unduhnya.');
+    final ctaText = Loc.isArabic
+        ? 'عرض الرسالة ورابط التحميل'
+        : (Loc.language == 'en'
+            ? 'Open Invite Card & Download Link'
+            : 'Buka Kartu Undangan & Link Download');
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: surface,
+    return Material(
+      color: Colors.transparent,
+      borderRadius: OTRadius.cardBorder,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: const ValueKey('settings-referral-spotlight-card'),
+        onTap: onTap,
         borderRadius: OTRadius.cardBorder,
-        border: Border.all(color: border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+        child: Ink(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [bgTop, bgBottom],
+            ),
+            borderRadius: OTRadius.cardBorder,
+            border: Border.all(color: borderColor, width: 1.4),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Icon(Icons.card_giftcard_outlined, size: 20, color: textPrimary),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  titleText,
-                  style: ScholarlyFonts.outfit(
-                    fontSize: OTFontSize.s16,
-                    fontWeight: FontWeight.w700,
-                    color: textPrimary,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: inkLight.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(999),
+                        border:
+                            Border.all(color: inkLight.withValues(alpha: 0.22)),
+                      ),
+                      child: Text(
+                        badgeText,
+                        style: ScholarlyFonts.outfit(
+                          fontSize: OTFontSize.s11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.8,
+                          color: inkLight,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  if (profile != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: inkLight.withValues(alpha: 0.95),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        profile!.code,
+                        style: ScholarlyFonts.outfit(
+                          fontSize: OTFontSize.s11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.8,
+                          color: const Color(0xFF111214),
+                        ),
+                      ),
+                    )
+                  else
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: inkLight.withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        isLoading
+                            ? Icons.hourglass_top_rounded
+                            : Icons.card_giftcard_outlined,
+                        size: 16,
+                        color: inkLight,
+                      ),
+                    ),
+                ],
               ),
+              const SizedBox(height: 14),
+              Text(
+                titleText,
+                style: OTTypography.cardTitle(color: inkLight)
+                    .copyWith(fontSize: OTFontSize.s20),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                subtitleText,
+                style: OTTypography.body(color: mutedLight)
+                    .copyWith(fontSize: OTFontSize.s14, height: 1.45),
+              ),
+              const SizedBox(height: 16),
               Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
-                  color: OTColors.surfaceSubtle(isDark),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: border),
+                  color: inkLight.withValues(alpha: 0.1),
+                  borderRadius: OTRadius.inputBorder,
+                  border: Border.all(color: inkLight.withValues(alpha: 0.2)),
                 ),
-                child: Text(
-                  '${profile.rolling365dUsed}/${profile.rolling365dLimit}',
-                  style: OTTypography.caption(color: textSecondary),
+                child: Row(
+                  children: [
+                    const Icon(Icons.share_outlined,
+                        size: 16, color: inkLight),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        ctaText,
+                        style: ScholarlyFonts.outfit(
+                          fontSize: OTFontSize.s14,
+                          fontWeight: FontWeight.w600,
+                          color: inkLight,
+                        ),
+                      ),
+                    ),
+                    const Icon(Icons.arrow_forward_rounded,
+                        size: 16, color: inkLight),
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          Text(subText, style: OTTypography.caption(color: textSecondary)),
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: OTColors.canvas(isDark),
-              borderRadius: OTRadius.inputBorder,
-              border: Border.all(color: border),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: SelectableText(
-                    profile.code,
-                    style: OTTypography.cardTitle(color: textPrimary).copyWith(
-                      letterSpacing: 1.4,
-                      fontSize: OTFontSize.s16,
-                    ),
-                  ),
-                ),
-                if (onRename != null)
-                  TextButton(
-                    onPressed: onRename,
-                    child: Text(Loc.isArabic
-                        ? 'تعديل'
-                        : (Loc.language == 'en' ? 'Edit' : 'Ubah')),
-                  ),
-                IconButton(
-                  tooltip: Loc.isArabic
-                      ? 'نسخ'
-                      : (Loc.language == 'en' ? 'Copy' : 'Salin'),
-                  icon: Icon(Icons.copy_rounded, size: 18, color: textPrimary),
-                  onPressed: onCopyCode,
-                ),
-              ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ReferralBenefitPill extends StatelessWidget {
+  const _ReferralBenefitPill({
+    required this.label,
+    required this.value,
+    required this.note,
+    required this.isDark,
+  });
+
+  final String label;
+  final String value;
+  final String note;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final border = OTColors.border(isDark);
+    final ink = OTColors.textPrimary(isDark);
+    final muted = OTColors.textSecondary(isDark);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: OTColors.canvas(isDark),
+        borderRadius: OTRadius.inputBorder,
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: OTTypography.caption(color: muted).copyWith(fontSize: 11),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            value,
+            style: ScholarlyFonts.outfit(
+              fontSize: OTFontSize.s14,
+              fontWeight: FontWeight.w700,
+              color: ink,
             ),
           ),
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: onShareInvite,
-            icon: const Icon(Icons.share_outlined, size: 18),
-            label: Text(
-              Loc.isArabic
-                  ? 'مشاركة الرابط عبر واتساب / وسائل التواصل'
-                  : (Loc.language == 'en'
-                      ? 'Share Invite via WhatsApp / Social'
-                      : 'Bagikan Pesan & Tautan ke WA / IG'),
-            ),
+          const SizedBox(height: 2),
+          Text(
+            note,
+            style: OTTypography.caption(color: muted).copyWith(fontSize: 11),
           ),
-          if (!profile.isVip &&
-              (profile.pendingCount > 0 ||
-                  profile.availableCreditIdr > 0 ||
-                  profile.pendingCreditIdr > 0)) ...[
-            const SizedBox(height: 12),
-            Divider(height: 1, color: border),
-            const SizedBox(height: 10),
-            if (profile.availableCreditIdr > 0)
-              Text(
-                Loc.isArabic
-                    ? 'رصيد الدعوات المتاح: Rp ${_fmtIdr(profile.availableCreditIdr)}'
-                    : (Loc.language == 'en'
-                        ? 'Available referral credit: Rp ${_fmtIdr(profile.availableCreditIdr)}'
-                        : 'Kredit referral aktif: Rp ${_fmtIdr(profile.availableCreditIdr)} (bisa dipakai saat checkout)'),
-                style: OTTypography.caption(color: textPrimary),
-              ),
-            if (profile.pendingCount > 0)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  Loc.isArabic
-                      ? '${profile.pendingCount} مكافآت قيد التحقق (تُصرف تلقائيًا خلال ٧ أيام)'
-                      : (Loc.language == 'en'
-                          ? '${profile.pendingCount} reward(s) in 7-day verification'
-                          : '${profile.pendingCount} hadiah dalam masa verifikasi 7 hari (cair otomatis)'),
-                  style: OTTypography.caption(color: textSecondary),
-                ),
-              ),
-          ],
-          if (profile.isVip && profile.totalClaims > 0) ...[
-            const SizedBox(height: 10),
-            Text(
-              Loc.isArabic
-                  ? 'المساهمة: ${profile.totalClaims} أصدقاء انضموا عبر رابطك'
-                  : (Loc.language == 'en'
-                      ? 'Impact: ${profile.totalClaims} friend(s) joined via your link'
-                      : 'Kontribusi Anda: ${profile.totalClaims} sahabat terbantu bergabung'),
-              style: OTTypography.caption(color: textSecondary),
-            ),
-          ],
         ],
       ),
     );

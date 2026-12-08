@@ -119,11 +119,31 @@ Future<void> _shot(WidgetTester tester, String name, Widget child,
     await tester.enterText(find.byType(TextField).first, query);
     await tester.pump(const Duration(milliseconds: 600));
   }
-  final trigger = tap == null
-      ? null
-      : (find.text(tap).evaluate().isNotEmpty
-          ? find.text(tap)
-          : find.byTooltip(tap));
+  Finder? trigger;
+  if (tap != null) {
+    if (find.text(tap).evaluate().isNotEmpty) {
+      trigger = find.text(tap);
+    } else if (find.byTooltip(tap).evaluate().isNotEmpty) {
+      trigger = find.byTooltip(tap);
+    } else if (find.bySemanticsLabel(RegExp(RegExp.escape(tap))).evaluate().isNotEmpty) {
+      trigger = find.bySemanticsLabel(RegExp(RegExp.escape(tap)));
+    } else {
+      trigger = find.text(tap);
+    }
+  }
+  if (trigger != null &&
+      trigger.evaluate().isEmpty &&
+      find.byType(Scrollable).evaluate().isNotEmpty) {
+    try {
+      await tester.scrollUntilVisible(
+        find.text(tap!),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      trigger = find.text(tap);
+    } catch (_) {}
+  }
   if (trigger != null && trigger.evaluate().isEmpty) {
     fail('Render $name: required action $tap was not found');
   } else if (trigger != null) {
@@ -384,6 +404,10 @@ void main() {
         size: win, tap: 'Bahasa');
     await _shot(tester, 'dlg_about', const ProfileScreen(),
         size: win, tap: 'Tentang OpenTurath');
+    await _shot(tester, 'dlg_referral', const ProfileScreen(),
+        size: win, tap: 'Undang Sahabat ke OpenTurath AI');
+    await _shot(tester, 'dlg_referral_dark', const ProfileScreen(),
+        size: win, dark: true, tap: 'Undang Sahabat ke OpenTurath AI');
     await _shot(tester, 'dlg_delete', const ProfileScreen(),
         size: win, tap: 'Hapus akun');
     AuthService.previewUser = UserModel(
