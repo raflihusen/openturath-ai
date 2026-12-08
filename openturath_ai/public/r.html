@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>__REF_SENDER_LABEL__ — OpenTurath AI</title>
-  <meta name="description" content="Dapatkan ekstra +7 hingga +30 hari akses OpenTurath AI dengan kode undangan sahabat. Coba gratis 7 AI Khazanah Ulama di dalam aplikasi.">
+  <meta name="description" content="Dapatkan ekstra +7 hingga +30 hari akses OpenTurath AI dengan kode undangan sahabat.">
   <meta name="theme-color" content="#FFFFFF">
   <meta property="og:title" content="Undangan OpenTurath AI — Ekstra +7 s/d +30 Hari">
-  <meta property="og:description" content="Coba tanya kitab gratis pada 7 AI Khazanah Ulama dan gunakan kode referral untuk ekstra masa aktif pada pembelian pertama.">
+  <meta property="og:description" content="Telusuri kitab turats lintas mazhab dengan rujukan kitab dan ibarah asli. Gunakan kode referral untuk ekstra masa aktif pada pembelian pertama.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://openturath.id/assets/og.png">
   <link rel="stylesheet" href="/assets/css/site.css">
@@ -45,7 +45,7 @@
 
     <div class="ref-badge" id="senderBadge">Undangan dari Sahabat OpenTurath</div>
     <h1>Dapatkan Ekstra +7 s/d +30 Hari di OpenTurath AI</h1>
-    <p class="lead">Telusuri kitab turats lintas mazhab dengan rujukan akurat. Coba gratis 7 AI Khazanah Ulama terlebih dahulu di aplikasi — tanpa kartu kredit.</p>
+    <p class="lead">Telusuri kitab turats lintas mazhab lengkap dengan rujukan kitab dan ibarah aslinya.</p>
 
     <section class="code-box">
       <div class="code-label">Kode Referral Teman</div>
@@ -53,15 +53,15 @@
     </section>
 
     <div class="btn-row">
-      <button type="button" class="btn-ot primary" id="copyAndDownloadBtn">Salin Kode &amp; Unduh Aplikasi</button>
-      <a class="btn-ot ghost" id="directDownloadLink" href="/OpenTurath_AI_Android.apk" download>Unduh Langsung Tanpa Salin</a>
+      <button type="button" class="btn-ot primary" id="copyAndDownloadBtn">Salin Kode &amp; Buka OpenTurath.id</button>
+      <a class="btn-ot ghost" id="directDownloadLink" href="https://openturath.id">Kunjungi Situs Resmi (OpenTurath.id)</a>
     </div>
 
     <div class="note-box">
       <strong>Cara memakai kode di dalam aplikasi:</strong>
       <ol style="margin:8px 0 0 18px;padding:0;">
-        <li>Pasang OpenTurath AI dan masuk dengan akun Google Anda.</li>
-        <li>Coba tanya jawab kitab secara <strong>gratis</strong> di menu <strong>Khazanah Ulama</strong>.</li>
+        <li>Buka <a href="https://openturath.id" style="color:var(--ink);font-weight:600;">openturath.id</a> untuk mengenali fitur dan mengunduh aplikasi di perangkat Anda.</li>
+        <li>Masuk dengan akun Google Anda di dalam aplikasi OpenTurath AI.</li>
         <li>Saat memilih paket langganan pertama (1 bulan +7 hr, 6 bulan +14 hr, atau 1 tahun +30 hr), tempel kode <strong id="refCodeInline">__REF_CODE__</strong> di halaman Langganan.</li>
       </ol>
       <div class="os-links">
@@ -88,19 +88,10 @@
         document.getElementById("senderBadge").textContent = placeholderLabel;
       }
 
-      var ua = navigator.userAgent || "";
-      var dlHref = "/OpenTurath_AI_Android.apk";
-      var dlText = "Salin Kode & Unduh APK (Android)";
-      if (/Macintosh|Mac OS X/i.test(ua) && !/iPhone|iPad|iPod/i.test(ua)) {
-        dlHref = "/OpenTurath_AI_macOS.dmg";
-        dlText = "Salin Kode & Unduh DMG (macOS)";
-      } else if (/Windows/i.test(ua)) {
-        dlHref = "/OpenTurath_AI_Windows_Setup.exe";
-        dlText = "Salin Kode & Unduh Setup.exe (Windows)";
-      }
+      var dlHref = "https://openturath.id";
       var btn = document.getElementById("copyAndDownloadBtn");
       var direct = document.getElementById("directDownloadLink");
-      btn.textContent = dlText;
+      btn.textContent = "Salin Kode & Kunjungi OpenTurath.id";
       direct.href = dlHref;
 
       function pingEvent(ev) {

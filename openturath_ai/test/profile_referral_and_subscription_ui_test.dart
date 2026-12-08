@@ -66,13 +66,13 @@ void main() {
         await tester.tap(spotlight);
         await tester.pumpAndSettle();
 
-        expect(find.text('Bagikan OpenTurath AI'), findsOneWidget);
+        expect(find.text('Ajak Sahabat Pakai OpenTurath AI'), findsOneWidget);
         expect(
-          find.textContaining('kitab turats klasik lintas mazhab'),
+          find.textContaining('menelusuri kitab-kitab turats lintas mazhab'),
           findsOneWidget,
         );
         expect(
-          find.text(ReferralService.officialDownloadUrl),
+          find.text(ReferralService.officialWebsiteUrl),
           findsOneWidget,
         );
         expect(tester.takeException(), isNull);

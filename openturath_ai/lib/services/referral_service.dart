@@ -154,7 +154,7 @@ class ReferralService {
     }
   }
 
-  static const String officialDownloadUrl = 'https://openturath.id/unduh';
+  static const String officialWebsiteUrl = 'https://openturath.id';
 
   static String buildInviteMessage({
     required String code,
@@ -162,40 +162,32 @@ class ReferralService {
     required String language,
   }) {
     final cleanCode = code.trim();
-    final cleanShare = shareUrl.trim();
     final hasCode = cleanCode.isNotEmpty;
-    final targetUrl = cleanShare.isNotEmpty ? cleanShare : officialDownloadUrl;
     if (language == 'ar') {
       if (!hasCode) {
-        return 'تعرّف على OpenTurath AI — مساعد بحثي لكتب التراث الإسلامي عبر المذاهب بمراجع موثقة (الفقه، التفسير، الحديث، العقيدة، وفقه التحولات).\n'
-            'جرّب ٧ ذكاءات في خزانة العلماء مجانًا عبر التطبيق:\n'
-            'رابط التحميل: $officialDownloadUrl';
+        return 'تعرّف على OpenTurath AI — تطبيق يساعدك في البحث والقراءة من كتب التراث والمذاهب بمراجعها وعباراتها الأصلية.\n'
+            'يمكنك الاطلاع على التفاصيل والتحميل عبر الموقع الرسمي:\n$officialWebsiteUrl';
       }
-      return 'تعرّف على OpenTurath AI — مساعد بحثي لكتب التراث الإسلامي عبر المذاهب بمراجع موثقة (الفقه، التفسير، الحديث، العقيدة، وفقه التحولات).\n'
-          'جرّب ٧ ذكاءات في خزانة العلماء مجانًا، واستخدم رمز الدعوة $cleanCode عند أول اشتراك للحصول على +٧ إلى +٣٠ يومًا إضافيًا:\n'
-          'التحميل والدعوة: $targetUrl\n'
-          'رابط التحميل المباشر: $officialDownloadUrl';
+      return 'تعرّف على OpenTurath AI — تطبيق يساعدك في البحث والقراءة من كتب التراث والمذاهب بمراجعها وعباراتها الأصلية.\n'
+          'اطّلع عليه وحمّل التطبيق من الموقع الرسمي:\n$officialWebsiteUrl\n\n'
+          'وإذا رغبت بالاشتراك لاحقًا، يمكنك استخدام رمز الدعوة $cleanCode للحصول على +٧ إلى +٣٠ يومًا إضافيًا.';
     }
     if (language == 'en') {
       if (!hasCode) {
-        return 'Meet OpenTurath AI — a referenced classical Islamic scholarship assistant across madhhabs (Fiqh, Tafsir, Hadith, Aqidah, and Fiqh al-Tahawwulat).\n'
-            'Try 7 Khazanah Ulama AIs for free inside the app:\n'
-            'Download: $officialDownloadUrl';
+        return 'Check out OpenTurath AI — a focused companion for exploring classical Islamic turats books across madhhabs with real sources and Arabic texts.\n'
+            'Learn more and get the app at:\n$officialWebsiteUrl';
       }
-      return 'Meet OpenTurath AI — a referenced classical Islamic scholarship assistant across madhhabs (Fiqh, Tafsir, Hadith, Aqidah, and Fiqh al-Tahawwulat).\n'
-          'Try 7 Khazanah Ulama AIs for free inside the app, then apply my referral code $cleanCode on checkout for +7 to +30 bonus days:\n'
-          'Download & claim: $targetUrl\n'
-          'Direct download: $officialDownloadUrl';
+      return 'Check out OpenTurath AI — a focused companion for exploring classical Islamic turats books across madhhabs with real sources and Arabic texts.\n'
+          'Explore and download it at:\n$officialWebsiteUrl\n\n'
+          'If you subscribe for the first time, apply my referral code $cleanCode for +7 to +30 extra days.';
     }
     if (!hasCode) {
-      return 'Kenalan dengan OpenTurath AI — asisten riset dan tanya-jawab kitab turats klasik lintas mazhab berbasis rujukan asli (Fikih 4 Mazhab, Tafsir, Hadis, Akidah, hingga Fikih Tahawwulat).\n'
-          'Kamu bisa mencoba tanya gratis 7 AI Khazanah Ulama langsung di aplikasi:\n'
-          'Unduh aplikasi: $officialDownloadUrl';
+      return 'Kenalan sama OpenTurath AI yuk — aplikasi buat menelusuri kitab-kitab turats lintas mazhab lengkap dengan rujukan kitab dan ibarah aslinya.\n'
+          'Cek info lengkap dan unduh aplikasinya di sini:\n$officialWebsiteUrl';
     }
-    return 'Kenalan dengan OpenTurath AI — asisten riset dan tanya-jawab kitab turats klasik lintas mazhab berbasis rujukan asli (Fikih 4 Mazhab, Tafsir, Hadis, Akidah, hingga Fikih Tahawwulat).\n'
-        'Kamu bisa mencoba tanya gratis 7 AI Khazanah Ulama langsung di aplikasi, lalu pakai kode referral saya $cleanCode saat pembelian pertama untuk bonus +7 hingga +30 hari:\n'
-        'Unduh & klaim: $targetUrl\n'
-        'Tautan unduh langsung: $officialDownloadUrl';
+    return 'Kenalan sama OpenTurath AI yuk — aplikasi buat menelusuri kitab-kitab turats lintas mazhab lengkap dengan rujukan kitab dan ibarah aslinya.\n'
+        'Lihat info lengkap & unduh aplikasinya lewat situs resmi:\n$officialWebsiteUrl\n\n'
+        'Kalau nanti mau berlangganan pertama kali, pakai kode undangan saya $cleanCode ya biar dapat bonus +7 sampai +30 hari.';
   }
 
   static String _resolveActiveEmail() {
