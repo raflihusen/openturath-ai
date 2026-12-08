@@ -339,7 +339,7 @@ footer.site{border-top:1px solid var(--outline-variant);padding-top:64px;margin-
 @media (max-width:860px){.fgrid{grid-template-columns:1fr 1fr}.fgrid>div:first-child{grid-column:1/-1}}
 
 /* halaman dalam */
-.phead{padding-block:clamp(56px,8vw,112px) clamp(24px,3vw,40px)}
+.phead{padding-block:clamp(92px,9vw,128px) clamp(24px,3vw,40px)}
 .phead h1{font-size:clamp(42px,6.2vw,88px);letter-spacing:-.04em;margin-bottom:24px;max-width:16ch;line-height:1.02}
 .steps6{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
 .steps6>div{background:var(--container);border-radius:var(--corner-xl);padding:32px}
@@ -1039,8 +1039,8 @@ html,body{overflow-x:clip}
 .plat-top .pdate{margin-left:0}
 /* V7.12: OS logos, spec table, 100% safety banner, and visual OS dialog guides on unduh */
 .plat-os-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.plat .p-ic.os-logo{width:56px;height:56px;border-radius:16px;background:var(--on-surface);color:var(--surface);display:grid;place-items:center;flex:none}
-.plat .p-ic.os-logo svg{width:28px;height:28px;fill:currentColor}
+.plat .p-ic.os-logo{width:56px;height:56px;border-radius:16px;background:var(--on-surface);color:var(--surface);display:grid;place-items:center;flex:none;margin:0}
+.plat .p-ic.os-logo svg{width:28px;height:28px;color:var(--surface);fill:currentColor}
 .plat-specs{border-top:1px solid color-mix(in srgb,var(--on-surface) 14%,transparent);margin:4px 0 8px}
 .plat-spec-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--on-surface) 10%,transparent);font-size:13.5px}
 .plat-spec-row span:first-child{color:var(--on-variant)}
@@ -1050,7 +1050,7 @@ html,body{overflow-x:clip}
 
 .safety-banner{display:flex;gap:16px;align-items:flex-start;background:var(--container);border:1.5px solid var(--on-surface);border-radius:var(--corner-xl);padding:24px 28px;margin-top:24px}
 .safety-ic{width:44px;height:44px;border-radius:12px;background:var(--on-surface);color:var(--surface);display:grid;place-items:center;flex:none}
-.safety-ic svg{width:22px;height:22px}
+.safety-ic svg{width:22px;height:22px;color:var(--surface)}
 .safety-banner h3{font-size:20px;font-weight:600;margin:0 0 6px;letter-spacing:-.02em}
 .safety-banner p{margin:0;font-size:14.5px;color:var(--on-variant);line-height:1.6}
 
@@ -1059,7 +1059,7 @@ html,body{overflow-x:clip}
 @media (max-width:880px){.guide-card{grid-template-columns:1fr}}
 .guide-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .guide-head .p-ic{width:42px;height:42px;border-radius:12px;background:var(--on-surface);color:var(--surface);display:grid;place-items:center;flex:none}
-.guide-head .p-ic svg{width:22px;height:22px;fill:currentColor}
+.guide-head .p-ic svg{width:22px;height:22px;color:var(--surface);fill:currentColor}
 .guide-head h3{font-size:22px;font-weight:600;margin:0;letter-spacing:-.02em}
 .guide-sub{font-size:14px;color:var(--on-variant);margin:2px 0 0}
 .guide-steps{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:10px;font-size:14.5px;line-height:1.55}
