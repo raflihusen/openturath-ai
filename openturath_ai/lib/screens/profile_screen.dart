@@ -6,6 +6,7 @@ import '../widgets/adaptive_sheet.dart';
 import '../core/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../core/scholarly_fonts.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -26,6 +27,7 @@ import '../models/agent_model.dart';
 import '../services/agent_service.dart';
 import '../services/auth_service.dart';
 import '../services/persistent_google_session.dart';
+import '../services/referral_service.dart';
 import '../core/navigation_guard.dart';
 import '../core/membership_pass_state.dart';
 import '../widgets/legal_document_sheet.dart';
@@ -42,9 +44,12 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   final AuthService _authService = AuthService();
+  final ReferralService _referralService = ReferralService();
   bool _isLoggingOut = false;
   bool _isDeletingAccount = false;
   String _appVersion = '—';
+  ReferralProfile? _referralProfile;
+  bool _loadingReferral = false;
 
   @override
   void initState() {
@@ -56,8 +61,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _authService.currentUser?.email;
       if (email != null && email.isNotEmpty) {
         AuthService.syncUserStatusWithVps(email);
+        _loadReferralProfile();
       }
     });
+  }
+
+  Future<void> _loadReferralProfile() async {
+    if (_loadingReferral) return;
+    _loadingReferral = true;
+    try {
+      final profile = await _referralService.fetchMyReferralProfile();
+      if (mounted && profile != null) {
+        setState(() => _referralProfile = profile);
+      }
+    } finally {
+      _loadingReferral = false;
+    }
   }
 
   Future<void> _loadAppVersion() async {
@@ -402,6 +421,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       'tasawwuf' => 'Tasawuf & Adzkar',
       'habib_umar' => 'Habib Umar bin Hafizh',
       'imam_ghazali' => 'Imam Al-Ghazali',
+      'hasyim_asyari' => "K.H. Hasyim Asy'ari",
       'bibliografi_faharis' => 'Bibliografi & Faharis',
       _ => '',
     };
@@ -641,6 +661,53 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                     const SizedBox(height: 16),
 
+                    if (_referralProfile != null) ...[
+                      _ReferralInviteCard(
+                        profile: _referralProfile!,
+                        isDark: isDark,
+                        onCopyCode: () async {
+                          await Clipboard.setData(
+                              ClipboardData(text: _referralProfile!.code));
+                          if (!context.mounted) return;
+                          AppSnackBar.success(
+                            context,
+                            Loc.isArabic
+                                ? 'تم نسخ رمز الدعوة'
+                                : (Loc.language == 'en'
+                                    ? 'Referral code copied'
+                                    : 'Kode referral ${_referralProfile!.code} disalin'),
+                          );
+                        },
+                        onShareInvite: () async {
+                          final msg = ReferralService.buildInviteMessage(
+                            code: _referralProfile!.code,
+                            shareUrl: _referralProfile!.shareUrl,
+                            language: Loc.language,
+                          );
+                          await Clipboard.setData(ClipboardData(text: msg));
+                          final waUri = Uri.parse(
+                              'https://wa.me/?text=${Uri.encodeComponent(msg)}');
+                          final opened = await launchUrl(waUri,
+                              mode: LaunchMode.externalApplication);
+                          if (!opened && context.mounted) {
+                            AppSnackBar.success(
+                              context,
+                              Loc.isArabic
+                                  ? 'تم نسخ رسالة الدعوة للمشاركة'
+                                  : (Loc.language == 'en'
+                                      ? 'Invite message & link copied to clipboard'
+                                      : 'Pesan & tautan undangan disalin ke papan klip'),
+                            );
+                          }
+                        },
+                        onRename: _referralProfile!.customRenamed
+                            ? null
+                            : () => _showRenameReferralDialog(
+                                context, _referralProfile!, isDark),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+
                     // ── Tentang & akun: satu kelompok baris ──
                     Container(
                       clipBehavior: Clip.antiAlias,
@@ -744,6 +811,97 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _showRenameReferralDialog(
+      BuildContext context, ReferralProfile profile, bool isDark) async {
+    final ctrl = TextEditingController();
+    String? errMsg;
+    var saving = false;
+    final surface = OTColors.surface(isDark);
+    final textPrimary = OTColors.textPrimary(isDark);
+    final textSecondary = OTColors.textSecondary(isDark);
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: surface,
+          shape: RoundedRectangleBorder(borderRadius: OTRadius.dialogBorder),
+          title: Text(
+            Loc.isArabic
+                ? 'تخصيص رمز الدعوة'
+                : (Loc.language == 'en'
+                    ? 'Customize Referral Code'
+                    : 'Ubah Kode Referral (1x)'),
+            style: OTTypography.cardTitle(color: textPrimary),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                Loc.isArabic
+                    ? 'اختر ٤ إلى ١٠ أحرف أو أرقام بعد OTR- (يمكن التعديل مرة واحدة فقط).'
+                    : (Loc.language == 'en'
+                        ? 'Pick 4–10 letters/digits after OTR- (one-time change).'
+                        : 'Pilih 4–10 huruf/angka setelah OTR- (kesempatan 1 kali ubah).'),
+                style: OTTypography.caption(color: textSecondary),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: ctrl,
+                textCapitalization: TextCapitalization.characters,
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9]')),
+                  LengthLimitingTextInputFormatter(10),
+                ],
+                decoration: InputDecoration(
+                  prefixText: 'OTR-',
+                  hintText: 'AHMAD7',
+                  errorText: errMsg,
+                  border: OutlineInputBorder(borderRadius: OTRadius.inputBorder),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: saving ? null : () => Navigator.of(ctx).pop(),
+              child: Text(AppCopy.cancel),
+            ),
+            FilledButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      setDialogState(() {
+                        saving = true;
+                        errMsg = null;
+                      });
+                      final res =
+                          await _referralService.renameReferralCode(ctrl.text);
+                      if (!ctx.mounted) return;
+                      if (res['success'] == true) {
+                        Navigator.of(ctx).pop();
+                        _loadReferralProfile();
+                      } else {
+                        setDialogState(() {
+                          saving = false;
+                          errMsg = res['message']?.toString();
+                        });
+                      }
+                    },
+              child: Text(saving
+                  ? '...'
+                  : (Loc.isArabic
+                      ? 'حفظ'
+                      : (Loc.language == 'en' ? 'Save' : 'Simpan'))),
+            ),
+          ],
+        ),
+      ),
+    );
+    ctrl.dispose();
   }
 
   void _showLogoPhilosophy(BuildContext context, Color textPrimary,
@@ -1394,6 +1552,184 @@ class _StatusDotLabel extends StatelessWidget {
           style: OTTypography.caption(color: ok ? ink : muted),
         ),
       ],
+    );
+  }
+}
+
+class _ReferralInviteCard extends StatelessWidget {
+  const _ReferralInviteCard({
+    required this.profile,
+    required this.isDark,
+    required this.onCopyCode,
+    required this.onShareInvite,
+    this.onRename,
+  });
+
+  final ReferralProfile profile;
+  final bool isDark;
+  final VoidCallback onCopyCode;
+  final VoidCallback onShareInvite;
+  final VoidCallback? onRename;
+
+  static String _fmtIdr(int amount) {
+    final s = amount.toString();
+    final buf = StringBuffer();
+    for (var i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) buf.write('.');
+      buf.write(s[i]);
+    }
+    return buf.toString();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = OTColors.surface(isDark);
+    final border = OTColors.border(isDark);
+    final textPrimary = OTColors.textPrimary(isDark);
+    final textSecondary = OTColors.textSecondary(isDark);
+
+    final titleText = Loc.isArabic
+        ? 'ادعُ أصدقاءك إلى OpenTurath'
+        : (Loc.language == 'en'
+            ? 'Invite Friends to OpenTurath'
+            : 'Undang Sahabat ke OpenTurath');
+    final subText = Loc.isArabic
+        ? 'يحصل صديقك على +٧ إلى +٣٠ يومًا عند الشراء الأول، وتكسب أنت أيامًا إضافية تلقائيًا.'
+        : (Loc.language == 'en'
+            ? 'Your friend gets +7 to +30 days on first purchase, and you earn bonus days automatically.'
+            : 'Teman mendapat +7 s/d +30 hari pada pembelian pertama, dan Anda otomatis mendapat tambahan hari.');
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: OTRadius.cardBorder,
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.card_giftcard_outlined, size: 20, color: textPrimary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  titleText,
+                  style: ScholarlyFonts.outfit(
+                    fontSize: OTFontSize.s16,
+                    fontWeight: FontWeight.w700,
+                    color: textPrimary,
+                  ),
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: OTColors.surfaceSubtle(isDark),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: border),
+                ),
+                child: Text(
+                  '${profile.rolling365dUsed}/${profile.rolling365dLimit}',
+                  style: OTTypography.caption(color: textSecondary),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(subText, style: OTTypography.caption(color: textSecondary)),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: OTColors.canvas(isDark),
+              borderRadius: OTRadius.inputBorder,
+              border: Border.all(color: border),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: SelectableText(
+                    profile.code,
+                    style: OTTypography.cardTitle(color: textPrimary).copyWith(
+                      letterSpacing: 1.4,
+                      fontSize: OTFontSize.s16,
+                    ),
+                  ),
+                ),
+                if (onRename != null)
+                  TextButton(
+                    onPressed: onRename,
+                    child: Text(Loc.isArabic
+                        ? 'تعديل'
+                        : (Loc.language == 'en' ? 'Edit' : 'Ubah')),
+                  ),
+                IconButton(
+                  tooltip: Loc.isArabic
+                      ? 'نسخ'
+                      : (Loc.language == 'en' ? 'Copy' : 'Salin'),
+                  icon: Icon(Icons.copy_rounded, size: 18, color: textPrimary),
+                  onPressed: onCopyCode,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: onShareInvite,
+            icon: const Icon(Icons.share_outlined, size: 18),
+            label: Text(
+              Loc.isArabic
+                  ? 'مشاركة الرابط عبر واتساب / وسائل التواصل'
+                  : (Loc.language == 'en'
+                      ? 'Share Invite via WhatsApp / Social'
+                      : 'Bagikan Pesan & Tautan ke WA / IG'),
+            ),
+          ),
+          if (!profile.isVip &&
+              (profile.pendingCount > 0 ||
+                  profile.availableCreditIdr > 0 ||
+                  profile.pendingCreditIdr > 0)) ...[
+            const SizedBox(height: 12),
+            Divider(height: 1, color: border),
+            const SizedBox(height: 10),
+            if (profile.availableCreditIdr > 0)
+              Text(
+                Loc.isArabic
+                    ? 'رصيد الدعوات المتاح: Rp ${_fmtIdr(profile.availableCreditIdr)}'
+                    : (Loc.language == 'en'
+                        ? 'Available referral credit: Rp ${_fmtIdr(profile.availableCreditIdr)}'
+                        : 'Kredit referral aktif: Rp ${_fmtIdr(profile.availableCreditIdr)} (bisa dipakai saat checkout)'),
+                style: OTTypography.caption(color: textPrimary),
+              ),
+            if (profile.pendingCount > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  Loc.isArabic
+                      ? '${profile.pendingCount} مكافآت قيد التحقق (تُصرف تلقائيًا خلال ٧ أيام)'
+                      : (Loc.language == 'en'
+                          ? '${profile.pendingCount} reward(s) in 7-day verification'
+                          : '${profile.pendingCount} hadiah dalam masa verifikasi 7 hari (cair otomatis)'),
+                  style: OTTypography.caption(color: textSecondary),
+                ),
+              ),
+          ],
+          if (profile.isVip && profile.totalClaims > 0) ...[
+            const SizedBox(height: 10),
+            Text(
+              Loc.isArabic
+                  ? 'المساهمة: ${profile.totalClaims} أصدقاء انضموا عبر رابطك'
+                  : (Loc.language == 'en'
+                      ? 'Impact: ${profile.totalClaims} friend(s) joined via your link'
+                      : 'Kontribusi Anda: ${profile.totalClaims} sahabat terbantu bergabung'),
+              style: OTTypography.caption(color: textSecondary),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

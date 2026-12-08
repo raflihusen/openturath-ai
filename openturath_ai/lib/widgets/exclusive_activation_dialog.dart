@@ -8,6 +8,7 @@ import '../core/hijri_date_utils.dart';
 import '../core/routes.dart';
 import '../models/agent_model.dart';
 import '../screens/main_shell_screen.dart';
+import '../services/agent_service.dart';
 import '../services/agent_session_manager.dart';
 import '../services/auth_service.dart';
 import '../services/subscription_service.dart';
@@ -168,7 +169,10 @@ class ExclusiveActivationDialog extends StatelessWidget {
     final normalizedAgentId = (agentId ?? '').trim().toLowerCase();
     if (normalizedAgentId.isNotEmpty &&
         !virtualBundleAgentIds.contains(normalizedAgentId)) {
-      final matched = AgentModel.defaultAgents
+      final matched = <AgentModel>[
+        ...AgentService.unlockedPrivateAgents,
+        ...AgentModel.defaultAgents,
+      ]
           .where((a) =>
               a.id == agentId || (entitlementKeys[a.id] ?? a.id) == agentId)
           .firstOrNull;

@@ -28,6 +28,8 @@ import '../widgets/promo_price.dart';
 import '../widgets/redeem_code_sheet.dart';
 import '../core/app_platform.dart';
 import '../services/auth_service.dart';
+import '../services/device_service.dart';
+import '../services/referral_service.dart';
 import '../services/telemetry_service.dart';
 
 import 'package:openturath_ai/core/design/ot_radius.dart';
@@ -45,6 +47,8 @@ class SubscriptionScreen extends StatefulWidget {
 class _SubscriptionScreenState extends State<SubscriptionScreen> {
   final _service = SubscriptionService();
   final _agentService = AgentService();
+  final _referralService = ReferralService();
+  final _referralController = TextEditingController();
   List<AgentModel>? _loadedAgents;
   String _selectedAgentId = 'fiqh_syafii';
   // Mulai dari 1 bulan: harga terendah dulu, supaya tidak terasa menekan.
@@ -55,6 +59,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   String? _checkoutError;
   String? _checkoutAgentId;
   String? _checkoutPlanTitle;
+  String? _clipboardReferralCandidate;
+  String? _validatedReferralCode;
+  String? _validatedReferrerName;
+  String? _referralInlineError;
+  bool _validatingReferral = false;
+  ReferralProfile? _referralProfile;
+  bool _useReferralCredit = false;
   StreamSubscription? _userSub;
   late final TapGestureRecognizer _termsTap = TapGestureRecognizer()
     ..onTap = () => LegalDocumentSheet.showTermsOfService(context);
@@ -64,6 +75,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   @override
   void dispose() {
     _userSub?.cancel();
+    _referralController.dispose();
     _termsTap.dispose();
     _refundTap.dispose();
     super.dispose();
@@ -84,6 +96,288 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     _agentService.getAgents().then((agents) {
       if (mounted) setState(() => _loadedAgents = agents);
     }).catchError((_) {});
+    _initReferralHints();
+  }
+
+  Future<void> _initReferralHints() async {
+    try {
+      final profile = await _referralService.fetchMyReferralProfile();
+      if (mounted && profile != null) {
+        setState(() {
+          _referralProfile = profile;
+          if (profile.availableCreditIdr > 0) {
+            _useReferralCredit = true;
+          }
+        });
+      }
+    } catch (_) {}
+    try {
+      final detected = await ReferralService.detectClipboardReferralCode();
+      if (mounted &&
+          detected != null &&
+          detected.isNotEmpty &&
+          detected != _referralProfile?.code &&
+          _validatedReferralCode == null) {
+        setState(() => _clipboardReferralCandidate = detected);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _applyReferralCode(String rawInput, {String? planOverride}) async {
+    final clean = rawInput.trim().toUpperCase().replaceAll(' ', '');
+    if (clean.isEmpty) {
+      setState(() {
+        _validatedReferralCode = null;
+        _validatedReferrerName = null;
+        _referralInlineError = null;
+      });
+      return;
+    }
+    setState(() {
+      _validatingReferral = true;
+      _referralInlineError = null;
+    });
+    final selectedPlan = switch (_periodIndex) {
+      1 => 'tholib_6m',
+      2 => 'bahits_1y',
+      _ => 'tholib_1m',
+    };
+    final res = await _referralService.validateReferralCode(
+      clean,
+      agentId: _selectedAgentId,
+      plan: planOverride ?? selectedPlan,
+    );
+    if (!mounted) return;
+    setState(() {
+      _validatingReferral = false;
+      if (res.valid) {
+        _validatedReferralCode = res.code;
+        _validatedReferrerName = res.referrerFirstName;
+        _referralController.text = res.code;
+        _clipboardReferralCandidate = null;
+        _referralInlineError = null;
+      } else {
+        _validatedReferralCode = null;
+        _validatedReferrerName = null;
+        _referralInlineError = res.message;
+      }
+    });
+  }
+
+  Widget _referralAndCreditPanel(bool dark) {
+    final surface = OTColors.surface(dark);
+    final border = OTColors.border(dark);
+    final ink = OTColors.textPrimary(dark);
+    final muted = OTColors.textSecondary(dark);
+    final availCredit = _referralProfile?.availableCreditIdr ?? 0;
+    final bonusForCurrentPeriod = switch (_periodIndex) {
+      1 => 14,
+      2 => 30,
+      _ => 7,
+    };
+
+    return Container(
+      padding: const EdgeInsets.all(OTSpacing.base),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: OTRadius.cardBorder,
+        border: Border.all(
+          color: _validatedReferralCode != null
+              ? ink.withValues(alpha: 0.65)
+              : border,
+          width: _validatedReferralCode != null ? 1.2 : 0.8,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_clipboardReferralCandidate != null &&
+              _validatedReferralCode == null) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              margin: const EdgeInsets.only(bottom: OTSpacing.sm),
+              decoration: BoxDecoration(
+                color: OTColors.surfaceSubtle(dark),
+                borderRadius: BorderRadius.circular(OTRadius.input),
+                border: Border.all(color: border),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.card_giftcard_outlined, size: 16, color: ink),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      Loc.isArabic
+                          ? 'تم العثور على رمز صديق $_clipboardReferralCandidate في الحافظة'
+                          : (Loc.language == 'en'
+                              ? 'Found friend code $_clipboardReferralCandidate in clipboard'
+                              : 'Ditemukan kode teman $_clipboardReferralCandidate di papan klip'),
+                      style: OTTypography.caption(color: ink),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _validatingReferral
+                        ? null
+                        : () => _applyReferralCode(_clipboardReferralCandidate!),
+                    child: Text(Loc.isArabic
+                        ? 'تطبيق'
+                        : (Loc.language == 'en' ? 'Apply' : 'Pakai')),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          Row(
+            children: [
+              Icon(Icons.group_add_outlined, size: 18, color: muted),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  Loc.isArabic
+                      ? 'هل لديك رمز دعوة من صديق؟ (اختياري)'
+                      : (Loc.language == 'en'
+                          ? 'Have a friend referral code? (Optional)'
+                          : 'Punya Kode Referral Teman? (Opsional)'),
+                  style: OTTypography.bodyMedium(color: ink),
+                ),
+              ),
+              if (_validatedReferralCode != null)
+                TextButton(
+                  onPressed: () => setState(() {
+                    _validatedReferralCode = null;
+                    _validatedReferrerName = null;
+                    _referralController.clear();
+                    _referralInlineError = null;
+                  }),
+                  child: Text(Loc.isArabic
+                      ? 'إزالة'
+                      : (Loc.language == 'en' ? 'Remove' : 'Hapus')),
+                ),
+            ],
+          ),
+          const SizedBox(height: OTSpacing.sm),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _referralController,
+                  enabled:
+                      !_validatingReferral && _validatedReferralCode == null,
+                  textCapitalization: TextCapitalization.characters,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9\-]')),
+                    LengthLimitingTextInputFormatter(20),
+                  ],
+                  style: OTTypography.bodyMedium(color: ink)
+                      .copyWith(letterSpacing: 1.0),
+                  decoration: InputDecoration(
+                    hintText: 'OTR-XXXXXX',
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 10),
+                    filled: true,
+                    fillColor: OTColors.canvas(dark),
+                    border: OutlineInputBorder(
+                      borderRadius: OTRadius.inputBorder,
+                      borderSide: BorderSide(color: border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: OTRadius.inputBorder,
+                      borderSide: BorderSide(color: border),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: OTRadius.inputBorder,
+                      borderSide: BorderSide(color: ink, width: 1.2),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                height: 40,
+                child: TextButton(
+                  style: TextButton.styleFrom(
+                    backgroundColor: OTColors.surfaceSubtle(dark),
+                    foregroundColor: ink,
+                    padding: const EdgeInsets.symmetric(horizontal: OTSpacing.md),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: OTRadius.inputBorder,
+                      side: BorderSide(color: border),
+                    ),
+                    textStyle: OTTypography.captionMedium(),
+                  ),
+                  onPressed: (_validatingReferral ||
+                          _validatedReferralCode != null)
+                      ? null
+                      : () => _applyReferralCode(_referralController.text),
+                  child: Text(_validatingReferral
+                      ? '...'
+                      : (_validatedReferralCode != null
+                          ? (Loc.isArabic
+                              ? 'مُفعّل'
+                              : (Loc.language == 'en' ? 'Active' : 'Aktif'))
+                          : (Loc.isArabic
+                              ? 'تحقق'
+                              : (Loc.language == 'en'
+                                  ? 'Apply'
+                                  : 'Terapkan')))),
+                ),
+              ),
+            ],
+          ),
+          if (_referralInlineError != null &&
+              _referralInlineError!.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              _referralInlineError!,
+              style: OTTypography.caption(color: OTColors.destructive(dark)),
+            ),
+          ],
+          if (_validatedReferralCode != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              Loc.isArabic
+                  ? 'رمز من ${_validatedReferrerName ?? ''} مُفعّل · ستُضاف +$bonusForCurrentPeriod أيام فور إتمام الشراء الأول.'
+                  : (Loc.language == 'en'
+                      ? 'Code from ${_validatedReferrerName ?? ''} active · +$bonusForCurrentPeriod bonus days will be added after your first payment.'
+                      : 'Kode dari ${_validatedReferrerName ?? ''} aktif · Ekstra +$bonusForCurrentPeriod hari langsung masuk setelah pembayaran pertama lunas.'),
+              style: OTTypography.caption(color: ink),
+            ),
+          ],
+          if (availCredit > 0) ...[
+            const SizedBox(height: 10),
+            Divider(height: 1, color: border),
+            const SizedBox(height: 6),
+            CheckboxListTile(
+              value: _useReferralCredit,
+              onChanged: (v) => setState(() => _useReferralCredit = v ?? false),
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              activeColor: ink,
+              checkColor: OTColors.canvas(dark),
+              title: Text(
+                Loc.isArabic
+                    ? 'استخدام رصيد الدعوات (Rp ${_formatIdrPlain(availCredit)}) لأيام إضافية'
+                    : (Loc.language == 'en'
+                        ? 'Use referral credit (Rp ${_formatIdrPlain(availCredit)}) for extra days'
+                        : 'Pakai kredit referral Rp ${_formatIdrPlain(availCredit)} (+ekstra hari)'),
+                style: OTTypography.caption(color: ink),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  static String _formatIdrPlain(int val) {
+    final s = val.toString();
+    final buf = StringBuffer();
+    for (var i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) buf.write('.');
+      buf.write(s[i]);
+    }
+    return buf.toString();
   }
 
   String _checkoutErrorMessage(FirebaseFunctionsException error) {
@@ -545,6 +839,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       _checkoutPlanTitle = title;
     });
     try {
+      String? deviceId;
+      if (_validatedReferralCode != null || _useReferralCredit) {
+        try {
+          final fp = await DeviceService().getDeviceFingerprint();
+          deviceId = fp.deviceId;
+        } catch (_) {}
+      }
       final result = await _service.createPayment(
           uid: uid,
           agentId: agent.id,
@@ -553,7 +854,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           amount: offer.amount,
           name: name,
           email: email,
-          phone: phone);
+          phone: phone,
+          referralCode: _validatedReferralCode,
+          useReferralCredit: _useReferralCredit,
+          deviceId: deviceId);
       if (!mounted) return;
       // An old backend or stale quote must never open a differently priced checkout.
       final serverAmount = result['amount'] is num
@@ -1575,6 +1879,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                           }),
                           const SizedBox(height: OTSpacing.xl),
                         ],
+                        _referralAndCreditPanel(dark),
+                        const SizedBox(height: OTSpacing.base),
                         if (showTahawwulat) ...[
                           OTReveal(index: 0, child: featuredPlan),
                           const SizedBox(height: OTSpacing.base),

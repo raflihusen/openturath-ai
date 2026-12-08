@@ -108,6 +108,7 @@ class UserModel {
   final int questionsUsed;
   final DateTime? subscriptionExpiry; // Legacy global expiry fallback
   final Map<String, ModuleEntitlement> entitlements;
+  final List<Map<String, dynamic>> unlockedPrivateAgents;
   final bool _explicitVip;
 
   bool get isVip => _explicitVip || isVipEmail(email);
@@ -126,6 +127,7 @@ class UserModel {
     required this.questionsUsed,
     this.subscriptionExpiry,
     this.entitlements = const {},
+    this.unlockedPrivateAgents = const [],
     bool isVip = false,
   }) : _explicitVip = isVip;
 
@@ -197,14 +199,25 @@ class UserModel {
       freeAgentIds.contains(agentId.trim().toLowerCase());
 
   bool isAgentSubscriptionActive(String agentId) {
+    final rawLower = agentId.trim().toLowerCase();
+    if (rawLower.isEmpty) return false;
+    final mappedKey =
+        entitlementKeys[agentId] ?? entitlementKeys[rawLower] ?? rawLower;
+
+    // Agen privat kode-khusus (mis. hasyim_asyari) TIDAK PERNAH mewarisi
+    // bundel all_ai / all_specialists / Edisi Guru / VIP umum.
+    if (privateExclusiveAgentIds.contains(rawLower) ||
+        privateExclusiveAgentIds.contains(mappedKey)) {
+      final specific = entitlements[mappedKey] ??
+          entitlements[agentId] ??
+          entitlements[rawLower];
+      return specific != null && specific.isActive && specific.isPremium;
+    }
+
     if (AppConfig.isGuruEdition) return true;
     // Owner-approved permanent VIP outranks expired or revoked paid packages.
     if (isVip) return true;
-    final rawLower = agentId.trim().toLowerCase();
-    if (rawLower.isEmpty) return false;
     if (freeAgentIds.contains(rawLower)) return true;
-    final mappedKey =
-        entitlementKeys[agentId] ?? entitlementKeys[rawLower] ?? rawLower;
     final isTahawwulat = mappedKey == 'fiqh_tahawwulat' ||
         mappedKey.contains('tahawwulat') ||
         rawLower.contains('tahawwulat');
@@ -367,6 +380,14 @@ class UserModel {
         ? rawQuestions.toInt()
         : int.tryParse(rawQuestions?.toString() ?? '') ?? 0;
 
+    final rawPriv = data['unlocked_private_agents'];
+    final parsedPrivateAgents = rawPriv is List
+        ? rawPriv
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList(growable: false)
+        : const <Map<String, dynamic>>[];
+
     return UserModel(
       uid: uid,
       name: data['name']?.toString() ?? '',
@@ -376,6 +397,7 @@ class UserModel {
       questionsUsed: parsedQuestions,
       subscriptionExpiry: expiry,
       entitlements: parsedEntitlements,
+      unlockedPrivateAgents: parsedPrivateAgents,
       isVip: data['is_vip'] == true ||
           isVipEmail(rawEmail) ||
           ['vip', 'admin', 'guru', 'special']
@@ -399,6 +421,8 @@ class UserModel {
             ? Timestamp.fromDate(subscriptionExpiry!)
             : null,
         'entitlements': entitlements.map((k, v) => MapEntry(k, v.toMap())),
+        if (unlockedPrivateAgents.isNotEmpty)
+          'unlocked_private_agents': unlockedPrivateAgents,
       };
 
   Map<String, dynamic> toJsonMap() => {
@@ -410,6 +434,8 @@ class UserModel {
         'questions_used': questionsUsed,
         'subscription_expiry': subscriptionExpiry?.toIso8601String(),
         'entitlements': entitlements.map((k, v) => MapEntry(k, v.toJsonMap())),
+        if (unlockedPrivateAgents.isNotEmpty)
+          'unlocked_private_agents': unlockedPrivateAgents,
       };
 
   UserModel copyWith({
@@ -417,6 +443,7 @@ class UserModel {
     String? plan,
     DateTime? subscriptionExpiry,
     Map<String, ModuleEntitlement>? entitlements,
+    List<Map<String, dynamic>>? unlockedPrivateAgents,
   }) {
     return UserModel(
       uid: uid,
@@ -427,6 +454,8 @@ class UserModel {
       questionsUsed: questionsUsed ?? this.questionsUsed,
       subscriptionExpiry: subscriptionExpiry ?? this.subscriptionExpiry,
       entitlements: entitlements ?? this.entitlements,
+      unlockedPrivateAgents:
+          unlockedPrivateAgents ?? this.unlockedPrivateAgents,
       isVip: isVip,
     );
   }

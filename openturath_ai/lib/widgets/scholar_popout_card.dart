@@ -92,12 +92,21 @@ abstract final class ScholarVisualCatalog {
       focusTagAr: 'التحقيق والحديث',
       aspectRatio: 1.094,
     ),
+    'hasyim_asyari': ScholarVisualProfile(
+      assetPath: 'assets/images/scholars/hasyim_asyari.png',
+      arabicCalligraphy: 'هاشم أشعري',
+      focusTagId: 'Khazanah Nusantara',
+      focusTagEn: 'Archipelago Turath',
+      focusTagAr: 'التراث الإندونيسي',
+      aspectRatio: 0.953,
+    ),
   };
 
   static ScholarVisualProfile resolve(AgentModel agent) {
     return profiles[agent.id] ??
         ScholarVisualProfile(
-          assetPath: 'assets/images/scholars/habib_umar.png',
+          assetPath: agent.portraitAsset ??
+              'assets/images/scholars/habib_umar.png',
           arabicCalligraphy: agent.titleArabic,
           focusTagId: 'Khazanah Ulama',
           focusTagEn: 'Scholar Khazanah',
@@ -353,7 +362,8 @@ class _ScholarPopoutCardState extends State<ScholarPopoutCard> {
                                                         ),
                                                       ),
                                                     ),
-                                                    if (widget.isFree)
+                                                    if (widget.agent.isPrivateExclusive ||
+                                                        widget.isFree)
                                                       Container(
                                                         padding: EdgeInsets
                                                             .symmetric(
@@ -363,10 +373,18 @@ class _ScholarPopoutCardState extends State<ScholarPopoutCard> {
                                                         ),
                                                         decoration:
                                                             BoxDecoration(
+                                                          color: widget.agent
+                                                                  .isPrivateExclusive
+                                                              ? ink.withValues(
+                                                                  alpha: 0.16)
+                                                              : null,
                                                           border: Border.all(
                                                             color: ink
                                                                 .withValues(
-                                                              alpha: 0.36,
+                                                              alpha: widget.agent
+                                                                      .isPrivateExclusive
+                                                                  ? 0.55
+                                                                  : 0.36,
                                                             ),
                                                           ),
                                                           borderRadius:
@@ -375,8 +393,17 @@ class _ScholarPopoutCardState extends State<ScholarPopoutCard> {
                                                                       999),
                                                         ),
                                                         child: Text(
-                                                          freeLabel
-                                                              .toUpperCase(),
+                                                          widget.agent
+                                                                  .isPrivateExclusive
+                                                              ? (Loc.isArabic
+                                                                  ? 'خاص'
+                                                                  : (Loc.language ==
+                                                                          'en'
+                                                                      ? 'EXCLUSIVE'
+                                                                      : (widget.agent.badgeLabel ??
+                                                                          'EKSKLUSIF')))
+                                                              : freeLabel
+                                                                  .toUpperCase(),
                                                           maxLines: 1,
                                                           style: OTTypography
                                                               .caption(

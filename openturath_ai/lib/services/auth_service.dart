@@ -220,7 +220,12 @@ class AuthService {
 
   static Future<UserModel?> _getCachedUser(String uid) async {
     if (_userCache.containsKey(uid)) {
-      return _userCache[uid];
+      final cached = _userCache[uid];
+      if (cached != null) {
+        AgentService.setUnlockedPrivateAgentsFromMaps(
+            cached.unlockedPrivateAgents);
+      }
+      return cached;
     }
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -229,6 +234,8 @@ class AuthService {
         final map = jsonDecode(raw) as Map<String, dynamic>;
         final user = UserModel.fromMap(uid, map);
         _userCache[uid] = user;
+        AgentService.setUnlockedPrivateAgentsFromMaps(
+            user.unlockedPrivateAgents);
         return user;
       }
     } catch (_) {}
@@ -898,6 +905,8 @@ class AuthService {
     String? agentId,
     int? durationDays,
     Map<String, ModuleEntitlement>? customEntitlements,
+    List<Map<String, dynamic>>? unlockedPrivateAgents,
+    String? planOverride,
     bool isPaidSubscription = false,
     bool replaceEntitlements = false,
     bool isVipOverride = false,
@@ -920,6 +929,7 @@ class AuthService {
         : Map<String, ModuleEntitlement>.from(_activeWebUser?.entitlements ??
             _userCache['web_$cleanEmail']?.entitlements ??
             {});
+    final resolvedPlanOverride = (planOverride ?? '').trim().toLowerCase();
 
     final entMap = <String, ModuleEntitlement>{
       ...existingEntitlements,
@@ -951,9 +961,12 @@ class AuthService {
           trialDurationDays: durationDays,
           paymentStatus: isPaidSubscription ? 'paid' : 'none',
         ),
-      } else if (cleanAgentId.isNotEmpty && expiry != null) ...{
+      } else if (cleanAgentId.isNotEmpty &&
+          (expiry != null || resolvedPlanOverride == 'permanent')) ...{
         cleanAgentId: ModuleEntitlement(
-          plan: isPaidSubscription ? 'tholib_1m' : 'trial',
+          plan: resolvedPlanOverride.isNotEmpty
+              ? resolvedPlanOverride
+              : (isPaidSubscription ? 'tholib_1m' : 'trial'),
           status: 'active',
           expiry: expiry,
           startedAt: DateTime.now(),
@@ -1005,6 +1018,14 @@ class AuthService {
       }
     }
 
+    final effectivePrivateAgents = unlockedPrivateAgents ??
+        (replaceEntitlements
+            ? const <Map<String, dynamic>>[]
+            : (_activeWebUser?.unlockedPrivateAgents ??
+                _userCache['web_$cleanEmail']?.unlockedPrivateAgents ??
+                const <Map<String, dynamic>>[]));
+    AgentService.setUnlockedPrivateAgentsFromMaps(effectivePrivateAgents);
+
     final user = UserModel(
       uid: existingUid,
       name: existingName,
@@ -1016,6 +1037,7 @@ class AuthService {
       questionsUsed: _activeWebUser?.questionsUsed ?? 0,
       subscriptionExpiry: maxActiveExpiry,
       entitlements: entMap,
+      unlockedPrivateAgents: effectivePrivateAgents,
       isVip: isVip,
     );
 
@@ -1235,6 +1257,14 @@ class AuthService {
       }
     }
 
+    final rawPrivList = data['unlocked_private_agents'];
+    final unlockedPrivateAgents = rawPrivList is List
+        ? rawPrivList
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList(growable: false)
+        : const <Map<String, dynamic>>[];
+
     final shouldReplace = forceReplace || granularEntitlements != null;
     final refNow = now ?? DateTime.now();
 
@@ -1245,6 +1275,7 @@ class AuthService {
         planTitle: planTitle,
         agentId: resolvedPlan.isNotEmpty ? resolvedPlan : null,
         customEntitlements: granularEntitlements,
+        unlockedPrivateAgents: unlockedPrivateAgents,
         isPaidSubscription: hasPaid,
         replaceEntitlements: shouldReplace,
         isVipOverride: true,
@@ -1264,6 +1295,7 @@ class AuthService {
                   ? 'all_specialists'
                   : (resolvedPlan.isNotEmpty ? resolvedPlan : null),
           customEntitlements: granularEntitlements,
+          unlockedPrivateAgents: unlockedPrivateAgents,
           isPaidSubscription: hasPaid,
           replaceEntitlements: shouldReplace,
         );

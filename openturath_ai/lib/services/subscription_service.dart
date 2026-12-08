@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/localization.dart';
 import '../core/constants.dart';
+import 'agent_service.dart';
 import 'auth_service.dart';
 import 'device_service.dart';
 import 'payment_service.dart';
@@ -63,8 +64,16 @@ class SubscriptionService {
       'device_used' => 'redeemDeviceUsed',
       'device_identity' => 'redeemDeviceIdentity',
       'invalid_format' || 'invalid_code' || 'empty' => 'redeemBadFormat',
+      'is_referral_code' => null,
       _ => null,
     };
+    if (reason == 'is_referral_code') {
+      return Loc.isArabic
+          ? 'هذا رمز دعوة صديق — يُرجى لصقه في صفحة الاشتراك للاستفادة من الأيام الإضافية عند الشراء.'
+          : (Loc.language == 'en'
+              ? 'This is a friend referral code — please paste it on the Subscription page at checkout for bonus days.'
+              : 'Ini kode referral teman — silakan tempel di halaman Langganan agar bonus ekstra hari masuk saat pembelian.');
+    }
     if (byReason != null) return Loc.tr(byReason);
     if (serverMessage != null && serverMessage.isNotEmpty) {
       final lowerMsg = serverMessage.toLowerCase();
@@ -217,13 +226,26 @@ class SubscriptionService {
           final isPaidGrant = data['isPaid'] == true ||
               data['is_paid'] == true ||
               kindStr == 'payment';
-          if (expiryDate != null && rawKey.isNotEmpty) {
+          final isPermanent = data['permanent'] == true;
+          final rawPriv = data['unlocked_private_agents'];
+          final privAgents = rawPriv is List
+              ? rawPriv
+                  .whereType<Map>()
+                  .map((e) => Map<String, dynamic>.from(e))
+                  .toList(growable: false)
+              : null;
+          if (privAgents != null) {
+            AgentService.setUnlockedPrivateAgentsFromMaps(privAgents);
+          }
+          if ((expiryDate != null || isPermanent) && rawKey.isNotEmpty) {
             await AuthService.applyActiveGrant(
               email,
-              expiry: expiryDate,
+              expiry: isPermanent ? null : expiryDate,
               durationDays: durationDays,
               agentId: rawKey,
               planTitle: data['serviceTitle'] as String?,
+              planOverride: isPermanent ? 'permanent' : null,
+              unlockedPrivateAgents: privAgents,
               isPaidSubscription: isPaidGrant,
             );
             unawaited(AuthService.syncUserStatusWithVps(email));
@@ -326,7 +348,7 @@ class SubscriptionService {
     return false;
   }
 
-  // ── Buat sesi pembayaran lewat Cloud Functions ───────
+  // ── Buat sesi pembayaran lewat Cloud Functions / VPS ───────
   Future<Map<String, dynamic>> createPayment({
     required String uid,
     required String agentId,
@@ -336,6 +358,9 @@ class SubscriptionService {
     required String phone,
     String? planTitle,
     int? amount,
+    String? referralCode,
+    bool useReferralCredit = false,
+    String? deviceId,
   }) async {
     final resolvedAmount = amount ?? _getPriceForPlan(plan);
     final resolvedTitle = planTitle ?? _getTitleForPlan(plan);
@@ -349,6 +374,9 @@ class SubscriptionService {
       name: name,
       email: email,
       phone: phone,
+      referralCode: referralCode,
+      useReferralCredit: useReferralCredit,
+      deviceId: deviceId,
     );
   }
 

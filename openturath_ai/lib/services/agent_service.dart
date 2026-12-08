@@ -44,12 +44,36 @@ class AgentService {
 
   /// Memberi tahu layar ketika daftar yang berhasil dibaca berubah.
   static final ValueNotifier<int> availabilityRevision = ValueNotifier<int>(0);
+  static List<AgentModel> _unlockedPrivateAgents = const [];
+  static List<AgentModel> get unlockedPrivateAgents => _unlockedPrivateAgents;
+
+  static void setUnlockedPrivateAgentsFromMaps(
+      List<Map<String, dynamic>> rawMaps) {
+    final parsed = rawMaps
+        .map(AgentModel.fromPrivateScholarMap)
+        .where((a) => a.id.isNotEmpty)
+        .toList(growable: false);
+    final prevIds = _unlockedPrivateAgents.map((a) => a.id).toSet();
+    final nextIds = parsed.map((a) => a.id).toSet();
+    _unlockedPrivateAgents = List<AgentModel>.unmodifiable(parsed);
+    if (!setEquals(prevIds, nextIds)) {
+      availabilityRevision.value++;
+    }
+  }
+
+  static void clearUnlockedPrivateAgents() {
+    if (_unlockedPrivateAgents.isNotEmpty) {
+      _unlockedPrivateAgents = const [];
+      availabilityRevision.value++;
+    }
+  }
 
   @visibleForTesting
   static void resetCacheForTest() {
     _lastAppliedGeneration = ++_requestGeneration;
     _cachedActiveIds = null;
     _lastAgentsFetch = null;
+    _unlockedPrivateAgents = const [];
   }
 
   @visibleForTesting
@@ -123,7 +147,13 @@ class AgentService {
   /// Sinkronisasi instan daftar agen dengan status aktif/rilis saat ini
   static List<AgentModel> getActiveAgentsSync() {
     final activeIds = _cachedActiveIds ?? defaultLaunchActiveIds;
-    return _applyActiveStatus(AgentModel.defaultAgents, activeIds);
+    final standard = _applyActiveStatus(AgentModel.defaultAgents, activeIds);
+    if (_unlockedPrivateAgents.isEmpty) return standard;
+    final seen = standard.map((a) => a.id).toSet();
+    final extras =
+        _unlockedPrivateAgents.where((a) => !seen.contains(a.id)).toList();
+    if (extras.isEmpty) return standard;
+    return <AgentModel>[...standard, ...extras];
   }
 
   // ── Ambil daftar semua agent dari Firestore / model lokal dengan filtering OTA ────
@@ -388,6 +418,7 @@ class AgentService {
   }
 
   static Future<void> clearAssignedUrlCache([String? email]) async {
+    clearUnlockedPrivateAgents();
     if (email != null && email.trim().isNotEmpty) {
       final prefix = '$_assignedUrlCachePrefix${email.trim().toLowerCase()}|';
       _assignedUrlMemoryCache.removeWhere((k, _) => k.startsWith(prefix));

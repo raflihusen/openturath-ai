@@ -75,9 +75,16 @@ const entitlementKeys = <String, String>{
   'tasawwuf': 'tasawwuf',
   'imam_ghazali': 'tasawwuf',
   'bibliografi_faharis': 'bibliografi_faharis',
+  'hasyim_asyari': 'hasyim_asyari',
   'all_ai': 'all_access',
   'all_specialists': 'all_specialists',
   'all_disciplines': 'all_specialists',
+};
+
+/// ID agen privat khusus (mis. pesantren) yang hanya muncul setelah klaim kode resmi
+/// dan tidak pernah mewarisi bundel all_ai, all_specialists, maupun VIP umum.
+const privateExclusiveAgentIds = <String>{
+  'hasyim_asyari',
 };
 
 /// ID bundel virtual yang tidak pernah boleh dibuka sebagai satu tab notebook tunggal.

@@ -27,6 +27,9 @@ class PaymentService {
     required String name,
     required String email,
     required String phone,
+    String? referralCode,
+    bool useReferralCredit = false,
+    String? deviceId,
   }) async {
     // 1. Buat sesi checkout via endpoint mandiri VPS (otoritas utama produksi)
     if (!_hasCustomFunctions) {
@@ -57,6 +60,11 @@ class PaymentService {
             'customer_email': email,
             'customer_phone': phone,
             'uid': uid,
+            if (referralCode != null && referralCode.trim().isNotEmpty)
+              'referral_code': referralCode.trim().toUpperCase(),
+            if (useReferralCredit) 'use_referral_credit': true,
+            if (deviceId != null && deviceId.trim().isNotEmpty)
+              'device_id': deviceId.trim(),
           }),
         ).timeout(const Duration(seconds: 12));
 

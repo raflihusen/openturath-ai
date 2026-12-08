@@ -1,0 +1,289 @@
+import 'dart:convert';
+import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+import 'auth_service.dart';
+
+class ReferralHistoryItem {
+  const ReferralHistoryItem({
+    required this.plan,
+    required this.rewardMode,
+    required this.bonusDays,
+    required this.creditIdr,
+    required this.status,
+    this.releaseAtUtc,
+    this.creditedAtUtc,
+    this.createdAtUtc,
+  });
+
+  final String plan;
+  final String rewardMode;
+  final int bonusDays;
+  final int creditIdr;
+  final String status;
+  final DateTime? releaseAtUtc;
+  final DateTime? creditedAtUtc;
+  final DateTime? createdAtUtc;
+
+  factory ReferralHistoryItem.fromMap(Map<String, dynamic> map) {
+    return ReferralHistoryItem(
+      plan: (map['plan'] ?? '').toString(),
+      rewardMode: (map['reward_mode'] ?? '').toString(),
+      bonusDays: (map['bonus_days'] as num?)?.toInt() ?? 0,
+      creditIdr: (map['credit_idr'] as num?)?.toInt() ?? 0,
+      status: (map['status'] ?? '').toString(),
+      releaseAtUtc: map['release_at_utc'] != null
+          ? DateTime.tryParse(map['release_at_utc'].toString())
+          : null,
+      creditedAtUtc: map['credited_at_utc'] != null
+          ? DateTime.tryParse(map['credited_at_utc'].toString())
+          : null,
+      createdAtUtc: map['created_at_utc'] != null
+          ? DateTime.tryParse(map['created_at_utc'].toString())
+          : null,
+    );
+  }
+}
+
+class ReferralProfile {
+  const ReferralProfile({
+    required this.code,
+    required this.shareUrl,
+    required this.firstName,
+    required this.customRenamed,
+    required this.isActive,
+    required this.isVip,
+    required this.rolling365dUsed,
+    required this.rolling365dLimit,
+    required this.availableCreditIdr,
+    required this.pendingCreditIdr,
+    this.creditExpiresAtUtc,
+    required this.clicks,
+    required this.totalClaims,
+    required this.pendingCount,
+    required this.creditedCount,
+    this.history = const [],
+  });
+
+  final String code;
+  final String shareUrl;
+  final String firstName;
+  final bool customRenamed;
+  final bool isActive;
+  final bool isVip;
+  final int rolling365dUsed;
+  final int rolling365dLimit;
+  final int availableCreditIdr;
+  final int pendingCreditIdr;
+  final DateTime? creditExpiresAtUtc;
+  final int clicks;
+  final int totalClaims;
+  final int pendingCount;
+  final int creditedCount;
+  final List<ReferralHistoryItem> history;
+
+  factory ReferralProfile.fromMap(Map<String, dynamic> map) {
+    final stats = map['stats'] is Map
+        ? Map<String, dynamic>.from(map['stats'] as Map)
+        : const <String, dynamic>{};
+    final rawHist = map['history'] is List ? (map['history'] as List) : const [];
+    return ReferralProfile(
+      code: (map['code'] ?? '').toString(),
+      shareUrl: (map['share_url'] ?? '').toString(),
+      firstName: (map['first_name'] ?? '').toString(),
+      customRenamed: map['custom_renamed'] == true,
+      isActive: map['is_active'] != false,
+      isVip: map['is_vip'] == true,
+      rolling365dUsed: (map['rolling_365d_used'] as num?)?.toInt() ?? 0,
+      rolling365dLimit: (map['rolling_365d_limit'] as num?)?.toInt() ?? 12,
+      availableCreditIdr: (map['available_credit_idr'] as num?)?.toInt() ?? 0,
+      pendingCreditIdr: (map['pending_credit_idr'] as num?)?.toInt() ?? 0,
+      creditExpiresAtUtc: map['credit_expires_at_utc'] != null
+          ? DateTime.tryParse(map['credit_expires_at_utc'].toString())
+          : null,
+      clicks: (stats['clicks'] as num?)?.toInt() ?? 0,
+      totalClaims: (stats['total_claims'] as num?)?.toInt() ?? 0,
+      pendingCount: (stats['pending_count'] as num?)?.toInt() ?? 0,
+      creditedCount: (stats['credited_count'] as num?)?.toInt() ?? 0,
+      history: rawHist
+          .whereType<Map>()
+          .map((e) => ReferralHistoryItem.fromMap(Map<String, dynamic>.from(e)))
+          .toList(growable: false),
+    );
+  }
+}
+
+class ReferralValidationResult {
+  const ReferralValidationResult({
+    required this.valid,
+    this.code = '',
+    this.referrerFirstName = '',
+    this.bonusDays = 0,
+    this.errorCode,
+    this.message,
+  });
+
+  final bool valid;
+  final String code;
+  final String referrerFirstName;
+  final int bonusDays;
+  final String? errorCode;
+  final String? message;
+}
+
+class ReferralService {
+  ReferralService({http.Client? client}) : _client = client ?? http.Client();
+
+  final http.Client _client;
+  static const String _baseUrl = 'https://maktabah.openturath.id';
+  static final RegExp referralCodePattern = RegExp(r'\b(OTR-[A-Z0-9]{4,10})\b');
+
+  /// Mengekstrak kode referral pola `OTR-XXXXXX` dari teks/papan klip secara aman.
+  static String? extractReferralCode(String? rawText) {
+    if (rawText == null || rawText.trim().isEmpty) return null;
+    final match = referralCodePattern.firstMatch(rawText.trim().toUpperCase());
+    return match?.group(1);
+  }
+
+  static Future<String?> detectClipboardReferralCode() async {
+    try {
+      final clip = await Clipboard.getData(Clipboard.kTextPlain)
+          .timeout(const Duration(seconds: 2));
+      return extractReferralCode(clip?.text);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static String buildInviteMessage({
+    required String code,
+    required String shareUrl,
+    required String language,
+  }) {
+    if (language == 'ar') {
+      return 'أدعوك لتجربة تطبيق OpenTurath AI للبحث في كتب التراث والفتاوى بمراجع موثقة.\n'
+          'جرّب ٧ ذكاءات في خزانة العلماء مجانًا، واستخدم رمز الدعوة $code للحصول على أيام إضافية (+٧ إلى +٣٠ يومًا) عند أول اشتراك:\n$shareUrl';
+    }
+    if (language == 'en') {
+      return 'Try OpenTurath AI for referenced classical Islamic scholarship across madhhabs.\n'
+          'Ask 7 Khazanah Ulama AIs for free inside the app, then apply my referral code $code on checkout for +7 to +30 bonus days:\n$shareUrl';
+    }
+    return 'Coba OpenTurath AI untuk telusuri kitab turats lintas mazhab dengan rujukan akurat.\n'
+        'Kamu bisa tanya gratis 7 AI Khazanah Ulama di aplikasi, lalu pakai kode referral saya $code saat pembelian pertama untuk bonus +7 hingga +30 hari:\n$shareUrl';
+  }
+
+  Future<ReferralProfile?> fetchMyReferralProfile() async {
+    final token = await AuthService.readAuthoritativeBearerToken();
+    if (token == null || token.isEmpty) return null;
+    try {
+      final resp = await _client.get(
+        Uri.parse('$_baseUrl/api/v1/referral/me'),
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $token',
+          'User-Agent': 'OpenTurathApp/1.0',
+        },
+      ).timeout(const Duration(seconds: 10));
+      if (resp.statusCode == 200) {
+        final data = jsonDecode(resp.body);
+        if (data is Map && data['success'] == true) {
+          return ReferralProfile.fromMap(Map<String, dynamic>.from(data));
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<Map<String, dynamic>> renameReferralCode(String newCode) async {
+    final token = await AuthService.readAuthoritativeBearerToken();
+    if (token == null || token.isEmpty) {
+      return {'success': false, 'message': 'Silakan masuk kembali.'};
+    }
+    try {
+      final resp = await _client
+          .post(
+            Uri.parse('$_baseUrl/api/v1/referral/rename'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+              'User-Agent': 'OpenTurathApp/1.0',
+            },
+            body: jsonEncode({'code': newCode.trim().toUpperCase()}),
+          )
+          .timeout(const Duration(seconds: 10));
+      final data = jsonDecode(resp.body);
+      if (resp.statusCode == 200 && data is Map && data['success'] == true) {
+        return Map<String, dynamic>.from(data);
+      }
+      if (data is Map) {
+        final detail = data['detail'];
+        final err = detail is Map && detail['error'] is Map
+            ? Map<String, dynamic>.from(detail['error'] as Map)
+            : null;
+        return {
+          'success': false,
+          'message': (err?['message'] ?? data['message'] ?? 'Gagal mengubah kode.').toString(),
+        };
+      }
+    } catch (_) {}
+    return {'success': false, 'message': 'Gagal terhubung ke server.'};
+  }
+
+  Future<ReferralValidationResult> validateReferralCode(
+    String code, {
+    String? agentId,
+    String? plan,
+  }) async {
+    final token = await AuthService.readAuthoritativeBearerToken();
+    if (token == null || token.isEmpty) {
+      return const ReferralValidationResult(
+        valid: false,
+        errorCode: 'unauthenticated',
+        message: 'Silakan masuk terlebih dahulu sebelum memakai kode referral.',
+      );
+    }
+    try {
+      final resp = await _client
+          .post(
+            Uri.parse('$_baseUrl/api/v1/referral/validate'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+              'User-Agent': 'OpenTurathApp/1.0',
+            },
+            body: jsonEncode({
+              'code': code.trim().toUpperCase(),
+              if (agentId != null) 'agent_id': agentId,
+              if (plan != null) 'plan': plan,
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
+      final data = jsonDecode(resp.body);
+      if (resp.statusCode == 200 && data is Map && data['valid'] == true) {
+        return ReferralValidationResult(
+          valid: true,
+          code: (data['code'] ?? code).toString(),
+          referrerFirstName: (data['referrer_first_name'] ?? 'Sahabat').toString(),
+          bonusDays: (data['bonus_days'] as num?)?.toInt() ?? 7,
+        );
+      }
+      if (data is Map) {
+        final detail = data['detail'];
+        final err = detail is Map && detail['error'] is Map
+            ? Map<String, dynamic>.from(detail['error'] as Map)
+            : null;
+        return ReferralValidationResult(
+          valid: false,
+          errorCode: err?['code']?.toString(),
+          message: (err?['message'] ?? data['message'] ?? 'Kode referral tidak valid.').toString(),
+        );
+      }
+    } catch (_) {}
+    return const ReferralValidationResult(
+      valid: false,
+      errorCode: 'network_error',
+      message: 'Gagal memvalidasi kode referral. Periksa koneksi Anda.',
+    );
+  }
+}

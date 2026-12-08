@@ -49,6 +49,15 @@ class _RedeemCodeSheetState extends State<RedeemCodeSheet> {
       setState(() => _inlineError = Loc.tr('redeemEnterCode'));
       return;
     }
+    if (code.toUpperCase().startsWith('OTR-') ||
+        code.toUpperCase().startsWith('OTR')) {
+      setState(() => _inlineError = Loc.isArabic
+          ? 'هذا رمز دعوة صديق — يُرجى لصقه في صفحة الاشتراك للاستفادة من الأيام الإضافية.'
+          : (Loc.language == 'en'
+              ? 'This is a friend referral code — paste it on the Subscription page at checkout.'
+              : 'Ini kode referral teman — silakan tempel di halaman Langganan saat membeli paket.'));
+      return;
+    }
 
     setState(() {
       _isLoading = true;

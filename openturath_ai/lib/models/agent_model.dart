@@ -46,6 +46,9 @@ class AgentModel {
   final List<String> disciplineIds;
   final List<String> scholarIds;
   final String? catalogId;
+  final bool isPrivateExclusive;
+  final String? badgeLabel;
+  final String? portraitAsset;
 
   AgentModel({
     required this.id,
@@ -71,6 +74,9 @@ class AgentModel {
     this.disciplineIds = const [],
     this.scholarIds = const [],
     this.catalogId,
+    this.isPrivateExclusive = false,
+    this.badgeLabel,
+    this.portraitAsset,
   })  : _title = title,
         _subtitleAcademic = subtitleAcademic;
 
@@ -124,6 +130,9 @@ class AgentModel {
     List<String>? disciplineIds,
     List<String>? scholarIds,
     String? catalogId,
+    bool? isPrivateExclusive,
+    String? badgeLabel,
+    String? portraitAsset,
   }) {
     return AgentModel(
       id: id ?? this.id,
@@ -149,6 +158,37 @@ class AgentModel {
       disciplineIds: disciplineIds ?? this.disciplineIds,
       scholarIds: scholarIds ?? this.scholarIds,
       catalogId: catalogId ?? this.catalogId,
+      isPrivateExclusive: isPrivateExclusive ?? this.isPrivateExclusive,
+      badgeLabel: badgeLabel ?? this.badgeLabel,
+      portraitAsset: portraitAsset ?? this.portraitAsset,
+    );
+  }
+
+  /// Bangun model AI Khazanah Ulama privat dari metadata VPS `/api/user-status` atau `/api/redeem-code`.
+  factory AgentModel.fromPrivateScholarMap(Map<String, dynamic> map) {
+    final prompts = (map['suggestedPrompts'] is List)
+        ? (map['suggestedPrompts'] as List)
+            .whereType<String>()
+            .toList(growable: false)
+        : const <String>[];
+    final idStr = (map['id'] ?? '').toString().trim().toLowerCase();
+    return AgentModel(
+      id: idStr,
+      title: (map['title'] ?? 'Ulama Khusus').toString(),
+      titleArabic: (map['titleArabic'] ?? '').toString(),
+      description: (map['description'] ?? '').toString(),
+      emoji: '🕌',
+      category: 'Khazanah Ulama',
+      status: 'active',
+      sortOrder: 90,
+      subtitleAcademic:
+          (map['subtitleAcademic'] ?? 'Khazanah Pesantren').toString(),
+      fieldId: 'khazanah_pesantren',
+      suggestedPrompts: prompts,
+      kind: CorpusKind.scholar,
+      isPrivateExclusive: true,
+      badgeLabel: (map['badgeLabel'] ?? 'EKSKLUSIF').toString(),
+      portraitAsset: map['portraitAsset']?.toString(),
     );
   }
 
