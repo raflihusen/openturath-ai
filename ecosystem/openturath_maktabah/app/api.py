@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
+from fastapi import Depends, FastAPI, Form, Header, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
@@ -24,6 +24,17 @@ from app.config import Settings, load_settings
 from app.db import Database, utc_now_iso
 from app.mailer import MailNotConfiguredError, send_otp_email
 from app.midtrans import create_checkout_session, fulfill_paid_order, verify_midtrans_signature
+from app.pro_plans import (
+    PLAY_PRODUCT_MAP,
+    PRO_PLANS,
+    RTDN_TYPE_STATUS,
+    build_account_delete_html,
+    compute_pro_license_valid_until,
+    decode_rtdn_pubsub_envelope,
+    default_google_play_verifier,
+    default_verify_rtdn_oidc,
+    serialize_pro_plans,
+)
 from app.otbook_crypto import (
     b64u_decode,
     compute_buyer_forensic_hex32,
@@ -94,10 +105,16 @@ class RevokeDeviceIn(BaseModel):
 
 
 class CheckoutIn(BaseModel):
-    item_type: str = Field(..., pattern="^(book|bundle)$")
+    item_type: str = Field(..., pattern="^(book|bundle|subscription)$")
     item_id: str = Field(..., min_length=1)
     customer_name: str = ""
     customer_phone: str = ""
+
+
+class GooglePlayVerifyIn(BaseModel):
+    product_id: str = Field(..., min_length=1, max_length=128)
+    purchase_token: str = Field(..., min_length=8, max_length=512)
+    order_id: str = Field(default="", max_length=128)
 
 
 class PreorderIn(BaseModel):
@@ -171,6 +188,10 @@ class AdminRegisterBookIn(BaseModel):
     footnotes_count: int = 0
     toc_count: int = 0
     has_reflow: bool = False
+    has_tahqiq: bool = False
+    tahqiq_version: str = ""
+    has_translation: bool = False
+    pro_included: bool = True
     is_free: bool = False
     price_idr: int = 0
     regular_price_idr: int = 0
@@ -185,8 +206,9 @@ class AdminRegisterBookIn(BaseModel):
 
 
 class AdminCreateCodesIn(BaseModel):
-    target_type: str = Field(..., pattern="^(book|bundle|all_books)$")
+    target_type: str = Field(..., pattern="^(book|bundle|all_books|pro)$")
     target_id: str
+    duration_days: int = Field(default=30, ge=0, le=3650)
     count: int = Field(default=1, ge=1, le=500)
     max_uses: int = Field(default=1, ge=1, le=1000)
     prefix: str = "USUS"
@@ -263,7 +285,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
         bucket.append(now_ts)
 
-    def _serialize_user(user: dict[str, Any], owned: list[str]) -> dict[str, Any]:
+    def _serialize_user(
+        user: dict[str, Any],
+        owned: list[str],
+        pro: dict[str, Any] | None = None,
+        permanent_owned: list[str] | None = None,
+    ) -> dict[str, Any]:
+        pro_info = pro if pro is not None else db.get_pro_status(str(user["email"]))
+        perm_ids = permanent_owned if permanent_owned is not None else db.list_owned_book_ids(
+            str(user["email"]), permanent_only=True
+        )
         return {
             "email": user["email"],
             "name": user["name"],
@@ -273,6 +304,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "max_devices": int(user["max_devices"]),
             "has_password": bool(str(user.get("password_hash") or "").strip()),
             "owned_book_ids": owned,
+            "permanent_owned_book_ids": perm_ids,
+            "is_pro": bool(pro_info["is_pro"]),
+            "pro_plan_id": str(pro_info["pro_plan_id"]),
+            "pro_source": str(pro_info["pro_source"]),
+            "pro_status": str(pro_info["pro_status"]),
+            "pro_expires_at": pro_info["pro_expires_at"],
+            "auto_renew": bool(pro_info["auto_renew"]),
+            "pro_months_accumulated": int(pro_info["pro_months_accumulated"]),
+            "has_legacy_24m": bool(pro_info["has_legacy_24m"]),
+            "eligible_for_intro": bool(pro_info["eligible_for_intro"]),
         }
 
     def _extract_refreshed_token(authorization: str | None, token_version: int = 1) -> str | None:
@@ -292,6 +333,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = cfg
     app.state.db = db
     app.state.storage = storage
+    app.state.play_verifier = None
+    app.state.rtdn_verifier = None
 
     def get_current_user(authorization: str | None = Header(default=None)) -> dict[str, Any]:
         if not authorization or not authorization.lower().startswith("bearer "):
@@ -301,6 +344,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not payload or not payload.get("email"):
             raise HTTPException(status_code=401, detail={"reason": "session_expired", "message": "Sesi akun telah kedaluwarsa."})
         email = str(payload["email"])
+        if not db.get_user(email):
+            raise HTTPException(status_code=401, detail={"reason": "session_expired", "message": "Akun tidak ditemukan atau telah dihapus."})
         user = db.ensure_user(email, is_vip=is_vip_email(email), is_admin=is_admin_email(email))
         token_tv = int(payload.get("tv") or 1)
         db_tv = int(user.get("token_version") or 1)
@@ -516,10 +561,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/v1/maktabah/catalog")
     def catalog(authorization: str | None = Header(default=None)) -> dict[str, Any]:
         owned_ids: set[str] = set()
+        perm_ids: set[str] = set()
+        pro_info: dict[str, Any] = {"is_pro": False, "eligible_for_intro": True}
         if authorization and authorization.lower().startswith("bearer "):
             payload = verify_session_token(cfg, authorization.split(" ", 1)[1].strip())
             if payload and payload.get("email"):
-                owned_ids = set(db.list_owned_book_ids(str(payload["email"])))
+                mail = str(payload["email"])
+                owned_ids = set(db.list_owned_book_ids(mail))
+                perm_ids = set(db.list_owned_book_ids(mail, permanent_only=True))
+                pro_info = db.get_pro_status(mail)
 
         with db.connect() as conn:
             book_rows = conn.execute(
@@ -534,7 +584,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         for r in book_rows:
             bid = str(r["book_id"])
             book_prices[bid] = int(r["price_idr"])
-            is_owned = bid in owned_ids or bool(r["is_free"])
+            is_free_book = bool(r["is_free"])
+            is_perm = bid in perm_ids or is_free_book
+            pro_inc = bool(r["pro_included"]) if "pro_included" in r.keys() else True
+            is_owned = bid in owned_ids or is_free_book or (bool(pro_info.get("is_pro")) and pro_inc)
             books.append(
                 {
                     "book_id": bid,
@@ -560,8 +613,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "footnotes_count": int(r["footnotes_count"]),
                     "toc_count": int(r["toc_count"]),
                     "has_reflow": bool(r["has_reflow"]),
-                    "is_free": bool(r["is_free"]),
+                    "has_tahqiq": bool(r["has_tahqiq"]) if "has_tahqiq" in r.keys() else False,
+                    "tahqiq_version": str(r["tahqiq_version"] or "") if "tahqiq_version" in r.keys() else "",
+                    "has_translation": bool(r["has_translation"]) if "has_translation" in r.keys() else False,
+                    "pro_included": pro_inc,
+                    "is_free": is_free_book,
                     "is_owned": is_owned,
+                    "is_permanently_owned": is_perm,
                     "price_idr": int(r["price_idr"]),
                     "regular_price_idr": int(r["regular_price_idr"]),
                     "price_usd": float(r["price_usd"]),
@@ -612,11 +670,35 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "ed25519_pub_b64": cfg.ed25519_pub_b64,
             "books": books,
             "bundles": bundles,
+            "pro_plans": serialize_pro_plans(eligible_for_intro=bool(pro_info.get("eligible_for_intro", True))),
         }
         refreshed = _extract_refreshed_token(authorization)
         if refreshed:
             resp["refreshed_token"] = refreshed
         return resp
+
+    @app.get("/api/v1/maktabah/plans")
+    def get_pro_plans(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        pro_status: dict[str, Any] = {
+            "is_pro": False,
+            "pro_plan_id": "",
+            "pro_source": "",
+            "pro_status": "none",
+            "pro_expires_at": None,
+            "auto_renew": False,
+            "pro_months_accumulated": 0,
+            "has_legacy_24m": False,
+            "eligible_for_intro": True,
+        }
+        if authorization and authorization.lower().startswith("bearer "):
+            payload = verify_session_token(cfg, authorization.split(" ", 1)[1].strip())
+            if payload and payload.get("email"):
+                pro_status = db.get_pro_status(str(payload["email"]))
+        return {
+            "success": True,
+            "plans": serialize_pro_plans(eligible_for_intro=bool(pro_status["eligible_for_intro"])),
+            "subscription": pro_status,
+        }
 
     @app.post("/api/v1/maktabah/redeem-code")
     def redeem_code(
@@ -665,7 +747,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
                 target_type = str(rc["target_type"])
                 target_id = str(rc["target_id"])
-                if target_type == "bundle":
+                dur_days = int(rc["duration_days"]) if "duration_days" in rc.keys() else 0
+                if target_type == "pro":
+                    eff_days = max(1, dur_days or 30)
+                    months_credit = max(1, eff_days // 30)
+                    src = "wakaf" if "wakaf" in str(rc["note"] or "").lower() or "wakaf" in target_id.lower() else "redeem_code"
+                    Database.grant_subscription_in_conn(
+                        conn=conn,
+                        email=user["email"],
+                        plan_id=target_id or "pro_wakaf",
+                        source=src,
+                        duration_days=eff_days,
+                        months_credited=months_credit,
+                        external_token=f"code:{norm_code}:{user['email']}",
+                        auto_renew=False,
+                    )
+                    granted = [target_id or "pro"]
+                elif target_type == "bundle":
                     granted = Database.grant_bundle_in_conn(conn, user["email"], target_id, "redeem_code", norm_code)
                 elif target_type == "all_books":
                     Database.grant_book_in_conn(conn, user["email"], "all_books", "redeem_code", norm_code)
@@ -692,7 +790,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 conn.execute("ROLLBACK;")
                 raise
 
-        return {"success": True, "granted_books": granted, "owned_book_ids": db.list_owned_book_ids(user["email"])}
+        return {
+            "success": True,
+            "granted_books": granted,
+            "owned_book_ids": db.list_owned_book_ids(user["email"]),
+            "pro": db.get_pro_status(user["email"]),
+        }
 
     @app.post("/api/v1/maktabah/license")
     def issue_license(body: LicenseRequestIn, user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
@@ -702,7 +805,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not book:
             raise HTTPException(status_code=404, detail={"reason": "book_not_found", "message": "Kitab tidak ditemukan."})
 
-        if not db.user_owns_book(email, body.book_id):
+        can_access, access_kind, pro_exp = db.user_can_access_book(email, body.book_id)
+        if not can_access:
             raise HTTPException(status_code=403, detail={"reason": "not_owned", "message": "Anda belum memiliki akses untuk kitab ini."})
 
         now_dt = datetime.now(timezone.utc)
@@ -909,12 +1013,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             book_version=book_ver,
             license_id=license_id,
         )
-        valid_until = (now_dt + timedelta(days=cfg.license_grace_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        valid_until = (
+            compute_pro_license_valid_until(now_dt, pro_exp)
+            if access_kind == "pro"
+            else (now_dt + timedelta(days=cfg.license_grace_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        )
         payload = {
             "license_id": license_id,
             "user_email": email,
             "book_id": book_id_str,
             "book_version": book_ver,
+            "access_kind": access_kind,
             "device_hash": body.device_hash,
             "eph_pub_b64": eph_pub_b64,
             "wrap_nonce_b64": wrap_nonce_b64,
@@ -973,12 +1082,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         email = str(user["email"])
         snapshot_ids: list[str] = [body.item_id]
         with db.connect() as conn:
-            if body.item_type == "book":
+            if body.item_type == "subscription":
+                plan = PRO_PLANS.get(body.item_id)
+                if not plan:
+                    raise HTTPException(status_code=404, detail={"reason": "plan_not_found", "message": "Paket langganan Pro tidak ditemukan."})
+                pro_stat = Database.get_pro_status_in_conn(conn, email)
+                if plan.is_intro and not pro_stat["eligible_for_intro"]:
+                    raise HTTPException(
+                        status_code=409,
+                        detail={"reason": "intro_already_used", "message": "Harga intro bulan pertama hanya berlaku satu kali untuk akun baru."},
+                    )
+                amount_idr = plan.price_idr
+                item_title = plan.title_id
+                snapshot_ids = [plan.plan_id]
+            elif body.item_type == "book":
                 item = conn.execute("SELECT * FROM books WHERE book_id = ? AND is_published = 1", (body.item_id,)).fetchone()
                 if not item:
                     raise HTTPException(status_code=404, detail="Kitab tidak ditemukan.")
-                if db.user_owns_book(email, body.item_id):
-                    raise HTTPException(status_code=409, detail={"reason": "already_owned", "message": "Anda sudah memiliki kitab ini."})
+                if db.user_owns_book(email, body.item_id) and (
+                    body.item_id in db.list_owned_book_ids(email, permanent_only=True)
+                ):
+                    raise HTTPException(status_code=409, detail={"reason": "already_owned", "message": "Anda sudah memiliki kitab ini secara permanen."})
                 amount_idr = int(item["price_idr"])
                 item_title = str(item["title_id"])
             else:
@@ -1024,7 +1148,178 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="Pesanan tidak ditemukan.")
-        return {"success": True, **dict(row), "owned_book_ids": db.list_owned_book_ids(user["email"])}
+        return {
+            "success": True,
+            **dict(row),
+            "owned_book_ids": db.list_owned_book_ids(user["email"]),
+            "pro": db.get_pro_status(user["email"]),
+        }
+
+    @app.post("/api/v1/maktabah/billing/google-play/verify")
+    async def verify_google_play_billing(
+        body: GooglePlayVerifyIn,
+        user: dict[str, Any] = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        mapped = PLAY_PRODUCT_MAP.get(body.product_id)
+        if not mapped:
+            raise HTTPException(
+                status_code=400,
+                detail={"reason": "unknown_play_product", "message": "ID produk Google Play tidak dikenali."},
+            )
+        target_kind, target_id = mapped
+        is_sub = target_kind == "subscription"
+
+        verifier = app.state.play_verifier
+        try:
+            if verifier is not None:
+                res = await verifier(cfg.google_play_package_name, body.product_id, body.purchase_token, is_sub)
+            else:
+                res = await default_google_play_verifier(
+                    service_account_json=cfg.google_play_service_account_json,
+                    package_name=cfg.google_play_package_name,
+                    product_id=body.product_id,
+                    purchase_token=body.purchase_token,
+                    is_subscription=is_sub,
+                )
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail={"reason": "billing_not_configured", "message": str(exc)}) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=402, detail={"reason": "play_verification_failed", "message": str(exc)}) from exc
+
+        if not bool(res.get("valid")):
+            raise HTTPException(
+                status_code=402,
+                detail={"reason": "purchase_not_active", "message": "Transaksi Google Play belum aktif atau telah dibatalkan."},
+            )
+
+        email = str(user["email"])
+        with db.connect() as conn:
+            conn.execute("BEGIN IMMEDIATE;")
+            try:
+                bound = conn.execute(
+                    "SELECT user_email FROM subscriptions WHERE external_token = ? LIMIT 1",
+                    (body.purchase_token,),
+                ).fetchone()
+                if not bound:
+                    bound = conn.execute(
+                        "SELECT user_email FROM entitlements WHERE source = 'google_play' AND source_ref = ? LIMIT 1",
+                        (body.purchase_token,),
+                    ).fetchone()
+                if bound and str(bound["user_email"]).lower() != email.lower():
+                    conn.execute("ROLLBACK;")
+                    raise HTTPException(
+                        status_code=409,
+                        detail={"reason": "token_bound_to_other_account", "message": "Pembelian Google Play ini telah tertaut ke akun lain."},
+                    )
+
+                event_key = f"gplay:verify:{body.purchase_token}:{res.get('state', 'ok')}:{res.get('expires_at', '')}"
+                is_new = Database.record_billing_event_if_new(
+                    conn, event_key, "google_play", "verify", email, body.purchase_token, res
+                )
+                if is_sub:
+                    plan = PRO_PLANS[target_id]
+                    Database.grant_subscription_in_conn(
+                        conn=conn,
+                        email=email,
+                        plan_id=plan.plan_id,
+                        source="google_play",
+                        duration_days=plan.duration_days,
+                        months_credited=plan.months_credited if is_new else 0,
+                        external_token=body.purchase_token,
+                        auto_renew=bool(res.get("auto_renew", True)),
+                        expires_at_override=str(res.get("expires_at") or "") or None,
+                    )
+                else:
+                    Database.grant_book_in_conn(conn, email, target_id, "google_play", body.purchase_token)
+                conn.execute("COMMIT;")
+            except HTTPException:
+                raise
+            except Exception:
+                conn.execute("ROLLBACK;")
+                raise
+
+        return {
+            "success": True,
+            "owned_book_ids": db.list_owned_book_ids(email),
+            "pro": db.get_pro_status(email),
+        }
+
+    @app.post("/api/v1/maktabah/billing/google-play/rtdn")
+    async def google_play_rtdn_webhook(
+        request: Request,
+        authorization: str | None = Header(default=None),
+    ) -> JSONResponse:
+        if not authorization or not authorization.lower().startswith("bearer "):
+            raise HTTPException(status_code=401, detail={"reason": "missing_oidc_bearer", "message": "Token OIDC Pub/Sub wajib disertakan."})
+        bearer = authorization.split(" ", 1)[1].strip()
+        verifier = app.state.rtdn_verifier
+        try:
+            if verifier is not None:
+                await verifier(bearer, cfg.google_play_rtdn_audience)
+            else:
+                await default_verify_rtdn_oidc(bearer, cfg.google_play_rtdn_audience)
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=401, detail=str(exc)) from exc
+
+        raw_body = await request.json()
+        try:
+            msg_id, decoded = decode_rtdn_pubsub_envelope(raw_body)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        sub_notif = decoded.get("subscriptionNotification") or {}
+        if not sub_notif:
+            return JSONResponse({"ok": True, "ignored": "non_subscription_notification"})
+
+        notif_type = int(sub_notif.get("notificationType", 0))
+        purchase_token = str(sub_notif.get("purchaseToken") or "").strip()
+        sub_id = str(sub_notif.get("subscriptionId") or "").strip()
+        mapped = RTDN_TYPE_STATUS.get(notif_type)
+        if not mapped or not purchase_token:
+            return JSONResponse({"ok": True, "ignored": f"type_{notif_type}"})
+
+        new_status, new_auto_renew = mapped
+        refreshed_expiry: str | None = None
+        if new_status == "active" and app.state.play_verifier is not None:
+            try:
+                v_res = await app.state.play_verifier(cfg.google_play_package_name, sub_id, purchase_token, True)
+                if v_res.get("expires_at"):
+                    refreshed_expiry = str(v_res["expires_at"])
+            except Exception as exc:
+                logger.warning("RTDN refresh expiry gagal (%s): %s", sub_id, exc)
+
+        event_key = f"gplay:rtdn:{msg_id or purchase_token}:{notif_type}"
+        with db.connect() as conn:
+            conn.execute("BEGIN IMMEDIATE;")
+            try:
+                is_new = Database.record_billing_event_if_new(
+                    conn, event_key, "google_play", f"rtdn_{notif_type}", "", purchase_token, decoded
+                )
+                if not is_new:
+                    conn.execute("COMMIT;")
+                    return JSONResponse({"ok": True, "duplicate": True})
+
+                inc_months = 0
+                if notif_type == 2:  # SUBSCRIPTION_RENEWED
+                    plan_tuple = PLAY_PRODUCT_MAP.get(sub_id)
+                    plan_spec = PRO_PLANS.get(plan_tuple[1]) if plan_tuple else None
+                    inc_months = plan_spec.months_credited if plan_spec else 1
+                affected_email = Database.update_subscription_by_token(
+                    conn=conn,
+                    external_token=purchase_token,
+                    status=new_status,
+                    expires_at=refreshed_expiry,
+                    auto_renew=new_auto_renew,
+                    increment_months=inc_months,
+                )
+                conn.execute("COMMIT;")
+            except Exception:
+                conn.execute("ROLLBACK;")
+                raise
+
+        return JSONResponse({"ok": True, "status": new_status, "user_email": affected_email or ""})
 
     @app.post("/api/v1/maktabah/midtrans/webhook")
     async def midtrans_webhook(request: Request) -> JSONResponse:
@@ -1297,10 +1592,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     title_ar, title_id, title_en, author_ar, author_id, editor_ar, publisher_ar,
                     language, synopsis_ar, synopsis_id, page_count, printed_page_offset, sample_pages,
                     dimensions_cm, lessons_count, footnotes_count, toc_count, has_reflow,
+                    has_tahqiq, tahqiq_version, has_translation, pro_included,
                     is_free, is_published, price_idr, regular_price_idr, price_usd,
                     otbook_object_key, otbook_size, otbook_sha256, sample_object_key, cover_object_key,
                     wrapped_cek_b64, sort_order, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(book_id) DO UPDATE SET
                     book_version = excluded.book_version,
                     series_id = excluded.series_id,
@@ -1320,6 +1616,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     sample_pages = excluded.sample_pages,
                     toc_count = excluded.toc_count,
                     has_reflow = excluded.has_reflow,
+                    has_tahqiq = excluded.has_tahqiq,
+                    tahqiq_version = excluded.tahqiq_version,
+                    has_translation = excluded.has_translation,
+                    pro_included = excluded.pro_included,
                     is_free = excluded.is_free,
                     price_idr = excluded.price_idr,
                     regular_price_idr = excluded.regular_price_idr,
@@ -1338,6 +1638,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     body.title_ar, body.title_id, body.title_en, body.author_ar, body.author_id, body.editor_ar, body.publisher_ar,
                     body.language, body.synopsis_ar, body.synopsis_id, body.page_count, body.printed_page_offset, body.sample_pages,
                     body.dimensions_cm, body.lessons_count, body.footnotes_count, body.toc_count, 1 if body.has_reflow else 0,
+                    1 if body.has_tahqiq else 0, body.tahqiq_version, 1 if body.has_translation else 0, 1 if body.pro_included else 0,
                     1 if body.is_free else 0, body.price_idr, body.regular_price_idr, body.price_usd,
                     body.otbook_object_key, body.otbook_size, body.otbook_sha256, body.sample_object_key, body.cover_object_key,
                     wrapped_cek, body.sort_order, now, now,
@@ -1358,10 +1659,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 code = f"{prefix}-{part1}-{part2}"
                 conn.execute(
                     """
-                    INSERT INTO redeem_codes (code, target_type, target_id, max_uses, used_count, note, is_active, created_at)
-                    VALUES (?, ?, ?, ?, 0, ?, 1, ?)
+                    INSERT INTO redeem_codes (code, target_type, target_id, duration_days, max_uses, used_count, note, is_active, created_at)
+                    VALUES (?, ?, ?, ?, ?, 0, ?, 1, ?)
                     """,
-                    (code, body.target_type, body.target_id, body.max_uses, body.note, now),
+                    (code, body.target_type, body.target_id, body.duration_days, body.max_uses, body.note, now),
                 )
                 created.append(code)
         return {"success": True, "codes": created}
@@ -1734,6 +2035,94 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 """
         return Response(content=js, media_type="application/javascript; charset=utf-8", headers={"X-Content-Type-Options": "nosniff"})
+
+    @app.get("/account-delete", response_class=HTMLResponse)
+    def web_account_delete_page() -> HTMLResponse:
+        return HTMLResponse(build_account_delete_html())
+
+    @app.post("/account-delete", response_class=HTMLResponse)
+    async def web_account_delete_submit(request: Request) -> HTMLResponse:
+        from urllib.parse import parse_qs
+
+        raw_body = (await request.body()).decode("utf-8", errors="ignore")
+        parsed = parse_qs(raw_body, keep_blank_values=True)
+        email_raw = str((parsed.get("email") or [""])[0]).strip()
+        password = str((parsed.get("password") or [""])[0])
+        otp_code = str((parsed.get("otp_code") or [""])[0]).strip()
+        action = str((parsed.get("action") or ["delete_now"])[0]).strip()
+        confirm = str((parsed.get("confirm") or [""])[0]).strip()
+
+        try:
+            clean = normalize_email(email_raw)
+        except ValueError as exc:
+            return HTMLResponse(
+                build_account_delete_html(error_message=str(exc), email_prefill=email_raw),
+                status_code=400,
+            )
+
+        if action == "send_otp":
+            _check_rate_limit(
+                otp_rate_buckets,
+                f"otp-del:{_client_ip(request)}:{clean}",
+                max_hits=5,
+                window_seconds=300.0,
+                message="Terlalu banyak permintaan OTP penghapusan akun.",
+            )
+            code = create_otp_challenge(db, cfg, clean)
+            try:
+                send_otp_email(cfg, clean, code)
+            except MailNotConfiguredError:
+                pass
+            return HTMLResponse(
+                build_account_delete_html(
+                    status_message=f"Kode OTP verifikasi telah dikirim ke {clean}.",
+                    email_prefill=clean,
+                )
+            )
+
+        if confirm != "1":
+            return HTMLResponse(
+                build_account_delete_html(
+                    error_message="Centang konfirmasi penghapusan akun terlebih dahulu.",
+                    email_prefill=clean,
+                ),
+                status_code=400,
+            )
+
+        existing = db.get_user(clean)
+        if not existing:
+            return HTMLResponse(
+                build_account_delete_html(
+                    error_message="Akun dengan email tersebut tidak ditemukan.",
+                    email_prefill=clean,
+                ),
+                status_code=404,
+            )
+
+        verified = False
+        pw_hash = str(existing.get("password_hash") or "").strip()
+        if password and pw_hash and verify_password(password, pw_hash):
+            verified = True
+        elif otp_code and verify_otp_challenge(db, cfg, clean, otp_code):
+            verified = True
+
+        if not verified:
+            return HTMLResponse(
+                build_account_delete_html(
+                    error_message="Verifikasi gagal. Masukkan kata sandi atau kode OTP yang benar.",
+                    email_prefill=clean,
+                ),
+                status_code=401,
+            )
+
+        db.delete_user_account(clean)
+        return HTMLResponse(
+            build_account_delete_html(
+                status_message=f"Akun {clean} beserta perangkat, markah, dan sesi aktif telah dihapus permanen.",
+                email_prefill="",
+                mode="deleted",
+            )
+        )
 
     enable_community = os.getenv(
         "MAKTABAH_ENABLE_COMMUNITY_COURSES",

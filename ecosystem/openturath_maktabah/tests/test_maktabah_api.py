@@ -1019,3 +1019,289 @@ def test_dynamic_ota_free_package_and_reading_completion_sync(tmp_path: Path) ->
     assert items[0]["completed_at"] == "2026-12-07T12:00:00Z"
 
 
+def _seed_two_books_for_pro_tests(client: TestClient, settings: Settings, tmp_path: Path) -> None:
+    pdf_path = tmp_path / "pro_book.pdf"
+    _make_sample_pdf(pdf_path, pages=12)
+    m_syarh = package_book(
+        pdf_path=pdf_path,
+        out_dir=settings.books_storage_dir / "syarh_al_usus",
+        book_id="syarh_al_usus",
+        version=1,
+        printed_offset=1,
+        sample_pages=5,
+    )
+    client.post(
+        "/api/v1/maktabah/admin/books",
+        headers={"X-Admin-Token": settings.admin_token},
+        json={
+            "book_id": "syarh_al_usus",
+            "title_ar": "شرح الأسس",
+            "title_id": "Syarh al-Usus",
+            "author_ar": "الحبيب أبو بكر",
+            "page_count": m_syarh["page_count"],
+            "is_free": False,
+            "has_tahqiq": True,
+            "tahqiq_version": "v2.0",
+            "has_translation": False,
+            "pro_included": True,
+            "price_idr": 99000,
+            "otbook_object_key": f"syarh_al_usus/{m_syarh['otbook_filename']}",
+            "otbook_size": m_syarh["otbook_size"],
+            "otbook_sha256": m_syarh["otbook_sha256"],
+            "sample_object_key": f"syarh_al_usus/{m_syarh['sample_filename']}",
+            "cover_object_key": f"syarh_al_usus/{m_syarh['cover_filename']}",
+            "cek_b64": m_syarh["cek_b64"],
+        },
+    )
+
+
+def test_pro_subscription_midtrans_non_va_dynamic_ttl_and_permanent_isolation(tmp_path: Path) -> None:
+    from datetime import datetime, timezone
+
+    settings = _make_settings(tmp_path)
+    app = create_app(settings)
+    client = TestClient(app)
+    _seed_two_books_for_pro_tests(client, settings, tmp_path)
+
+    # Login user Pro-only
+    otp = client.post("/api/v1/maktabah/auth/request-otp", json={"email": "santri@example.com"}).json()["dev_otp"]
+    token = client.post("/api/v1/maktabah/auth/verify-otp", json={"email": "santri@example.com", "code": otp}).json()["token"]
+    h = {"Authorization": f"Bearer {token}"}
+
+    # Plans endpoint lists yearly, semiannual, monthly, and intro
+    plans_r = client.get("/api/v1/maktabah/plans", headers=h)
+    assert plans_r.status_code == 200
+    plan_ids = [p["plan_id"] for p in plans_r.json()["plans"]]
+    assert {"pro_intro", "pro_monthly", "pro_semiannual", "pro_yearly"}.issubset(set(plan_ids))
+
+    # Pro Intro Rp 9.000 & Pro Monthly Rp 29.000 MUST exclude Virtual Account
+    intro_co = client.post("/api/v1/maktabah/checkout", headers=h, json={"item_type": "subscription", "item_id": "pro_intro"}).json()
+    assert intro_co["amount_idr"] == 9000
+    assert intro_co["enabled_payments"] == ["qris", "gopay", "shopeepay"]
+
+    monthly_co = client.post("/api/v1/maktabah/checkout", headers=h, json={"item_type": "subscription", "item_id": "pro_monthly"}).json()
+    assert monthly_co["amount_idr"] == 29000
+    assert "bca_va" not in monthly_co["enabled_payments"]
+
+    yearly_co = client.post("/api/v1/maktabah/checkout", headers=h, json={"item_type": "subscription", "item_id": "pro_yearly"}).json()
+    assert yearly_co["amount_idr"] == 199000
+    assert "bca_va" in yearly_co["enabled_payments"]
+
+    # Fulfill intro order via Midtrans webhook
+    wh = client.post(
+        "/api/v1/maktabah/midtrans/webhook",
+        json={
+            "order_id": intro_co["midtrans_order_id"],
+            "status_code": "200",
+            "gross_amount": "9000.00",
+            "transaction_status": "settlement",
+            "transaction_id": "tx-pro-intro-1",
+        },
+    )
+    assert wh.status_code == 200
+
+    # User is now Pro, intro is no longer eligible
+    me = client.get("/api/v1/maktabah/me", headers=h).json()["user"]
+    assert me["is_pro"] is True
+    assert me["pro_plan_id"] == "pro_intro"
+    assert me["eligible_for_intro"] is False
+    assert "syarh_al_usus" in me["owned_book_ids"]
+    assert "syarh_al_usus" not in me["permanent_owned_book_ids"]
+
+    # Second attempt for intro rejected
+    re_intro = client.post("/api/v1/maktabah/checkout", headers=h, json={"item_type": "subscription", "item_id": "pro_intro"})
+    assert re_intro.status_code == 409
+
+    # Issue license as Pro-only subscriber -> dynamic short TTL (<= 31 days, not 180 days!)
+    priv = x25519.X25519PrivateKey.generate()
+    pub_b64 = b64u_encode(
+        priv.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    )
+    lic = client.post(
+        "/api/v1/maktabah/license",
+        headers=h,
+        json={"book_id": "syarh_al_usus", "device_hash": "dev_pro_hash_1", "device_pub_key": pub_b64, "platform": "android"},
+    )
+    assert lic.status_code == 200
+    lic_payload = lic.json()["license"]
+    assert lic_payload["access_kind"] == "pro"
+    valid_dt = datetime.fromisoformat(lic_payload["valid_until"].replace("Z", "+00:00"))
+    delta_days = (valid_dt - datetime.now(timezone.utc)).total_seconds() / 86400.0
+    assert delta_days <= 30.5
+
+    # Another user buys syarh_al_usus permanently AND subscribes Pro; revoking Pro must keep owned book
+    otp2 = client.post("/api/v1/maktabah/auth/request-otp", json={"email": "pemilik@example.com"}).json()["dev_otp"]
+    tok2 = client.post("/api/v1/maktabah/auth/verify-otp", json={"email": "pemilik@example.com", "code": otp2}).json()["token"]
+    h2 = {"Authorization": f"Bearer {tok2}"}
+    book_co = client.post("/api/v1/maktabah/checkout", headers=h2, json={"item_type": "book", "item_id": "syarh_al_usus"}).json()
+    client.post(
+        "/api/v1/maktabah/midtrans/webhook",
+        json={"order_id": book_co["midtrans_order_id"], "status_code": "200", "gross_amount": "99000.00", "transaction_status": "settlement", "transaction_id": "tx-owned-1"},
+    )
+    pro_co2 = client.post("/api/v1/maktabah/checkout", headers=h2, json={"item_type": "subscription", "item_id": "pro_monthly"}).json()
+    client.post(
+        "/api/v1/maktabah/midtrans/webhook",
+        json={"order_id": pro_co2["midtrans_order_id"], "status_code": "200", "gross_amount": "29000.00", "transaction_status": "settlement", "transaction_id": "tx-sub-2"},
+    )
+    with app.state.db.connect() as conn:
+        conn.execute("UPDATE subscriptions SET status = 'expired' WHERE user_email = 'pemilik@example.com'")
+    me2 = client.get("/api/v1/maktabah/me", headers=h2).json()["user"]
+    assert me2["is_pro"] is False
+    assert "syarh_al_usus" in me2["permanent_owned_book_ids"]
+    assert "syarh_al_usus" in me2["owned_book_ids"]
+
+
+def test_pro_wakaf_codes_and_legacy_24m_policy(tmp_path: Path) -> None:
+    settings = _make_settings(tmp_path)
+    app = create_app(settings)
+    client = TestClient(app)
+    _seed_two_books_for_pro_tests(client, settings, tmp_path)
+
+    codes_res = client.post(
+        "/api/v1/maktabah/admin/codes",
+        headers={"X-Admin-Token": settings.admin_token},
+        json={"target_type": "pro", "target_id": "pro_wakaf", "duration_days": 365, "count": 2, "prefix": "WKF", "note": "Wakaf Santri"},
+    )
+    assert codes_res.status_code == 200
+    c1, c2 = codes_res.json()["codes"]
+
+    otp = client.post("/api/v1/maktabah/auth/request-otp", json={"email": "setia@example.com"}).json()["dev_otp"]
+    tok = client.post("/api/v1/maktabah/auth/verify-otp", json={"email": "setia@example.com", "code": otp}).json()["token"]
+    h = {"Authorization": f"Bearer {tok}"}
+
+    r1 = client.post("/api/v1/maktabah/redeem-code", headers=h, json={"code": c1}).json()
+    assert r1["pro"]["is_pro"] is True
+    assert r1["pro"]["pro_source"] == "wakaf"
+    assert r1["pro"]["has_legacy_24m"] is False
+
+    # Second 12-month wakaf/pro grant -> reaches 24 months cumulative legacy ownership!
+    r2 = client.post("/api/v1/maktabah/redeem-code", headers=h, json={"code": c2}).json()
+    assert r2["pro"]["pro_months_accumulated"] >= 24
+    assert r2["pro"]["has_legacy_24m"] is True
+
+    # Even if subscription rows expire, permanent legacy_24m entitlement keeps syarh_al_usus unlocked
+    with app.state.db.connect() as conn:
+        conn.execute("UPDATE subscriptions SET status = 'expired' WHERE user_email = 'setia@example.com'")
+    me = client.get("/api/v1/maktabah/me", headers=h).json()["user"]
+    assert me["has_legacy_24m"] is True
+    assert "syarh_al_usus" in me["permanent_owned_book_ids"]
+
+
+def test_google_play_verify_idempotency_binding_and_rtdn_oidc(tmp_path: Path) -> None:
+    import base64
+
+    settings = _make_settings(tmp_path)
+    app = create_app(settings)
+
+    async def fake_play_verifier(pkg: str, product_id: str, purchase_token: str, is_sub: bool) -> dict:
+        return {
+            "valid": purchase_token.startswith("gp-tok-valid"),
+            "state": "SUBSCRIPTION_STATE_ACTIVE",
+            "expires_at": "2027-12-09T00:00:00Z",
+            "auto_renew": True,
+            "order_id": "GPA.1234-5678",
+        }
+
+    async def fake_rtdn_verifier(bearer: str, audience: str) -> dict:
+        if bearer != "valid-oidc-jwt":
+            raise ValueError("Invalid OIDC token")
+        return {"email_verified": True}
+
+    app.state.play_verifier = fake_play_verifier
+    app.state.rtdn_verifier = fake_rtdn_verifier
+    client = TestClient(app)
+    _seed_two_books_for_pro_tests(client, settings, tmp_path)
+
+    otp_a = client.post("/api/v1/maktabah/auth/request-otp", json={"email": "playuser@example.com"}).json()["dev_otp"]
+    tok_a = client.post("/api/v1/maktabah/auth/verify-otp", json={"email": "playuser@example.com", "code": otp_a}).json()["token"]
+    h_a = {"Authorization": f"Bearer {tok_a}"}
+
+    verify = client.post(
+        "/api/v1/maktabah/billing/google-play/verify",
+        headers=h_a,
+        json={"product_id": "maktabah_pro_yearly", "purchase_token": "gp-tok-valid-abc123"},
+    )
+    assert verify.status_code == 200
+    assert verify.json()["pro"]["is_pro"] is True
+    assert verify.json()["pro"]["pro_source"] == "google_play"
+
+    # Cross-account token replay blocked (409)
+    otp_b = client.post("/api/v1/maktabah/auth/request-otp", json={"email": "other@example.com"}).json()["dev_otp"]
+    tok_b = client.post("/api/v1/maktabah/auth/verify-otp", json={"email": "other@example.com", "code": otp_b}).json()["token"]
+    h_b = {"Authorization": f"Bearer {tok_b}"}
+    replay = client.post(
+        "/api/v1/maktabah/billing/google-play/verify",
+        headers=h_b,
+        json={"product_id": "maktabah_pro_yearly", "purchase_token": "gp-tok-valid-abc123"},
+    )
+    assert replay.status_code == 409
+
+    # Missing OIDC fails closed
+    no_auth = client.post("/api/v1/maktabah/billing/google-play/rtdn", json={})
+    assert no_auth.status_code == 401
+
+    # Valid OIDC RTDN SUBSCRIPTION_REVOKED (12) revokes User A's Pro
+    notif_bytes = json.dumps(
+        {
+            "subscriptionNotification": {
+                "notificationType": 12,
+                "purchaseToken": "gp-tok-valid-abc123",
+                "subscriptionId": "maktabah_pro_yearly",
+            }
+        }
+    ).encode("utf-8")
+    rtdn_ok = client.post(
+        "/api/v1/maktabah/billing/google-play/rtdn",
+        headers={"Authorization": "Bearer valid-oidc-jwt"},
+        json={"message": {"messageId": "msg-rev-1", "data": base64.b64encode(notif_bytes).decode("ascii")}},
+    )
+    assert rtdn_ok.status_code == 200
+    assert rtdn_ok.json()["status"] == "revoked"
+    me_after = client.get("/api/v1/maktabah/me", headers=h_a).json()["user"]
+    assert me_after["is_pro"] is False
+
+
+def test_web_account_delete_page_and_flow(tmp_path: Path) -> None:
+    settings = _make_settings(tmp_path)
+    app = create_app(settings)
+    client = TestClient(app)
+
+    page = client.get("/account-delete")
+    assert page.status_code == 200
+    assert "Penghapusan Akun Maktabah Fikih Tahawwulat" in page.text
+
+    # Register user & keep token
+    otp = client.post("/api/v1/maktabah/auth/request-otp", json={"email": "hapus@example.com"}).json()["dev_otp"]
+    tok = client.post("/api/v1/maktabah/auth/verify-otp", json={"email": "hapus@example.com", "code": otp}).json()["token"]
+    assert client.get("/api/v1/maktabah/me", headers={"Authorization": f"Bearer {tok}"}).status_code == 200
+
+    # Request OTP on web form then delete account with password
+    send_res = client.post("/account-delete", data={"email": "hapus@example.com", "action": "send_otp"})
+    assert send_res.status_code == 200
+    assert "telah dikirim" in send_res.text
+    with app.state.db.connect() as conn:
+        cnt_row = conn.execute(
+            "SELECT COUNT(*) AS cnt FROM otp_challenges WHERE email = 'hapus@example.com' AND consumed_at IS NULL"
+        ).fetchone()
+    assert int(cnt_row["cnt"]) >= 1
+
+    client.post(
+        "/api/v1/maktabah/auth/set-password",
+        headers={"Authorization": f"Bearer {tok}"},
+        json={"password": "Rahasia123!"},
+    )
+    del_res = client.post(
+        "/account-delete",
+        data={
+            "email": "hapus@example.com",
+            "password": "Rahasia123!",
+            "confirm": "1",
+            "action": "delete_now",
+        },
+    )
+    assert del_res.status_code == 200
+    assert "dihapus permanen" in del_res.text
+    assert client.get("/api/v1/maktabah/me", headers={"Authorization": f"Bearer {tok}"}).status_code == 401
+
+
+

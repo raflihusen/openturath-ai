@@ -6,12 +6,14 @@ import hashlib
 import hmac
 import json
 import secrets
+from datetime import datetime, timezone
 from typing import Any
 
 import httpx
 
 from app.config import Settings
 from app.db import Database, utc_now_iso
+from app.pro_plans import PRO_PLANS
 
 
 def build_midtrans_order_id(item_id: str) -> str:
@@ -57,6 +59,14 @@ async def create_checkout_session(
     snap_token = ""
     redirect_url = ""
 
+    # Blokir Virtual Account untuk nominal < Rp 50.000 (mis. Pro Bulanan Rp 29rb / Intro Rp 9rb)
+    # agar biaya tetap VA (±Rp 4.000 + PPN) tidak menggerus margin.
+    enabled_payments = (
+        ["qris", "gopay", "shopeepay"]
+        if int(amount_idr) < 50000
+        else ["qris", "gopay", "shopeepay", "bca_va", "bni_va", "bri_va", "echannel", "other_va"]
+    )
+
     payload = {
         "transaction_details": {
             "order_id": mid_order_id,
@@ -75,7 +85,7 @@ async def create_checkout_session(
             "email": user_email,
             "phone": user_phone,
         },
-        "enabled_payments": ["qris", "gopay", "shopeepay", "bca_va", "bni_va", "bri_va", "echannel", "other_va"],
+        "enabled_payments": enabled_payments,
         "expiry": {"unit": "hour", "duration": 24},
     }
 
@@ -118,6 +128,7 @@ async def create_checkout_session(
         "snap_token": snap_token,
         "redirect_url": redirect_url,
         "amount_idr": int(amount_idr),
+        "enabled_payments": enabled_payments,
         "status": "pending",
     }
 
@@ -160,7 +171,24 @@ def fulfill_paid_order(db: Database, midtrans_order_id: str, midtrans_tx_id: str
             item_id = str(row["item_id"])
             snap_raw = row["book_ids_snapshot_json"] if "book_ids_snapshot_json" in row.keys() else "[]"
             snap_ids = [str(x) for x in json.loads(snap_raw or "[]")]
-            if item_type == "bundle":
+            if item_type == "subscription":
+                plan = PRO_PLANS.get(item_id)
+                if not plan:
+                    conn.execute("ROLLBACK;")
+                    raise KeyError(f"Paket langganan {item_id} tidak ditemukan.")
+                Database.grant_subscription_in_conn(
+                    conn=conn,
+                    email=user_email,
+                    plan_id=plan.plan_id,
+                    source="midtrans",
+                    duration_days=plan.duration_days,
+                    months_credited=plan.months_credited,
+                    external_token=midtrans_order_id,
+                    auto_renew=False,
+                    now_dt=datetime.now(timezone.utc),
+                )
+                granted = [plan.plan_id]
+            elif item_type == "bundle":
                 if snap_ids:
                     for bid in snap_ids:
                         Database.grant_book_in_conn(conn, user_email, bid, "midtrans", midtrans_order_id)

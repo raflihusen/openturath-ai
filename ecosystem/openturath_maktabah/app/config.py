@@ -57,6 +57,10 @@ class Settings:
     telegram_bot_token: str
     telegram_owner_chat_id: str
 
+    google_play_package_name: str = "id.openturath.maktabah"
+    google_play_service_account_json: str = ""
+    google_play_rtdn_audience: str = ""
+
     @property
     def db_path(self) -> Path:
         return self.data_dir / "maktabah.db"
@@ -178,4 +182,7 @@ def load_settings() -> Settings:
         smtp_pass=os.getenv("SMTP_PASS", "").strip(),
         telegram_bot_token=os.getenv("TELEGRAM_BOT_TOKEN", "").strip(),
         telegram_owner_chat_id=os.getenv("TELEGRAM_OWNER_CHAT_ID", "").strip(),
+        google_play_package_name=os.getenv("GOOGLE_PLAY_PACKAGE_NAME", "id.openturath.maktabah").strip(),
+        google_play_service_account_json=os.getenv("GOOGLE_PLAY_SERVICE_ACCOUNT_JSON", "").strip(),
+        google_play_rtdn_audience=os.getenv("GOOGLE_PLAY_RTDN_AUDIENCE", "").strip(),
     )
