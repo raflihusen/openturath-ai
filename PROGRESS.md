@@ -6,24 +6,39 @@
 
 ---
 
-## 0. Ringkasan Status Terkini (Snapshot 22 November 2026 — BACA INI DULU)
-- **Versi Aplikasi (`pubspec.yaml`):** `2.0.0+91` · **Branch Aktif:** `feature/rekonstruksi-arsitektur-sederhana` (head: `1d61ecfa`).
+## 0. Ringkasan Status Terkini (Snapshot 9 Desember 2026 — BACA INI DULU)
+- **Versi & Branch Aktif:** `feature/rekonstruksi-arsitektur-sederhana` (head: `79258134a`).
 - **Arsitektur Produksi:** **100% VPS Mandiri (`https://maktabah.openturath.id`) + Direct Release (APK Android / DMG macOS / EXE Windows)** tanpa Google Play Store. Otoritas akun (`/api/user-status`), harga (`/api/v1/catalog/offers`), daftar agen aktif (`/api/v1/config/agents`), penugasan URL notebook (`/api/getAgentUrl`), webhook Midtrans, dan sharing/reaper 24 Master Notebook (milik `hus180402@gmail.com`) berada di VPS.
-- **Harga Produksi Resmi (Sudah Dipulihkan di Klien — `6761c459`):**
+- **Harga Produksi Resmi:**
   - **Fikih Tahawwulat** (5 AI): `Rp 299.000` (1 bln) · `Rp 1.499.000` (6 bln) · `Rp 1.999.000` (12 bln)
-  - **Semua AI** (`all_specialists`, 18+ AI kecuali Fikih Tahawwulat): **`Rp 299.000`** (1 bln) · **`Rp 1.299.000`** (6 bln, hemat 28%) · **`Rp 1.799.000`** (12 bln, hemat 50%)
-  - **1 AI Satuan** (per bidang): `Rp 49.000` (1 bln) · `Rp 299.000` (6 bln) · `Rp 499.000` (12 bln)
-- **Status Sinkronisasi Klien ↔ VPS (`all_specialists`):**
-  - Klien (`fbde2cc0`) dan VPS sudah sinkron penuh untuk paket `all_specialists` (19/19 notebook disiplin non-Tahawwulat ter-share & terverifikasi via RPC; 5/5 notebook Fikih Tahawwulat tetap terisolasi; reaper anti-cabut aktif).
-- **Peningkatan Terakhir yang Sudah Selesai & Ter-commit:**
-  - Percepatan buka tab AI & pencegahan false-positive `accessDenied` (`1c91cea2`, `ec15ac5c`).
-  - Arsitektur Bidi universal, tabel responsif, dan kesetaraan ukuran font `.ot-ibarah` (`b1bc62e2`, `ab2168b2`, `ec15ac5c`, `15e63aa9`).
-  - Checkout desktop full-window + QRIS boost 360px, penamaan bersih `Semua AI`, dialog sukses tombol `Selesai` + 5 poin **Adab Menggunakan AI**, perbaikan label Rincian akses, dan dukungan penuh `all_specialists` di `UserModel` (`fbde2cc0`).
-  - Pemulihan harga produksi & redesign kartu **Semua AI** sebagai *Pilihan Terbaik* (`6761c459`, `1d61ecfa`).
-- **Yang Masih Perlu Dilakukan Sebelum Rilis Publik Final:**
-  1. Pastikan harga produksi di VPS (`products` SQLite & `/api/v1/catalog/offers`) sudah dikembalikan dari harga tes Rp 1.000 ke tabel harga di atas.
-  2. Opsional P1 klien: naikkan timeout `syncUserStatusWithVps` di `auth_service.dart:916` (4s → 10s), pisahkan fallback `applyActiveGrant` untuk `all_specialists`, perluas `defaultLaunchActiveIds` di `agent_service.dart`, dan sinkronkan 10 UUID master baru VPS ke `canonical_notebook_catalog.dart`.
-  3. Build final lintas platform (APK / DMG / EXE) + regenerasi checksum `.sha256` setelah verifikasi akhir.
+  - **Semua AI** (`all_specialists`, 18+ AI kecuali Fikih Tahawwulat): **`Rp 299.000`** (1 bln) · **`Rp 1.299.000`** (6 bln) · **`Rp 1.799.000`** (12 bln)
+  - **1 AI Satuan** (per bidang): `Rp 49.000` (1 bln) · `Rp 249.000` (6 bln) · `Rp 499.000` (12 bln)
+
+### Task Aktif Saat Ini (Menunggu Keputusan User — JANGAN UBAH KODE SEBELUM DISETUJUI)
+1. **Redesign Kartu & Pop-up Referral di `openturath_ai/lib/screens/profile_screen.dart`:**
+   - **Konteks:** User menolak desain pop-up sebelumnya karena terlalu banyak teks, kotak bertumpuk, dan istilah *"Bonus 25%"* yang dinilai sangat rancu.
+   - **Aturan Wajib Desain Referral:**
+     - Desain harus **Monochrome Editorial** (`OTColors`, tanpa warna oranye/emas/neon), minimalis, dan berkarakter khas OpenTurath.
+     - **DILARANG** menyebut *"7 AI Khazanah Ulama gratis"* (paket ulama belum rilis).
+     - Tautan resmi mengarah ke **`https://openturath.id`** (bukan langsung `/unduh`).
+     - **Istilah "Bonus 25%" WAJIB diganti** menjadi bahasa **Ekstra Hari Akses** disertai **contoh simulasi nyata ("jika begini → maka dapatnya")**.
+   - **Fakta Mekanisme Referral di Backend Saat Ini (`backend/prod/constants.py`, `fulfillment.py`, `main.py`, `reaper_worker.py`):**
+     - **TIDAK ada uang tunai & TIDAK memotong tagihan bayar Midtrans.** Semua imbalan berujung pada **ekstra hari akses**.
+     - **Sahabat (pembeli pertama):** `+7 hari` (1 bln), `+14 hari` (6 bln), `+30 hari` (1 thn).
+     - **Pengajak (cair otomatis 7 hari pasca-bayar, maks. 12 undangan/tahun):**
+       - Jika sedang langganan aktif (`direct_extend`): `floor((25% × harga sahabat) ÷ tarif harian paket pengajak)`, dibatasi `1` s/d `7/14/30 hari`. *(Contoh: pengajak Semua AI & sahabat beli Semua AI 1 Bln Rp 299.000 → pengajak dapat `+7 hari`).*
+       - Jika belum berlangganan (`credit_idr`): `25% × harga sahabat` (mis. `Rp 74.750` untuk 1 Bln Semua AI; `Rp 449.750` untuk 1 Thn) disimpan selama 365 hari, lalu dikonversi menjadi **ekstra hari** saat pengajak checkout dengan `use_referral_credit = 1`.
+       - Jika akun VIP (`vip_noop`): hanya sahabat yang mendapat ekstra hari.
+   - **Mockup & Aset yang Sudah Dibuat (di folder artifact percakapan sebelumnya):**
+     - `referral_opsi_1.png` (*The Scholar's Folio* — ilustrasi mihrab & lentera + tabel simulasi 2 paket)
+     - `referral_opsi_2.png` (*The Scholar Pass* — kartu pas eksklusif + skema "Jika begini → Maka dapatnya")
+     - `referral_opsi_3.png` (*Alur Risalah Terbuka* — ilustrasi pita segel + alur 3 langkah)
+   - **Langkah Berikutnya untuk AI Baru:** Konfirmasi ke user apakah aturan backend tetap (ekstra hari) atau diubah (diskon rupiah langsung di Midtrans), perjelas copywriting tanpa *"Bonus 25%"*, lalu setelah user memilih opsi desain, terapkan ke `profile_screen.dart` dan rebuild lokal (APK/DMG) bila diminta.
+
+2. **Rencana Rilis Linux & GitHub Actions (Ditunda setelah UI referral beres):**
+   - GitHub Actions hanya untuk **Windows + Linux** (macOS DMG & Android APK tetap dibuild lokal di Mac).
+   - Format utama Ubuntu 22.04/24.04 adalah **`.deb` + repo APT bertanda tangan** (AppImage + FUSE bentrok dengan sandbox userns Ubuntu 24.04).
+   - Wajib melewati **Gate Fase 0** terlebih dahulu (uji login Google di CEF / WebKitGTK / WPE / Companion, 2FA, passkey, keyboard Arab, 5 tab di RAM 4 GB, dan verifikasi `clearSession()`).
 
 ---
 

@@ -67,3 +67,8 @@
   - Modal checkout desktop WAJIB tampil **full-window** (tanpa `maxWidth: 620`) dengan perbesaran QRIS Midtrans agar mudah di-scan dari layar laptop.
   - Dialog pembayaran berhasil hanya menampilkan tombol **`Selesai`** (tanpa tombol *"Mulai Bertanya Sekarang"* dan tanpa memaksa membuka tab AI otomatis).
   - Kartu tunggu aktivasi (`AccessPrepareGate`) menampilkan **Adab Menggunakan AI** (bukan contoh pertanyaan).
+
+## 10. Protokol Wajib Update PROGRESS.md (MANDATORY)
+- **Setiap perubahan sekecil apa pun (fitur, perbaikan bug, perubahan UI/desain, keputusan arsitektur, atau build rilis) WAJIB langsung dicatat ke `PROGRESS.md`.**
+- Perbarui bagian **Ringkasan Status Terkini** di `PROGRESS.md` agar AI pada sesi baru selalu memiliki konteks penuh (*Single Source of Truth*) sebelum melanjutkan pekerjaan.
+- Commit pembaruan `PROGRESS.md` bersamaan dengan perubahan terkait (mengikuti Aturan #1).
