@@ -64,10 +64,6 @@ CREATE TABLE IF NOT EXISTS books (
     footnotes_count INTEGER NOT NULL DEFAULT 0,
     toc_count INTEGER NOT NULL DEFAULT 0,
     has_reflow INTEGER NOT NULL DEFAULT 0,
-    has_tahqiq INTEGER NOT NULL DEFAULT 0,
-    tahqiq_version TEXT NOT NULL DEFAULT '',
-    has_translation INTEGER NOT NULL DEFAULT 0,
-    pro_included INTEGER NOT NULL DEFAULT 1,
     is_free INTEGER NOT NULL DEFAULT 0,
     is_published INTEGER NOT NULL DEFAULT 1,
     price_idr INTEGER NOT NULL DEFAULT 0,
@@ -102,41 +98,12 @@ CREATE TABLE IF NOT EXISTS entitlements (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_email TEXT NOT NULL,
     book_id TEXT NOT NULL,
-    scope TEXT NOT NULL DEFAULT 'book',
     source TEXT NOT NULL,
     source_ref TEXT NOT NULL DEFAULT '',
     granted_at TEXT NOT NULL,
     expires_at TEXT,
     status TEXT NOT NULL DEFAULT 'active',
     UNIQUE(user_email, book_id)
-);
-
-CREATE TABLE IF NOT EXISTS subscriptions (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_email TEXT NOT NULL,
-    plan_id TEXT NOT NULL,
-    source TEXT NOT NULL, -- 'midtrans' | 'google_play' | 'redeem_code' | 'wakaf' | 'admin'
-    external_token TEXT NOT NULL DEFAULT '',
-    status TEXT NOT NULL DEFAULT 'active', -- 'active' | 'grace' | 'canceled' | 'expired' | 'revoked' | 'on_hold'
-    starts_at TEXT NOT NULL,
-    expires_at TEXT NOT NULL,
-    auto_renew INTEGER NOT NULL DEFAULT 0,
-    months_credited INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
-);
-
-CREATE INDEX IF NOT EXISTS idx_subscriptions_user ON subscriptions(user_email, status, expires_at);
-CREATE INDEX IF NOT EXISTS idx_subscriptions_token ON subscriptions(external_token);
-
-CREATE TABLE IF NOT EXISTS billing_events (
-    event_key TEXT PRIMARY KEY,
-    provider TEXT NOT NULL,
-    event_type TEXT NOT NULL,
-    user_email TEXT NOT NULL DEFAULT '',
-    external_ref TEXT NOT NULL DEFAULT '',
-    payload_json TEXT NOT NULL DEFAULT '{}',
-    created_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS devices (
@@ -156,9 +123,8 @@ CREATE TABLE IF NOT EXISTS devices (
 
 CREATE TABLE IF NOT EXISTS redeem_codes (
     code TEXT PRIMARY KEY,
-    target_type TEXT NOT NULL, -- 'book' | 'bundle' | 'all_books' | 'pro'
+    target_type TEXT NOT NULL, -- 'book' | 'bundle' | 'all_books'
     target_id TEXT NOT NULL,
-    duration_days INTEGER NOT NULL DEFAULT 0,
     max_uses INTEGER NOT NULL DEFAULT 1,
     used_count INTEGER NOT NULL DEFAULT 0,
     note TEXT NOT NULL DEFAULT '',
@@ -442,38 +408,6 @@ class Database:
                 conn.execute(
                     "ALTER TABLE books ADD COLUMN audio_tracks_json TEXT NOT NULL DEFAULT '[]'"
                 )
-            if "has_tahqiq" not in cols:
-                conn.execute(
-                    "ALTER TABLE books ADD COLUMN has_tahqiq INTEGER NOT NULL DEFAULT 0"
-                )
-            if "tahqiq_version" not in cols:
-                conn.execute(
-                    "ALTER TABLE books ADD COLUMN tahqiq_version TEXT NOT NULL DEFAULT ''"
-                )
-            if "has_translation" not in cols:
-                conn.execute(
-                    "ALTER TABLE books ADD COLUMN has_translation INTEGER NOT NULL DEFAULT 0"
-                )
-            if "pro_included" not in cols:
-                conn.execute(
-                    "ALTER TABLE books ADD COLUMN pro_included INTEGER NOT NULL DEFAULT 1"
-                )
-            ent_cols = {
-                str(r["name"])
-                for r in conn.execute("PRAGMA table_info(entitlements)").fetchall()
-            }
-            if "scope" not in ent_cols:
-                conn.execute(
-                    "ALTER TABLE entitlements ADD COLUMN scope TEXT NOT NULL DEFAULT 'book'"
-                )
-            rc_cols = {
-                str(r["name"])
-                for r in conn.execute("PRAGMA table_info(redeem_codes)").fetchall()
-            }
-            if "duration_days" not in rc_cols:
-                conn.execute(
-                    "ALTER TABLE redeem_codes ADD COLUMN duration_days INTEGER NOT NULL DEFAULT 0"
-                )
             sync_cols = {
                 str(r["name"])
                 for r in conn.execute("PRAGMA table_info(reading_sync)").fetchall()
@@ -592,7 +526,6 @@ class Database:
                 conn.execute("DELETE FROM devices WHERE user_email = ?", (clean,))
                 conn.execute("DELETE FROM otp_challenges WHERE email = ?", (clean,))
                 conn.execute("DELETE FROM entitlements WHERE user_email = ?", (clean,))
-                conn.execute("DELETE FROM subscriptions WHERE user_email = ?", (clean,))
                 conn.execute("DELETE FROM redeem_redemptions WHERE user_email = ?", (clean,))
                 conn.execute("DELETE FROM preorder_leads WHERE user_email = ?", (clean,))
                 conn.execute("DELETE FROM user_forensic_editions WHERE user_email = ?", (clean,))
@@ -603,281 +536,18 @@ class Database:
                 conn.execute("ROLLBACK;")
                 raise
 
-    @staticmethod
-    def get_pro_status_in_conn(conn: sqlite3.Connection, email: str) -> dict[str, Any]:
-        clean = email.strip().lower()
-        now = utc_now_iso()
-        u = conn.execute("SELECT is_vip FROM users WHERE email = ?", (clean,)).fetchone()
-        is_vip = bool(u and int(u["is_vip"]) == 1)
-
-        leg_row = conn.execute(
-            """
-            SELECT 1 FROM entitlements
-            WHERE user_email = ? AND source = 'legacy_24m' AND status = 'active'
-            LIMIT 1
-            """,
-            (clean,),
-        ).fetchone()
-        months_row = conn.execute(
-            """
-            SELECT COALESCE(SUM(months_credited), 0) AS total_months
-            FROM subscriptions
-            WHERE user_email = ? AND status != 'revoked'
-            """,
-            (clean,),
-        ).fetchone()
-        accumulated_months = int(months_row["total_months"]) if months_row else 0
-        has_legacy_24m = bool(leg_row) or accumulated_months >= 24
-
-        prior_sub = conn.execute(
-            """
-            SELECT 1 FROM subscriptions
-            WHERE user_email = ? AND source IN ('midtrans', 'google_play')
-            LIMIT 1
-            """,
-            (clean,),
-        ).fetchone()
-        eligible_for_intro = not is_vip and prior_sub is None
-
-        if is_vip:
-            return {
-                "is_pro": True,
-                "pro_plan_id": "vip",
-                "pro_source": "vip",
-                "pro_status": "active",
-                "pro_expires_at": None,
-                "auto_renew": False,
-                "pro_months_accumulated": max(accumulated_months, 24),
-                "has_legacy_24m": True,
-                "eligible_for_intro": False,
-            }
-
-        sub = conn.execute(
-            """
-            SELECT * FROM subscriptions
-            WHERE user_email = ? AND status IN ('active', 'grace', 'canceled') AND expires_at > ?
-            ORDER BY expires_at DESC, id DESC
-            LIMIT 1
-            """,
-            (clean, now),
-        ).fetchone()
-        if sub:
-            return {
-                "is_pro": True,
-                "pro_plan_id": str(sub["plan_id"]),
-                "pro_source": str(sub["source"]),
-                "pro_status": str(sub["status"]),
-                "pro_expires_at": str(sub["expires_at"]),
-                "auto_renew": bool(int(sub["auto_renew"])),
-                "pro_months_accumulated": accumulated_months,
-                "has_legacy_24m": has_legacy_24m,
-                "eligible_for_intro": eligible_for_intro,
-            }
-
-        latest = conn.execute(
-            """
-            SELECT * FROM subscriptions
-            WHERE user_email = ?
-            ORDER BY id DESC
-            LIMIT 1
-            """,
-            (clean,),
-        ).fetchone()
-        return {
-            "is_pro": False,
-            "pro_plan_id": str(latest["plan_id"]) if latest else "",
-            "pro_source": str(latest["source"]) if latest else "",
-            "pro_status": str(latest["status"]) if latest else "none",
-            "pro_expires_at": str(latest["expires_at"]) if latest else None,
-            "auto_renew": False,
-            "pro_months_accumulated": accumulated_months,
-            "has_legacy_24m": has_legacy_24m,
-            "eligible_for_intro": eligible_for_intro,
-        }
-
-    def get_pro_status(self, email: str) -> dict[str, Any]:
-        with self.connect() as conn:
-            return self.get_pro_status_in_conn(conn, email)
-
-    @staticmethod
-    def grant_subscription_in_conn(
-        conn: sqlite3.Connection,
-        email: str,
-        plan_id: str,
-        source: str,
-        duration_days: int,
-        months_credited: int = 1,
-        external_token: str = "",
-        auto_renew: bool = False,
-        status: str = "active",
-        expires_at_override: str | None = None,
-        now_dt: datetime | None = None,
-    ) -> dict[str, Any]:
-        from datetime import datetime as _dt, timedelta as _td, timezone as _tz
-
-        clean = email.strip().lower()
-        ref_now = now_dt or _dt.now(_tz.utc)
-        now_iso = ref_now.strftime("%Y-%m-%dT%H:%M:%SZ")
-
-        if expires_at_override:
-            expires_iso = expires_at_override
-        else:
-            existing_active = conn.execute(
-                """
-                SELECT expires_at FROM subscriptions
-                WHERE user_email = ? AND status IN ('active', 'grace', 'canceled') AND expires_at > ?
-                ORDER BY expires_at DESC LIMIT 1
-                """,
-                (clean, now_iso),
-            ).fetchone()
-            base_dt = ref_now
-            if existing_active and existing_active["expires_at"]:
-                try:
-                    prev_dt = _dt.fromisoformat(str(existing_active["expires_at"]).replace("Z", "+00:00"))
-                    if prev_dt.tzinfo is None:
-                        prev_dt = prev_dt.replace(tzinfo=_tz.utc)
-                    if prev_dt > base_dt:
-                        base_dt = prev_dt
-                except ValueError:
-                    pass
-            expires_iso = (base_dt + _td(days=max(1, int(duration_days)))).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-        if external_token:
-            existing_tok = conn.execute(
-                "SELECT id FROM subscriptions WHERE external_token = ? LIMIT 1",
-                (external_token,),
-            ).fetchone()
-            if existing_tok:
-                conn.execute(
-                    """
-                    UPDATE subscriptions
-                    SET plan_id = ?, source = ?, status = ?, expires_at = ?, auto_renew = ?, updated_at = ?
-                    WHERE id = ?
-                    """,
-                    (plan_id, source, status, expires_iso, 1 if auto_renew else 0, now_iso, existing_tok["id"]),
-                )
-            else:
-                conn.execute(
-                    """
-                    INSERT INTO subscriptions (
-                        user_email, plan_id, source, external_token, status,
-                        starts_at, expires_at, auto_renew, months_credited, created_at, updated_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        clean, plan_id, source, external_token, status,
-                        now_iso, expires_iso, 1 if auto_renew else 0, max(0, int(months_credited)),
-                        now_iso, now_iso,
-                    ),
-                )
-        else:
-            conn.execute(
-                """
-                INSERT INTO subscriptions (
-                    user_email, plan_id, source, external_token, status,
-                    starts_at, expires_at, auto_renew, months_credited, created_at, updated_at
-                ) VALUES (?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    clean, plan_id, source, status,
-                    now_iso, expires_iso, 1 if auto_renew else 0, max(0, int(months_credited)),
-                    now_iso, now_iso,
-                ),
-            )
-
-        # Kebijakan Legacy 24 Bulan berturut-turut: buka hak milik permanen katalog non-revoked
-        total_row = conn.execute(
-            "SELECT COALESCE(SUM(months_credited), 0) AS total_months FROM subscriptions WHERE user_email = ? AND status != 'revoked'",
-            (clean,),
-        ).fetchone()
-        total_months = int(total_row["total_months"]) if total_row else 0
-        if total_months >= 24 and status != "revoked":
-            conn.execute(
-                """
-                INSERT INTO entitlements (user_email, book_id, scope, source, source_ref, granted_at, expires_at, status)
-                VALUES (?, 'all_books', 'legacy', 'legacy_24m', 'loyalty-24m', ?, NULL, 'active')
-                ON CONFLICT(user_email, book_id) DO UPDATE SET
-                    status = 'active',
-                    scope = 'legacy',
-                    source = 'legacy_24m',
-                    expires_at = NULL
-                """,
-                (clean, now_iso),
-            )
-
-        return Database.get_pro_status_in_conn(conn, clean)
-
-    @staticmethod
-    def update_subscription_by_token(
-        conn: sqlite3.Connection,
-        external_token: str,
-        status: str,
-        expires_at: str | None = None,
-        auto_renew: bool | None = None,
-        increment_months: int = 0,
-    ) -> str | None:
-        now_iso = utc_now_iso()
-        row = conn.execute(
-            "SELECT * FROM subscriptions WHERE external_token = ? ORDER BY id DESC LIMIT 1",
-            (external_token,),
-        ).fetchone()
-        if not row:
-            return None
-        new_exp = expires_at if expires_at is not None else str(row["expires_at"])
-        new_ar = int(row["auto_renew"]) if auto_renew is None else (1 if auto_renew else 0)
-        new_months = max(0, int(row["months_credited"]) + int(increment_months))
-        conn.execute(
-            """
-            UPDATE subscriptions
-            SET status = ?, expires_at = ?, auto_renew = ?, months_credited = ?, updated_at = ?
-            WHERE id = ?
-            """,
-            (status, new_exp, new_ar, new_months, now_iso, row["id"]),
-        )
-        return str(row["user_email"])
-
-    @staticmethod
-    def record_billing_event_if_new(
-        conn: sqlite3.Connection,
-        event_key: str,
-        provider: str,
-        event_type: str,
-        user_email: str = "",
-        external_ref: str = "",
-        payload: dict[str, Any] | None = None,
-    ) -> bool:
-        now = utc_now_iso()
-        cur = conn.execute(
-            """
-            INSERT OR IGNORE INTO billing_events (
-                event_key, provider, event_type, user_email, external_ref, payload_json, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                event_key,
-                provider,
-                event_type,
-                user_email,
-                external_ref,
-                json.dumps(payload or {}, ensure_ascii=False),
-                now,
-            ),
-        )
-        return cur.rowcount == 1
-
-    def user_can_access_book(self, email: str, book_id: str) -> tuple[bool, str, str | None]:
-        """Kembalikan (bisa_akses, jenis_akses, batas_waktu_pro_atau_none)."""
+    def user_owns_book(self, email: str, book_id: str) -> bool:
         clean = email.strip().lower()
         with self.connect() as conn:
             u = conn.execute("SELECT is_vip FROM users WHERE email = ?", (clean,)).fetchone()
             if u and int(u["is_vip"]) == 1:
-                return True, "vip", None
-            b = conn.execute("SELECT is_free, pro_included FROM books WHERE book_id = ?", (book_id,)).fetchone()
+                return True
+            b = conn.execute("SELECT is_free FROM books WHERE book_id = ?", (book_id,)).fetchone()
             if b and int(b["is_free"]) == 1:
-                return True, "free", None
+                return True
             ent = conn.execute(
                 """
-                SELECT source, expires_at FROM entitlements
+                SELECT status, expires_at FROM entitlements
                 WHERE user_email = ? AND (book_id = ? OR book_id = 'all_books') AND status = 'active'
                 """,
                 (clean, book_id),
@@ -886,17 +556,10 @@ class Database:
             for r in ent:
                 exp = r["expires_at"]
                 if not exp or exp > now:
-                    return True, str(r["source"] or "owned"), str(exp) if exp else None
-            pro = self.get_pro_status_in_conn(conn, clean)
-            if pro["is_pro"] and (not b or int(b["pro_included"]) == 1):
-                return True, "pro", pro["pro_expires_at"]
-            return False, "none", None
+                    return True
+            return False
 
-    def user_owns_book(self, email: str, book_id: str) -> bool:
-        ok, _, _ = self.user_can_access_book(email, book_id)
-        return ok
-
-    def list_owned_book_ids(self, email: str, *, permanent_only: bool = False) -> list[str]:
+    def list_owned_book_ids(self, email: str) -> list[str]:
         clean = email.strip().lower()
         with self.connect() as conn:
             u = conn.execute("SELECT is_vip FROM users WHERE email = ?", (clean,)).fetchone()
@@ -923,13 +586,6 @@ class Database:
             if has_all:
                 all_rows = conn.execute("SELECT book_id FROM books WHERE is_published = 1").fetchall()
                 owned.update(str(r["book_id"]) for r in all_rows)
-            elif not permanent_only:
-                pro = self.get_pro_status_in_conn(conn, clean)
-                if pro["is_pro"]:
-                    pro_rows = conn.execute(
-                        "SELECT book_id FROM books WHERE is_published = 1 AND pro_included = 1"
-                    ).fetchall()
-                    owned.update(str(r["book_id"]) for r in pro_rows)
             free_rows = conn.execute("SELECT book_id FROM books WHERE is_free = 1 AND is_published = 1").fetchall()
             owned.update(str(r["book_id"]) for r in free_rows)
             return sorted(owned)
@@ -940,14 +596,12 @@ class Database:
         now = utc_now_iso()
         conn.execute(
             """
-            INSERT INTO entitlements (user_email, book_id, scope, source, source_ref, granted_at, expires_at, status)
-            VALUES (?, ?, 'book', ?, ?, ?, NULL, 'active')
+            INSERT INTO entitlements (user_email, book_id, source, source_ref, granted_at, status)
+            VALUES (?, ?, ?, ?, ?, 'active')
             ON CONFLICT(user_email, book_id) DO UPDATE SET
                 status = 'active',
-                scope = 'book',
                 source = excluded.source,
-                source_ref = excluded.source_ref,
-                expires_at = NULL
+                source_ref = excluded.source_ref
             """,
             (clean, book_id, source, source_ref, now),
         )
