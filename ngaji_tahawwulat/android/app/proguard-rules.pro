@@ -7,3 +7,4 @@
 -keep class id.openturath.ngajitahawwulat.** { *; }
 -dontwarn com.google.crypto.tink.**
 -dontwarn org.bouncycastle.**
+-dontwarn com.google.android.play.core.**
