@@ -1,15 +1,15 @@
-; Pembungkus satu berkas (OpenTurath_AI_Windows_Setup.exe). Tidak menampilkan
+; Pembungkus satu berkas (Maktabah_Tahawwulat_Windows_Setup.exe). Tidak menampilkan
 ; wizard: mengekstrak layar pemasang Flutter dan mesin pemasang ke folder
 ; sementara, menjalankan layar pemasang, lalu keluar saat layar itu ditutup.
-#define MyAppName "OpenTurath AI"
-#define MyAppPublisher "OpenTurath AI"
-#define MyAppURL "https://openturath.id"
+#define MyAppName "Maktabah Fikih Tahawwulat"
+#define MyAppPublisher "OpenTurath"
+#define MyAppURL "https://maktabah.openturath.id"
 #ifndef MyAppVersion
-#define MyAppVersion "2.0.0"
+#define MyAppVersion "1.0.0"
 #endif
 
 [Setup]
-AppId={{B6E0D2A4-5C1F-4B7A-9D3E-7A1F0C2E8B55}
+AppId={{D47F91C3-3E82-4A95-8B10-6C2E4A9F1024}
 AppName={#MyAppName} Setup
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
@@ -26,7 +26,7 @@ CreateAppDir=no
 Uninstallable=no
 PrivilegesRequired=lowest
 OutputDir=..\..\
-OutputBaseFilename=OpenTurath_AI_Windows_Setup
+OutputBaseFilename=Maktabah_Tahawwulat_Windows_Setup
 SetupIconFile=runner\resources\app_icon.ico
 Compression=lzma2/ultra64
 SolidCompression=yes
@@ -39,7 +39,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 
 [Files]
-Source: "..\build\installer_core\OpenTurath_AI_Core_Setup.exe"; DestName: "core.exe"; Flags: dontcopy
+Source: "..\build\installer_core\Maktabah_Tahawwulat_Core_Setup.exe"; DestName: "core.exe"; Flags: dontcopy
 Source: "..\build\installer_stage\ui\*"; DestDir: "ui"; Flags: dontcopy recursesubdirs createallsubdirs
 
 [Code]
@@ -84,7 +84,7 @@ begin
   begin
     OtaDir := ExpandConstant('{param:OTADIR|}');
     if (OtaDir = '') or (Pos('"', OtaDir) > 0) or
-       not FileExists(OtaDir + '\openturath_ai.exe') then
+       not FileExists(OtaDir + '\ngaji_tahawwulat.exe') then
     begin
       Exit;
     end;

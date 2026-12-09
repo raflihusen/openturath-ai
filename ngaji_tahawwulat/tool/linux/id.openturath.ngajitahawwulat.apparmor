@@ -1,0 +1,9 @@
+# AppArmor profile for Maktabah Fikih Tahawwulat on Ubuntu 24.04+
+abi <abi/4.0>,
+include <tunables/global>
+
+profile id.openturath.ngajitahawwulat /opt/maktabah-tahawwulat/ngaji_tahawwulat flags=(unconfined) {
+  userns,
+
+  include if exists <local/id.openturath.ngajitahawwulat>
+}

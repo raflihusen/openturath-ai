@@ -4,10 +4,10 @@ project(runner LANGUAGES CXX)
 
 # The name of the executable created for the application. Change this to change
 # the on-disk name of your application.
-set(BINARY_NAME "openturath_ai")
+set(BINARY_NAME "ngaji_tahawwulat")
 # The unique GTK application identifier for this application. See:
 # https://wiki.gnome.org/HowDoI/ChooseApplicationID
-set(APPLICATION_ID "com.openturath.ai")
+set(APPLICATION_ID "id.openturath.ngajitahawwulat")
 
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.
@@ -126,3 +126,9 @@ if(NOT CMAKE_BUILD_TYPE MATCHES "Debug")
   install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
     COMPONENT Runtime)
 endif()
+
+# Bundled high-resolution icon for .desktop, AppImage, and .deb packaging.
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_512.png"
+  DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
+  RENAME "${APPLICATION_ID}.png"
+  COMPONENT Runtime)

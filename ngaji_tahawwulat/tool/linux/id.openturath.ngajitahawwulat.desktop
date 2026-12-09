@@ -1,0 +1,14 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Maktabah Fikih Tahawwulat
+GenericName=Digital Islamic Library
+Comment=Maktabah Digital Fikih Tahawwulat Offline-First
+Exec=/usr/bin/ngaji-tahawwulat %U
+Icon=id.openturath.ngajitahawwulat
+Terminal=false
+Categories=Education;Literature;
+Keywords=islam;turath;kitab;fiqh;tahawwulat;arabic;
+StartupNotify=true
+StartupWMClass=id.openturath.ngajitahawwulat
+MimeType=x-scheme-handler/maktabah-tahawwulat;

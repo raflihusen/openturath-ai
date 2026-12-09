@@ -1,18 +1,18 @@
-; Mesin pemasangan OpenTurath AI. Dijalankan senyap oleh layar pemasang
+; Mesin pemasangan Maktabah Fikih Tahawwulat. Dijalankan senyap oleh layar pemasang
 ; (openturath_installer); pengguna tidak melihat wizard ini.
-#define MyAppName "OpenTurath AI"
+#define MyAppName "Maktabah Fikih Tahawwulat"
 #ifndef MyAppVersion
-#define MyAppVersion "0.0.0"
+#define MyAppVersion "1.0.0"
 #endif
 #ifndef PayloadRoot
-#define PayloadRoot "..\..\OpenTurath_AI_Windows"
+#define PayloadRoot "..\..\Maktabah_Tahawwulat_Windows"
 #endif
-#define MyAppPublisher "OpenTurath AI"
-#define MyAppURL "https://openturath.id"
-#define MyAppExeName "openturath_ai.exe"
+#define MyAppPublisher "OpenTurath"
+#define MyAppURL "https://maktabah.openturath.id"
+#define MyAppExeName "ngaji_tahawwulat.exe"
 
 [Setup]
-AppId={{62908AC4-7835-4E7B-89E2-2E198516F71A}
+AppId={{8C41D7E2-9B3A-4F61-B215-7D9A2F80E341}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
@@ -30,7 +30,7 @@ UninstallDisplayIcon={app}\{#MyAppExeName}
 SetupIconFile=runner\resources\app_icon.ico
 DisableProgramGroupPage=yes
 OutputDir=..\build\installer_core
-OutputBaseFilename=OpenTurath_AI_Core_Setup
+OutputBaseFilename=Maktabah_Tahawwulat_Core_Setup
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern

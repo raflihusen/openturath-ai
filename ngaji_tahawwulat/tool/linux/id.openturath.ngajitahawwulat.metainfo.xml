@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>id.openturath.ngajitahawwulat</id>
+  <metadata_license>FSFAP</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <name>Maktabah Fikih Tahawwulat</name>
+  <summary>Maktabah Digital Kitab Fikih Tahawwulat</summary>
+  <description>
+    <p>
+      Maktabah Fikih Tahawwulat menghimpun 44 kitab karya al-Habib Abu Bakr al-Adni bin Ali al-Masyhur lengkap dengan pembaca nyaman, pencarian kata dan frasa Arab presisi, daftar isi terkalibrasi, serta akses offline penuh.
+    </p>
+  </description>
+  <launchable type="desktop-id">id.openturath.ngajitahawwulat.desktop</launchable>
+  <url type="homepage">https://maktabah.openturath.id</url>
+  <developer id="id.openturath">
+    <name>OpenTurath</name>
+  </developer>
+  <provides>
+    <binary>ngaji_tahawwulat</binary>
+  </provides>
+  <content_rating type="oars-1.1" />
+</component>

@@ -1,8 +1,8 @@
-# Membangun OpenTurath_AI_Windows_Setup.exe (pembungkus satu berkas):
-#   1. mesin pemasang Inno (installer_core.iss) -> OpenTurath_AI_Core_Setup.exe
+# Membangun Maktabah_Tahawwulat_Windows_Setup.exe (pembungkus satu berkas):
+#   1. mesin pemasang Inno (installer_core.iss) -> Maktabah_Tahawwulat_Core_Setup.exe
 #   2. layar pemasang Flutter (openturath_installer) -> build Windows rilis
 #   3. staging ui\ + install_manifest.json (tanpa tar.exe / ui.zip dropper pattern)
-#   4. pembungkus (installer_stub.iss) -> OpenTurath_AI_Windows_Setup.exe
+#   4. pembungkus (installer_stub.iss) -> Maktabah_Tahawwulat_Windows_Setup.exe
 # Opsional: set OT_WIN_CERT_SHA1 (atau OT_WIN_SIGN_COMMAND dengan placeholder {file})
 # untuk penandatanganan Authenticode SHA-256 + RFC 3161 dari dalam ke luar.
 # Hanya untuk Windows. Tidak mengunggah atau menyiarkan rilis apa pun.
@@ -31,7 +31,7 @@ function Invoke-OptionalCodeSign {
     if (-not $signtool) { $signtool = (Get-Command signtool.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source) }
     if (-not $signtool) { throw 'OT_WIN_CERT_SHA1 is set but signtool.exe was not found.' }
     Write-Host "  [Sign] signtool SHA-256 + RFC 3161 -> $FilePath" -ForegroundColor DarkCyan
-    & $signtool sign /sha1 $certSha1 /fd sha256 /tr $timestampUrl /td sha256 /d 'OpenTurath AI' /du 'https://openturath.id' $FilePath
+    & $signtool sign /sha1 $certSha1 /fd sha256 /tr $timestampUrl /td sha256 /d 'Maktabah Fikih Tahawwulat' /du 'https://maktabah.openturath.id' $FilePath
     if ($LASTEXITCODE -ne 0) { throw "signtool failed ($LASTEXITCODE) for $FilePath" }
     & $signtool verify /pa $FilePath
     if ($LASTEXITCODE -ne 0) { throw "signtool verify failed ($LASTEXITCODE) for $FilePath" }
@@ -52,9 +52,9 @@ $payloadDir = if ($PayloadDirectory) {
 } elseif (Test-Path (Join-Path $defaultReleaseDir 'prerequisites\vc_redist.x64.exe')) {
   $defaultReleaseDir
 } else {
-  Join-Path $repoDir 'OpenTurath_AI_Windows'
+  Join-Path $repoDir 'Maktabah_Tahawwulat_Windows'
 }
-if (!(Test-Path (Join-Path $payloadDir 'openturath_ai.exe'))) {
+if (!(Test-Path (Join-Path $payloadDir 'ngaji_tahawwulat.exe'))) {
   throw "Payload tidak ditemukan di $payloadDir. Jalankan 'flutter build windows --release' (x64) lalu '.\tool\package_windows.ps1' terlebih dahulu."
 }
 $env:CMAKE_POLICY_VERSION_MINIMUM = '3.5'
@@ -75,10 +75,10 @@ $appBuild = [int]$versionParts[1]
 
 Write-Host "1/4 Mesin pemasang (Inno)..." -ForegroundColor Cyan
 $signedAny = $false
-if (Invoke-OptionalCodeSign (Join-Path $payloadDir 'openturath_ai.exe')) { $signedAny = $true }
+if (Invoke-OptionalCodeSign (Join-Path $payloadDir 'ngaji_tahawwulat.exe')) { $signedAny = $true }
 & $iscc ("/DMyAppVersion=$appVersion") ("/DPayloadRoot=$payloadDir") (Join-Path $windowsDir 'installer_core.iss')
 if ($LASTEXITCODE -ne 0) { throw "ISCC gagal pada installer_core.iss" }
-$coreExe = Join-Path $projectDir 'build\installer_core\OpenTurath_AI_Core_Setup.exe'
+$coreExe = Join-Path $projectDir 'build\installer_core\Maktabah_Tahawwulat_Core_Setup.exe'
 if (Invoke-OptionalCodeSign $coreExe) { $signedAny = $true }
 
 Write-Host "2/4 Layar pemasang (Flutter)..." -ForegroundColor Cyan
@@ -94,7 +94,7 @@ if (!(Test-Path $uiRelease)) {
 Write-Host "3/4 Paket antarmuka (native Inno, tanpa tar.exe)..." -ForegroundColor Cyan
 New-Item -ItemType Directory -Force $stage | Out-Null
 # Jumlah berkas yang akan ditulis mesin pemasang: exe + dll + data\*
-$files = (Get-ChildItem $payloadDir -Filter '*.exe' | Where-Object Name -eq 'openturath_ai.exe').Count +
+$files = (Get-ChildItem $payloadDir -Filter '*.exe' | Where-Object Name -eq 'ngaji_tahawwulat.exe').Count +
          (Get-ChildItem $payloadDir -Filter '*.dll').Count +
          (Get-ChildItem (Join-Path $payloadDir 'data') -Recurse -File).Count
 $utf8NoBom = [Text.UTF8Encoding]::new($false)
@@ -114,7 +114,7 @@ Copy-Item -Path $uiRelease -Destination $uiStage -Recurse -Force
 
 Write-Host "4/4 Pembungkus satu berkas..." -ForegroundColor Cyan
 $outputDir = if ($LocalOnly) { $stage } else { $repoDir }
-$outputName = if ($LocalOnly) { 'OpenTurath_AI_Windows_LocalTest_Setup' } else { 'OpenTurath_AI_Windows_Setup' }
+$outputName = if ($LocalOnly) { 'Maktabah_Tahawwulat_Windows_LocalTest_Setup' } else { 'Maktabah_Tahawwulat_Windows_Setup' }
 & $iscc ("/DMyAppVersion=$appVersion") ("/O$outputDir") ("/F$outputName") (Join-Path $windowsDir 'installer_stub.iss')
 if ($LASTEXITCODE -ne 0) { throw "ISCC gagal pada installer_stub.iss" }
 
@@ -125,15 +125,16 @@ if (Test-Path $outputExe) {
     Write-Host "Info: Installer belum ditandatangani (gratis). Submit 1x ke Microsoft Security Intelligence (https://www.microsoft.com/en-us/wdsi/filesubmission -> Software developer) setelah build rilis." -ForegroundColor DarkYellow
   }
   $hash = (Get-FileHash $outputExe -Algorithm SHA256).Hash.ToLower()
-  "$hash  OpenTurath_AI_Windows_Setup.exe" | Set-Content "$outputExe.sha256" -Encoding ascii
+  "$hash  Maktabah_Tahawwulat_Windows_Setup.exe" | Set-Content "$outputExe.sha256" -Encoding ascii
   $publicDir = Join-Path $projectDir 'public'
+  New-Item -ItemType Directory -Force -Path $publicDir | Out-Null
   if (!$LocalOnly) {
-    Copy-Item $outputExe (Join-Path $publicDir 'OpenTurath_AI_Windows_Setup.exe') -Force
-    Copy-Item "$outputExe.sha256" (Join-Path $publicDir 'OpenTurath_AI_Windows_Setup.exe.sha256') -Force
+    Copy-Item $outputExe (Join-Path $publicDir 'Maktabah_Tahawwulat_Windows_Setup.exe') -Force
+    Copy-Item "$outputExe.sha256" (Join-Path $publicDir 'Maktabah_Tahawwulat_Windows_Setup.exe.sha256') -Force
   }
   # Local metadata for the future, explicitly authorized publication step.
   $updateJson = @{version=$appVersion; build=$appBuild; sha256=$hash; installer_protocol=1;
-    url='https://openturath.web.app/OpenTurath_AI_Windows_Setup.exe'} | ConvertTo-Json
+    url='https://maktabah.openturath.id/downloads/Maktabah_Tahawwulat_Windows_Setup.exe'} | ConvertTo-Json
   [IO.File]::WriteAllText("$outputExe.update.json", $updateJson, $utf8NoBom)
   Write-Host "Installer ready: $outputExe" -ForegroundColor Green
   Write-Host "SHA256: $hash" -ForegroundColor Yellow
