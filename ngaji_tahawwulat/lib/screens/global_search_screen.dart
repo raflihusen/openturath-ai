@@ -335,8 +335,8 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
         context,
         message: Loc.pick(
           'Aktifkan Edisi Eksklusif Syarh al-Usus untuk membuka halaman penuh.',
-          'Unlock Syarh al-Usus or Full Bundle to open all pages.',
-          'فعّل شرح الأسس أو الحزمة الكاملة لفتح الكتاب.',
+          'Unlock the Exclusive Edition of Syarh al-Usus to open all pages.',
+          'فعّل الإصدار الخاص لشرح الأسس لفتح جميع الصفحات.',
         ),
       );
       return;
@@ -542,7 +542,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                             Loc.pick(
                               '${_hits.length} hasil pada ${grouped.length} kitab',
                               '${_hits.length} matches across ${grouped.length} books',
-                              '${_hits.length} نتيجة في ${grouped.length} كتابًا',
+                              '${toArabicIndicDigits(_hits.length)} نتيجة في ${toArabicIndicDigits(grouped.length)} كتابًا',
                             ),
                             style: OTTypography.captionMedium(color: primary),
                           ),
@@ -722,7 +722,9 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                                                         ),
                                                         const SizedBox(width: OTSpacing.sm),
                                                         Text(
-                                                          'Hal. ${items[j].printedPage}',
+                                                          Loc.isArabic
+                                                              ? 'ص ${toArabicIndicDigits(items[j].printedPage)}'
+                                                              : '${Loc.pick('Hal.', 'P.', 'ص')} ${items[j].printedPage}',
                                                           style: OTTypography.numeric(
                                                             OTTypography.captionMedium(
                                                               color: primary,

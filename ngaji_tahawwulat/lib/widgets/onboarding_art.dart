@@ -461,7 +461,7 @@ class _OnboardingLivePaperArtState extends State<OnboardingLivePaperArt> {
                       textDirection: TextDirection.rtl,
                       child: Text(
                         OnboardingCopy.p2SampleArabic,
-                        textAlign: TextAlign.right,
+                        textAlign: TextAlign.start,
                         style: OTTypography.arabicReading(color: paper.ink),
                       ),
                     ),

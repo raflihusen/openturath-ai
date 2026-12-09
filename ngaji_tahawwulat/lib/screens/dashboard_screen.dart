@@ -16,7 +16,6 @@ import '../services/reading_progress_service.dart';
 import '../services/update_service.dart';
 import '../widgets/bookstore_surfaces.dart';
 import '../widgets/centered_catalog_grid.dart';
-import '../widgets/reading_achievement_bar.dart';
 import '../widgets/update_ready_banner.dart';
 import '../widgets/update_ready_dialog.dart';
 
@@ -45,7 +44,6 @@ class _DashboardScreenState extends State<DashboardScreen>
   bool _loading = true;
   String? _loadError;
   TahawwulatCatalogFilter _filter = TahawwulatCatalogFilter.all;
-  ReadingStatusFilter _readingStatusFilter = ReadingStatusFilter.all;
   String _titleQuery = '';
   final TextEditingController _filterCtrl = TextEditingController();
 
@@ -192,19 +190,6 @@ class _DashboardScreenState extends State<DashboardScreen>
         TahawwulatCatalogFilter.translation => b.isTranslationEdition,
       };
       if (!matchFilter) return false;
-      final p = _progressByBook[b.bookId];
-      final isDone = p != null &&
-          (p.isCompleted || (b.pageCount > 1 && p.pdfPage >= b.pageCount));
-      final isReading = !isDone &&
-          p != null &&
-          (p.pdfPage > 1 || p.lastScrollRatio > 0.02);
-      final matchReading = switch (_readingStatusFilter) {
-        ReadingStatusFilter.all => true,
-        ReadingStatusFilter.completed => isDone,
-        ReadingStatusFilter.inProgress => isReading,
-        ReadingStatusFilter.unread => !isDone && !isReading,
-      };
-      if (!matchReading) return false;
       if (q.isEmpty) return true;
       final hayLatin =
           '${b.titleId} ${b.shortTitleId} ${b.titleEn} ${b.authorId}'
@@ -268,15 +253,15 @@ class _DashboardScreenState extends State<DashboardScreen>
                             'البحث عن عنوان الكتاب...',
                           ),
                           border: OutlineInputBorder(
-                            borderRadius: OTRadius.pillBorder,
+                            borderRadius: OTRadius.inputBorder,
                             borderSide: BorderSide(color: OTColors.border(dark)),
                           ),
                           enabledBorder: OutlineInputBorder(
-                            borderRadius: OTRadius.pillBorder,
+                            borderRadius: OTRadius.inputBorder,
                             borderSide: BorderSide(color: OTColors.border(dark)),
                           ),
                           focusedBorder: OutlineInputBorder(
-                            borderRadius: OTRadius.pillBorder,
+                            borderRadius: OTRadius.inputBorder,
                             borderSide: BorderSide(
                               color: OTColors.accent(dark),
                               width: 1.5,
@@ -352,18 +337,6 @@ class _DashboardScreenState extends State<DashboardScreen>
                         ),
                     ],
                   ),
-                  if (_books.length > 1) ...[
-                    const SizedBox(height: OTSpacing.base),
-                    ReadingAchievementBar(
-                      summary: ReadingAchievementSummary.compute(
-                        _books,
-                        _progressByBook,
-                      ),
-                      selectedFilter: _readingStatusFilter,
-                      onSelectFilter: (f) =>
-                          setState(() => _readingStatusFilter = f),
-                    ),
-                  ],
                   const SizedBox(height: OTSpacing.xl),
 
                   if (_loading)
@@ -427,10 +400,15 @@ class _DashboardScreenState extends State<DashboardScreen>
                       books: filtered,
                       downloadedIds: _downloadedBookIds,
                       lastReadPages: lastReadPages,
-                      completedIds: ReadingAchievementSummary.compute(
-                        _books,
-                        _progressByBook,
-                      ).completedIds,
+                      completedIds: {
+                        for (final b in _books)
+                          if (_progressByBook[b.bookId] != null &&
+                              (_progressByBook[b.bookId]!.isCompleted ||
+                                  (b.pageCount > 1 &&
+                                      _progressByBook[b.bookId]!.pdfPage >=
+                                          b.pageCount)))
+                            b.bookId,
+                      },
                       isVip: _user?.isVip == true,
                       onTapBook: _openBookDetail,
                     ),

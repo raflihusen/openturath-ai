@@ -233,12 +233,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def _client_ip(request: Request) -> str:
         peer = (request.client.host if request.client else "") or "unknown"
         if peer in {"127.0.0.1", "::1"}:
-            xff = request.headers.get("x-forwarded-for", "").strip()
-            if xff:
-                return xff.split(",")[0].strip()[:64] or peer
+            # Utamakan X-Real-IP yang ditulis langsung oleh Nginx ($remote_addr)
+            # agar klien tidak dapat memalsukan IP lewat header X-Forwarded-For.
             xri = request.headers.get("x-real-ip", "").strip()
             if xri:
                 return xri[:64]
+            xff = request.headers.get("x-forwarded-for", "").strip()
+            if xff:
+                hops = [h.strip() for h in xff.split(",") if h.strip()]
+                for hop in reversed(hops):
+                    if hop not in {"127.0.0.1", "::1"}:
+                        return hop[:64]
+                return hops[-1][:64] if hops else peer
         return peer
 
     def _check_rate_limit(

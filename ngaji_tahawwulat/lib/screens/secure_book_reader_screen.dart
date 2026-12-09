@@ -1243,8 +1243,11 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                   onPressed: () {
                     Navigator.of(ctx).pop();
                     if (targetBook == null) return;
+                    final isVip = MaktabahApiService
+                            .instance.currentUserNotifier.value?.isVip ==
+                        true;
                     final canOpenDirectly =
-                        targetBook.isFree || targetBook.isOwned;
+                        targetBook.isFree || targetBook.isOwned || isVip;
                     if (canOpenDirectly) {
                       Navigator.of(context).push(
                         MaterialPageRoute(
@@ -1508,7 +1511,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
 
       final readerCanvas = LayoutBuilder(
         builder: (canvasCtx, canvasBox) {
-          final canvasWide = canvasBox.maxWidth >= 780;
+          final canvasWide = canvasBox.maxWidth >= 960;
           return Stack(
             children: [
               Positioned.fill(
@@ -1693,9 +1696,9 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                                 const SizedBox(height: OTSpacing.xs),
                                 Text(
                                   Loc.pick(
-                                    'Tangkapan layar dan perekaman layar dinonaktifkan untuk menjaga amanah naskah berbayar.',
-                                    'Screenshots and screen recording are disabled for protected exclusive editions.',
-                                    'تم إيقاف التصوير والتسجيل لحماية النسخة الخاصة.',
+                                    'Layar dilindungi saat perekaman atau perpindahan aplikasi terdeteksi untuk menjaga amanah naskah edisi eksklusif.',
+                                    'Screen protection activates when recording or app switching is detected to safeguard exclusive editions.',
+                                    'تُفعَّل حماية الشاشة عند رصد التسجيل أو تبديل التطبيق حفظًا لأمانة الإصدار الخاص.',
                                   ),
                                   textAlign: TextAlign.center,
                                   style: OTTypography.body(
@@ -1737,10 +1740,22 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                         color: paperStyle.ink,
                         isComplete: !_loading && _pdfDoc != null,
                         title: widget.book.displayShortTitleId,
-                        stages: const [
-                          'Membuka brankas terenkripsi…',
-                          'Menyiapkan halaman kitab…',
-                          'Memuat daftar isi & penanda…',
+                        stages: [
+                          Loc.pick(
+                            'Membuka brankas terenkripsi…',
+                            'Opening encrypted vault…',
+                            'جارٍ فتح الخزينة المشفّرة…',
+                          ),
+                          Loc.pick(
+                            'Menyiapkan halaman kitab…',
+                            'Preparing book pages…',
+                            'جارٍ تهيئة صفحات الكتاب…',
+                          ),
+                          Loc.pick(
+                            'Memuat daftar isi & penanda…',
+                            'Loading contents & bookmarks…',
+                            'جارٍ تحميل الفهرس والعلامات…',
+                          ),
                         ],
                       ),
                     ),
@@ -1768,8 +1783,8 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
         ),
         borderRadius: OTRadius.pillBorder,
         child: Container(
-          width: 32,
-          height: 32,
+          width: 36,
+          height: 36,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
@@ -1803,11 +1818,13 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
     bool isWide,
     bool isPhone,
   ) {
-    final uiDark = Theme.of(context).brightness == Brightness.dark;
-    final barBg = OTColors.surface(uiDark).withValues(alpha: 0.96);
-    final barBorder = OTColors.border(uiDark);
-    final ink = OTColors.textPrimary(uiDark);
-    final muted = OTColors.textSecondary(uiDark);
+    final barBg = Color.alphaBlend(
+      paperStyle.ink.withValues(alpha: paperStyle.isDark ? 0.05 : 0.02),
+      paperStyle.background,
+    ).withValues(alpha: 0.96);
+    final barBorder = paperStyle.secondaryInk.withValues(alpha: 0.24);
+    final ink = paperStyle.ink;
+    final muted = paperStyle.secondaryInk;
 
     final nextLayout = switch (_prefs.layoutMode) {
       ReaderLayoutMode.rtlSinglePage => ReaderLayoutMode.verticalScroll,
@@ -1899,10 +1916,10 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                   ),
                   const SizedBox(width: OTSpacing.xs),
                   _buildPaperSwatchDot(
-                    ReaderPaperPreset.warmSepia,
-                    ReaderPaperTheme.warmSepia.background,
+                    ReaderPaperPreset.shamwaCream,
+                    ReaderPaperTheme.shamwaCream.background,
                     ink,
-                    Loc.pick('Kertas Shamwa', 'Warm Shamwa Paper', 'ورق شموا'),
+                    Loc.pick('Kertas Shamwa', 'Warm Cream Paper', 'ورق شموا'),
                   ),
                   const SizedBox(width: OTSpacing.xs),
                   _buildPaperSwatchDot(
@@ -2143,12 +2160,18 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
     bool? isWideCanvas,
   }) {
     final isWide = isWideCanvas ?? _isWideDesktop;
-    final uiDark = Theme.of(context).brightness == Brightness.dark;
-    final barBg = OTColors.surface(uiDark).withValues(alpha: 0.96);
-    final barBorder = OTColors.border(uiDark);
-    final pillBg = OTColors.surfaceSubtle(uiDark);
-    final ink = OTColors.textPrimary(uiDark);
-    final muted = OTColors.textSecondary(uiDark);
+    final uiDark = paperStyle.isDark;
+    final barBg = Color.alphaBlend(
+      paperStyle.ink.withValues(alpha: paperStyle.isDark ? 0.05 : 0.02),
+      paperStyle.background,
+    ).withValues(alpha: 0.96);
+    final barBorder = paperStyle.secondaryInk.withValues(alpha: 0.24);
+    final pillBg = Color.alphaBlend(
+      paperStyle.ink.withValues(alpha: paperStyle.isDark ? 0.09 : 0.05),
+      paperStyle.background,
+    );
+    final ink = paperStyle.ink;
+    final muted = paperStyle.secondaryInk;
     final pct = totalPages > 0
         ? ((shownPdfPage / totalPages) * 100).round().clamp(1, 100)
         : 0;
@@ -2426,7 +2449,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
 
   /// Panel Side Inspector tersemat untuk Desktop (`348px`) — 5 tab termasuk Ikhtisar Halaman.
   Widget _buildDesktopInspector(ReaderPaperStyle paperStyle) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final dark = paperStyle.isDark;
     final doc = _pdfDoc;
     final panelBg = Color.alphaBlend(
       paperStyle.ink.withValues(alpha: 0.025),

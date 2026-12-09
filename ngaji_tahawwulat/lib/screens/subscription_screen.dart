@@ -169,9 +169,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 const SizedBox(height: OTSpacing.xs),
                 Text(
                   Loc.pick(
-                    'Sekali perolehan untuk akses offline terenkripsi selamanya, termasuk pembaruan cetakan dan dukungan lintas 3 perangkat.',
-                    'One-time acquisition for lifetime encrypted offline reading across up to 3 devices.',
-                    'اقتناء لمرة واحدة لقراءة أوفلاين مشفّرة مدى الحياة على ٣ أجهزة.',
+                    'Sekali perolehan tanpa langganan bulanan, dilengkapi baca offline terenkripsi (sinkronisasi lisensi otomatis hingga 45 hari) lintas 3 perangkat.',
+                    'One-time purchase with encrypted offline reading (automatic 45-day license refresh) across up to 3 devices.',
+                    'اقتناء لمرة واحدة دون اشتراك شهري، مع قراءة أوفلاين مشفّرة (تحديث تلقائي للرخصة كل ٤٥ يومًا) على ٣ أجهزة.',
                   ),
                   style: OTTypography.body(color: secondary),
                 ),
@@ -232,7 +232,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                               Loc.pick(
                                 '$freeCount kitab matan, risalah, dan marsad lainnya tersedia gratis penuh dan siap dibaca offline.',
                                 '$freeCount foundational treatises and Marsad volumes are included free offline.',
-                                'يتوفر $freeCount كتابًا من المتون والرسائل والمرصد مجانًا بالكامل دون إنترنت.',
+                                'يتوفر ${toArabicIndicDigits(freeCount)} كتابًا من المتون والرسائل والمرصد مجانًا بالكامل دون إنترنت.',
                               ),
                               style: OTTypography.caption(color: secondary),
                             ),
@@ -344,13 +344,13 @@ class _ExclusiveEditionShowcaseCard extends StatelessWidget {
       Loc.pick(
         '${book.pageCount} halaman cetak penuh (${book.dimensionsCm})',
         '${book.pageCount} full print pages (${book.dimensionsCm})',
-        '${book.pageCount} صفحة مطبوعة كاملة (${book.dimensionsCm})',
+        '${toArabicIndicDigits(book.pageCount)} صفحة مطبوعة كاملة (${book.dimensionsCm})',
       ),
       if (book.footnotesCount > 0)
         Loc.pick(
           '${book.footnotesCount} hasyiyah tahkik dan catatan kaki ilmiah',
           '${book.footnotesCount} verified scholarly footnotes',
-          '${book.footnotesCount} حاشية علمية محقّقة',
+          '${toArabicIndicDigits(book.footnotesCount)} حاشية علمية محقّقة',
         ),
       Loc.pick(
         'Pencarian lintas bab & kalimat instan langsung di dalam kitab',
@@ -358,29 +358,22 @@ class _ExclusiveEditionShowcaseCard extends StatelessWidget {
         'بحث فوري شامل في الفصول والعبارات داخل الكتاب',
       ),
       Loc.pick(
-        'Sekali perolehan selamanya · aktif hingga 3 perangkat bersamaan',
-        'Lifetime access · active across up to 3 devices simultaneously',
-        'امتلاك مدى الحياة · يعمل على ٣ أجهزة في وقت واحد',
+        'Sekali beli tanpa langganan · aktif hingga 3 perangkat (offline hingga 45 hari per sinkronisasi)',
+        'One-time purchase · up to 3 devices (offline up to 45 days per sync)',
+        'شراء لمرة واحدة دون اشتراك · يعمل على ٣ أجهزة (أوفلاين حتى ٤٥ يومًا لكل مزامنة)',
       ),
     ];
 
     return Container(
-      padding: const EdgeInsets.all(OTSpacing.xs),
+      padding: const EdgeInsets.all(OTSpacing.xl),
       decoration: BoxDecoration(
-        color: OTColors.primaryContainer(dark),
+        color: OTColors.surface(dark),
         borderRadius: OTRadius.heroBorder,
         border: Border.all(
           color: OTColors.accent(dark),
           width: 1.6,
         ),
       ),
-      child: Container(
-        padding: const EdgeInsets.all(OTSpacing.xl),
-        decoration: BoxDecoration(
-          color: OTColors.surface(dark),
-          borderRadius: OTRadius.cardBorder,
-          border: Border.all(color: OTColors.borderSubtle(dark)),
-        ),
         child: LayoutBuilder(
           builder: (context, box) {
             final wide = box.maxWidth >= 620;
@@ -423,7 +416,7 @@ class _ExclusiveEditionShowcaseCard extends StatelessWidget {
                     width: double.infinity,
                     child: Text(
                       book.titleAr,
-                      textAlign: TextAlign.right,
+                      textAlign: TextAlign.start,
                       style: OTTypography.arabicCardTitle(color: primary),
                     ),
                   ),
@@ -550,7 +543,6 @@ class _ExclusiveEditionShowcaseCard extends StatelessWidget {
             );
           },
         ),
-      ),
     );
   }
 }

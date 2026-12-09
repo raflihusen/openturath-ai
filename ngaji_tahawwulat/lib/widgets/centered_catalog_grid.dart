@@ -155,47 +155,31 @@ class _CenteredBookGridCardState extends State<_CenteredBookGridCard> {
           borderRadius: OTRadius.cardBorder,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
-            padding: EdgeInsets.all(isExclusive ? OTSpacing.xs : 0),
+            padding: const EdgeInsets.fromLTRB(
+              OTSpacing.base,
+              OTSpacing.base,
+              OTSpacing.base,
+              OTSpacing.md,
+            ),
             decoration: BoxDecoration(
               color: bgColor,
               borderRadius: OTRadius.cardBorder,
               border: Border.all(
                 color: outerBorderColor,
-                width: isExclusive ? 1.8 : 1.0,
+                width: isExclusive ? 1.6 : 1.0,
               ),
               boxShadow: isExclusive
                   ? [
                       BoxShadow(
                         color: OTColors.shadow
-                            .withValues(alpha: dark ? 0.36 : 0.10),
-                        blurRadius: 18,
-                        offset: const Offset(0, 8),
+                            .withValues(alpha: dark ? 0.32 : 0.08),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
                       ),
                     ]
                   : null,
             ),
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(
-                OTSpacing.base,
-                OTSpacing.base,
-                OTSpacing.base,
-                OTSpacing.md,
-              ),
-              decoration: isExclusive
-                  ? BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          OTColors.surface(dark),
-                          OTColors.primaryContainer(dark),
-                        ],
-                      ),
-                      borderRadius: OTRadius.inputBorder,
-                      border: Border.all(color: OTColors.border(dark)),
-                    )
-                  : null,
-              child: Column(
+            child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   // Sampul kitab besar & tajam (BookCoverFrame memprioritaskan .webp lokal)
@@ -328,7 +312,6 @@ class _CenteredBookGridCardState extends State<_CenteredBookGridCard> {
                   ],
                 ],
               ],
-            ),
             ),
           ),
         ),

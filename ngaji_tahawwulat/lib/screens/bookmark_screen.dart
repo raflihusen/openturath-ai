@@ -603,15 +603,63 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
       translationOrNote: noteText,
       createdAt: DateTime.now().toUtc().toIso8601String(),
     );
-    await _workspace.addEntryToDossier(folders.first.id, entry);
+    DossierFolder targetFolder = folders.first;
+    if (folders.length > 1) {
+      if (!mounted) return;
+      final picked = await showModalBottomSheet<DossierFolder>(
+        context: context,
+        shape: RoundedRectangleBorder(borderRadius: OTRadius.sheetBorder),
+        builder: (ctx) {
+          final isDark = Theme.of(ctx).brightness == Brightness.dark;
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(OTSpacing.lg),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    Loc.pick(
+                      'Pilih Lembar Majelis',
+                      'Choose Dossier Folder',
+                      'اختر ملف المجلس',
+                    ),
+                    style: OTTypography.sectionTitle(
+                      color: OTColors.textPrimary(isDark),
+                    ),
+                  ),
+                  const SizedBox(height: OTSpacing.md),
+                  for (final f in folders)
+                    ListTile(
+                      leading: const Icon(Icons.folder_outlined),
+                      title: Text(f.title),
+                      subtitle: Text(
+                        Loc.pick(
+                          '${f.entries.length} kutipan',
+                          '${f.entries.length} entries',
+                          '${toArabicIndicDigits(f.entries.length)} فقرة',
+                        ),
+                      ),
+                      onTap: () => Navigator.of(ctx).pop(f),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+      if (picked == null) return;
+      targetFolder = picked;
+    }
+    await _workspace.addEntryToDossier(targetFolder.id, entry);
     await _load();
     if (!mounted) return;
     AppSnackBar.show(
       context,
       message: Loc.pick(
-        'Disimpan ke Lembar Majelis "${folders.first.title}".',
-        'Saved to dossier "${folders.first.title}".',
-        'تم الحفظ في ملف المجلس "${folders.first.title}".',
+        'Disimpan ke Lembar Majelis "${targetFolder.title}".',
+        'Saved to dossier "${targetFolder.title}".',
+        'تم الحفظ في ملف المجلس "${targetFolder.title}".',
       ),
     );
   }
@@ -684,6 +732,36 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
                       IconButton(
                         tooltip: Loc.pick('Hapus folder', 'Delete', 'حذف'),
                         onPressed: () async {
+                          final confirm = await showDialog<bool>(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              title: Text(
+                                Loc.pick(
+                                  'Hapus Lembar Majelis?',
+                                  'Delete Dossier?',
+                                  'حذف ملف المجلس؟',
+                                ),
+                              ),
+                              content: Text(
+                                Loc.pick(
+                                  'Folder "${d.title}" beserta seluruh kutipannya akan dihapus permanen.',
+                                  'Folder "${d.title}" and all its saved entries will be permanently deleted.',
+                                  'سيتم حذف الملف "${d.title}" وجميع فقراته نهائيًا.',
+                                ),
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.of(ctx).pop(false),
+                                  child: Text(Loc.pick('Batal', 'Cancel', 'إلغاء')),
+                                ),
+                                FilledButton(
+                                  onPressed: () => Navigator.of(ctx).pop(true),
+                                  child: Text(Loc.pick('Hapus', 'Delete', 'حذف')),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (confirm != true) return;
                           await _workspace.deleteDossier(d.id);
                           await _load();
                         },
@@ -778,7 +856,9 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${card.bookTitle} · Hal. ${card.printedPage}',
+                  Loc.isArabic
+                      ? '${card.bookTitle} · ص ${toArabicIndicDigits(card.printedPage)}'
+                      : '${card.bookTitle} · ${Loc.pick('Hal.', 'P.', 'ص')} ${card.printedPage}',
                   style: OTTypography.captionMedium(color: secondary),
                 ),
                 const SizedBox(height: OTSpacing.xs),

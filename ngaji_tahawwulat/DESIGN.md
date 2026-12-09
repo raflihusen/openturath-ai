@@ -30,8 +30,10 @@ Dokumen ini adalah acuan tunggal (*Single Source of Truth*) untuk sistem desain 
 | `accent` / `onAccent` | `#0E4D38` / `#FFFFFF` | `#55C496` / `#082419` | Satu aksen utama Hijau Zamrud Tarim untuk CTA & status aktif |
 | `destructive` | `#B42318` | `#F87171` | Galat dan aksi destruktif permanen |
 
-## 3. Arsitektur 3-Tab Fokus Maktabah
+## 3. Arsitektur 5-Tab Fokus Maktabah
 
-- **Maktabah (`⌘1`):** Menampilkan pita *Lanjutkan Membaca* (bila ada progres), *Flagship Edition Spread* yang utuh saat 1 kitab (tanpa duplikasi kartu ganda), atau *Bookstore Gallery Grid* saat >= 2 kitab, beserta penawaran bundel dan catatan terakhir.
-- **Catatan (`⌘2`):** Markah, Catatan Kajian, dan Sorotan Reflow per kitab dengan **Urungkan** 5 detik dan ekspor `.md`.
-- **Akun (`⌘3`):** Profil pembaca, kode akses, Pengenalan Aplikasi, tema/bahasa, perangkat aktif, dan cache brankas offline.
+- **Beranda (`⌘1`):** Sambutan personal, kartu *Lanjut Baca*, Kalender Hijriah/Masehi ganda, sorotan Maktabah berdesain editorial, dan kolofon adab mutalaah.
+- **Maktabah (`⌘2`):** Etalase katalog 44 kitab (43 kitab gratis offline + kitab induk eksklusif berbayar *Syarh al-Usus wa al-Munthalaqat*) dengan saringan judul dan kategori.
+- **Cari (`⌘3`):** Pencarian frasa persis ala Maktabah Syamilah lintas 44 kitab (indeks terbutakan offline + FTS5 server).
+- **Catatan (`⌘4`):** Markah, Catatan Kajian (dengan **Urungkan** 5 detik & ekspor `.md`), Lembar Majelis, dan Muraja'ah Harian.
+- **Pengaturan (`⌘5`):** Profil pembaca, kode akses, Pengenalan Aplikasi, tema/bahasa (ID/EN/AR), perangkat aktif, brankas offline, dokumen hukum, dan penghapusan akun permanen.

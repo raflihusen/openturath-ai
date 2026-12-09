@@ -33,13 +33,20 @@
    - **macOS & Lokal:** `tool/package_macos.sh` dan `scripts/build_release.sh` (membangun ke `ngaji_tahawwulat/dist/` secara lokal tanpa upload/broadcast OTA).
    - **GitHub Actions:** `.github/workflows/release_maktabah_all.yml` untuk membangun Android APK, macOS DMG, Linux (DEB/TAR.GZ), dan Windows (ZIP/Setup EXE).
    - **Android Build Fix:** `android/build.gradle.kts` menetapkan `ndkVersion = "28.2.13676358"` untuk seluruh subproyek `com.android.library` (mengatasi NDK stub `27.0.12077973` yang kosong untuk `:pdfrx`), dan `android/app/proguard-rules.pro` menambahkan `-dontwarn com.google.android.play.core.**` untuk R8.
+6. **Audit Menyeluruh UI/UX, Reader, Scholar Workspace, i18n/RTL, Backend & Build Security (2026-12-09)**
+   - **UI/UX & Anti-Slop:** Menghapus `ReadingAchievementBar` dan menyelaraskan radius input cari (`OTRadius.inputBorder`) di `dashboard_screen.dart`; menghapus nested card-in-card pada kartu kitab eksklusif di `centered_catalog_grid.dart` dan `subscription_screen.dart`; menyelaraskan label pintasan `Tahawwulat` -> `Maktabah` di `main_shell_screen.dart`; menghentikan timer carousel saat tab Beranda tidak aktif (`TickerMode.of(context)`) di `home_screen.dart`; memperbarui arsitektur 5-Tab di `DESIGN.md`.
+   - **Reader & Tema Kertas (`reader_paper_theme.dart`, `secure_book_reader_screen.dart`):** Menambahkan `labelEn` pada 6 preset kertas; memperbaiki matriks kontras mode gelap (`composePdfMatrix`) agar latar arang `smartDark` (`#151515`) tidak tergerus ke `#000000` saat tinta ditebalkan; menyelaraskan chrome top bar, bottom scrubber, dan desktop inspector dengan `paperStyle`; menaikkan breakpoint `canvasWide` ke `960px`; memperbesar target sentuh swatch kertas (`36x36`) dan memperbaiki preset tombol cepat `shamwaCream`; menambahkan cek VIP di `_openMatanSyarhLinkSheet`; melokalisasi tahap loader (ID/EN/AR) serta memperjelas klaim perlindungan layar *best-effort*.
+   - **Scholar Workspace (`bookmark_screen.dart`):** Menambahkan pemilih folder Lembar Majelis saat lebih dari 1 dossier, dialog konfirmasi sebelum menghapus dossier, serta lokalisasi label halaman dan angka Arab-Indic pada kartu Muraja'ah.
+   - **Copywriting, Legal & RTL:** Memperbaiki klaim lisensi offline (`subscription_screen.dart`) agar akurat dengan TTL 45 hari per sinkronisasi; menghapus sisa teks `Full Bundle` di `global_search_screen.dart`; mengganti `TextAlign.right` hardcoded ke `TextAlign.start` di `subscription_screen.dart`, `book_detail_screen.dart`, `home_screen.dart`, dan `onboarding_art.dart`; menyelaraskan Klausa 9 Privasi (`legal_copy.dart`) tentang dukungan TLS Certificate Pinning; membersihkan 11 konstanta legacy tak terpakai di `constants.dart`.
+   - **Backend, Deploy & TLS Pinning Wiring:** Mengeraskan `_client_ip` di `ecosystem/openturath_maktabah/app/api.py` (memprioritaskan `X-Real-IP` lalu hop non-lokal terakhir `X-Forwarded-For`); menambahkan `--proxy-headers --forwarded-allow-ips=127.0.0.1` pada `deploy/openturath-maktabah.service`; menambahkan dukungan bahasa `id`/`en`/`ar` (dengan `dir="rtl"`) pada email OTP di `app/mailer.py`; menghubungkan `--dart-define=MAKTABAH_TLS_SHA256_PINS` secara opsional di `scripts/build_release.sh` dan `.github/workflows/release_maktabah_all.yml`.
 
 ---
 
 ## 3. Status Terverifikasi Saat Ini
-- **Analisis & Unit Test Flutter (`ngaji_tahawwulat`):**
-  - `flutter analyze`: **No issues found!**
-  - `flutter test`: **96 passed** (dijalankan setelah seluruh perubahan `.dart` selesai).
+- **Analisis Statis & Sintaks (2026-12-09):**
+  - `dart analyze lib test`: **No issues found!**
+  - `python3 -m py_compile` (`app/api.py`, `app/mailer.py`): **OK**
+  - Catatan sandbox: 24 file Dart mati (0 referensi di `lib/` & `test/`) dan pembatasan `client_max_body_size` per lokasi di `deploy/nginx_maktabah_location.conf` belum diterapkan otomatis karena pembatasan policy penghapusan/edit file `.conf` di sandbox, dan tercatat pada langkah lanjutan.
 - **Build Lokal Berhasil (Tersimpan di `ngaji_tahawwulat/dist/`):**
   - `Maktabah_Tahawwulat_Android.apk` (`259M`, SHA-256: `a802a7366c09b448ed246e7cb51e1417ecc5ceb83f510893d81471507c63131a`)
   - `Maktabah_Tahawwulat_macOS.dmg` (`215M`, SHA-256: `0a5e8bc37a09ce1664c5f5e77067d6b2eac766790d03f30f870d698c9ce6b787`)

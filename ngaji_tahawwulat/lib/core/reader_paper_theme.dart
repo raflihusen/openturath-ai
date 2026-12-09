@@ -39,6 +39,7 @@ enum ReaderArabicFont {
 class ReaderPaperStyle {
   final ReaderPaperPreset preset;
   final String labelId;
+  final String labelEn;
   final String labelAr;
   final Color background;
   final Color ink;
@@ -50,6 +51,7 @@ class ReaderPaperStyle {
   const ReaderPaperStyle({
     required this.preset,
     required this.labelId,
+    required this.labelEn,
     required this.labelAr,
     required this.background,
     required this.ink,
@@ -64,6 +66,7 @@ abstract final class ReaderPaperTheme {
   static const ReaderPaperStyle pureWhite = ReaderPaperStyle(
     preset: ReaderPaperPreset.pureWhite,
     labelId: 'Putih Asli',
+    labelEn: 'Pure White',
     labelAr: 'أبيض ناصع',
     background: Color(0xFFFFFFFF),
     ink: Color(0xFF171717),
@@ -76,6 +79,7 @@ abstract final class ReaderPaperTheme {
   static const ReaderPaperStyle softGray = ReaderPaperStyle(
     preset: ReaderPaperPreset.softGray,
     labelId: 'Abu Teduh',
+    labelEn: 'Soft Gray',
     labelAr: 'رمادي هادئ',
     background: Color(0xFFEBEBEB),
     ink: Color(0xFF171717),
@@ -94,6 +98,7 @@ abstract final class ReaderPaperTheme {
   static const ReaderPaperStyle shamwaCream = ReaderPaperStyle(
     preset: ReaderPaperPreset.shamwaCream,
     labelId: 'Shamwa Krem',
+    labelEn: 'Warm Cream',
     labelAr: 'شموا دافئ',
     background: Color(0xFFF5EEDB),
     ink: Color(0xFF1C1914),
@@ -111,6 +116,7 @@ abstract final class ReaderPaperTheme {
   static const ReaderPaperStyle warmSepia = ReaderPaperStyle(
     preset: ReaderPaperPreset.warmSepia,
     labelId: 'Sepia Klasik',
+    labelEn: 'Classic Sepia',
     labelAr: 'ورق عتيق',
     background: Color(0xFFEBDDC0),
     ink: Color(0xFF231B12),
@@ -136,6 +142,7 @@ abstract final class ReaderPaperTheme {
   static const ReaderPaperStyle smartDark = ReaderPaperStyle(
     preset: ReaderPaperPreset.smartDark,
     labelId: 'Malam Cerdas',
+    labelEn: 'Smart Dark',
     labelAr: 'ليلي ذكي',
     background: Color(0xFF151515),
     ink: Color(0xFFECECEC),
@@ -157,6 +164,7 @@ abstract final class ReaderPaperTheme {
   static const ReaderPaperStyle oledBlack = ReaderPaperStyle(
     preset: ReaderPaperPreset.oledBlack,
     labelId: 'OLED Hitam',
+    labelEn: 'OLED Black',
     labelAr: 'أسود داكن',
     background: Color(0xFF000000),
     ink: Color(0xFFE5E5E5),
@@ -212,17 +220,10 @@ abstract final class ReaderPaperTheme {
         ];
     if (contrast == 1.0) return m;
 
-    final c = contrast;
-    if (style.isDark) {
-      final t = 128.0 * (1.0 - c);
-      return <double>[
-        m[0] * c, m[1] * c, m[2] * c, m[3], m[4] * c + t,
-        m[5] * c, m[6] * c, m[7] * c, m[8], m[9] * c + t,
-        m[10] * c, m[11] * c, m[12] * c, m[13], m[14] * c + t,
-        0, 0, 0, 1, 0,
-      ];
-    }
-    // Di tema kertas terang, kunci titik putih kertas (255) agar warna krem/sepia tidak terpotong jadi putih polos
+    // Kunci titik latar kertas (input putih 255) baik di tema terang maupun gelap:
+    // Pada mode gelap (smartDark #151515), redam faktor kontras agar latar arang
+    // tidak tergerus menjadi #000000 saat tinta ditebalkan.
+    final c = style.isDark ? 1.0 + ((contrast - 1.0) * 0.45) : contrast;
     final row0Sum = m[0] + m[1] + m[2];
     final row1Sum = m[5] + m[6] + m[7];
     final row2Sum = m[10] + m[11] + m[12];

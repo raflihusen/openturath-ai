@@ -400,6 +400,7 @@ class _HomeHighlightsCarouselState extends State<_HomeHighlightsCarousel> {
     if (disableAnim || widget.banners.length <= 1) return;
     _bannerTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (!mounted ||
+          !TickerMode.of(context) ||
           _bannerHovered ||
           _carouselPaused ||
           widget.banners.length <= 1) {
@@ -1154,7 +1155,7 @@ class _BannerArtworkStage extends StatelessWidget {
                       : '٤٤ كتابًا',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.right,
+                  textAlign: TextAlign.start,
                   style: OTTypography.arabicQuote(
                     color: ink.withValues(alpha: 0.88),
                   ),

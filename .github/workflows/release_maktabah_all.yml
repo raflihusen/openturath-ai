@@ -71,9 +71,15 @@ jobs:
           printf "%s\n" "$KEY_PROPS" > ngaji_tahawwulat/android/key.properties
       - name: Build Android APK
         working-directory: ngaji_tahawwulat
+        env:
+          MAKTABAH_TLS_SHA256_PINS: ${{ secrets.MAKTABAH_TLS_SHA256_PINS }}
         run: |
           flutter pub get --enforce-lockfile
-          flutter build apk --release
+          TLS_ARGS=()
+          if [ -n "$MAKTABAH_TLS_SHA256_PINS" ]; then
+            TLS_ARGS+=(--dart-define=MAKTABAH_TLS_SHA256_PINS="$MAKTABAH_TLS_SHA256_PINS")
+          fi
+          flutter build apk --release "${TLS_ARGS[@]}"
           mkdir -p dist
           cp build/app/outputs/flutter-apk/app-release.apk dist/Maktabah_Tahawwulat_Android.apk
           (cd dist && sha256sum Maktabah_Tahawwulat_Android.apk > Maktabah_Tahawwulat_Android.apk.sha256)
@@ -99,9 +105,15 @@ jobs:
           cache: true
       - name: Build macOS Release & DMG
         working-directory: ngaji_tahawwulat
+        env:
+          MAKTABAH_TLS_SHA256_PINS: ${{ secrets.MAKTABAH_TLS_SHA256_PINS }}
         run: |
           flutter pub get --enforce-lockfile
-          flutter build macos --release
+          TLS_ARGS=()
+          if [ -n "$MAKTABAH_TLS_SHA256_PINS" ]; then
+            TLS_ARGS+=(--dart-define=MAKTABAH_TLS_SHA256_PINS="$MAKTABAH_TLS_SHA256_PINS")
+          fi
+          flutter build macos --release "${TLS_ARGS[@]}"
           chmod +x tool/package_macos.sh
           bash tool/package_macos.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -138,11 +150,17 @@ jobs:
           channel: 'stable'
           cache: true
       - name: Build Linux Release & Packages
+        env:
+          MAKTABAH_TLS_SHA256_PINS: ${{ secrets.MAKTABAH_TLS_SHA256_PINS }}
         run: |
           flutter config --enable-linux-desktop
           cd ngaji_tahawwulat
           flutter pub get --enforce-lockfile
-          flutter build linux --release
+          TLS_ARGS=()
+          if [ -n "$MAKTABAH_TLS_SHA256_PINS" ]; then
+            TLS_ARGS+=(--dart-define=MAKTABAH_TLS_SHA256_PINS="$MAKTABAH_TLS_SHA256_PINS")
+          fi
+          flutter build linux --release "${TLS_ARGS[@]}"
           chmod +x tool/package_linux.sh
           bash tool/package_linux.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -172,11 +190,17 @@ jobs:
       - uses: NuGet/setup-nuget@d105a947828025cd7a980103c35ba2bfae586d0f # v2
       - name: Enable Windows Desktop & build release
         shell: pwsh
+        env:
+          MAKTABAH_TLS_SHA256_PINS: ${{ secrets.MAKTABAH_TLS_SHA256_PINS }}
         run: |
           flutter config --enable-windows-desktop
           cd ngaji_tahawwulat
           flutter pub get --enforce-lockfile
-          flutter build windows --release
+          $tlsArgs = @()
+          if ($env:MAKTABAH_TLS_SHA256_PINS) {
+            $tlsArgs += "--dart-define=MAKTABAH_TLS_SHA256_PINS=$($env:MAKTABAH_TLS_SHA256_PINS)"
+          }
+          flutter build windows --release @tlsArgs
           ./tool/package_windows.ps1
       - name: Build Windows Setup (Inno Setup)
         shell: pwsh

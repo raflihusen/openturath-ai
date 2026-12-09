@@ -718,7 +718,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     final authorSecondary = Loc.isArabic ? _book.authorId : _book.authorAr;
     final align = centered
         ? TextAlign.center
-        : (Loc.isArabic ? TextAlign.right : TextAlign.left);
+        : TextAlign.start;
 
     return Column(
       crossAxisAlignment:
@@ -890,7 +890,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
               textDirection: TextDirection.rtl,
               child: Text(
                 _book.synopsisAr,
-                textAlign: TextAlign.right,
+                textAlign: TextAlign.start,
                 style: OTTypography.arabicReading(color: primary),
               ),
             ),

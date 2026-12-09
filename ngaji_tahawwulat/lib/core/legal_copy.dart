@@ -265,7 +265,7 @@ abstract final class LegalCopy {
       id: 'privacy_09',
       title: '9. Keamanan Transportasi dan Pinning Sertifikat',
       content:
-          'Seluruh komunikasi jaringan antara aplikasi dan server maktabah.openturath.id maupun endpoint Midtrans wajib menggunakan HTTPS dengan TLS Certificate Pinning untuk mencegah penyadapan atau serangan man-in-the-middle.',
+          'Seluruh komunikasi jaringan antara aplikasi dan server maktabah.openturath.id maupun endpoint Midtrans wajib menggunakan HTTPS (TLS 1.2+) dengan dukungan TLS Certificate Pinning pada build rilis yang dikonfigurasi untuk mencegah penyadapan atau serangan man-in-the-middle.',
     ),
     LegalSection(
       id: 'privacy_10',

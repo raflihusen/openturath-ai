@@ -33,17 +33,6 @@ class AppConstants {
   static const String chromeMobileUserAgent =
       'Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
 
-  // ── Subscription / Legacy Compatibility Constants ─────────────
-  static const String colUsers = 'users';
-  static const String colTransactions = 'transactions';
+  // ── Default Account Plan Identifier ───────────────────────────
   static const String planTrial = 'trial';
-  static const String planTholib1m = 'tholib_1m';
-  static const String planTholib6m = 'tholib_6m';
-  static const String planBahits1y = 'bahits_1y';
-  static const String fnGetAgentUrl = 'getAgentUrl';
-  static const String fnCreatePayment = 'createCheckout';
-  static const String fnCheckPaymentStatus = 'checkPaymentStatus';
-  static const int priceTholib1m = 49000;
-  static const int priceTholib6m = 249000;
-  static const int priceBahits1y = 499000;
 }
