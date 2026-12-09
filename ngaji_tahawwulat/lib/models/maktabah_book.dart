@@ -62,13 +62,8 @@ class MaktabahBook {
   final int footnotesCount;
   final int tocCount;
   final bool hasReflow;
-  final bool hasTahqiq;
-  final String tahqiqVersion;
-  final bool hasTranslation;
-  final bool proIncluded;
   final bool isFree;
   final bool isOwned;
-  final bool isPermanentlyOwned;
   final int priceIdr;
   final int regularPriceIdr;
   final double priceUsd;
@@ -104,13 +99,8 @@ class MaktabahBook {
     this.footnotesCount = 0,
     this.tocCount = 0,
     this.hasReflow = false,
-    this.hasTahqiq = false,
-    this.tahqiqVersion = '',
-    this.hasTranslation = false,
-    this.proIncluded = true,
     this.isFree = false,
     this.isOwned = false,
-    this.isPermanentlyOwned = false,
     this.priceIdr = 0,
     this.regularPriceIdr = 0,
     this.priceUsd = 0,
@@ -133,14 +123,7 @@ class MaktabahBook {
     return target;
   }
 
-  MaktabahBook copyWith({
-    bool? isOwned,
-    bool? isPermanentlyOwned,
-    bool? hasTahqiq,
-    String? tahqiqVersion,
-    bool? hasTranslation,
-  }) =>
-      MaktabahBook(
+  MaktabahBook copyWith({bool? isOwned}) => MaktabahBook(
         bookId: bookId,
         bookVersion: bookVersion,
         seriesId: seriesId,
@@ -166,13 +149,8 @@ class MaktabahBook {
         footnotesCount: footnotesCount,
         tocCount: tocCount,
         hasReflow: hasReflow,
-        hasTahqiq: hasTahqiq ?? this.hasTahqiq,
-        tahqiqVersion: tahqiqVersion ?? this.tahqiqVersion,
-        hasTranslation: hasTranslation ?? this.hasTranslation,
-        proIncluded: proIncluded,
         isFree: isFree,
         isOwned: isOwned ?? this.isOwned,
-        isPermanentlyOwned: isPermanentlyOwned ?? this.isPermanentlyOwned,
         priceIdr: priceIdr,
         regularPriceIdr: regularPriceIdr,
         priceUsd: priceUsd,
@@ -211,13 +189,8 @@ class MaktabahBook {
       footnotesCount: (j['footnotes_count'] as num?)?.toInt() ?? 0,
       tocCount: (j['toc_count'] as num?)?.toInt() ?? 0,
       hasReflow: j['has_reflow'] == true,
-      hasTahqiq: j['has_tahqiq'] == true,
-      tahqiqVersion: (j['tahqiq_version'] ?? '').toString(),
-      hasTranslation: j['has_translation'] == true,
-      proIncluded: j['pro_included'] != false,
       isFree: j['is_free'] == true,
       isOwned: j['is_owned'] == true,
-      isPermanentlyOwned: j['is_permanently_owned'] == true,
       priceIdr: (j['price_idr'] as num?)?.toInt() ?? 0,
       regularPriceIdr: (j['regular_price_idr'] as num?)?.toInt() ?? 0,
       priceUsd: (j['price_usd'] as num?)?.toDouble() ?? 0,
@@ -258,13 +231,8 @@ class MaktabahBook {
         'footnotes_count': footnotesCount,
         'toc_count': tocCount,
         'has_reflow': hasReflow,
-        'has_tahqiq': hasTahqiq,
-        'tahqiq_version': tahqiqVersion,
-        'has_translation': hasTranslation,
-        'pro_included': proIncluded,
         'is_free': isFree,
         'is_owned': isOwned,
-        'is_permanently_owned': isPermanentlyOwned,
         'price_idr': priceIdr,
         'regular_price_idr': regularPriceIdr,
         'price_usd': priceUsd,

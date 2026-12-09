@@ -1243,11 +1243,8 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                   onPressed: () {
                     Navigator.of(ctx).pop();
                     if (targetBook == null) return;
-                    final user = MaktabahApiService.instance.currentUserNotifier.value;
                     final canOpenDirectly =
-                        targetBook.isFree ||
-                        targetBook.isOwned ||
-                        (user?.hasProAccess ?? false);
+                        targetBook.isFree || targetBook.isOwned;
                     if (canOpenDirectly) {
                       Navigator.of(context).push(
                         MaterialPageRoute(

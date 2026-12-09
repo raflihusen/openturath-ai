@@ -306,10 +306,7 @@ class CitationCopyService {
     final cleanQuote = quoteText.trim();
     final chap = chapterTitle.trim().isNotEmpty ? ' · $chapterTitle' : '';
     final page = printedPage != null ? ' · Hal. $printedPage' : '';
-    final tahqiqTag = book.hasTahqiq && book.tahqiqVersion.isNotEmpty
-        ? ' · Thab\'ah Maktabah (${book.tahqiqVersion})'
-        : '';
-    return '«$cleanQuote»\n\n— ${book.titleId} (${book.authorId.isNotEmpty ? book.authorId : book.authorAr})$chap$page$tahqiqTag\nMaktabah Fikih Tahawwulat';
+    return '«$cleanQuote»\n\n— ${book.titleId} (${book.authorId.isNotEmpty ? book.authorId : book.authorAr})$chap$page\nMaktabah Fikih Tahawwulat';
   }
 
   static int _countWords(String text) {

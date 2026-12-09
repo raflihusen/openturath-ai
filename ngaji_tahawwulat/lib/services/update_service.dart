@@ -7,7 +7,6 @@ import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 import '../core/app_config.dart';
-import '../core/channel_policy.dart';
 import '../core/platform_release.dart';
 import '../core/localization.dart';
 import 'desktop_update_installer.dart';
@@ -191,10 +190,6 @@ class UpdateService extends ChangeNotifier {
   }
 
   Future<void> checkForUpdatesSilently() async {
-    if (!AppChannelPolicy.allowSelfApkUpdate &&
-        platform == TargetPlatform.android) {
-      return;
-    }
     if ((kIsWeb && _platformOverride == null) ||
         (!_desktop && platform != TargetPlatform.android) ||
         _isChecking ||

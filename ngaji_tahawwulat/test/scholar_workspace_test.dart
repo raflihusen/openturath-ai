@@ -53,8 +53,6 @@ void main() {
       authorAr: 'الحبيب أبو بكر',
       authorId: 'Al-Habib Abu Bakr al-\'Adni',
       pageCount: 96,
-      hasTahqiq: true,
-      tahqiqVersion: 'v2.1',
     );
     final now = DateTime(2026, 12, 9, 10, 0);
 
@@ -68,7 +66,7 @@ void main() {
     );
     expect(ok.allowed, isTrue);
     expect(ok.formattedText, contains('Hal. 12'));
-    expect(ok.formattedText, contains('Thab\'ah Maktabah (v2.1)'));
+    expect(ok.formattedText, contains('Al-Usus wa al-Munthalaqat'));
 
     final hugeText = List.filled(2500, 'علم').join(' ');
     final blocked = await CitationCopyService.copyWithCitation(
