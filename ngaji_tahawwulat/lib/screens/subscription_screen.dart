@@ -353,9 +353,9 @@ class _ExclusiveEditionShowcaseCard extends StatelessWidget {
           '${book.footnotesCount} حاشية علمية محقّقة',
         ),
       Loc.pick(
-        'Pencarian lintas bab & kalimat instan di brankas offline terenkripsi',
-        'Instant full-text chapter & phrase search in encrypted offline vault',
-        'بحث فوري شامل في الفصول والعبارات داخل الخزنة المشفّرة أوفلاين',
+        'Pencarian lintas bab & kalimat instan langsung di dalam kitab',
+        'Instant full-text chapter & phrase search across the book',
+        'بحث فوري شامل في الفصول والعبارات داخل الكتاب',
       ),
       Loc.pick(
         'Sekali perolehan selamanya · aktif hingga 3 perangkat bersamaan',

@@ -13,7 +13,6 @@ import '../services/otbook_vault_service.dart';
 import '../services/reading_progress_service.dart';
 import '../widgets/bookstore_surfaces.dart';
 import '../widgets/centered_catalog_grid.dart';
-import '../widgets/reading_achievement_bar.dart';
 
 class BookCatalogScreen extends StatefulWidget {
   const BookCatalogScreen({super.key});
@@ -31,12 +30,10 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
   final Set<String> _downloadedBookIds = <String>{};
   final Map<String, int> _lastReadPage = {};
   final Set<String> _completedBookIds = <String>{};
-  Map<String, BookReadingProgress> _progressMap = {};
   bool _isVip = false;
   bool _loading = false;
   String? _loadError;
   TahawwulatCatalogFilter _filter = TahawwulatCatalogFilter.all;
-  ReadingStatusFilter _readingStatusFilter = ReadingStatusFilter.all;
   String _query = '';
 
   @override
@@ -100,7 +97,6 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
         _completedBookIds
           ..clear()
           ..addAll(completed);
-        _progressMap = allProg;
         _loading = false;
       });
     } catch (_) {
@@ -128,18 +124,6 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
         TahawwulatCatalogFilter.translation => b.isTranslationEdition,
       };
       if (!matchFilter) return false;
-      final isDone = _completedBookIds.contains(b.bookId);
-      final p = _progressMap[b.bookId];
-      final isReading = !isDone &&
-          p != null &&
-          (p.pdfPage > 1 || p.lastScrollRatio > 0.02);
-      final matchReading = switch (_readingStatusFilter) {
-        ReadingStatusFilter.all => true,
-        ReadingStatusFilter.completed => isDone,
-        ReadingStatusFilter.inProgress => isReading,
-        ReadingStatusFilter.unread => !isDone && !isReading,
-      };
-      if (!matchReading) return false;
       if (q.isEmpty) return true;
       final hayLatin =
           '${b.titleId} ${b.shortTitleId} ${b.titleEn} ${b.authorId}'
@@ -267,19 +251,26 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
                         ),
                     ],
                   ),
-                  if (_books.length > 1) ...[
-                    const SizedBox(height: OTSpacing.base),
-                    ReadingAchievementBar(
-                      summary: ReadingAchievementSummary.compute(
-                        _books,
-                        _progressMap,
+                  if (!_loading)
+                    Padding(
+                      padding: const EdgeInsets.only(top: OTSpacing.xs),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          Loc.isArabic
+                              ? '${toArabicIndicDigits(items.length)} كتاب'
+                              : Loc.pick(
+                                  '${items.length} kitab',
+                                  '${items.length} books',
+                                  '${toArabicIndicDigits(items.length)} كتاب',
+                                ),
+                          style: OTTypography.numeric(
+                            OTTypography.caption(color: secondary),
+                          ),
+                        ),
                       ),
-                      selectedFilter: _readingStatusFilter,
-                      onSelectFilter: (f) =>
-                          setState(() => _readingStatusFilter = f),
                     ),
-                  ],
-                  const SizedBox(height: OTSpacing.xl),
+                  const SizedBox(height: OTSpacing.base),
                   if (_loading && _books.isEmpty)
                     QuietStateView.loading(
                       message: Loc.pick(

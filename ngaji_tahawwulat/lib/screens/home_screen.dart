@@ -15,11 +15,9 @@ import '../models/maktabah_book.dart';
 import '../services/maktabah_api_service.dart';
 import '../services/otbook_vault_service.dart';
 import '../services/reading_progress_service.dart';
-import '../services/scholar_workspace_service.dart';
 import '../widgets/book_cover_frame.dart';
 import '../widgets/dual_calendar.dart';
 import '../widgets/openturath_brand.dart';
-import '../widgets/reading_achievement_bar.dart';
 import '../widgets/update_ready_banner.dart';
 import 'main_shell_screen.dart';
 import 'secure_book_reader_screen.dart';
@@ -42,7 +40,6 @@ class _HomeScreenState extends State<HomeScreen> {
   List<MaktabahBook> _books = [MaktabahBook.syarhAlUsusFallback];
   List<MaktabahBanner> _banners = MaktabahBanner.curatedFallbacks;
   BookReadingProgress? _lastRead = ReadingProgressService.lastReadSync;
-  WirdStatus _wird = const WirdStatus();
   String _displayName = _extractUserName(
     MaktabahApiService.instance.currentUserNotifier.value,
   );
@@ -59,17 +56,9 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     ReadingProgressService.progressRevision.addListener(_onProgressChanged);
-    ScholarWorkspaceService.instance.addListener(_refreshWird);
     MaktabahApiService.instance.currentUserNotifier
         .addListener(_onUserChanged);
     _hydrate();
-    _refreshWird();
-  }
-
-  Future<void> _refreshWird() async {
-    final st = await ScholarWorkspaceService.instance.loadWirdStatus();
-    if (!mounted) return;
-    setState(() => _wird = st);
   }
 
   void _onUserChanged() {
@@ -141,7 +130,6 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     MaktabahApiService.instance.currentUserNotifier
         .removeListener(_onUserChanged);
-    ScholarWorkspaceService.instance.removeListener(_refreshWird);
     ReadingProgressService.progressRevision.removeListener(_onProgressChanged);
     super.dispose();
   }
@@ -308,7 +296,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                     const SizedBox(height: OTSpacing.xl),
 
-                    // ── Sorotan & Kabar Maktabah (Korsel Terisolasi 5 Detik) ──
+                    // ── Sorotan Maktabah (Desain Editorial Split-Stage) ──
                     _HomeHighlightsCarousel(
                       banners: _banners,
                       dark: dark,
@@ -317,38 +305,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: OTSpacing.xl),
 
-                    // ── Pencapaian Mutalaah (Apple Books Style) ──
-                    if (_books.isNotEmpty) ...[
-                      ReadingAchievementBar(
-                        summary: ReadingAchievementSummary.compute(
-                          _books,
-                          ReadingProgressService.allProgressSync,
-                        ),
-                        onOpenLibrary: () =>
-                            MainShellController.switchTo(ShellTab.library),
-                      ),
-                      const SizedBox(height: OTSpacing.base),
-                    ],
-                    _PrivateWirdCard(
-                      wird: _wird,
-                      dark: dark,
-                      onCycleGoal: () {
-                        final next = switch (_wird.dailyGoalPages) {
-                          < 10 => 10,
-                          < 20 => 20,
-                          _ => 5,
-                        };
-                        unawaited(ScholarWorkspaceService.instance
-                            .setDailyGoal(next));
-                      },
-                      onUseFreeze: () async {
-                        await ScholarWorkspaceService.instance
-                            .useStreakFreezeToday();
-                      },
-                    ),
-                    const SizedBox(height: OTSpacing.xl),
-
-                    // ── Footer Kolofon Editorial & Adab Mutalaah ──
+                    // ── Footer Kolofon Editorial & Penjelasan Alami ──
                     _HomeEditorialFooter(
                       dark: dark,
                       wide: wide,
@@ -497,6 +454,37 @@ class _HomeHighlightsCarouselState extends State<_HomeHighlightsCarousel> {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (wide && banners.length > 1) ...[
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    tooltip: Loc.pick('Sebelumnya', 'Previous', 'السابق'),
+                    onPressed: () {
+                      final prev =
+                          (_bannerIndex - 1 + banners.length) % banners.length;
+                      _bannerCtrl.animateToPage(
+                        prev,
+                        duration: const Duration(milliseconds: 360),
+                        curve: Curves.easeOutCubic,
+                      );
+                    },
+                    icon: Icon(Icons.chevron_left_rounded,
+                        size: 20, color: primary),
+                  ),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    tooltip: Loc.pick('Berikutnya', 'Next', 'التالي'),
+                    onPressed: () {
+                      final next = (_bannerIndex + 1) % banners.length;
+                      _bannerCtrl.animateToPage(
+                        next,
+                        duration: const Duration(milliseconds: 360),
+                        curve: Curves.easeOutCubic,
+                      );
+                    },
+                    icon: Icon(Icons.chevron_right_rounded,
+                        size: 20, color: primary),
+                  ),
+                ],
                 if (banners.length > 1)
                   IconButton(
                     visualDensity: VisualDensity.compact,
@@ -515,19 +503,27 @@ class _HomeHighlightsCarouselState extends State<_HomeHighlightsCarousel> {
                       color: secondary,
                     ),
                   ),
+                const SizedBox(width: OTSpacing.xs),
                 for (var i = 0; i < banners.length; i++)
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    margin: const EdgeInsets.symmetric(
-                      horizontal: OTSpacing.xxs,
+                  GestureDetector(
+                    onTap: () => _bannerCtrl.animateToPage(
+                      i,
+                      duration: const Duration(milliseconds: 360),
+                      curve: Curves.easeOutCubic,
                     ),
-                    width: _bannerIndex == i ? 20 : 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: _bannerIndex == i
-                          ? OTColors.accent(dark)
-                          : OTColors.borderStrong(dark),
-                      borderRadius: OTRadius.chipBorder,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 240),
+                      margin: const EdgeInsets.symmetric(
+                        horizontal: OTSpacing.xxs,
+                      ),
+                      width: _bannerIndex == i ? 24 : 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: _bannerIndex == i
+                            ? OTColors.accent(dark)
+                            : OTColors.borderStrong(dark),
+                        borderRadius: OTRadius.pillBorder,
+                      ),
                     ),
                   ),
               ],
@@ -538,63 +534,26 @@ class _HomeHighlightsCarouselState extends State<_HomeHighlightsCarousel> {
         MouseRegion(
           onEnter: (_) => setState(() => _bannerHovered = true),
           onExit: (_) => setState(() => _bannerHovered = false),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              SizedBox(
-                height: wide ? 288 : 272,
-                child: PageView.builder(
-                  clipBehavior: Clip.none,
-                  controller: _bannerCtrl,
-                  itemCount: banners.length,
-                  onPageChanged: (idx) => setState(() => _bannerIndex = idx),
-                  itemBuilder: (context, idx) {
-                    final b = banners[idx];
-                    final delta = (idx - _bannerScrollPos).clamp(-1.0, 1.0);
-                    return _BannerEditorialSlide(
-                      banner: b,
-                      dark: dark,
-                      wide: wide,
-                      slideIndex: idx,
-                      slideCount: banners.length,
-                      parallaxDelta: delta,
-                      onTapCta: () => widget.onBannerAction(b),
-                    );
-                  },
-                ),
-              ),
-              if (wide && _bannerHovered && banners.length > 1) ...[
-                Positioned(
-                  left: OTSpacing.sm,
-                  child: IconButton.filledTonal(
-                    onPressed: () {
-                      final prev =
-                          (_bannerIndex - 1 + banners.length) % banners.length;
-                      _bannerCtrl.animateToPage(
-                        prev,
-                        duration: const Duration(milliseconds: 360),
-                        curve: Curves.easeOutCubic,
-                      );
-                    },
-                    icon: const Icon(Icons.chevron_left_rounded),
-                  ),
-                ),
-                Positioned(
-                  right: OTSpacing.sm,
-                  child: IconButton.filledTonal(
-                    onPressed: () {
-                      final next = (_bannerIndex + 1) % banners.length;
-                      _bannerCtrl.animateToPage(
-                        next,
-                        duration: const Duration(milliseconds: 360),
-                        curve: Curves.easeOutCubic,
-                      );
-                    },
-                    icon: const Icon(Icons.chevron_right_rounded),
-                  ),
-                ),
-              ],
-            ],
+          child: SizedBox(
+            height: wide ? 290 : 264,
+            child: PageView.builder(
+              controller: _bannerCtrl,
+              itemCount: banners.length,
+              onPageChanged: (idx) => setState(() => _bannerIndex = idx),
+              itemBuilder: (context, idx) {
+                final b = banners[idx];
+                final delta = (idx - _bannerScrollPos).clamp(-1.0, 1.0);
+                return _BannerEditorialSlide(
+                  banner: b,
+                  dark: dark,
+                  wide: wide,
+                  slideIndex: idx,
+                  slideCount: banners.length,
+                  parallaxDelta: delta,
+                  onTapCta: () => widget.onBannerAction(b),
+                );
+              },
+            ),
           ),
         ),
       ],
@@ -755,242 +714,226 @@ class _BannerEditorialSlide extends StatelessWidget {
 
     return GestureDetector(
       onTap: onTapCta,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          // 1. Kartu Latar Belakang Editorial Terukur (kaya warna ilmiah & kontras tinggi)
-          Positioned.fill(
-            top: wide ? OTSpacing.base : OTSpacing.sm,
-            child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: OTSpacing.xxs),
-              decoration: BoxDecoration(
-                borderRadius: OTRadius.heroBorder,
-                border: Border.all(color: accent.withValues(alpha: 0.34)),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [stageBgStart, stageBgEnd],
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: OTColors.shadow.withValues(alpha: dark ? 0.42 : 0.20),
-                    blurRadius: 28,
-                    offset: const Offset(0, 12),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: OTSpacing.xxs),
+        decoration: BoxDecoration(
+          borderRadius: OTRadius.heroBorder,
+          border: Border.all(
+            color: accent.withValues(alpha: 0.42),
+            width: 1.2,
+          ),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [stageBgStart, stageBgEnd],
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: OTColors.shadow.withValues(alpha: dark ? 0.38 : 0.16),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: OTRadius.heroBorder,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Transform.translate(
+                  offset: Offset(scrollShift * -16.0, 0),
+                  child: CustomPaint(
+                    painter: _BannerBackdropPainter(
+                      lineColor: accent.withValues(alpha: 0.16),
+                      glowColor: accent.withValues(alpha: 0.16),
+                    ),
                   ),
-                ],
+                ),
               ),
-              child: ClipRRect(
-                borderRadius: OTRadius.heroBorder,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: Transform.translate(
-                        offset: Offset(scrollShift * -14.0, 0),
-                        child: CustomPaint(
-                          painter: _BannerBackdropPainter(
-                            lineColor: hairline,
-                            glowColor: accent.withValues(alpha: 0.14),
+              if (banner.imageUrl.trim().isNotEmpty)
+                Positioned.fill(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.network(
+                        banner.imageUrl.trim(),
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                      ),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                            colors: [
+                              stageBgStart.withValues(alpha: 0.96),
+                              stageBgStart.withValues(alpha: 0.80),
+                              stageBgStart.withValues(alpha: 0.28),
+                            ],
                           ),
                         ),
                       ),
-                    ),
-                    if (banner.imageUrl.trim().isNotEmpty)
-                      Positioned.fill(
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            Image.network(
-                              banner.imageUrl.trim(),
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) =>
-                                  const SizedBox.shrink(),
-                            ),
-                            DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.centerLeft,
-                                  end: Alignment.centerRight,
-                                  colors: [
-                                    stageBgStart.withValues(alpha: 0.96),
-                                    stageBgStart.withValues(alpha: 0.78),
-                                    stageBgStart.withValues(alpha: 0.24),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        wide ? OTSpacing.xxl : OTSpacing.base,
-                        wide ? OTSpacing.lg : OTSpacing.base,
-                        wide ? OTSpacing.base : OTSpacing.sm,
-                        wide ? OTSpacing.lg : OTSpacing.base,
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
+                    ],
+                  ),
+                ),
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: wide ? OTSpacing.xxl : OTSpacing.lg,
+                  vertical: wide ? OTSpacing.lg : OTSpacing.base,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Expanded(
-                            flex: wide ? 11 : 12,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Row(
-                                  children: [
-                                    if (banner.badgeId.isNotEmpty ||
-                                        banner.badgeAr.isNotEmpty)
-                                      Flexible(
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: OTSpacing.md,
-                                            vertical: OTSpacing.xs,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: badgeBg,
-                                            borderRadius: OTRadius.pillBorder,
-                                            border: Border.all(
-                                              color: accent.withValues(alpha: 0.48),
-                                            ),
-                                          ),
-                                          child: Text(
-                                            banner.localizedBadge(Loc.language),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: OTTypography.metadataTag(
-                                              color: badgeFg,
-                                            ),
-                                          ),
-                                        ),
+                          Row(
+                            children: [
+                              if (banner.badgeId.isNotEmpty ||
+                                  banner.badgeAr.isNotEmpty)
+                                Flexible(
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: OTSpacing.md,
+                                      vertical: OTSpacing.xs,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: badgeBg,
+                                      borderRadius: OTRadius.pillBorder,
+                                      border: Border.all(
+                                        color: accent.withValues(alpha: 0.55),
                                       ),
-                                    if (wide && slideCount > 1) ...[
-                                      const SizedBox(width: OTSpacing.md),
-                                      Text(
-                                        Loc.isArabic
-                                            ? '${toArabicIndicDigits(slideIndex + 1)} / ${toArabicIndicDigits(slideCount)}'
-                                            : '0${slideIndex + 1} / 0$slideCount',
-                                        style: OTTypography.numeric(
-                                          OTTypography.captionMedium(
-                                            color: mutedInk,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                                const SizedBox(height: OTSpacing.sm),
-                                if (banner.titleAr.isNotEmpty && !Loc.isArabic)
-                                  Directionality(
-                                    textDirection: TextDirection.rtl,
+                                    ),
                                     child: Text(
-                                      banner.titleAr,
+                                      banner.localizedBadge(Loc.language),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: OTTypography.arabicCardTitle(
+                                      style: OTTypography.metadataTag(
                                         color: badgeFg,
                                       ),
                                     ),
                                   ),
-                                const SizedBox(height: OTSpacing.xxs),
-                                Text(
-                                  banner.localizedTitle(Loc.language),
-                                  maxLines: wide ? 1 : 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Loc.isArabic
-                                      ? OTTypography.arabicDisplay(color: ink)
-                                      : (wide
-                                          ? OTTypography.editorialHero(color: ink)
-                                          : OTTypography.bookTitle(color: ink)),
                                 ),
-                                if (banner.localizedSubtitle(Loc.language).isNotEmpty) ...[
-                                  const SizedBox(height: OTSpacing.xs),
-                                  Text(
-                                    banner.localizedSubtitle(Loc.language),
-                                    maxLines: 2,
+                              if (slideCount > 1) ...[
+                                const SizedBox(width: OTSpacing.sm),
+                                Text(
+                                  Loc.isArabic
+                                      ? '${toArabicIndicDigits(slideIndex + 1)} / ${toArabicIndicDigits(slideCount)}'
+                                      : '0${slideIndex + 1} / 0$slideCount',
+                                  style: OTTypography.numeric(
+                                    OTTypography.captionMedium(color: mutedInk),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: OTSpacing.sm),
+                          if (banner.titleAr.isNotEmpty && !Loc.isArabic) ...[
+                            Directionality(
+                              textDirection: TextDirection.rtl,
+                              child: Text(
+                                banner.titleAr,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: OTTypography.arabicCardTitle(
+                                  color: badgeFg,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: OTSpacing.xxs),
+                          ],
+                          Text(
+                            banner.localizedTitle(Loc.language),
+                            maxLines: wide ? 1 : 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Loc.isArabic
+                                ? OTTypography.arabicDisplay(color: ink)
+                                : (wide
+                                    ? OTTypography.editorialHero(color: ink)
+                                    : OTTypography.sectionTitle(color: ink)),
+                          ),
+                          if (banner.localizedSubtitle(Loc.language).isNotEmpty) ...[
+                            const SizedBox(height: OTSpacing.xs),
+                            Text(
+                              banner.localizedSubtitle(Loc.language),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: OTTypography.body(color: mutedInk),
+                            ),
+                          ],
+                          SizedBox(height: wide ? OTSpacing.base : OTSpacing.md),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: OTSpacing.lg,
+                              vertical: OTSpacing.sm,
+                            ),
+                            decoration: BoxDecoration(
+                              color: ctaBg,
+                              borderRadius: OTRadius.pillBorder,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: OTColors.shadow.withValues(alpha: 0.25),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    banner.localizedCta(Loc.language),
+                                    maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: OTTypography.body(color: mutedInk),
+                                    style: OTTypography.button(color: ctaFg),
                                   ),
-                                ],
-                                const SizedBox(height: OTSpacing.base),
-                                InkWell(
-                                  onTap: onTapCta,
-                                  borderRadius: OTRadius.pillBorder,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: OTSpacing.lg,
-                                      vertical: OTSpacing.sm,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: ctaBg,
-                                      borderRadius: OTRadius.pillBorder,
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: OTColors.shadow
-                                              .withValues(alpha: 0.25),
-                                          blurRadius: 10,
-                                          offset: const Offset(0, 4),
-                                        ),
-                                      ],
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Flexible(
-                                          child: Text(
-                                            banner.localizedCta(Loc.language),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: OTTypography.button(
-                                              color: ctaFg,
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: OTSpacing.xs),
-                                        Icon(
-                                          Icons.arrow_forward_rounded,
-                                          size: 16,
-                                          color: ctaFg,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
+                                ),
+                                const SizedBox(width: OTSpacing.xs),
+                                Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 16,
+                                  color: ctaFg,
                                 ),
                               ],
                             ),
                           ),
-                          if (banner.imageUrl.trim().isEmpty)
-                            SizedBox(width: wide ? 260 : 116),
                         ],
                       ),
                     ),
+                    if (banner.imageUrl.trim().isEmpty) ...[
+                      if (wide) ...[
+                        const SizedBox(width: OTSpacing.lg),
+                        Container(
+                          width: 1,
+                          height: 204,
+                          color: accent.withValues(alpha: 0.16),
+                        ),
+                      ],
+                      const SizedBox(width: OTSpacing.md),
+                      SizedBox(
+                        width: wide ? 268 : 112,
+                        height: wide ? 228 : 180,
+                        child: Transform.translate(
+                          offset: Offset(scrollShift * 14.0, 0),
+                          child: _BannerArtworkStage(
+                            banner: banner,
+                            ink: ink,
+                            hairline: hairline,
+                            wide: wide,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
-            ),
+            ],
           ),
-
-          // 2. Komposisi Sampul Editorial Statis (melayang elegan di kanan panggung)
-          if (banner.imageUrl.trim().isEmpty)
-            Positioned(
-              right: wide ? OTSpacing.xl : OTSpacing.sm,
-              top: 0,
-              bottom: OTSpacing.xs,
-              width: wide ? 252 : 114,
-              child: IgnorePointer(
-                child: Transform.translate(
-                  offset: Offset(scrollShift * 20.0, 0),
-                  child: _BannerArtworkStage(
-                    banner: banner,
-                    ink: ink,
-                    hairline: hairline,
-                    wide: wide,
-                  ),
-                ),
-              ),
-            ),
-        ],
+        ),
       ),
     );
   }
@@ -1057,37 +1000,51 @@ class _BannerArtworkStage extends StatelessWidget {
         : (banner.actionTarget.isNotEmpty
             ? banner.actionTarget
             : 'syarh_al_usus');
-    final coverW = wide ? 148.0 : 94.0;
-    final coverH = wide ? 210.0 : 136.0;
+    final coverW = wide ? 142.0 : 86.0;
+    final coverH = wide ? 200.0 : 122.0;
 
     return Center(
       child: Stack(
         alignment: Alignment.center,
         clipBehavior: Clip.none,
         children: [
-          // Bayangan lantai lembut di dasar buku agar kesan 3D melayang nyata
+          // Bayangan lembut di dasar buku agar kesan melayang nyata
           Transform.translate(
-            offset: Offset(6, coverH * 0.48),
+            offset: Offset(4, coverH * 0.46),
             child: Container(
-              width: coverW * 0.92,
-              height: 18,
+              width: coverW * 0.90,
+              height: 16,
               decoration: BoxDecoration(
-                borderRadius: OTRadius.chipBorder,
+                borderRadius: OTRadius.pillBorder,
                 boxShadow: [
                   BoxShadow(
-                    color: OTColors.shadow.withValues(alpha: 0.55),
-                    blurRadius: 22,
-                    spreadRadius: 4,
+                    color: OTColors.shadow.withValues(alpha: 0.52),
+                    blurRadius: 20,
+                    spreadRadius: 3,
                   ),
                 ],
               ),
             ),
           ),
-          // Efek tulang sampul miring tipis
+          if (wide && targetId == 'syarh_al_usus')
+            Transform.translate(
+              offset: const Offset(34, 8),
+              child: Transform.rotate(
+                angle: 0.08,
+                child: Opacity(
+                  opacity: 0.72,
+                  child: _coverCard(
+                    'al_usus_wal_munthalaqat',
+                    coverW * 0.82,
+                    coverH * 0.82,
+                  ),
+                ),
+              ),
+            ),
           Transform.translate(
-            offset: const Offset(-6, -4),
+            offset: Offset(wide ? -10 : 0, -2),
             child: Transform.rotate(
-              angle: -0.075,
+              angle: -0.055,
               child: _coverCard(targetId, coverW, coverH),
             ),
           ),
@@ -1104,9 +1061,9 @@ class _BannerArtworkStage extends StatelessWidget {
             'al_marsad_an_nabawi_2',
             'al_marsad_an_nabawi_3',
           ];
-    final w = wide ? 104.0 : 72.0;
-    final h = wide ? 150.0 : 104.0;
-    final dx = wide ? 56.0 : 22.0;
+    final w = wide ? 96.0 : 60.0;
+    final h = wide ? 136.0 : 86.0;
+    final dx = wide ? 50.0 : 18.0;
 
     return Center(
       child: Stack(
@@ -1114,27 +1071,27 @@ class _BannerArtworkStage extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           Transform.translate(
-            offset: Offset(-dx, 8),
+            offset: Offset(-dx, 6),
             child: Transform.rotate(
-              angle: -0.14,
+              angle: -0.12,
               child: Opacity(
                 opacity: 0.86,
-                child: _coverCard(ids[0], w * 0.92, h * 0.92),
+                child: _coverCard(ids[0], w * 0.90, h * 0.90),
               ),
             ),
           ),
           Transform.translate(
-            offset: Offset(dx, 8),
+            offset: Offset(dx, 6),
             child: Transform.rotate(
-              angle: 0.14,
+              angle: 0.12,
               child: Opacity(
                 opacity: 0.86,
-                child: _coverCard(ids[2], w * 0.92, h * 0.92),
+                child: _coverCard(ids[2], w * 0.90, h * 0.90),
               ),
             ),
           ),
           Transform.translate(
-            offset: const Offset(0, -4),
+            offset: const Offset(0, -3),
             child: _coverCard(ids[1], w, h),
           ),
         ],
@@ -1145,9 +1102,9 @@ class _BannerArtworkStage extends StatelessWidget {
   Widget _buildSyamilahPreview() {
     return Center(
       child: Transform.rotate(
-        angle: 0.03,
+        angle: -0.02,
         child: Container(
-          width: wide ? 204 : 98,
+          width: wide ? 220 : 102,
           padding: EdgeInsets.all(wide ? OTSpacing.md : OTSpacing.sm),
           decoration: BoxDecoration(
             color: ink.withValues(alpha: 0.08),
@@ -1322,7 +1279,7 @@ class _HomeEditorialFooter extends StatelessWidget {
                   Directionality(
                     textDirection: TextDirection.rtl,
                     child: Text(
-                      'مكتبة فقه التحوّلات · الحبيب أبو بكر العدني',
+                      'مكتبة فقه التحوّلات',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: OTTypography.arabicQuote(color: secondary),
@@ -1336,9 +1293,9 @@ class _HomeEditorialFooter extends StatelessWidget {
         const SizedBox(height: OTSpacing.md),
         Text(
           Loc.pick(
-            'Khazanah naskah induk, syarah, risalah, dan Al-Marsad an-Nabawi tersimpan aman dalam brankas terenkripsi serta indeks pencarian teks presisi.',
-            'Authentic repository of Usul, Shuruh, Treatises, and Al-Marsad an-Nabawi secured offline with exact text search.',
-            'خزانةٌ رقمية موثقة لمتون وشروح ورسائل فقه التحوّلات، محفوظةٌ بتشفيرٍ آمن وبحثٍ نصيّ دقيق.',
+            'Kumpulan kitab matan, syarah, risalah, dan Al-Marsad an-Nabawi yang nyaman dibaca kapan saja lengkap dengan pencarian kata yang akurat.',
+            'Complete collection of core texts, commentaries, treatises, and Al-Marsad an-Nabawi for comfortable offline reading and accurate search.',
+            'مجموعة كاملة من المتون والشروح والرسائل والمرصد النبوي لمطالعة مريحة في كل وقت مع بحث نصي دقيق.',
           ),
           style: OTTypography.body(color: secondary),
         ),
@@ -1350,16 +1307,16 @@ class _HomeEditorialFooter extends StatelessWidget {
             _StatChip(
               icon: Icons.menu_book_outlined,
               label:
-                  '$totalBooks ${Loc.pick('Kitab Kurasi', 'Volumes', 'كتابًا')}',
+                  '$totalBooks ${Loc.pick('Kitab Lengkap', 'Books', 'كتابًا')}',
               dark: dark,
               onTap: onOpenLibrary,
             ),
             _StatChip(
               icon: Icons.offline_pin_outlined,
               label: Loc.pick(
-                '$offlineCount Siap Offline',
-                '$offlineCount Offline Ready',
-                '$offlineCount أوفلاين',
+                '$offlineCount Tersimpan Offline',
+                '$offlineCount Saved Offline',
+                '$offlineCount محفوظة أوفلاين',
               ),
               dark: dark,
               onTap: onOpenLibrary,
@@ -1367,9 +1324,9 @@ class _HomeEditorialFooter extends StatelessWidget {
             _StatChip(
               icon: Icons.manage_search_rounded,
               label: Loc.pick(
-                'Pencarian Frasa Syamilah',
-                'Exact Syamilah Search',
-                'بحث الشاملة الدقيق',
+                'Cari di Semua Kitab',
+                'Search All Books',
+                'البحث في جميع الكتب',
               ),
               dark: dark,
               onTap: onOpenSearch,
@@ -1391,9 +1348,9 @@ class _HomeEditorialFooter extends StatelessWidget {
         children: [
           Text(
             Loc.pick(
-              'KEUNGGULAN UTAMA',
-              'CORE CAPABILITIES',
-              'أبرز مزايا المكتبة',
+              'KEMUDAHAN MEMBACA',
+              'READING COMFORT',
+              'تسهيلات المطالعة',
             ),
             style: OTTypography.metadataTag(color: secondary),
           ),
@@ -1401,44 +1358,44 @@ class _HomeEditorialFooter extends StatelessWidget {
           _FooterFeatureRow(
             icon: Icons.manage_search_rounded,
             title: Loc.pick(
-              'Pencarian Frasa Syamilah',
-              'Syamilah Exact Search',
-              'بحثٌ نصّيّ على نمط الشاملة',
+              'Pencarian Kata yang Tepat',
+              'Accurate Word & Phrase Search',
+              'بحث نصّي دقيق',
             ),
             subtitle: Loc.pick(
-              'Telusuri kata & frasa Arab presis lengkap dengan sorotan konteks halaman.',
-              'Locate exact Arabic words and phrases with highlighted sentence context.',
-              'ابحث عن الكلمة أو العبارة المطابقة مع تظليل السياق المحيط.',
+              'Temukan kata dan kalimat Arab secara langsung lengkap dengan cuplikan halamannya.',
+              'Locate Arabic words and phrases accurately along with page context.',
+              'ابحث عن الكلمة أو العبارة المطابقة مع موضعها في الصفحة.',
             ),
             dark: dark,
           ),
           const SizedBox(height: OTSpacing.md),
           _FooterFeatureRow(
-            icon: Icons.verified_user_outlined,
+            icon: Icons.bookmark_border_rounded,
             title: Loc.pick(
-              'Brankas Terenkripsi AES-256 & 3 Perangkat',
-              'AES-256 Encrypted Vault · 3 Devices',
-              'خزنة مشفّرة ومزامنة ٣ أجهزة',
+              'Nyaman Dibaca Kapan Saja',
+              'Comfortable Offline Reading',
+              'قراءة مريحة في كل وقت',
             ),
             subtitle: Loc.pick(
-              'Simpan kitab offline, catatan mutalaah, & progres khatam antar perangkat.',
-              'Keep encrypted offline volumes, study notes & completion synced cleanly.',
-              'احفظ الكتب أوفلاين والملاحظات ونسبة الإنجاز عبر أجهزتك.',
+              'Simpan kitab untuk dibaca tanpa internet beserta markah halaman dan catatan kajian pribadi.',
+              'Keep books ready offline with page bookmarks and personal study notes.',
+              'احتفظ بالكتب أوفلاين مع العلامات المرجعية وملاحظات المطالعة.',
             ),
             dark: dark,
           ),
           const SizedBox(height: OTSpacing.md),
           _FooterFeatureRow(
-            icon: Icons.sync_rounded,
+            icon: Icons.auto_stories_outlined,
             title: Loc.pick(
-              'Pembaruan Konten Otomatis (OTA)',
-              'Automatic Over-the-Air Catalog',
-              'تحديث تلقائي للكتب والفهارس',
+              'Daftar Isi & Edisi Terkini',
+              'Verified Table of Contents & Editions',
+              'فهارس دقيقة وإصدارات محدّثة',
             ),
             subtitle: Loc.pick(
-              'Kitab, daftar isi, dan revisi edisi baru masuk otomatis tanpa instal ulang.',
-              'Receive new volumes, verified TOCs and revisions seamlessly over the air.',
-              'تصل الكتب والإصدارات المحدّثة تلقائيًا دون إعادة تثبيت.',
+              'Penyempurnaan teks, susunan daftar isi, dan tambahan kitab baru hadir otomatis saat terhubung.',
+              'Text refinements, clean chapter indexes, and new volumes arrive seamlessly.',
+              'تصل التنقيحات والفهارس الدقيقة والكتب الجديدة تلقائيًا عند الاتصال.',
             ),
             dark: dark,
           ),
@@ -1488,9 +1445,9 @@ class _HomeEditorialFooter extends StatelessWidget {
             children: [
               Text(
                 Loc.pick(
-                  'OpenTurath · Sanad Digital Resmi Maktabah Fikih Tahawwulat',
-                  'OpenTurath · Official Maktabah Fikih Tahawwulat Edition',
-                  'أوبن تراث · الإصدار الرسمي لمكتبة فقه التحوّلات',
+                  'OpenTurath · Maktabah Fikih Tahawwulat',
+                  'OpenTurath · Maktabah Fikih Tahawwulat',
+                  'أوبن تراث · مكتبة فقه التحوّلات',
                 ),
                 style: OTTypography.caption(color: secondary),
               ),
@@ -1607,118 +1564,6 @@ class _FooterFeatureRow extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _PrivateWirdCard extends StatelessWidget {
-  const _PrivateWirdCard({
-    required this.wird,
-    required this.dark,
-    required this.onCycleGoal,
-    required this.onUseFreeze,
-  });
-
-  final WirdStatus wird;
-  final bool dark;
-  final VoidCallback onCycleGoal;
-  final VoidCallback onUseFreeze;
-
-  @override
-  Widget build(BuildContext context) {
-    final primary = OTColors.textPrimary(dark);
-    final secondary = OTColors.textSecondary(dark);
-    return Container(
-      padding: const EdgeInsets.all(OTSpacing.base),
-      decoration: BoxDecoration(
-        color: OTColors.surface(dark),
-        borderRadius: OTRadius.cardBorder,
-        border: Border.all(color: OTColors.borderSubtle(dark)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: OTSpacing.sm,
-            runSpacing: OTSpacing.xs,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.lock_outline_rounded, size: 16, color: secondary),
-                  const SizedBox(width: OTSpacing.xs),
-                  Text(
-                    Loc.pick(
-                      'Wird Mutalaah Privat',
-                      'Private Daily Reading Wird',
-                      'ورد المطالعة الخاص',
-                    ),
-                    style: OTTypography.cardTitle(color: primary),
-                  ),
-                ],
-              ),
-              Text(
-                Loc.pick(
-                  '${wird.todayPages}/${wird.dailyGoalPages} hal. · Jeda pekan ini: ${wird.freezesRemainingThisWeek}/2',
-                  '${wird.todayPages}/${wird.dailyGoalPages} p. · Freezes left: ${wird.freezesRemainingThisWeek}/2',
-                  '${toArabicIndicDigits(wird.todayPages)}/${toArabicIndicDigits(wird.dailyGoalPages)} ص · أيام الراحة المتبقية: ${toArabicIndicDigits(wird.freezesRemainingThisWeek)}/٢',
-                ),
-                style: OTTypography.captionMedium(color: primary),
-              ),
-            ],
-          ),
-          const SizedBox(height: OTSpacing.xs),
-          Text(
-            Loc.pick(
-              'Hanya tampil untuk Anda (tanpa papan peringkat publik agar mutalaah tetap ikhlas).',
-              'Visible only to you — zero public leaderboards.',
-              'يظهر لك وحدك دون لوحة صدارة عامة.',
-            ),
-            style: OTTypography.caption(color: secondary),
-          ),
-          const SizedBox(height: OTSpacing.sm),
-          ClipRRect(
-            borderRadius: OTRadius.pillBorder,
-            child: LinearProgressIndicator(
-              value: wird.fraction,
-              minHeight: 5,
-              backgroundColor: OTColors.borderSubtle(dark),
-              color: OTColors.accent(dark),
-            ),
-          ),
-          const SizedBox(height: OTSpacing.sm),
-          Wrap(
-            spacing: OTSpacing.sm,
-            runSpacing: OTSpacing.xs,
-            children: [
-              OutlinedButton(
-                onPressed: onCycleGoal,
-                child: Text(
-                  Loc.pick(
-                    'Target: ${wird.dailyGoalPages} hal/hari',
-                    'Goal: ${wird.dailyGoalPages} p/day',
-                    'الهدف: ${toArabicIndicDigits(wird.dailyGoalPages)} ص/يوم',
-                  ),
-                ),
-              ),
-              if (!wird.goalMetToday && wird.freezesRemainingThisWeek > 0)
-                TextButton.icon(
-                  onPressed: onUseFreeze,
-                  icon: const Icon(Icons.pause_circle_outline_rounded, size: 16),
-                  label: Text(
-                    Loc.pick(
-                      'Pakai Jeda Hari Ini',
-                      'Use Today Freeze',
-                      'استخدام يوم راحة اليوم',
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }

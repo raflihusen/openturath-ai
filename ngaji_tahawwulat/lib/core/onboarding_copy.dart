@@ -88,9 +88,9 @@ abstract final class OnboardingCopy {
           'فهارس عربية مضبوطة، فواصل مرجعية، وملاحظات قابلة للتصدير',
         ),
         Loc.pick(
-          'Brankas terenkripsi AES-256 & pembaruan kitab otomatis hingga 3 perangkat',
-          'AES-256 encrypted vault & over-the-air book updates across 3 devices',
-          'خزنة مشفّرة عالية الأمان وتحديث فوري للكتب عبر ٣ أجهزة',
+          'Baca kapan saja tanpa internet & pembaruan kitab otomatis di hingga 3 perangkat',
+          'Read anytime offline & receive seamless book updates across up to 3 devices',
+          'قراءة ميسّرة دون اتصال مع وصول الكتب والتحديثات عبر ٣ أجهزة',
         ),
       ];
 }

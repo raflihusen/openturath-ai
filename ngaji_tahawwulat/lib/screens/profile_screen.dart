@@ -426,9 +426,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Expanded(
                     child: Text(
                       Loc.pick(
-                        'Perangkat (${_devices.length}/$_maxDevices) & Brankas',
-                        'Devices (${_devices.length}/$_maxDevices) & Vault',
-                        'الأجهزة (${_devices.length}/$_maxDevices) والخزنة',
+                        'Perangkat (${_devices.length}/$_maxDevices) & Penyimpanan Offline',
+                        'Devices (${_devices.length}/$_maxDevices) & Offline Storage',
+                        'الأجهزة (${_devices.length}/$_maxDevices) والتخزين المحلي',
                       ),
                       style: OTTypography.sectionTitle(color: primary),
                     ),
@@ -500,8 +500,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          Loc.pick('Penyimpanan Brankas Offline',
-                              'Offline Vault Storage', 'حجم الخزنة المحلية'),
+                          Loc.pick('Penyimpanan Kitab Offline',
+                              'Offline Book Storage', 'مساحة الكتب المحلية'),
                           style: OTTypography.bodyMedium(color: primary),
                         ),
                         Text(
@@ -813,8 +813,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   Text(
                                     hasFullAccess
                                         ? Loc.pick(
-                                            'Termasuk Syarh al-Usus & brankas offline penuh',
-                                            'Includes Syarh al-Usus & full encrypted vault',
+                                            'Termasuk Syarh al-Usus & baca offline penuh',
+                                            'Includes Syarh al-Usus & full offline access',
                                             'يشمل شرح الأسس والمنطلقات كاملة',
                                           )
                                         : Loc.pick(
@@ -1049,9 +1049,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         dark: dark,
                         icon: Icons.devices_outlined,
                         title: Loc.pick(
-                          'Perangkat & Brankas Offline',
-                          'Devices & Offline Vault',
-                          'الأجهزة والخزنة المحلية',
+                          'Perangkat & Kitab Offline',
+                          'Devices & Offline Books',
+                          'الأجهزة والكتب المحلية',
                         ),
                         subtitle:
                             '${_devices.length}/$_maxDevices ${Loc.pick('perangkat aktif', 'active devices', 'أجهزة نشطة')} · ${_formatBytes(_vaultBytes)}',
