@@ -147,8 +147,7 @@ class ReferralService {
 
   static Future<String?> detectClipboardReferralCode() async {
     try {
-      final clip = await Clipboard.getData(Clipboard.kTextPlain)
-          .timeout(const Duration(seconds: 2));
+      final clip = await Clipboard.getData(Clipboard.kTextPlain);
       return extractReferralCode(clip?.text);
     } catch (_) {
       return null;
