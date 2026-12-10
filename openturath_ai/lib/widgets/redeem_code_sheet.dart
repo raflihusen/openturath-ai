@@ -9,6 +9,7 @@ import '../core/design/ot_typography.dart';
 import '../core/localization.dart';
 import '../services/referral_service.dart';
 import '../services/subscription_service.dart';
+import '../services/windows_firewall_service.dart';
 import 'adaptive_sheet.dart';
 import 'app_loader.dart';
 import 'exclusive_activation_dialog.dart';
@@ -93,6 +94,8 @@ class _RedeemCodeSheetState extends State<RedeemCodeSheet> {
   final SubscriptionService _subscriptionService = SubscriptionService();
   final ReferralService _referralService = ReferralService();
   bool _isLoading = false;
+  bool _isNetworkError = false;
+  bool _isFixingFirewall = false;
   String? _inlineError;
   String? _activeReferralCode;
   String? _activeReferrerName;
@@ -146,6 +149,7 @@ class _RedeemCodeSheetState extends State<RedeemCodeSheet> {
   Future<void> _handleReferralCode(String upperCode) async {
     setState(() {
       _isLoading = true;
+      _isNetworkError = false;
       _inlineError = null;
     });
 
@@ -190,19 +194,24 @@ class _RedeemCodeSheetState extends State<RedeemCodeSheet> {
         _inlineError = null;
       });
     } else {
-      setState(() => _inlineError = (res.message?.isNotEmpty ?? false)
-          ? res.message
+      final msg = (res.message?.isNotEmpty ?? false)
+          ? res.message!
           : (Loc.isArabic
               ? 'رمز الدعوة غير صالح.'
               : (Loc.language == 'en'
                   ? 'Invalid referral code.'
-                  : 'Kode referral tidak valid.')));
+                  : 'Kode referral tidak valid.'));
+      setState(() {
+        _inlineError = msg;
+        _isNetworkError = msg == Loc.tr('networkError');
+      });
     }
   }
 
   Future<void> _handleVoucherCode(String code) async {
     setState(() {
       _isLoading = true;
+      _isNetworkError = false;
       _inlineError = null;
     });
 
@@ -248,9 +257,43 @@ class _RedeemCodeSheetState extends State<RedeemCodeSheet> {
       );
     } else {
       final errMsg = result['message']?.toString().trim();
-      setState(() => _inlineError = (errMsg != null && errMsg.isNotEmpty)
-          ? errMsg
-          : Loc.tr('redeemFailedGeneric'));
+      setState(() {
+        _inlineError = (errMsg != null && errMsg.isNotEmpty)
+            ? errMsg
+            : Loc.tr('redeemFailedGeneric');
+        _isNetworkError = result['code'] == 'network_error';
+      });
+    }
+  }
+
+  Future<void> _fixWindowsFirewall() async {
+    if (_isFixingFirewall) return;
+    setState(() => _isFixingFirewall = true);
+    final res = await WindowsFirewallService.allowApp();
+    if (!mounted) return;
+    setState(() => _isFixingFirewall = false);
+    if (res.ok) {
+      setState(() {
+        _inlineError = null;
+        _isNetworkError = false;
+      });
+      AppSnackBar.success(
+        context,
+        Loc.isArabic
+            ? 'تم السماح للتطبيق في جدار حماية Windows. أعد المحاولة الآن.'
+            : (Loc.language == 'en'
+                ? 'Allowed in Windows Firewall. Please try again now.'
+                : 'Izin Windows Firewall berhasil dibuka. Silakan coba lagi.'),
+      );
+    } else if (!res.cancelled) {
+      AppSnackBar.error(
+        context,
+        Loc.isArabic
+            ? 'تعذّر تحديث جدار حماية Windows تلقائيًا.'
+            : (Loc.language == 'en'
+                ? 'Could not update Windows Firewall automatically.'
+                : 'Gagal membuka izin Windows Firewall otomatis.'),
+      );
     }
   }
 
@@ -388,7 +431,12 @@ class _RedeemCodeSheetState extends State<RedeemCodeSheet> {
                   LengthLimitingTextInputFormatter(64),
                 ],
                 onChanged: (_) {
-                  if (_inlineError != null) setState(() => _inlineError = null);
+                  if (_inlineError != null || _isNetworkError) {
+                    setState(() {
+                      _inlineError = null;
+                      _isNetworkError = false;
+                    });
+                  }
                 },
                 style: OTTypography.bodyMedium(color: textPrimary).copyWith(
                   fontSize: OTFontSize.s16,
@@ -421,6 +469,38 @@ class _RedeemCodeSheetState extends State<RedeemCodeSheet> {
                   ),
                 ),
               ),
+              if (_isNetworkError && WindowsFirewallService.isSupported) ...[
+                const SizedBox(height: OTSpacing.sm),
+                OutlinedButton.icon(
+                  onPressed: _isFixingFirewall ? null : _fixWindowsFirewall,
+                  icon: _isFixingFirewall
+                      ? SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: textPrimary,
+                          ),
+                        )
+                      : Icon(Icons.shield_outlined, size: 18, color: textPrimary),
+                  label: Text(
+                    Loc.isArabic
+                        ? 'السماح للتطبيق في جدار حماية Windows'
+                        : (Loc.language == 'en'
+                            ? 'Allow in Windows Firewall'
+                            : 'Izinkan di Windows Firewall'),
+                    style: OTTypography.captionMedium(color: textPrimary),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(color: borderColor),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: OTRadius.inputBorder,
+                    ),
+                  ),
+                ),
+              ],
               if (_activeReferralCode != null) ...[
                 const SizedBox(height: OTSpacing.sm),
                 Container(

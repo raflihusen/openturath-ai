@@ -87,3 +87,39 @@ begin
   else if RegQueryStringValue(HKCU, 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', Version) and (Version <> '') and (Version <> '0.0.0.0') then
     Result := False;
 end;
+
+// Daftarkan aturan Windows Defender Firewall (Outbound & Inbound, Profile Any)
+// dan bersihkan aturan lama/Block agar aplikasi tidak terputus di jaringan Public.
+procedure AddWindowsFirewallRules;
+var
+  ExePath, EscapedPath, Params: String;
+  ResultCode: Integer;
+begin
+  ExePath := ExpandConstant('{app}\{#MyAppExeName}');
+  EscapedPath := ExePath;
+  StringChangeEx(EscapedPath, '''', '''''', True);
+  Params :=
+    '-NoProfile -NonInteractive -WindowStyle Hidden -Command "' +
+    '$e = ''' + EscapedPath + '''; ' +
+    'Get-NetFirewallApplicationFilter -Program $e -ErrorAction SilentlyContinue | Get-NetFirewallRule -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue; ' +
+    'Get-NetFirewallRule -DisplayName ''OpenTurath AI*'' -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue; ' +
+    'New-NetFirewallRule -DisplayName ''OpenTurath AI Outbound'' -Direction Outbound -Program $e -Action Allow -Profile Any -Enabled True | Out-Null; ' +
+    'New-NetFirewallRule -DisplayName ''OpenTurath AI Inbound'' -Direction Inbound -Program $e -Action Allow -Profile Any -Enabled True | Out-Null"';
+  ShellExec('runas', 'powershell.exe', Params, '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+    AddWindowsFirewallRules;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  ResultCode: Integer;
+begin
+  if CurUninstallStep = usPostUninstall then
+    ShellExec('runas', 'powershell.exe',
+      '-NoProfile -NonInteractive -WindowStyle Hidden -Command "Get-NetFirewallRule -DisplayName ''OpenTurath AI*'' -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue"',
+      '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+end;

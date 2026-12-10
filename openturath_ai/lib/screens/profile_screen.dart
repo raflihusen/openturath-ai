@@ -26,6 +26,7 @@ import '../models/agent_model.dart';
 import '../services/agent_service.dart';
 import '../services/auth_service.dart';
 import '../services/referral_service.dart';
+import '../services/windows_firewall_service.dart';
 import '../core/navigation_guard.dart';
 import '../core/membership_pass_state.dart';
 import '../widgets/legal_document_sheet.dart';
@@ -46,6 +47,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final ReferralService _referralService = ReferralService();
   bool _isLoggingOut = false;
   bool _isDeletingAccount = false;
+  bool _isFixingFirewall = false;
   String _appVersion = '—';
   ReferralProfile? _referralProfile;
   bool _loadingReferral = false;
@@ -217,6 +219,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
             : AppCopy.networkError;
         AppSnackBar.error(context, errText);
       }
+    }
+  }
+
+  Future<void> _fixWindowsFirewall() async {
+    if (_isFixingFirewall) return;
+    setState(() => _isFixingFirewall = true);
+    final res = await WindowsFirewallService.allowApp();
+    if (!mounted) return;
+    setState(() => _isFixingFirewall = false);
+    if (res.ok) {
+      AppSnackBar.success(
+        context,
+        Loc.isArabic
+            ? 'تم السماح لـ OpenTurath AI في جدار حماية Windows بنجاح.'
+            : (Loc.language == 'en'
+                ? 'OpenTurath AI is now allowed in Windows Defender Firewall.'
+                : 'OpenTurath AI berhasil diizinkan di Windows Defender Firewall.'),
+      );
+    } else if (!res.cancelled) {
+      AppSnackBar.error(
+        context,
+        Loc.isArabic
+            ? 'تعذّر تعديل جدار الحماية. تأكد من الموافقة على إذن المسؤول.'
+            : (Loc.language == 'en'
+                ? 'Could not update Windows Firewall. Please approve the administrator prompt.'
+                : 'Gagal memperbarui Windows Firewall. Pastikan menyetujui izin administrator.'),
+      );
     }
   }
 
@@ -737,6 +766,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 MaterialPageRoute<void>(
                                     builder: (_) => const AiTroubleScreen())),
                           ),
+                          if (WindowsFirewallService.isSupported) ...[
+                            Divider(height: 1, color: border),
+                            _SettingsTile(
+                              icon: Icons.shield_outlined,
+                              title: Loc.isArabic
+                                  ? 'إصلاح اتصال جدار حماية Windows'
+                                  : (Loc.language == 'en'
+                                      ? 'Allow in Windows Firewall'
+                                      : 'Izinkan di Windows Firewall'),
+                              subtitle: Loc.isArabic
+                                  ? 'افتح إذن الإنترنت للتطبيق تلقائيًا إذا حجبه جدار الحماية'
+                                  : (Loc.language == 'en'
+                                      ? 'Unblock app internet access in Windows Defender Firewall'
+                                      : 'Buka izin internet aplikasi otomatis jika terblokir Firewall'),
+                              trailing: _isFixingFirewall
+                                  ? SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: textSecondary,
+                                      ),
+                                    )
+                                  : Icon(Icons.chevron_right_rounded,
+                                      color: textSecondary, size: 20),
+                              onTap: _isFixingFirewall
+                                  ? null
+                                  : _fixWindowsFirewall,
+                            ),
+                          ],
                           Divider(height: 1, color: border),
                           _SettingsTile(
                             icon: Icons.info_outline_rounded,

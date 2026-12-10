@@ -341,3 +341,160 @@
   tabs.forEach(function (t) { t.addEventListener('click', function () { pick(t.dataset.c); }); });
   var h = (location.hash || '').replace('#c-', ''); pick(h && d.getElementById('c-' + h) ? h : first);
 })();
+
+/* Unduh: pop-up panduan keamanan otomatis untuk macOS, Windows, dan Android */
+(function () {
+  var d = document, root = d.documentElement;
+  var dlLinks = Array.prototype.slice.call(d.querySelectorAll('.plat.os-card a[download]'));
+  if (!dlLinks.length) return;
+
+  var lang = (root.lang || 'id').toLowerCase().slice(0, 2);
+  var copy = {
+    ar: {
+      started: 'بدأ التنزيل · خطوة مهمة قبل التثبيت',
+      title: 'كيفية السماح للتطبيق وتجاوز تنبيهات الحماية',
+      close: 'فهمت، إغلاق',
+      closeAria: 'إغلاق النافذة',
+      retry: 'لم يبدأ التنزيل؟ أعد التحميل',
+      copy: 'نسخ الأمر',
+      copied: 'تم النسخ ✓'
+    },
+    en: {
+      started: 'Download started · Important installation guide',
+      title: 'How to allow the app & pass security prompts',
+      close: 'Got it, close',
+      closeAria: 'Close dialog',
+      retry: "Download didn't start? Download again",
+      copy: 'Copy command',
+      copied: 'Copied ✓'
+    },
+    id: {
+      started: 'Unduhan dimulai · Panduan penting sebelum memasang',
+      title: 'Cara mengizinkan aplikasi & melewati peringatan keamanan',
+      close: 'Mengerti, tutup',
+      closeAria: 'Tutup jendela',
+      retry: 'Unduhan belum mulai? Unduh ulang',
+      copy: 'Salin perintah',
+      copied: 'Tersalin ✓'
+    }
+  }[lang] || {
+    started: 'Unduhan dimulai · Panduan penting',
+    title: 'Cara mengizinkan aplikasi & melewati peringatan keamanan',
+    close: 'Mengerti, tutup',
+    closeAria: 'Tutup jendela',
+    retry: 'Unduh ulang',
+    copy: 'Salin perintah',
+    copied: 'Tersalin ✓'
+  };
+
+  var enhanceCopyCmds = function (scope) {
+    Array.prototype.slice.call(scope.querySelectorAll('.guide-cmd')).forEach(function (code) {
+      if (code.parentNode && code.parentNode.classList && code.parentNode.classList.contains('guide-cmd-wrap')) return;
+      var wrap = d.createElement('span');
+      wrap.className = 'guide-cmd-wrap';
+      code.parentNode.insertBefore(wrap, code);
+      wrap.appendChild(code);
+      var btn = d.createElement('button');
+      btn.type = 'button';
+      btn.className = 'guide-copy-btn';
+      btn.textContent = copy.copy;
+      btn.addEventListener('click', function () {
+        var text = code.textContent.trim();
+        var done = function () {
+          btn.textContent = copy.copied;
+          setTimeout(function () { btn.textContent = copy.copy; }, 1800);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(done);
+        } else {
+          var ta = d.createElement('textarea');
+          ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          d.body.appendChild(ta); ta.select();
+          try { d.execCommand('copy'); } catch (err) {}
+          d.body.removeChild(ta); done();
+        }
+      });
+      wrap.appendChild(btn);
+    });
+  };
+
+  enhanceCopyCmds(d);
+
+  var modal = d.createElement('div');
+  modal.className = 'dl-modal';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-labelledby', 'dlModalTitle');
+  modal.innerHTML =
+    '<div class="dl-modal-panel">' +
+      '<div class="dl-modal-head">' +
+        '<div>' +
+          '<div class="dl-modal-status"><span class="dl-modal-dot" aria-hidden="true"></span><span>' + copy.started + '</span></div>' +
+          '<h3 class="dl-modal-title" id="dlModalTitle">' + copy.title + '</h3>' +
+          '<p class="dl-modal-file" id="dlModalFile"></p>' +
+        '</div>' +
+        '<button type="button" class="dl-modal-close" aria-label="' + copy.closeAria + '">' +
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>' +
+        '</button>' +
+      '</div>' +
+      '<div class="dl-modal-body" id="dlModalBody"></div>' +
+      '<div class="dl-modal-foot">' +
+        '<a class="dl-retry" id="dlModalRetry" download>' + copy.retry + '</a>' +
+        '<button type="button" class="btn primary sm" id="dlModalDone">' + copy.close + '</button>' +
+      '</div>' +
+    '</div>';
+  d.body.appendChild(modal);
+
+  var bodyEl = modal.querySelector('#dlModalBody');
+  var fileEl = modal.querySelector('#dlModalFile');
+  var retryEl = modal.querySelector('#dlModalRetry');
+  var closeBtn = modal.querySelector('.dl-modal-close');
+  var doneBtn = modal.querySelector('#dlModalDone');
+  var lastFocus = null;
+
+  var closeModal = function () {
+    modal.classList.remove('open');
+    root.style.overflow = '';
+    d.body.style.overflow = '';
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  };
+
+  var openModal = function (osKey, href) {
+    var src = d.getElementById('guide-' + osKey);
+    if (!src) return;
+    lastFocus = d.activeElement;
+    bodyEl.innerHTML = '';
+    var clone = src.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.classList.remove('rv', 'in');
+    clone.style.opacity = '1';
+    clone.style.transform = 'none';
+    bodyEl.appendChild(clone);
+    enhanceCopyCmds(bodyEl);
+    var fileName = (href || '').split('/').pop();
+    fileEl.textContent = fileName;
+    retryEl.setAttribute('href', href || '#');
+    modal.classList.add('open');
+    root.style.overflow = 'hidden';
+    d.body.style.overflow = 'hidden';
+    bodyEl.scrollTop = 0;
+    setTimeout(function () { doneBtn.focus(); }, 60);
+  };
+
+  dlLinks.forEach(function (link) {
+    link.addEventListener('click', function () {
+      var card = link.closest('.plat.os-card');
+      var osKey = card && card.dataset.os;
+      if (!osKey) return;
+      var href = link.getAttribute('href');
+      setTimeout(function () { openModal(osKey, href); }, 80);
+    });
+  });
+
+  closeBtn.addEventListener('click', closeModal);
+  doneBtn.addEventListener('click', closeModal);
+  modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+  d.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
+  });
+})();
