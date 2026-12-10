@@ -168,7 +168,9 @@ class OTColors {
     return palette[hash % palette.length];
   }
 
-  /// Palet editorial kaya warna untuk kartu sorotan promosi di Beranda.
+  /// Palet editorial monokrom adaptif (Alabaster Gallery / Obsidian Studio)
+  /// untuk kartu sorotan di Beranda agar menyatu dengan kanvas aplikasi
+  /// serta menonjolkan sampul kitab asli.
   static ({
     Color start,
     Color end,
@@ -179,46 +181,34 @@ class OTColors {
     Color ctaFg,
     Color badgeBg,
     Color badgeFg,
-  }) bannerPalette({required int index, required String visualPreset}) {
-    final key = visualPreset == 'marsad_fan'
-        ? 1
-        : visualPreset == 'syamilah_quote'
-            ? 2
-            : index % 3;
-    return switch (key) {
-      1 => (
-          start: const Color(0xFF13263E),
-          end: const Color(0xFF203D61),
-          accent: brandGoldBright,
-          ink: const Color(0xFFF9F6EF),
-          mutedInk: const Color(0xFFD2DCE8),
-          ctaBg: brandGoldSoft,
-          ctaFg: const Color(0xFF13263E),
-          badgeBg: brandGold.withValues(alpha: 0.24),
-          badgeFg: brandGoldBright,
-        ),
-      2 => (
-          start: const Color(0xFF3A1D1B),
-          end: const Color(0xFF5A2C27),
-          accent: brandGoldBright,
-          ink: const Color(0xFFFBF6EE),
-          mutedInk: const Color(0xFFE7D2CE),
-          ctaBg: brandGoldSoft,
-          ctaFg: const Color(0xFF3A1D1B),
-          badgeBg: brandGold.withValues(alpha: 0.24),
-          badgeFg: brandGoldBright,
-        ),
-      _ => (
-          start: const Color(0xFF0F352E),
-          end: const Color(0xFF1B5248),
-          accent: brandGoldBright,
-          ink: const Color(0xFFF9F6EE),
-          mutedInk: const Color(0xFFCDE1DC),
-          ctaBg: brandGoldSoft,
-          ctaFg: const Color(0xFF0F352E),
-          badgeBg: brandGold.withValues(alpha: 0.24),
-          badgeFg: brandGoldBright,
-        ),
-    };
+  }) bannerPalette({
+    required int index,
+    required String visualPreset,
+    bool isDark = false,
+  }) {
+    if (isDark) {
+      return (
+        start: surfaceDark,
+        end: surfaceSubtleDark,
+        accent: borderStrongDark,
+        ink: textPrimaryDark,
+        mutedInk: textSecondaryDark,
+        ctaBg: accentDark,
+        ctaFg: onAccentDark,
+        badgeBg: primaryContainerDark,
+        badgeFg: textPrimaryDark,
+      );
+    }
+    return (
+      start: const Color(0xFFF8F7F4),
+      end: const Color(0xFFEFECE6),
+      accent: borderSubtleLight,
+      ink: textPrimaryLight,
+      mutedInk: textSecondaryLight,
+      ctaBg: accentLight,
+      ctaFg: onAccentLight,
+      badgeBg: surfaceLight,
+      badgeFg: textPrimaryLight,
+    );
   }
 }

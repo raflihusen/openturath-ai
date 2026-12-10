@@ -692,6 +692,18 @@ class _BannerEditorialSlide extends StatelessWidget {
   final double parallaxDelta;
   final VoidCallback onTapCta;
 
+  String _localBackdropAsset() {
+    if (banner.visualPreset == 'syamilah_quote' ||
+        banner.bannerKey == 'syamilah_search_44') {
+      return 'assets/images/banner_syamilah_search.jpg';
+    }
+    if (banner.visualPreset == 'marsad_fan' ||
+        banner.bannerKey == 'marsad_collection_offline') {
+      return 'assets/images/banner_marsad_collection.jpg';
+    }
+    return 'assets/images/banner_syarh_al_usus.jpg';
+  }
+
   @override
   Widget build(BuildContext context) {
     final banner = this.banner;
@@ -699,84 +711,92 @@ class _BannerEditorialSlide extends StatelessWidget {
     final palette = OTColors.bannerPalette(
       index: slideIndex,
       visualPreset: banner.visualPreset,
+      isDark: dark,
     );
     final stageBgStart = palette.start;
     final stageBgEnd = palette.end;
-    final accent = palette.accent;
     final ink = palette.ink;
     final mutedInk = palette.mutedInk;
-    final hairline = accent.withValues(alpha: 0.24);
+    final hairline = OTColors.borderSubtle(dark);
     final badgeBg = palette.badgeBg;
     final badgeFg = palette.badgeFg;
     final ctaBg = palette.ctaBg;
     final ctaFg = palette.ctaFg;
 
     final scrollShift = reduceMotion ? 0.0 : parallaxDelta;
+    final hasRemoteImage = banner.imageUrl.trim().isNotEmpty;
+    final localBackdrop = _localBackdropAsset();
 
     return GestureDetector(
       onTap: onTapCta,
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: OTSpacing.xxs),
         decoration: BoxDecoration(
-          borderRadius: OTRadius.heroBorder,
+          borderRadius: OTRadius.cardBorder,
           border: Border.all(
-            color: accent.withValues(alpha: 0.42),
-            width: 1.2,
+            color: OTColors.borderSubtle(dark),
+            width: 1.0,
           ),
           gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
             colors: [stageBgStart, stageBgEnd],
           ),
           boxShadow: [
             BoxShadow(
-              color: OTColors.shadow.withValues(alpha: dark ? 0.38 : 0.16),
-              blurRadius: 24,
-              offset: const Offset(0, 10),
+              color: OTColors.shadow.withValues(alpha: dark ? 0.28 : 0.06),
+              blurRadius: 18,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
         child: ClipRRect(
-          borderRadius: OTRadius.heroBorder,
+          borderRadius: OTRadius.cardBorder,
           child: Stack(
             children: [
+              // Ilustrasi panggung arsitektural lokal (atau gambar remote jika tersedia)
               Positioned.fill(
                 child: Transform.translate(
-                  offset: Offset(scrollShift * -16.0, 0),
-                  child: CustomPaint(
-                    painter: _BannerBackdropPainter(
-                      lineColor: accent.withValues(alpha: 0.16),
-                      glowColor: accent.withValues(alpha: 0.16),
+                  offset: Offset(scrollShift * -10.0, 0),
+                  child: hasRemoteImage
+                      ? Image.network(
+                          banner.imageUrl.trim(),
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                        )
+                      : Image.asset(
+                          localBackdrop,
+                          fit: BoxFit.cover,
+                          alignment: Alignment.centerRight,
+                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                        ),
+                ),
+              ),
+              // Scrim adaptif Light/Dark di sisi kiri agar tipografi selalu berkontras tinggi
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      stops: const [0.0, 0.48, 0.72, 1.0],
+                      colors: dark
+                          ? [
+                              stageBgStart.withValues(alpha: 0.96),
+                              stageBgStart.withValues(alpha: 0.90),
+                              stageBgStart.withValues(alpha: 0.56),
+                              stageBgStart.withValues(alpha: 0.34),
+                            ]
+                          : [
+                              stageBgStart.withValues(alpha: 0.96),
+                              stageBgStart.withValues(alpha: 0.88),
+                              stageBgStart.withValues(alpha: 0.32),
+                              stageBgStart.withValues(alpha: 0.0),
+                            ],
                     ),
                   ),
                 ),
               ),
-              if (banner.imageUrl.trim().isNotEmpty)
-                Positioned.fill(
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Image.network(
-                        banner.imageUrl.trim(),
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                      ),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                            colors: [
-                              stageBgStart.withValues(alpha: 0.96),
-                              stageBgStart.withValues(alpha: 0.80),
-                              stageBgStart.withValues(alpha: 0.28),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
               Padding(
                 padding: EdgeInsets.symmetric(
                   horizontal: wide ? OTSpacing.xxl : OTSpacing.lg,
@@ -786,6 +806,7 @@ class _BannerEditorialSlide extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Expanded(
+                      flex: wide ? 6 : 7,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -798,15 +819,13 @@ class _BannerEditorialSlide extends StatelessWidget {
                                 Flexible(
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: OTSpacing.md,
-                                      vertical: OTSpacing.xs,
+                                      horizontal: OTSpacing.sm,
+                                      vertical: OTSpacing.xxs,
                                     ),
                                     decoration: BoxDecoration(
                                       color: badgeBg,
-                                      borderRadius: OTRadius.pillBorder,
-                                      border: Border.all(
-                                        color: accent.withValues(alpha: 0.55),
-                                      ),
+                                      borderRadius: OTRadius.chipBorder,
+                                      border: Border.all(color: hairline),
                                     ),
                                     child: Text(
                                       banner.localizedBadge(Loc.language),
@@ -840,7 +859,7 @@ class _BannerEditorialSlide extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: OTTypography.arabicCardTitle(
-                                  color: badgeFg,
+                                  color: mutedInk,
                                 ),
                               ),
                             ),
@@ -868,19 +887,12 @@ class _BannerEditorialSlide extends StatelessWidget {
                           SizedBox(height: wide ? OTSpacing.base : OTSpacing.md),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: OTSpacing.lg,
+                              horizontal: OTSpacing.base,
                               vertical: OTSpacing.sm,
                             ),
                             decoration: BoxDecoration(
                               color: ctaBg,
-                              borderRadius: OTRadius.pillBorder,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: OTColors.shadow.withValues(alpha: 0.25),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
+                              borderRadius: OTRadius.buttonBorder,
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -905,21 +917,14 @@ class _BannerEditorialSlide extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (banner.imageUrl.trim().isEmpty) ...[
-                      if (wide) ...[
-                        const SizedBox(width: OTSpacing.lg),
-                        Container(
-                          width: 1,
-                          height: 204,
-                          color: accent.withValues(alpha: 0.16),
-                        ),
-                      ],
+                    if (!hasRemoteImage &&
+                        banner.visualPreset != 'syamilah_quote') ...[
                       const SizedBox(width: OTSpacing.md),
                       SizedBox(
-                        width: wide ? 268 : 112,
-                        height: wide ? 228 : 180,
+                        width: wide ? 280 : 112,
+                        height: wide ? 236 : 180,
                         child: Transform.translate(
-                          offset: Offset(scrollShift * 14.0, 0),
+                          offset: Offset(scrollShift * 12.0, 0),
                           child: _BannerArtworkStage(
                             banner: banner,
                             ink: ink,
@@ -928,6 +933,9 @@ class _BannerEditorialSlide extends StatelessWidget {
                           ),
                         ),
                       ),
+                    ] else if (!hasRemoteImage && wide) ...[
+                      const SizedBox(width: OTSpacing.md),
+                      const SizedBox(width: 240),
                     ],
                   ],
                 ),
@@ -957,9 +965,7 @@ class _BannerArtworkStage extends StatelessWidget {
   Widget build(BuildContext context) {
     switch (banner.visualPreset) {
       case 'marsad_fan':
-        return _buildMarsadFan();
-      case 'syamilah_quote':
-        return _buildSyamilahPreview();
+        return _buildMarsadTrio();
       case 'book_spotlight':
       default:
         return _buildBookSpotlight();
@@ -972,12 +978,17 @@ class _BannerArtworkStage extends StatelessWidget {
       height: h,
       decoration: BoxDecoration(
         borderRadius: OTRadius.xsBorder,
-        border: Border.all(color: ink.withValues(alpha: 0.24)),
+        border: Border.all(color: OTColors.shadow.withValues(alpha: 0.14)),
         boxShadow: [
           BoxShadow(
-            color: OTColors.shadow.withValues(alpha: 0.42),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
+            color: OTColors.shadow.withValues(alpha: 0.16),
+            blurRadius: 6,
+            offset: const Offset(0, 3),
+          ),
+          BoxShadow(
+            color: OTColors.shadow.withValues(alpha: 0.18),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
           ),
         ],
       ),
@@ -987,7 +998,7 @@ class _BannerArtworkStage extends StatelessWidget {
           'assets/covers/$bookId.webp',
           fit: BoxFit.cover,
           errorBuilder: (_, __, ___) => ColoredBox(
-            color: ink.withValues(alpha: 0.10),
+            color: ink.withValues(alpha: 0.08),
             child: Icon(Icons.menu_book_rounded, color: ink.withValues(alpha: 0.5)),
           ),
         ),
@@ -1001,60 +1012,36 @@ class _BannerArtworkStage extends StatelessWidget {
         : (banner.actionTarget.isNotEmpty
             ? banner.actionTarget
             : 'syarh_al_usus');
-    final coverW = wide ? 142.0 : 86.0;
-    final coverH = wide ? 200.0 : 122.0;
+    final coverW = wide ? 144.0 : 88.0;
+    final coverH = wide ? 204.0 : 126.0;
 
     return Center(
       child: Stack(
         alignment: Alignment.center,
         clipBehavior: Clip.none,
         children: [
-          // Bayangan lembut di dasar buku agar kesan melayang nyata
-          Transform.translate(
-            offset: Offset(4, coverH * 0.46),
-            child: Container(
-              width: coverW * 0.90,
-              height: 16,
-              decoration: BoxDecoration(
-                borderRadius: OTRadius.pillBorder,
-                boxShadow: [
-                  BoxShadow(
-                    color: OTColors.shadow.withValues(alpha: 0.52),
-                    blurRadius: 20,
-                    spreadRadius: 3,
-                  ),
-                ],
-              ),
-            ),
-          ),
           if (wide && targetId == 'syarh_al_usus')
             Transform.translate(
-              offset: const Offset(34, 8),
-              child: Transform.rotate(
-                angle: 0.08,
-                child: Opacity(
-                  opacity: 0.72,
-                  child: _coverCard(
-                    'al_usus_wal_munthalaqat',
-                    coverW * 0.82,
-                    coverH * 0.82,
-                  ),
+              offset: const Offset(54, 14),
+              child: Opacity(
+                opacity: 0.88,
+                child: _coverCard(
+                  'al_usus_wal_munthalaqat',
+                  coverW * 0.76,
+                  coverH * 0.76,
                 ),
               ),
             ),
           Transform.translate(
-            offset: Offset(wide ? -10 : 0, -2),
-            child: Transform.rotate(
-              angle: -0.055,
-              child: _coverCard(targetId, coverW, coverH),
-            ),
+            offset: Offset(wide ? -14 : 0, -2),
+            child: _coverCard(targetId, coverW, coverH),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildMarsadFan() {
+  Widget _buildMarsadTrio() {
     final ids = banner.accentBookIds.length >= 3
         ? banner.accentBookIds.take(3).toList()
         : const [
@@ -1062,9 +1049,9 @@ class _BannerArtworkStage extends StatelessWidget {
             'al_marsad_an_nabawi_2',
             'al_marsad_an_nabawi_3',
           ];
-    final w = wide ? 96.0 : 60.0;
-    final h = wide ? 136.0 : 86.0;
-    final dx = wide ? 50.0 : 18.0;
+    final w = wide ? 96.0 : 62.0;
+    final h = wide ? 138.0 : 88.0;
+    final dx = wide ? 68.0 : 20.0;
 
     return Center(
       child: Stack(
@@ -1072,168 +1059,27 @@ class _BannerArtworkStage extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           Transform.translate(
-            offset: Offset(-dx, 6),
-            child: Transform.rotate(
-              angle: -0.12,
-              child: Opacity(
-                opacity: 0.86,
-                child: _coverCard(ids[0], w * 0.90, h * 0.90),
-              ),
+            offset: Offset(-dx, 10),
+            child: Opacity(
+              opacity: 0.92,
+              child: _coverCard(ids[0], w * 0.90, h * 0.90),
             ),
           ),
           Transform.translate(
-            offset: Offset(dx, 6),
-            child: Transform.rotate(
-              angle: 0.12,
-              child: Opacity(
-                opacity: 0.86,
-                child: _coverCard(ids[2], w * 0.90, h * 0.90),
-              ),
+            offset: Offset(dx, 10),
+            child: Opacity(
+              opacity: 0.92,
+              child: _coverCard(ids[2], w * 0.90, h * 0.90),
             ),
           ),
           Transform.translate(
-            offset: const Offset(0, -3),
+            offset: const Offset(0, -4),
             child: _coverCard(ids[1], w, h),
           ),
         ],
       ),
     );
   }
-
-  Widget _buildSyamilahPreview() {
-    return Center(
-      child: Transform.rotate(
-        angle: -0.02,
-        child: Container(
-          width: wide ? 220 : 102,
-          padding: EdgeInsets.all(wide ? OTSpacing.md : OTSpacing.sm),
-          decoration: BoxDecoration(
-            color: ink.withValues(alpha: 0.08),
-            borderRadius: OTRadius.cardBorder,
-            border: Border.all(color: ink.withValues(alpha: 0.22)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Bar pencarian mini Syamilah
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: OTSpacing.sm,
-                  vertical: OTSpacing.xs,
-                ),
-                decoration: BoxDecoration(
-                  color: ink.withValues(alpha: 0.12),
-                  borderRadius: OTRadius.chipBorder,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Icon(Icons.search_rounded, size: 13, color: ink),
-                    if (wide)
-                      Expanded(
-                        child: Directionality(
-                          textDirection: TextDirection.rtl,
-                          child: Text(
-                            'فقه التحولات',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: OTTypography.arabicQuote(color: ink),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: OTSpacing.sm),
-              // Cuplikan baris Arab
-              Directionality(
-                textDirection: TextDirection.rtl,
-                child: Text(
-                  wide
-                      ? 'الركن الرابع · علم الساعة وعلاماتها'
-                      : '٤٤ كتابًا',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.start,
-                  style: OTTypography.arabicQuote(
-                    color: ink.withValues(alpha: 0.88),
-                  ),
-                ),
-              ),
-              const SizedBox(height: OTSpacing.xs),
-              Container(height: 1, color: hairline),
-              const SizedBox(height: OTSpacing.xs),
-              Text(
-                wide
-                    ? Loc.pick(
-                        '44 Kitab · Indeks Instan',
-                        '44 Volumes · Instant Index',
-                        '٤٤ كتابًا · فهرسة فورية',
-                      )
-                    : Loc.pick('Indeks Instan', 'Instant Index', 'فهرسة فورية'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: OTTypography.caption(color: ink.withValues(alpha: 0.65)),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _BannerBackdropPainter extends CustomPainter {
-  const _BannerBackdropPainter({
-    required this.lineColor,
-    required this.glowColor,
-  });
-
-  final Color lineColor;
-  final Color glowColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width * 0.84, size.height * 0.50);
-    // Sorotan emas lembut di belakang panggung buku
-    canvas.drawCircle(
-      center,
-      size.height * 0.62,
-      Paint()
-        ..color = glowColor
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 42),
-    );
-
-    final paint = Paint()
-      ..color = lineColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0;
-
-    // Lengkung kubah tipis di sisi kanan sebagai jangkar komposisi editorial
-    for (final r in [size.height * 0.42, size.height * 0.68, size.height * 0.96]) {
-      canvas.drawCircle(center, r, paint);
-    }
-
-    // Ornamen oktagonal (Rub' al-Hizb) minimal di sisi kanan atas
-    canvas.save();
-    canvas.translate(center.dx, center.dy);
-    final sqSize = size.height * 0.62;
-    canvas.drawRect(
-      Rect.fromCenter(center: Offset.zero, width: sqSize, height: sqSize),
-      paint,
-    );
-    canvas.rotate(0.785398); // 45 deg
-    canvas.drawRect(
-      Rect.fromCenter(center: Offset.zero, width: sqSize, height: sqSize),
-      paint,
-    );
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _BannerBackdropPainter old) =>
-      old.lineColor != lineColor || old.glowColor != glowColor;
 }
 
 class _HomeEditorialFooter extends StatelessWidget {
