@@ -11,32 +11,104 @@ class DesktopWebViewRuntime {
       MethodChannel('com.pichillilorenzo/flutter_inappwebview_manager');
   static WebViewEnvironment? environment;
   static String? problem;
+  static String? lastErrorDetail;
+  static bool isWebView2Missing = false;
+  static final ValueNotifier<int> stateRevision = ValueNotifier<int>(0);
   static Future<void>? _preparing;
   static Future<WebViewEnvironment>? _creatingEnv;
 
+  static void _notifyStateChanged() {
+    stateRevision.value++;
+  }
+
   static Future<void> prepare() =>
       _preparing ??= _prepare().whenComplete(() => _preparing = null);
+
+  static Future<List<String?>> _candidateUserDataFolders() async {
+    final folders = <String?>[];
+    // 1. Prioritaskan %LOCALAPPDATA% di Windows agar terhindar dari kunci
+    //    OneDrive / Roaming profile pada AppData\Roaming.
+    final localAppData = Platform.environment['LOCALAPPDATA'];
+    if (localAppData != null && localAppData.trim().isNotEmpty) {
+      folders.add(p.join(localAppData.trim(), 'OpenTurathAI', 'webview2'));
+    }
+    // 2. Fallback ke ApplicationSupportDirectory (AppData\Roaming\...\webview2).
+    try {
+      final support = await getApplicationSupportDirectory();
+      final supportProfile = p.join(support.path, 'webview2');
+      if (!folders.contains(supportProfile)) {
+        folders.add(supportProfile);
+      }
+    } catch (_) {}
+    // 3. Fallback terakhir ke Temp lokal jika folder AppData diblokir antivirus.
+    try {
+      final tempProfile =
+          p.join(Directory.systemTemp.path, 'openturath_ai_webview2');
+      if (!folders.contains(tempProfile)) {
+        folders.add(tempProfile);
+      }
+    } catch (_) {}
+    // 4. Default WebView2 UDF (null) bila seluruh folder kustom gagal.
+    folders.add(null);
+    return folders;
+  }
+
+  static Future<WebViewEnvironment> _createWithFallbacks() async {
+    final candidates = await _candidateUserDataFolders();
+    Object? lastErr;
+    for (final folder in candidates) {
+      try {
+        if (folder != null) {
+          await Directory(folder).create(recursive: true);
+        }
+        final created = await WebViewEnvironment.create(
+          settings: folder != null
+              ? WebViewEnvironmentSettings(userDataFolder: folder)
+              : null,
+        );
+        return created;
+      } catch (e) {
+        lastErr = e;
+        debugPrint(
+          '[DesktopWebViewRuntime] create(userDataFolder=$folder) failed: $e',
+        );
+      }
+    }
+    throw lastErr ?? StateError('Failed to create WebView2 environment');
+  }
 
   static Future<void> _prepare() async {
     if (kIsWeb) return;
     if (defaultTargetPlatform == TargetPlatform.linux) {
       if (environment == null && InAppWebViewPlatform.instance == null) {
+        isWebView2Missing = false;
         problem =
             'Mesin WebView tertanam untuk Linux belum diaktifkan pada build ini. Gunakan browser sistem untuk melanjutkan.';
+        _notifyStateChanged();
       }
       return;
     }
-    if (defaultTargetPlatform != TargetPlatform.windows ||
-        environment != null) {
+    if (defaultTargetPlatform != TargetPlatform.windows) {
+      return;
+    }
+    if (environment != null) {
+      problem = null;
+      lastErrorDetail = null;
+      isWebView2Missing = false;
+      _notifyStateChanged();
       return;
     }
     problem = null;
+    lastErrorDetail = null;
+    isWebView2Missing = false;
     try {
       final version = await WebViewEnvironment.getAvailableVersion()
           .timeout(const Duration(seconds: 10));
       if (version == null || version.isEmpty) {
+        isWebView2Missing = true;
         problem =
             'Pasang Microsoft Edge WebView2 Runtime untuk membuka ruang percakapan di aplikasi.';
+        _notifyStateChanged();
         return;
       }
       try {
@@ -44,27 +116,33 @@ class DesktopWebViewRuntime {
             .invokeMethod<bool>('isSupported', const <String, dynamic>{})
             .timeout(const Duration(seconds: 5));
         if (supported == false) {
+          isWebView2Missing = false;
           problem =
               'Sistem Windows ini tidak mendukung Graphics Capture untuk merender WebView2. Buka melalui desktop lokal dengan driver GPU aktif.';
+          _notifyStateChanged();
           return;
         }
       } on MissingPluginException {
         // Test atau host non-Windows tidak menyediakan channel manager.
       }
-      final support = await getApplicationSupportDirectory();
-      final profile = Directory(p.join(support.path, 'webview2'));
-      await profile.create(recursive: true);
       // Reuse pembuatan environment yang sedang berjalan agar retry timeout tidak
       // memicu dua WebViewEnvironment bersamaan pada userDataFolder yang sama.
-      final envFuture = _creatingEnv ??= WebViewEnvironment.create(
-        settings: WebViewEnvironmentSettings(userDataFolder: profile.path),
-      );
+      final envFuture = _creatingEnv ??= _createWithFallbacks();
       try {
-        environment = await envFuture.timeout(const Duration(seconds: 15));
+        environment = await envFuture.timeout(const Duration(seconds: 25));
+        problem = null;
+        lastErrorDetail = null;
+        isWebView2Missing = false;
+        _notifyStateChanged();
       } catch (e) {
-        // Hanya reset cache future jika create() sendiri gagal (bukan sekadar timeout).
+        // Jika hanya timeout tetapi proses latar belakang berhasil beberapa detik
+        // kemudian, pulihkan otomatis tanpa perlu klik ulang.
         envFuture.then((created) {
           environment ??= created;
+          problem = null;
+          lastErrorDetail = null;
+          isWebView2Missing = false;
+          _notifyStateChanged();
         }, onError: (_) {
           if (identical(_creatingEnv, envFuture)) {
             _creatingEnv = null;
@@ -72,9 +150,18 @@ class DesktopWebViewRuntime {
         });
         rethrow;
       }
-    } catch (_) {
-      problem =
-          'Ruang web belum dapat disiapkan. Periksa WebView2 dan izin penyimpanan aplikasi.';
+    } catch (e) {
+      final errText = e.toString();
+      isWebView2Missing = errText.contains('0x80070002') ||
+          errText.toLowerCase().contains('file not found');
+      lastErrorDetail = errText.length > 180
+          ? '${errText.substring(0, 180)}…'
+          : errText;
+      debugPrint('[DesktopWebViewRuntime] prepare failed: $e');
+      problem = isWebView2Missing
+          ? 'Pasang Microsoft Edge WebView2 Runtime untuk membuka ruang percakapan di aplikasi.'
+          : 'Ruang web belum dapat disiapkan. Periksa izin penyimpanan aplikasi atau coba lagi.';
+      _notifyStateChanged();
     }
   }
 

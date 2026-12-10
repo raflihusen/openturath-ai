@@ -108,10 +108,12 @@ Future<void> main() async {
     () async {
       try {
         await DesktopWebViewRuntime.prepare()
-            .timeout(const Duration(seconds: 15));
+            .timeout(const Duration(seconds: 20));
       } catch (_) {
-        DesktopWebViewRuntime.problem ??=
-            'Ruang web belum siap pada waktunya. Tutup dan buka kembali aplikasi.';
+        if (DesktopWebViewRuntime.environment == null) {
+          DesktopWebViewRuntime.problem ??=
+              'Ruang web belum siap pada waktunya. Tekan Coba lagi atau buka kembali aplikasi.';
+        }
       }
     }(),
     () async {
