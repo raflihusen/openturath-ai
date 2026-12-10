@@ -9,7 +9,7 @@ tools_dir="$project_root/tool/linux"
 for required in \
   "openturath_ai" \
   "lib/libflutter_linux_gtk.so" \
-  "data/app.so" \
+  "lib/libapp.so" \
   "data/icudtl.dat" \
   "data/com.openturath.ai.png" \
   "data/flutter_assets"; do
