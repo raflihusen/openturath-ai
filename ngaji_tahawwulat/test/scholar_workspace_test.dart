@@ -134,13 +134,18 @@ void main() {
     );
     expect(queueAfter, isEmpty);
 
-    // Bidirectional Matan <-> Syarh link check
-    final toSyarh = MatanSyarhLinker.resolvePair('al_usus_wal_munthalaqat', 28);
-    expect(toSyarh?.targetBookId, equals('syarh_al_usus'));
-    expect(toSyarh?.targetPdfPage, greaterThanOrEqualTo(162));
+    // Bidirectional Matan (469 hal) <-> Syarh (1.207 hal) link check
+    final toSyarhIntro = MatanSyarhLinker.resolvePair('al_usus_wal_munthalaqat', 28);
+    expect(toSyarhIntro?.targetBookId, equals('syarh_al_usus'));
+    expect(toSyarhIntro?.targetPdfPage, greaterThanOrEqualTo(60));
 
-    final toMatan = MatanSyarhLinker.resolvePair('syarh_al_usus', 400);
+    final toSyarhMid = MatanSyarhLinker.resolvePair('al_usus_wal_munthalaqat', 220);
+    expect(toSyarhMid?.targetBookId, equals('syarh_al_usus'));
+    expect(toSyarhMid?.targetPdfPage, greaterThanOrEqualTo(556));
+
+    final toMatan = MatanSyarhLinker.resolvePair('syarh_al_usus', 620);
     expect(toMatan?.targetBookId, equals('al_usus_wal_munthalaqat'));
+    expect(toMatan?.targetPdfPage, greaterThanOrEqualTo(215));
   });
 
   testWidgets('BookmarkScreen renders Majelis and Murajaah tabs cleanly', (tester) async {

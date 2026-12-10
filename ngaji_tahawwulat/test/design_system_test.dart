@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ngaji_tahawwulat/core/design/ot_colors.dart';
@@ -168,6 +170,33 @@ void main() {
         OTSpacing.jumbo,
       ]) {
         expect(val % 4.0, 0.0);
+      }
+    });
+
+    test('Home banner stage illustrations exist and OTColors.bannerPalette stays readable', () {
+      for (final assetPath in const [
+        'assets/images/banner_syarh_al_usus.jpg',
+        'assets/images/banner_syamilah_search.jpg',
+        'assets/images/banner_marsad_collection.jpg',
+      ]) {
+        final f = File(assetPath);
+        expect(f.existsSync(), isTrue, reason: 'Missing banner asset: $assetPath');
+        expect(f.lengthSync(), greaterThan(1024));
+      }
+
+      double contrast(Color a, Color b) {
+        final x = a.computeLuminance();
+        final y = b.computeLuminance();
+        return ((x > y ? x : y) + .05) / ((x > y ? y : x) + .05);
+      }
+
+      for (final dark in [false, true]) {
+        for (final preset in const ['book_spotlight', 'syamilah_quote', 'marsad_fan']) {
+          final p = OTColors.bannerPalette(index: 0, visualPreset: preset, isDark: dark);
+          expect(contrast(p.ink, p.start), greaterThanOrEqualTo(7.0));
+          expect(contrast(p.mutedInk, p.start), greaterThanOrEqualTo(4.5));
+          expect(contrast(p.ctaFg, p.ctaBg), greaterThanOrEqualTo(7.0));
+        }
       }
     });
   });

@@ -249,8 +249,57 @@ void main() {
       final search = OtbookSearchService();
       await search.loadBookIndex(
         vault: vault,
+        book: const MaktabahBook(
+          bookId: 'syarh_al_usus',
+          bookVersion: 1,
+          titleAr: 'شرح الأسس والمنطلقات',
+          titleId: 'Syarh al-Usus wa al-Munthalaqat',
+          authorAr: 'الحبيب أبو بكر العدني بن علي المشهور',
+          pageCount: 1207,
+          printedPageOffset: 1,
+          isFree: false,
+        ),
+        cekBytes: cek,
+      );
+      final hits = search.search('فقه التحولات');
+      expect(hits.length, greaterThan(20));
+      search.dispose();
+    });
+
+    test('Dart decrypts latest Python-packed syarh_al_usus_v2.otbook TOC, Blinded SSE & KWIC',
+        () async {
+      final otbFile = File(
+        '/Users/apple/Downloads/ramadhan/ecosystem/openturath_maktabah/storage/books/syarh_al_usus/syarh_al_usus_v2.otbook',
+      );
+      final manifestFile = File(
+        '/Users/apple/Downloads/ramadhan/ecosystem/openturath_maktabah/storage/books/syarh_al_usus/syarh_al_usus_v2_manifest.secret.json',
+      );
+      if (!await otbFile.exists() || !await manifestFile.exists()) {
+        return;
+      }
+      final manifest =
+          jsonDecode(await manifestFile.readAsString()) as Map<String, dynamic>;
+      final cek = OtbookCrypto.b64uDecode(manifest['cek_b64'].toString());
+
+      final vault = OtbookVaultService(vaultDirOverride: otbFile.parent);
+      final header = await vault.readHeader(otbFile);
+      expect(header.version, 2);
+      expect(header.bookId, 'syarh_al_usus');
+      expect(header.pageCount, 1207);
+      expect(header.streams.containsKey('search'), isFalse);
+      expect(header.streams.containsKey('reflow'), isFalse);
+      expect(header.streams.containsKey('sse'), isTrue);
+      expect(header.streams.containsKey('kwic'), isTrue);
+
+      final toc = await vault.readToc(otbookFile: otbFile, cekBytes: cek);
+      expect(toc.length, greaterThanOrEqualTo(1100));
+
+      final search = OtbookSearchService();
+      await search.loadBookIndex(
+        vault: vault,
         book: MaktabahBook.syarhAlUsusFallback,
         cekBytes: cek,
+        tocEntries: toc,
       );
       final hits = search.search('فقه التحولات');
       expect(hits.length, greaterThan(20));
