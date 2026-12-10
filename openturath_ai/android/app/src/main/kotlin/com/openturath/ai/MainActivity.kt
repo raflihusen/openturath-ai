@@ -83,7 +83,7 @@ class MainActivity : FlutterActivity() {
                 }
                 "shareText" -> {
                     val text = call.argument<String>("text") ?: ""
-                    val title = call.argument<String>("title") ?: "Bagikan Modul"
+                    val title = call.argument<String>("title") ?: "Bagikan"
                     try {
                         val sendIntent = Intent().apply {
                             action = Intent.ACTION_SEND
@@ -97,6 +97,39 @@ class MainActivity : FlutterActivity() {
                         result.success(true)
                     } catch (e: Exception) {
                         result.error("SHARE_FAILED", e.message, null)
+                    }
+                }
+                "shareImage" -> {
+                    val path = call.argument<String>("path") ?: ""
+                    val text = call.argument<String>("text") ?: ""
+                    val title = call.argument<String>("title") ?: "Bagikan"
+                    if (path.isEmpty()) {
+                        result.error("INVALID_PATH", "Image path is empty", null)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        val file = java.io.File(path)
+                        val contentUri = androidx.core.content.FileProvider.getUriForFile(
+                            this,
+                            "${applicationContext.packageName}.fileprovider",
+                            file
+                        )
+                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "image/png"
+                            putExtra(Intent.EXTRA_STREAM, contentUri)
+                            if (text.isNotEmpty()) {
+                                putExtra(Intent.EXTRA_TEXT, text)
+                            }
+                            clipData = android.content.ClipData.newRawUri(title, contentUri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        val shareIntent = Intent.createChooser(sendIntent, title).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(shareIntent)
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.error("SHARE_IMAGE_FAILED", e.message, null)
                     }
                 }
                 "getRuntimeUserAgent" -> {

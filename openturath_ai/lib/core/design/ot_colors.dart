@@ -72,6 +72,17 @@ class OTColors {
   // ── 6b. Dasar bayangan dan scrim; selalu dipakai dengan alpha ──
   static const Color shadow = Color(0xFF000000);
 
+  // ── 6c. Permukaan Obsidian Monokrom (Kartu Undangan & Kartu Bagikan) ──
+  static const Color obsidianCanvas = Color(0xFF0A0A0B);
+  static const Color obsidianCard = Color(0xFF121214);
+  static const Color obsidianGlass = Color(0xFF19191C);
+  static const Color obsidianGlassElevated = Color(0xFF232327);
+  static const Color obsidianInk = Color(0xFFF7F7F5);
+  static const Color obsidianMuted = Color(0xFFA6A6AC);
+  static const Color obsidianSubtle = Color(0xFF76767D);
+  static const Color obsidianBorder = Color(0xFF2B2B30);
+  static const Color obsidianRim = Color(0xFFFFFFFF);
+
   // ── 7. Context-Aware Adaptive Helpers ──
   static Color canvas(bool isDark) => isDark ? canvasDark : canvasLight;
   static Color surface(bool isDark) => isDark ? surfaceDark : surfaceLight;

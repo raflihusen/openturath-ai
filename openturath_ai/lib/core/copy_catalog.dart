@@ -1359,9 +1359,9 @@ const copyCatalog = <String, List<String>>{
     "حُدثت بيانات المشتريات."
   ],
   "redeemAccess": [
-    "Gunakan voucher",
-    "Redeem access code",
-    "استبدال رمز الوصول"
+    "Gunakan voucher atau referral",
+    "Voucher or referral code",
+    "رمز القسيمة أو الدعوة"
   ],
   "paymentReview": ["Ringkasan pembayaran", "Payment summary", "ملخص الدفع"],
   "featuredReferences": [
@@ -1741,9 +1741,9 @@ const copyCatalog = <String, List<String>>{
     "صيغة رمز الوصول غير صحيحة."
   ],
   "ui_259e2d8b2c": [
-    "Masukkan kode voucher",
-    "Enter your access code",
-    "أدخل رمز الوصول"
+    "Masukkan kode voucher atau referral",
+    "Enter voucher or referral code",
+    "أدخل رمز القسيمة أو الدعوة"
   ],
   "ui_7db0b47a80": ["Akses aktif.", "Access activated", "فُعّل الوصول"],
   "ui_ba384f3c7f": [
@@ -1757,14 +1757,14 @@ const copyCatalog = <String, List<String>>{
     "استُخدم الرمز وفُتح الوصول إلى المطالعة."
   ],
   "ui_6f8fc6f8d5": [
-    "Gunakan voucher",
-    "Redeem access code",
-    "استخدام رمز الوصول"
+    "Gunakan voucher atau referral",
+    "Voucher or referral code",
+    "استخدام قسيمة أو رمز دعوة"
   ],
   "ui_75edf97617": [
-    "Masukkan kode voucher yang Anda miliki.",
-    "Enter your access code.",
-    "أدخل رمز الوصول الذي لديك."
+    "Masukkan kode voucher akses atau kode referral teman (OTR-...).",
+    "Enter an access voucher code or a friend's referral code (OTR-...).",
+    "أدخل رمز قسيمة الوصول أو رمز دعوة صديق (OTR-...)."
   ],
   "ui_56a2f9f730": [
     "Tutup halaman pembayaran?",
@@ -3289,9 +3289,9 @@ const copyCatalog = <String, List<String>>{
     "لم يُرصد بعد؟ اضغط على التحديث لفحص الدفع."
   ],
   "redeemEnterCode": [
-    "Masukkan kode voucher",
-    "Enter the voucher code",
-    "أدخل رمز القسيمة"
+    "Masukkan kode voucher atau referral",
+    "Enter a voucher or referral code",
+    "أدخل رمز القسيمة أو الدعوة"
   ],
   "redeemTrialActive": [
     "Masa coba untuk akses ini masih aktif. Kode coba baru dapat dipakai setelah berakhir.",

@@ -3,6 +3,7 @@ import FlutterMacOS
 
 class MainFlutterWindow: NSWindow {
   private var updaterChannel: FlutterMethodChannel?
+  private var launcherChannel: FlutterMethodChannel?
   private let fixedWidth: CGFloat = 920
 
   override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
@@ -71,6 +72,63 @@ class MainFlutterWindow: NSWindow {
         }
       case "disarmCloseInstall":
         PendingCloseInstall.clear()
+        result(true)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    launcherChannel = FlutterMethodChannel(name: "com.openturath.ai/native_launcher",
+      binaryMessenger: flutterViewController.engine.binaryMessenger)
+    launcherChannel?.setMethodCallHandler { [weak self] call, result in
+      switch call.method {
+      case "shareImage":
+        guard let args = call.arguments as? [String: Any],
+              let path = args["path"] as? String,
+              !path.isEmpty else {
+          result(FlutterError(code: "INVALID_PATH", message: "Image path is empty", details: nil))
+          return
+        }
+        let text = args["text"] as? String ?? ""
+        let fileUrl = URL(fileURLWithPath: path)
+        var items: [Any] = [fileUrl]
+        if let img = NSImage(contentsOf: fileUrl) {
+          items = [img]
+        }
+        if !text.isEmpty {
+          items.append(text)
+        }
+        DispatchQueue.main.async {
+          guard let view = self?.contentView else {
+            result(false)
+            return
+          }
+          let picker = NSSharingServicePicker(items: items)
+          let anchor = NSRect(x: view.bounds.midX - 1, y: view.bounds.midY - 1, width: 2, height: 2)
+          picker.show(relativeTo: anchor, of: view, preferredEdge: .minY)
+          result(true)
+        }
+      case "shareText":
+        let args = call.arguments as? [String: Any]
+        let text = args?["text"] as? String ?? ""
+        DispatchQueue.main.async {
+          guard let view = self?.contentView, !text.isEmpty else {
+            result(false)
+            return
+          }
+          let picker = NSSharingServicePicker(items: [text])
+          let anchor = NSRect(x: view.bounds.midX - 1, y: view.bounds.midY - 1, width: 2, height: 2)
+          picker.show(relativeTo: anchor, of: view, preferredEdge: .minY)
+          result(true)
+        }
+      case "revealInFinder":
+        guard let args = call.arguments as? [String: Any],
+              let path = args["path"] as? String,
+              !path.isEmpty else {
+          result(false)
+          return
+        }
+        let fileUrl = URL(fileURLWithPath: path)
+        NSWorkspace.shared.activateFileViewerSelecting([fileUrl])
         result(true)
       default:
         result(FlutterMethodNotImplemented)

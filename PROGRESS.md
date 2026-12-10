@@ -6,36 +6,33 @@
 
 ---
 
-## 0. Ringkasan Status Terkini (Snapshot 9 Desember 2026 — BACA INI DULU)
-- **Versi & Branch Aktif:** `feature/rekonstruksi-arsitektur-sederhana` (head: `79258134a`).
+## 0. Ringkasan Status Terkini (Snapshot 10 Desember 2026 — BACA INI DULU)
+- **Versi & Branch Aktif:** `feature/rekonstruksi-arsitektur-sederhana`.
 - **Arsitektur Produksi:** **100% VPS Mandiri (`https://maktabah.openturath.id`) + Direct Release (APK Android / DMG macOS / EXE Windows)** tanpa Google Play Store. Otoritas akun (`/api/user-status`), harga (`/api/v1/catalog/offers`), daftar agen aktif (`/api/v1/config/agents`), penugasan URL notebook (`/api/getAgentUrl`), webhook Midtrans, dan sharing/reaper 24 Master Notebook (milik `hus180402@gmail.com`) berada di VPS.
 - **Harga Produksi Resmi:**
   - **Fikih Tahawwulat** (5 AI): `Rp 299.000` (1 bln) · `Rp 1.499.000` (6 bln) · `Rp 1.999.000` (12 bln)
   - **Semua AI** (`all_specialists`, 18+ AI kecuali Fikih Tahawwulat): **`Rp 299.000`** (1 bln) · **`Rp 1.299.000`** (6 bln) · **`Rp 1.799.000`** (12 bln)
   - **1 AI Satuan** (per bidang): `Rp 49.000` (1 bln) · `Rp 249.000` (6 bln) · `Rp 499.000` (12 bln)
 
-### Task Aktif Saat Ini (Menunggu Keputusan User — JANGAN UBAH KODE SEBELUM DISETUJUI)
-1. **Redesign Kartu & Pop-up Referral di `openturath_ai/lib/screens/profile_screen.dart`:**
-   - **Konteks:** User menolak desain pop-up sebelumnya karena terlalu banyak teks, kotak bertumpuk, dan istilah *"Bonus 25%"* yang dinilai sangat rancu.
-   - **Aturan Wajib Desain Referral:**
-     - Desain harus **Monochrome Editorial** (`OTColors`, tanpa warna oranye/emas/neon), minimalis, dan berkarakter khas OpenTurath.
-     - **DILARANG** menyebut *"7 AI Khazanah Ulama gratis"* (paket ulama belum rilis).
-     - Tautan resmi mengarah ke **`https://openturath.id`** (bukan langsung `/unduh`).
-     - **Istilah "Bonus 25%" WAJIB diganti** menjadi bahasa **Ekstra Hari Akses** disertai **contoh simulasi nyata ("jika begini → maka dapatnya")**.
-   - **Fakta Mekanisme Referral di Backend Saat Ini (`backend/prod/constants.py`, `fulfillment.py`, `main.py`, `reaper_worker.py`):**
-     - **TIDAK ada uang tunai & TIDAK memotong tagihan bayar Midtrans.** Semua imbalan berujung pada **ekstra hari akses**.
-     - **Sahabat (pembeli pertama):** `+7 hari` (1 bln), `+14 hari` (6 bln), `+30 hari` (1 thn).
-     - **Pengajak (cair otomatis 7 hari pasca-bayar, maks. 12 undangan/tahun):**
-       - Jika sedang langganan aktif (`direct_extend`): `floor((25% × harga sahabat) ÷ tarif harian paket pengajak)`, dibatasi `1` s/d `7/14/30 hari`. *(Contoh: pengajak Semua AI & sahabat beli Semua AI 1 Bln Rp 299.000 → pengajak dapat `+7 hari`).*
-       - Jika belum berlangganan (`credit_idr`): `25% × harga sahabat` (mis. `Rp 74.750` untuk 1 Bln Semua AI; `Rp 449.750` untuk 1 Thn) disimpan selama 365 hari, lalu dikonversi menjadi **ekstra hari** saat pengajak checkout dengan `use_referral_credit = 1`.
-       - Jika akun VIP (`vip_noop`): hanya sahabat yang mendapat ekstra hari.
-   - **Mockup & Aset yang Sudah Dibuat (di folder artifact percakapan sebelumnya):**
-     - `referral_opsi_1.png` (*The Scholar's Folio* — ilustrasi mihrab & lentera + tabel simulasi 2 paket)
-     - `referral_opsi_2.png` (*The Scholar Pass* — kartu pas eksklusif + skema "Jika begini → Maka dapatnya")
-     - `referral_opsi_3.png` (*Alur Risalah Terbuka* — ilustrasi pita segel + alur 3 langkah)
-   - **Langkah Berikutnya untuk AI Baru:** Konfirmasi ke user apakah aturan backend tetap (ekstra hari) atau diubah (diskon rupiah langsung di Midtrans), perjelas copywriting tanpa *"Bonus 25%"*, lalu setelah user memilih opsi desain, terapkan ke `profile_screen.dart` dan rebuild lokal (APK/DMG) bila diminta.
+### Task Aktif Saat Ini
+1. **Redesign Kartu, Penyatuan Input Voucher & Referral, & Live-Preview Share Kartu PNG Referral (SELESAI — 10 Desember 2026):**
+   - **Token Desain Obsidian (`openturath_ai/lib/core/design/ot_colors.dart`):** Menambahkan palet monokrom obsidian terstandarisasi (`obsidianCanvas`, `obsidianCard`, `obsidianGlass`, `obsidianGlassElevated`, `obsidianInk`, `obsidianMuted`, `obsidianSubtle`, `obsidianBorder`, `obsidianRim`) tanpa warna oranye/emas/neon.
+   - **Widget Referral Baru (`openturath_ai/lib/widgets/referral_widgets.dart` & `lib/screens/profile_screen.dart`):**
+     - **Kartu Pengaturan (`ReferralSpotlightCard`):** Kartu obsidian sudut melengkung lebar dengan **logo asli `OpenTurathMark`**, pola geometris Rub el Hizb halus, top specular rim light, chip kode, dan tombol panah bulat.
+     - **Modal Detail ("Undang Teman" / `showReferralDetailModal`):** Kartu pas kode obsidian (`Salin`, `Ubah` 1x, tampilan progresif kuota: `openturath.id` saat `0`, jumlah teman saat `1..9`, dan `Kuota bonus tahun ini: used/12` saat `>= 10` sehingga `0/12` disembunyikan), blok **"Contoh Nyata"** (1 Bulan → `+7 hari`, 6 Bulan → `+14 hari`, 1 Tahun → `+30 hari`), tanpa kata *"sahabat"* maupun *"Bonus 25%"*, serta tombol **"Bagikan Kartu & Pesan"** dan **"Salin teks saja"**.
+     - **Modal Live-Preview "Bagikan" (`showReferralShareModal` & `ReferralShareCard`):** Pratinjau langsung kartu PNG via `RepaintBoundary` (logo asli `OpenTurathMark`, tagline *"AI Islami paling komprehensif di dunia"*, *"23+ Bidang Ilmu"*, bento 2 kolom `KODE SAYA` & `TAMBAHAN HARI`, 5 ikon cakupan *Di Dalam OpenTurath*, footer `openturath.id`), saklar **`Tampilkan nama`**, tombol **`Bagikan`**, **`Simpan gambar`**, dan **`Salin teks`**.
+   - **Penyatuan Input Voucher & Referral (`lib/widgets/redeem_code_sheet.dart`, `lib/screens/subscription_screen.dart`, `lib/screens/profile_screen.dart`, `lib/core/copy_catalog.dart`):**
+     - Satu pintu input di Profil maupun Langganan (*"Gunakan voucher atau referral"* — *"Masukkan kode voucher akses atau kode referral teman (OTR-...)."*).
+     - Otomatis mendeteksi awalan `OTR-` untuk validasi & penyimpanan referral (`savePendingReferralCode` / `loadPendingReferralCode`) dan menukar kode non-`OTR-` sebagai voucher akses; tombol duplikat `top-referral-code-button` di `SubscriptionScreen` dihapus.
+   - **Berbagi Gambar + Pesan Native (`lib/services/referral_share_helper.dart`, `MainActivity.kt`, `file_paths.xml`, `MainFlutterWindow.swift`):**
+     - **Android:** `FileProvider` (`cache-path` `shared_cards/`) + `Intent.ACTION_SEND` (`image/png`, `EXTRA_STREAM`, `EXTRA_TEXT`).
+     - **macOS:** `NSSharingServicePicker` (gambar `NSImage` + caption teks) dan `revealInFinder`.
+     - **Windows/Linux/Web Fallback:** Simpan PNG + salin teks ke clipboard / fallback WhatsApp.
+   - **Copywriting Natural (`lib/services/referral_service.dart`):** `buildInviteMessage` (ID/EN/AR) diringkas dan dibuat natural sesuai arahan pengguna, mengarah ke `https://openturath.id`.
+   - **Pengujian (`test/profile_referral_and_subscription_ui_test.dart`):** Diperbarui untuk menguji penyembunyian `0/12`, penyatuan modal voucher & referral di `SubscriptionScreen`, modal `Contoh Nyata`, live-preview `Bagikan`, dan `buildInviteMessage`.
+   - **Mekanisme Backend:** Tetap utuh berbasis **ekstra hari akses** dengan batas rolling 365 hari `REFERRAL_MAX_ROLLING_365D = 12` (tanpa memotong tagihan Midtrans).
 
-2. **Rencana Rilis Linux & GitHub Actions (Ditunda setelah UI referral beres):**
+2. **Rencana Rilis Linux & GitHub Actions (Agenda Berikutnya):**
    - GitHub Actions hanya untuk **Windows + Linux** (macOS DMG & Android APK tetap dibuild lokal di Mac).
    - Format utama Ubuntu 22.04/24.04 adalah **`.deb` + repo APT bertanda tangan** (AppImage + FUSE bentrok dengan sandbox userns Ubuntu 24.04).
    - Wajib melewati **Gate Fase 0** terlebih dahulu (uji login Google di CEF / WebKitGTK / WPE / Companion, 2FA, passkey, keyboard Arab, 5 tab di RAM 4 GB, dan verifikasi `clearSession()`).

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'auth_service.dart';
 
 class ReferralHistoryItem {
@@ -155,6 +156,56 @@ class ReferralService {
   }
 
   static const String officialWebsiteUrl = 'https://openturath.id';
+  static const String _pendingCodeKey = 'pending_referral_code';
+  static const String _pendingReferrerNameKey = 'pending_referral_referrer_name';
+  static String? _cachedPendingCode;
+  static String _cachedPendingReferrerName = '';
+
+  static Future<void> savePendingReferralCode(
+    String code, {
+    String referrerName = '',
+  }) async {
+    final clean = code.trim().toUpperCase();
+    if (clean.isEmpty) return;
+    _cachedPendingCode = clean;
+    _cachedPendingReferrerName = referrerName.trim();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_pendingCodeKey, clean);
+      await prefs.setString(_pendingReferrerNameKey, _cachedPendingReferrerName);
+    } catch (_) {}
+  }
+
+  static Future<({String code, String referrerName})?>
+      loadPendingReferralCode() async {
+    if (_cachedPendingCode != null && _cachedPendingCode!.isNotEmpty) {
+      return (
+        code: _cachedPendingCode!,
+        referrerName: _cachedPendingReferrerName,
+      );
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = (prefs.getString(_pendingCodeKey) ?? '').trim().toUpperCase();
+      if (saved.isNotEmpty) {
+        final name = (prefs.getString(_pendingReferrerNameKey) ?? '').trim();
+        _cachedPendingCode = saved;
+        _cachedPendingReferrerName = name;
+        return (code: saved, referrerName: name);
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  static Future<void> clearPendingReferralCode() async {
+    _cachedPendingCode = null;
+    _cachedPendingReferrerName = '';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_pendingCodeKey);
+      await prefs.remove(_pendingReferrerNameKey);
+    } catch (_) {}
+  }
 
   static String buildInviteMessage({
     required String code,
@@ -165,29 +216,23 @@ class ReferralService {
     final hasCode = cleanCode.isNotEmpty;
     if (language == 'ar') {
       if (!hasCode) {
-        return 'تعرّف على OpenTurath AI — تطبيق يساعدك في البحث والقراءة من كتب التراث والمذاهب بمراجعها وعباراتها الأصلية.\n'
-            'يمكنك الاطلاع على التفاصيل والتحميل عبر الموقع الرسمي:\n$officialWebsiteUrl';
+        return 'جرّب OpenTurath AI، أشمل ذكاء اصطناعي إسلامي للبحث في كتب التراث، مع النصوص والمراجع الأصلية وبأعلى جودة في الإجابات:\n$officialWebsiteUrl';
       }
-      return 'تعرّف على OpenTurath AI — تطبيق يساعدك في البحث والقراءة من كتب التراث والمذاهب بمراجعها وعباراتها الأصلية.\n'
-          'اطّلع عليه وحمّل التطبيق من الموقع الرسمي:\n$officialWebsiteUrl\n\n'
-          'وإذا رغبت بالاشتراك لاحقًا، يمكنك استخدام رمز الدعوة $cleanCode للحصول على +٧ إلى +٣٠ يومًا إضافيًا.';
+      return 'جرّب OpenTurath AI، أشمل ذكاء اصطناعي إسلامي للبحث في كتب التراث، مع النصوص والمراجع الأصلية وبأعلى جودة في الإجابات:\n$officialWebsiteUrl\n\n'
+          'استخدم رمزي $cleanCode عند أول اشتراك لتحصل على 7 إلى 30 يومًا إضافيًا.';
     }
     if (language == 'en') {
       if (!hasCode) {
-        return 'Check out OpenTurath AI — a focused companion for exploring classical Islamic turats books across madhhabs with real sources and Arabic texts.\n'
-            'Learn more and get the app at:\n$officialWebsiteUrl';
+        return 'Try OpenTurath AI, the most comprehensive Islamic AI for researching classical texts, complete with original Arabic citations and top-quality answers:\n$officialWebsiteUrl';
       }
-      return 'Check out OpenTurath AI — a focused companion for exploring classical Islamic turats books across madhhabs with real sources and Arabic texts.\n'
-          'Explore and download it at:\n$officialWebsiteUrl\n\n'
-          'If you subscribe for the first time, apply my referral code $cleanCode for +7 to +30 extra days.';
+      return 'Try OpenTurath AI, the most comprehensive Islamic AI for researching classical texts, complete with original Arabic citations and top-quality answers:\n$officialWebsiteUrl\n\n'
+          'Use my code $cleanCode on your first subscription to get 7 to 30 extra days.';
     }
     if (!hasCode) {
-      return 'Kenalan sama OpenTurath AI yuk — aplikasi buat menelusuri kitab-kitab turats lintas mazhab lengkap dengan rujukan kitab dan ibarah aslinya.\n'
-          'Cek info lengkap dan unduh aplikasinya di sini:\n$officialWebsiteUrl';
+      return 'Coba OpenTurath AI, AI Islami paling komprehensif buat bantu cari rujukan kitab, lengkap dengan teks ibarah dan kualitas jawaban terbaik:\n$officialWebsiteUrl';
     }
-    return 'Kenalan sama OpenTurath AI yuk — aplikasi buat menelusuri kitab-kitab turats lintas mazhab lengkap dengan rujukan kitab dan ibarah aslinya.\n'
-        'Lihat info lengkap & unduh aplikasinya lewat situs resmi:\n$officialWebsiteUrl\n\n'
-        'Kalau nanti mau berlangganan pertama kali, pakai kode undangan saya $cleanCode ya biar dapat bonus +7 sampai +30 hari.';
+    return 'Coba OpenTurath AI, AI Islami paling komprehensif buat bantu cari rujukan kitab, lengkap dengan teks ibarah dan kualitas jawaban terbaik:\n$officialWebsiteUrl\n\n'
+        'Kalau mau langganan, pakai kode $cleanCode biar dapat tambahan 7 sampai 30 hari akses.';
   }
 
   static String _resolveActiveEmail() {
@@ -307,7 +352,7 @@ class ReferralService {
         return ReferralValidationResult(
           valid: true,
           code: (data['code'] ?? code).toString(),
-          referrerFirstName: (data['referrer_first_name'] ?? 'Sahabat').toString(),
+          referrerFirstName: (data['referrer_first_name'] ?? 'Teman').toString(),
           bonusDays: (data['bonus_days'] as num?)?.toInt() ?? 7,
         );
       }
