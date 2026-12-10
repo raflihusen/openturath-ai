@@ -217,6 +217,9 @@ jobs:
     needs: validate
     name: Build Linux x86_64 (DEB + AppImage)
     runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
     container:
       image: ubuntu:22.04
       options: --user root
@@ -229,7 +232,7 @@ jobs:
             ca-certificates curl git jq unzip xz-utils zip file \
             clang cmake ninja-build pkg-config \
             libgtk-3-dev liblzma-dev libnss3-dev libgbm-dev libxkbcommon-dev \
-            libglu1-mesa-dev libgl1-mesa-dri mesa-utils xvfb \
+            libglu1-mesa-dev libgl1-mesa-dri mesa-utils xvfb xauth \
             dpkg-dev desktop-file-utils appstream zenity
 
       - name: Checkout repository
