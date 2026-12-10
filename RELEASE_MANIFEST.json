@@ -1,47 +1,37 @@
 {
   "version": "2.0.0",
-  "buildNumber": 91,
-  "versionFull": "2.0.0+91",
-  "buildTimestamp": "2026-11-16T04:08:16+00:00",
-  "sha256": "33684058b3ce9b01ee601542539b92ab8639100a09c893ca5639abe7f109211c",
-  "fileSizeBytes": 28953076,
-  "apkArtifacts": [
-    "openturath.apk",
-    "website/dist/openturath.apk",
-    "openturath_ai/public/openturath.apk"
-  ],
-  "verification": {
-    "gradleBuildStatus": "SUCCESS (100%)",
-    "targetPlatform": "android-arm64",
-    "speedMode": "Turbo M1 Max (Parallel 8 Workers, 4GB JVM)",
-    "daemonStopped": true
-  },
-  "fileSizeMb": "27.61 MB",
+  "buildNumber": 93,
+  "versionFull": "2.0.0+93",
+  "buildTimestamp": "2026-12-11T00:48:00+03:00",
+  "sha256": "e420a7ddbf6ec4ef6f498cda58da2678237b8bf793bed8e8191a0c55e45e6d2d",
+  "fileSizeBytes": 77600000,
+  "fileSizeMb": "74.0 MB",
+  "fileName": "OpenTurath_AI_Android.apk",
   "targetPlatform": "android-arm64",
-  "architecture": "arm64-v8a (Modern 64-bit Android)",
   "dmg": {
-    "sha256": "e144b1e0bef77e93773c849800a22994587229af1f044a480f495fd8e7bb23c9",
-    "fileSizeBytes": 51698820,
-    "fileSizeMb": "49.30 MB",
+    "sha256": "40f770a3b3d4a3c1818ab33ce84d2069ea991745eb72c97e38a1febee1ff8807",
+    "fileSizeBytes": 55479618,
+    "fileSizeMb": "53.0 MB",
     "fileName": "OpenTurath_AI_macOS.dmg",
     "platform": "macOS (Universal arm64 + x86_64)"
   },
   "windows": {
     "installer": {
       "fileName": "OpenTurath_AI_Windows_Setup.exe",
-      "sha256": "624d21e684b62631786f854c11bd9e443470570df10d842b1534d5ecece2fb8b",
-      "fileSizeBytes": 55672559,
-      "fileSizeMb": "53.09 MB",
+      "sha256": "5812b4d7b1a924a47d9b1995f0388abbd4b824fb7f44d71d9f796aacd7051f95",
+      "fileSizeBytes": 58440157,
+      "fileSizeMb": "55.7 MB",
       "type": "Standalone Flutter UI + Inno Setup Engine"
     },
-    "portableZip": {
-      "fileName": "OpenTurath_AI_Windows.zip",
-      "sha256": "58a7aaaf1f16b56433bbd23f0e6c757059ce310e44d4f798037fa03f99a990bd",
-      "fileSizeBytes": 23910726,
-      "fileSizeMb": "22.80 MB"
-    },
-    "platform": "Windows 10 / 11 64-bit (x64 & ARM64)",
-    "verification": "MSVC Visual Studio 2022 + Inno Setup SUCCESS"
+    "platform": "Windows 10 / 11 64-bit (x64 & ARM64)"
   },
-  "fileName": "openturath.apk"
+  "linux": {
+    "deb": {
+      "fileName": "OpenTurath_AI_Linux_amd64.deb",
+      "sha256": "94da5d75d42e1101a3d91e251f782751966ac2c19f94045c899b59794ff8d11c",
+      "fileSizeBytes": 21765258,
+      "fileSizeMb": "20.8 MB"
+    },
+    "platform": "Linux x86_64 (.deb / AppImage / tar.gz)"
+  }
 }
