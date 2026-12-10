@@ -33,6 +33,7 @@ import 'firebase_options.dart';
 
 import 'core/app_config.dart';
 import 'core/constants.dart';
+import 'core/windows_http_overrides.dart';
 import 'services/auth_service.dart';
 import 'widgets/vip_exclusive_dialog.dart';
 import 'core/app_transition.dart';
@@ -83,6 +84,7 @@ void _configureAfterFirebaseInit() {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await WindowsHttpOverrides.install();
   WidgetsBinding.instance.addPostFrameCallback((_) {
     unawaited(DesktopUpdateInstaller.confirmStartup());
   });
