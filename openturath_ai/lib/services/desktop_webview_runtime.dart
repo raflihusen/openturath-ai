@@ -40,7 +40,7 @@ class DesktopWebViewRuntime {
         folders.add(supportProfile);
       }
     } catch (_) {}
-    // 3. Fallback terakhir ke Temp lokal jika folder AppData diblokir antivirus.
+    // 3. Fallback ke Temp lokal jika folder AppData diblokir antivirus.
     try {
       final tempProfile =
           p.join(Directory.systemTemp.path, 'openturath_ai_webview2');
@@ -48,7 +48,16 @@ class DesktopWebViewRuntime {
         folders.add(tempProfile);
       }
     } catch (_) {}
-    // 4. Default WebView2 UDF (null) bila seluruh folder kustom gagal.
+    // 4. Fallback ke jalur murni ASCII (%PUBLIC%) bila nama pengguna Windows
+    //    memuat karakter non-ASCII (misalnya Arab) yang memicu galat UDF.
+    final publicDir = Platform.environment['PUBLIC'];
+    if (publicDir != null && publicDir.trim().isNotEmpty) {
+      final publicProfile = p.join(publicDir.trim(), 'OpenTurathAI', 'webview2');
+      if (!folders.contains(publicProfile)) {
+        folders.add(publicProfile);
+      }
+    }
+    // 5. Default WebView2 UDF (null) bila seluruh folder kustom gagal.
     folders.add(null);
     return folders;
   }
@@ -101,6 +110,7 @@ class DesktopWebViewRuntime {
     problem = null;
     lastErrorDetail = null;
     isWebView2Missing = false;
+    String? detectedVersion;
     try {
       final version = await WebViewEnvironment.getAvailableVersion()
           .timeout(const Duration(seconds: 10));
@@ -111,6 +121,7 @@ class DesktopWebViewRuntime {
         _notifyStateChanged();
         return;
       }
+      detectedVersion = version;
       try {
         final supported = await _managerChannel
             .invokeMethod<bool>('isSupported', const <String, dynamic>{})
@@ -154,10 +165,13 @@ class DesktopWebViewRuntime {
       final errText = e.toString();
       isWebView2Missing = errText.contains('0x80070002') ||
           errText.toLowerCase().contains('file not found');
-      lastErrorDetail = errText.length > 180
-          ? '${errText.substring(0, 180)}…'
-          : errText;
-      debugPrint('[DesktopWebViewRuntime] prepare failed: $e');
+      final prefix =
+          detectedVersion != null ? 'WebView2 $detectedVersion | ' : '';
+      final fullDetail = '$prefix$errText';
+      lastErrorDetail = fullDetail.length > 220
+          ? '${fullDetail.substring(0, 220)}…'
+          : fullDetail;
+      debugPrint('[DesktopWebViewRuntime] prepare failed: $fullDetail');
       problem = isWebView2Missing
           ? 'Pasang Microsoft Edge WebView2 Runtime untuk membuka ruang percakapan di aplikasi.'
           : 'Ruang web belum dapat disiapkan. Periksa izin penyimpanan aplikasi atau coba lagi.';

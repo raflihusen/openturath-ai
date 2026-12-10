@@ -26,7 +26,7 @@ namespace flutter_inappwebview_plugin
     WebViewEnvironment(const FlutterInappwebviewWindowsPlugin* plugin, const std::string& id);
     ~WebViewEnvironment();
 
-    void create(const std::unique_ptr<WebViewEnvironmentSettings> settings, const std::function<void(HRESULT)> completionHandler);
+    void create(const std::unique_ptr<WebViewEnvironmentSettings> settings, const std::function<void(HRESULT, const std::string&)> completionHandler);
     wil::com_ptr<ICoreWebView2Environment> getEnvironment()
     {
       return environment_;

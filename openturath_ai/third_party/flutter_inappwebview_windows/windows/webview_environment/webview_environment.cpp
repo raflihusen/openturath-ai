@@ -15,25 +15,30 @@ namespace flutter_inappwebview_plugin
     channelDelegate(std::make_unique<WebViewEnvironmentChannelDelegate>(this, plugin->registrar->messenger()))
   {}
 
-  void WebViewEnvironment::create(const std::unique_ptr<WebViewEnvironmentSettings> settings, const std::function<void(HRESULT)> completionHandler)
+  void WebViewEnvironment::create(const std::unique_ptr<WebViewEnvironmentSettings> settings, const std::function<void(HRESULT, const std::string&)> completionHandler)
   {
     if (!plugin || !plugin->webViewEnvironmentManager) {
       if (completionHandler) {
-        completionHandler(E_FAIL);
+        completionHandler(E_FAIL, "plugin_null");
       }
       return;
     }
 
     auto hwnd = plugin->webViewEnvironmentManager->getHWND();
-    if (!hwnd) {
-      if (completionHandler) {
-        completionHandler(E_FAIL);
-      }
-      return;
-    }
 
-    auto options = Make<CoreWebView2EnvironmentOptions>();
-    if (settings) {
+    // Only instantiate CoreWebView2EnvironmentOptions when custom options are
+    // actually requested; otherwise pass nullptr so older WebView2 Runtimes on
+    // Windows 10 are not rejected by SDK-baked option defaults.
+    const bool hasCustomOptions = settings && (
+      settings->additionalBrowserArguments.has_value() ||
+      settings->allowSingleSignOnUsingOSPrimaryAccount.has_value() ||
+      settings->language.has_value() ||
+      settings->targetCompatibleBrowserVersion.has_value() ||
+      settings->customSchemeRegistrations.has_value());
+
+    ComPtr<CoreWebView2EnvironmentOptions> options;
+    if (hasCustomOptions) {
+      options = Make<CoreWebView2EnvironmentOptions>();
       if (settings->additionalBrowserArguments.has_value()) {
         options->put_AdditionalBrowserArguments(utf8_to_wide(settings->additionalBrowserArguments.value()).c_str());
       }
@@ -56,22 +61,46 @@ namespace flutter_inappwebview_plugin
       }
     }
 
+    std::wstring browserFolderW;
+    PCWSTR browserFolderPtr = nullptr;
+    if (settings && settings->browserExecutableFolder.has_value() && !settings->browserExecutableFolder.value().empty()) {
+      browserFolderW = utf8_to_wide(settings->browserExecutableFolder.value());
+      browserFolderPtr = browserFolderW.c_str();
+    }
+
+    std::wstring userDataFolderW;
+    PCWSTR userDataFolderPtr = nullptr;
+    if (settings && settings->userDataFolder.has_value() && !settings->userDataFolder.value().empty()) {
+      userDataFolderW = utf8_to_wide(settings->userDataFolder.value());
+      userDataFolderPtr = userDataFolderW.c_str();
+    }
+
     auto alive = alive_;
     auto hr = CreateCoreWebView2EnvironmentWithOptions(
-      settings && settings->browserExecutableFolder.has_value() ? utf8_to_wide(settings->browserExecutableFolder.value()).c_str() : nullptr,
-      settings && settings->userDataFolder.has_value() ? utf8_to_wide(settings->userDataFolder.value()).c_str() : nullptr,
+      browserFolderPtr,
+      userDataFolderPtr,
       options.Get(),
       Callback<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler>(
         [this, alive, hwnd, completionHandler](HRESULT result, wil::com_ptr<ICoreWebView2Environment> environment) -> HRESULT
         {
           if (!*alive) {
             if (completionHandler) {
-              completionHandler(E_ABORT);
+              completionHandler(E_ABORT, "env_cb_disposed");
             }
             return S_OK;
           }
           if (succeededOrLog(result) && environment) {
             environment_ = std::move(environment);
+
+            // If helper HWND is unavailable, still succeed with the valid
+            // ICoreWebView2Environment; InAppWebView creates its own controller
+            // and CookieManager falls back to active WebViews.
+            if (!hwnd) {
+              if (completionHandler) {
+                completionHandler(S_OK, "");
+              }
+              return S_OK;
+            }
 
             auto hr = environment_->CreateCoreWebView2Controller(hwnd, Callback<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler>(
               [this, alive, completionHandler](HRESULT result, wil::com_ptr<ICoreWebView2Controller> controller) -> HRESULT
@@ -81,7 +110,7 @@ namespace flutter_inappwebview_plugin
                     controller->Close();
                   }
                   if (completionHandler) {
-                    completionHandler(E_ABORT);
+                    completionHandler(E_ABORT, "ctrl_cb_disposed");
                   }
                   return S_OK;
                 }
@@ -90,24 +119,26 @@ namespace flutter_inappwebview_plugin
                   webViewController_->get_CoreWebView2(&webView_);
                   webViewController_->put_IsVisible(false);
                 }
+                // Never discard a valid ICoreWebView2Environment if the hidden
+                // utility controller fails on this system.
                 if (completionHandler) {
-                  completionHandler(controller ? result : E_FAIL);
+                  completionHandler(S_OK, "");
                 }
                 return S_OK;
               }).Get());
 
             if (failedAndLog(hr) && completionHandler) {
-              completionHandler(hr);
+              completionHandler(S_OK, "");
             }
           }
           else if (completionHandler) {
-            completionHandler(FAILED(result) ? result : E_FAIL);
+            completionHandler(FAILED(result) ? result : E_FAIL, "env_cb");
           }
           return S_OK;
         }).Get());
 
     if (failedAndLog(hr) && completionHandler) {
-      completionHandler(hr);
+      completionHandler(hr, "env_call");
     }
   }
 

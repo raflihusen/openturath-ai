@@ -1,3 +1,4 @@
+#include <cstdio>
 #include <DispatcherQueue.h>
 #include <flutter/method_channel.h>
 #include <flutter/standard_method_codec.h>
@@ -17,14 +18,34 @@ namespace flutter_inappwebview_plugin
   {
     windowClass_.lpszClassName = WebViewEnvironmentManager::CLASS_NAME;
     windowClass_.lpfnWndProc = &DefWindowProc;
+    windowClass_.hInstance = GetModuleHandle(nullptr);
 
     RegisterClass(&windowClass_);
 
-    hwnd_ = CreateWindowEx(0, windowClass_.lpszClassName, L"", 0, 0,
-      0, 0, 0,
-      plugin->registrar->GetView()->GetNativeWindow(),
+    hwnd_ = getHWND();
+  }
+
+  HWND WebViewEnvironmentManager::getHWND()
+  {
+    if (hwnd_ && IsWindow(hwnd_)) {
+      return hwnd_;
+    }
+    if (!windowClass_.hInstance) {
+      windowClass_.hInstance = GetModuleHandle(nullptr);
+    }
+    hwnd_ = CreateWindowEx(0, windowClass_.lpszClassName, L"", WS_OVERLAPPED, 0,
+      0, 1, 1,
+      nullptr,
       nullptr,
       windowClass_.hInstance, nullptr);
+    if (!hwnd_ && plugin && plugin->registrar && plugin->registrar->GetView()) {
+      hwnd_ = CreateWindowEx(0, windowClass_.lpszClassName, L"", 0, 0,
+        0, 1, 1,
+        plugin->registrar->GetView()->GetNativeWindow(),
+        nullptr,
+        windowClass_.hInstance, nullptr);
+    }
+    return hwnd_;
   }
 
   void WebViewEnvironmentManager::HandleMethodCall(const flutter::MethodCall<flutter::EncodableValue>& method_call,
@@ -66,7 +87,7 @@ namespace flutter_inappwebview_plugin
     auto* envPtr = webViewEnvironment.get();
     webViewEnvironments.insert_or_assign(id, std::move(webViewEnvironment));
     envPtr->create(std::move(settings),
-      [this, alive, id, result_](HRESULT errorCode)
+      [this, alive, id, result_](HRESULT errorCode, const std::string& stage)
       {
         if (!*alive) {
           result_->Error("0", "WebViewEnvironmentManager disposed");
@@ -76,7 +97,14 @@ namespace flutter_inappwebview_plugin
           result_->Success(true);
         }
         else {
-          result_->Error("0", "Cannot create WebViewEnvironment: " + getHRMessage(errorCode));
+          char hrHex[32];
+          snprintf(hrHex, sizeof(hrHex), "0x%08lX", static_cast<unsigned long>(errorCode));
+          std::string msg = "Cannot create WebViewEnvironment";
+          if (!stage.empty()) {
+            msg += " [" + stage + " " + std::string(hrHex) + "]";
+          }
+          msg += ": " + getHRMessage(errorCode);
+          result_->Error("0", msg);
           if (map_contains(webViewEnvironments, id)) {
             webViewEnvironments.erase(id);
           }
@@ -86,7 +114,7 @@ namespace flutter_inappwebview_plugin
 
   void WebViewEnvironmentManager::createOrGetDefaultWebViewEnvironment(const std::function<void(WebViewEnvironment*)> completionHandler)
   {
-    if (defaultEnvironment_ && defaultEnvironmentReady_ && defaultEnvironment_->getWebView()) {
+    if (defaultEnvironment_ && defaultEnvironmentReady_ && defaultEnvironment_->getEnvironment()) {
       if (completionHandler) {
         completionHandler(defaultEnvironment_.get());
       }
@@ -105,7 +133,7 @@ namespace flutter_inappwebview_plugin
     defaultEnvironmentReady_ = false;
     defaultEnvironment_ = std::make_unique<WebViewEnvironment>(plugin, "-1");
     auto alive = alive_;
-    defaultEnvironment_->create(nullptr, [this, alive](HRESULT errorCode)
+    defaultEnvironment_->create(nullptr, [this, alive](HRESULT errorCode, const std::string& /*stage*/)
       {
         if (!*alive) {
           return;
@@ -114,7 +142,7 @@ namespace flutter_inappwebview_plugin
         auto callbacks = std::move(defaultEnvironmentPendingCallbacks_);
         defaultEnvironmentPendingCallbacks_.clear();
 
-        if (succeededOrLog(errorCode) && defaultEnvironment_ && defaultEnvironment_->getWebView()) {
+        if (succeededOrLog(errorCode) && defaultEnvironment_ && defaultEnvironment_->getEnvironment()) {
           defaultEnvironmentReady_ = true;
           for (auto& cb : callbacks) {
             if (cb) {
@@ -163,5 +191,6 @@ namespace flutter_inappwebview_plugin
     if (hwnd_) {
       DestroyWindow(hwnd_);
     }
+    UnregisterClass(windowClass_.lpszClassName, windowClass_.hInstance);
   }
 }
