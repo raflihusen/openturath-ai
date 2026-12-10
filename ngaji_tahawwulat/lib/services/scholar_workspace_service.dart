@@ -244,18 +244,21 @@ class MatanSyarhLinkResult {
   });
 }
 
-/// Pemetaan dua arah antara Matan `al_usus_wal_munthalaqat` dan Syarah `syarh_al_usus`.
+/// Pemetaan dua arah antara Matan `al_usus_wal_munthalaqat` (469 hal) dan Syarah `syarh_al_usus` (1.207 hal).
 abstract final class MatanSyarhLinker {
   static const String matanId = 'al_usus_wal_munthalaqat';
   static const String syarhId = 'syarh_al_usus';
+  static const int _matanTotalPages = 469;
+  static const int _syarhTotalPages = 1207;
 
   static const List<({int matanPage, int syarhPage, String label})> _anchors = [
-    (matanPage: 1, syarhPage: 1, label: 'Muqaddimah & Khutbah Kitab'),
-    (matanPage: 14, syarhPage: 68, label: 'Al-Asas al-Awwal — Konsep Tahawulat'),
-    (matanPage: 26, syarhPage: 162, label: 'Al-Asas ats-Tsani — Al-Rukn al-Rabi\''),
-    (matanPage: 40, syarhPage: 274, label: 'Al-Asas ats-Tsalits — Al-Ghusya\'iyyah'),
-    (matanPage: 56, syarhPage: 392, label: 'Al-Asas ar-Rabi\' — Fiqh al-Mawaqif'),
-    (matanPage: 72, syarhPage: 510, label: 'Al-Munthalaqat al-\'Ilmiyyah'),
+    (matanPage: 1, syarhPage: 4, label: 'Muqaddimah & Khutbah Kitab'),
+    (matanPage: 25, syarhPage: 60, label: 'Ta\'rif Fiqh at-Tahawwulat'),
+    (matanPage: 68, syarhPage: 112, label: 'Al-Rukn al-Rabi\' & Hadits Jibril'),
+    (matanPage: 140, syarhPage: 302, label: 'Sunnah al-Mawaqif & Sunnah ad-Dalalah'),
+    (matanPage: 215, syarhPage: 556, label: 'Al-Alamat al-Wustha & Marhalah al-Ghutsa\'iyyah'),
+    (matanPage: 315, syarhPage: 814, label: 'Al-Alamat as-Sughra & Mawqif al-Muslim'),
+    (matanPage: 365, syarhPage: 890, label: 'Al-Alamat al-Kubra & Akhir Zaman'),
   ];
 
   static bool isPairedBook(String bookId) =>
@@ -272,11 +275,11 @@ abstract final class MatanSyarhLinker {
       }
     }
     final ratio = fromMatan
-        ? (currentPdfPage / 96.0).clamp(0.0, 1.0)
-        : (currentPdfPage / 667.0).clamp(0.0, 1.0);
+        ? (currentPdfPage / _matanTotalPages).clamp(0.0, 1.0)
+        : (currentPdfPage / _syarhTotalPages).clamp(0.0, 1.0);
     final estPage = fromMatan
-        ? math.max(best.syarhPage, (ratio * 667).round()).clamp(1, 667)
-        : math.max(best.matanPage, (ratio * 96).round()).clamp(1, 96);
+        ? math.max(best.syarhPage, (ratio * _syarhTotalPages).round()).clamp(1, _syarhTotalPages)
+        : math.max(best.matanPage, (ratio * _matanTotalPages).round()).clamp(1, _matanTotalPages);
 
     return MatanSyarhLinkResult(
       sourceBookId: bookId,

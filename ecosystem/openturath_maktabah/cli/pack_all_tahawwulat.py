@@ -960,14 +960,19 @@ def main() -> None:
                 cover_file = out_dir / f"{spec.book_id}_v{book_version}_cover.webp"
                 shutil.copy2(existing_flutter_cover, cover_file)
             else:
-                syarh_v1_cover = out_dir / "syarh_al_usus_v1_cover.webp"
-                if spec.book_id == "syarh_al_usus" and syarh_v1_cover.exists():
+                syarh_final_png = Path(
+                    "/Users/apple/Downloads/Syarh_al-Usus_Darul_Minhaj_Final/غلاف_أمامي_شرح_الأسس_والمنطلقات_300DPI.png"
+                )
+                if spec.book_id == "syarh_al_usus" and syarh_final_png.exists():
                     cover_file = out_dir / f"{spec.book_id}_v{book_version}_cover.webp"
-                    shutil.copy2(syarh_v1_cover, cover_file)
-                    im = Image.open(cover_file).convert("RGB")
+                    im_src = Image.open(syarh_final_png).convert("RGB")
+                    hi = im_src.copy()
+                    hi.thumbnail((720, 1080), Image.Resampling.LANCZOS)
+                    hi.save(str(cover_file), format="WEBP", quality=88, method=6)
                     flutter_cover_dir.mkdir(parents=True, exist_ok=True)
-                    im.thumbnail((560, 800), Image.Resampling.LANCZOS)
-                    im.save(str(existing_flutter_cover), format="WEBP", quality=88, method=6)
+                    lo = im_src.copy()
+                    lo.thumbnail((560, 800), Image.Resampling.LANCZOS)
+                    lo.save(str(existing_flutter_cover), format="WEBP", quality=90, method=6)
                 else:
                     cover_file, _ = build_cover_assets(
                         doc=doc,
@@ -977,16 +982,20 @@ def main() -> None:
                         flutter_cover_dir=flutter_cover_dir,
                     )
 
-            # 2. Teks bersih Word per halaman -> HANYA ke server FTS vault & HMAC-SSE buta
+            # 2. Teks bersih Word/Markdown per halaman -> HANYA ke server FTS vault & HMAC-SSE buta
             if spec.book_id == "syarh_al_usus":
-                # Ambil teks bersih halaman dari arsip Markdown Syarh al-Usus resmi bila tersedia
+                # Prioritaskan Markdown tahqiq final terbaru (cocok 1:1 dengan PDF Darul Minhaj Final)
+                md_final = Path(
+                    "/Users/apple/Downloads/Syarh_al-Usus_Darul_Minhaj_Final/شرح_الأسس_والمنطلقات_محقق.md"
+                )
                 md_canon = WORD_ROOT / "06_FIKIH_TAHAWWULAT/fikih tahawwulat/شرح الأسس والمنطلقات — النسخة النهائية (Markdown).md"
+                md_source = md_final if md_final.exists() else (md_canon if md_canon.exists() else None)
                 from app.arabic_text import build_search_and_reflow
                 search_pages, _ = build_search_and_reflow(
                     doc=doc,
                     toc_entries=toc_entries,
                     printed_page_offset=printed_offset,
-                    md_path=md_canon if md_canon.exists() else None,
+                    md_path=md_source,
                     figs_dir=None,
                 )
             else:
@@ -1156,69 +1165,97 @@ def main() -> None:
                 )
 
     if not args.audit_only and exported_catalog:
-        all_ids = [b["book_id"] for b in exported_catalog]
-        paid_ids = [b["book_id"] for b in exported_catalog if not b.get("is_free", False)]
-        bundle_meta = {
-            "bundle_id": "maktabah_tahawwulat_lengkap",
-            "title_id": "Bundel Lengkap Maktabah Fikih Tahawwulat (44 Kitab)",
-            "title_ar": "المكتبة الكاملة لفقه التحولات (٤٤ كتابًا)",
-            "title_en": "Complete Fiqh al-Tahawwulat Library Bundle (44 Books)",
-            "description_id": "Akses penuh ke kitab induk berbayar Syarh al-Usus wa al-Munthalaqat beserta koleksi 43 kitab matan, syarah, dan risalah Fikih Tahawwulat.",
-            "book_ids": all_ids,
-            "remaining_book_ids": paid_ids,
-            "price_idr": 99000,
-            "base_price_idr": 99000,
-            "regular_price_idr": 149000,
-            "is_fully_owned": False,
-        }
-        if args.register_db:
-            now = utc_now_iso()
-            with db.connect() as conn:
-                conn.execute(
-                    """
-                    INSERT INTO bundles (
-                        bundle_id, title_id, title_ar, title_en, description_id,
-                        book_ids_json, price_idr, regular_price_idr, is_active, sort_order, created_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?)
-                    ON CONFLICT(bundle_id) DO UPDATE SET
-                        title_id = excluded.title_id,
-                        title_ar = excluded.title_ar,
-                        title_en = excluded.title_en,
-                        description_id = excluded.description_id,
-                        book_ids_json = excluded.book_ids_json,
-                        price_idr = excluded.price_idr,
-                        regular_price_idr = excluded.regular_price_idr,
-                        is_active = 1
-                    """,
-                    (
-                        bundle_meta["bundle_id"],
-                        bundle_meta["title_id"],
-                        bundle_meta["title_ar"],
-                        bundle_meta["title_en"],
-                        bundle_meta["description_id"],
-                        json.dumps(all_ids),
-                        bundle_meta["price_idr"],
-                        bundle_meta["regular_price_idr"],
-                        now,
-                    ),
-                )
+        single_book_mode = bool(args.book_id)
         catalog_meta_out.parent.mkdir(parents=True, exist_ok=True)
-        catalog_payload = {
-            "books": exported_catalog,
-            "bundles": [bundle_meta],
-            "ed25519_pub_b64": "",
-        }
-        catalog_meta_out.write_text(
-            json.dumps(catalog_payload, ensure_ascii=False, indent=2),
-            encoding="utf-8",
-        )
-        print(f"Katalog metadata klien ditulis ke {catalog_meta_out} ({len(exported_catalog)} kitab).")
+        if single_book_mode and catalog_meta_out.exists():
+            existing_payload = json.loads(catalog_meta_out.read_text(encoding="utf-8"))
+            updated_by_id = {b["book_id"]: b for b in exported_catalog}
+            merged_books: list[dict[str, Any]] = []
+            seen_merged: set[str] = set()
+            for prev in existing_payload.get("books", []):
+                bid = prev.get("book_id")
+                if bid in updated_by_id:
+                    merged_books.append(updated_by_id[bid])
+                    seen_merged.add(bid)
+                else:
+                    merged_books.append(prev)
+                    if bid:
+                        seen_merged.add(bid)
+            for bid, entry in updated_by_id.items():
+                if bid not in seen_merged:
+                    merged_books.append(entry)
+            existing_payload["books"] = merged_books
+            catalog_meta_out.write_text(
+                json.dumps(existing_payload, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+            print(
+                f"Katalog metadata klien diperbarui (merge {len(exported_catalog)} kitab; total {len(merged_books)} kitab) di {catalog_meta_out}."
+            )
+        else:
+            all_ids = [b["book_id"] for b in exported_catalog]
+            paid_ids = [b["book_id"] for b in exported_catalog if not b.get("is_free", False)]
+            bundle_meta = {
+                "bundle_id": "maktabah_tahawwulat_lengkap",
+                "title_id": "Bundel Lengkap Maktabah Fikih Tahawwulat (44 Kitab)",
+                "title_ar": "المكتبة الكاملة لفقه التحولات (٤٤ كتابًا)",
+                "title_en": "Complete Fiqh al-Tahawwulat Library Bundle (44 Books)",
+                "description_id": "Akses penuh ke kitab induk berbayar Syarh al-Usus wa al-Munthalaqat beserta koleksi 43 kitab matan, syarah, dan risalah Fikih Tahawwulat.",
+                "book_ids": all_ids,
+                "remaining_book_ids": paid_ids,
+                "price_idr": 99000,
+                "base_price_idr": 99000,
+                "regular_price_idr": 149000,
+                "is_fully_owned": False,
+            }
+            if args.register_db:
+                now = utc_now_iso()
+                with db.connect() as conn:
+                    conn.execute(
+                        """
+                        INSERT INTO bundles (
+                            bundle_id, title_id, title_ar, title_en, description_id,
+                            book_ids_json, price_idr, regular_price_idr, is_active, sort_order, created_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?)
+                        ON CONFLICT(bundle_id) DO UPDATE SET
+                            title_id = excluded.title_id,
+                            title_ar = excluded.title_ar,
+                            title_en = excluded.title_en,
+                            description_id = excluded.description_id,
+                            book_ids_json = excluded.book_ids_json,
+                            price_idr = excluded.price_idr,
+                            regular_price_idr = excluded.regular_price_idr,
+                            is_active = 1
+                        """,
+                        (
+                            bundle_meta["bundle_id"],
+                            bundle_meta["title_id"],
+                            bundle_meta["title_ar"],
+                            bundle_meta["title_en"],
+                            bundle_meta["description_id"],
+                            json.dumps(all_ids),
+                            bundle_meta["price_idr"],
+                            bundle_meta["regular_price_idr"],
+                            now,
+                        ),
+                    )
+            catalog_payload = {
+                "books": exported_catalog,
+                "bundles": [bundle_meta],
+                "ed25519_pub_b64": "",
+            }
+            catalog_meta_out.write_text(
+                json.dumps(catalog_payload, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+            print(f"Katalog metadata klien ditulis ke {catalog_meta_out} ({len(exported_catalog)} kitab).")
 
         if args.sync_flutter:
             _sync_artifacts_to_flutter(
                 specs=specs,
                 storage_root=cfg.books_storage_dir,
                 flutter_root=REPO_ROOT / "ngaji_tahawwulat",
+                single_book_mode=single_book_mode,
             )
 
 
@@ -1227,6 +1264,7 @@ def _sync_artifacts_to_flutter(
     specs: list[BookSpec],
     storage_root: Path,
     flutter_root: Path,
+    single_book_mode: bool = False,
 ) -> None:
     """Menyinkronkan 43 kitab gratis, 44 TOC bersih, kunci ter-masking, & indeks gabungan OTS3 ke Flutter."""
     import base64
@@ -1243,6 +1281,20 @@ def _sync_artifacts_to_flutter(
     tocs_dst.mkdir(parents=True, exist_ok=True)
     samples_dst.mkdir(parents=True, exist_ok=True)
     idx_out.parent.mkdir(parents=True, exist_ok=True)
+
+    if single_book_mode:
+        for spec in specs:
+            book_dir = storage_root / spec.book_id
+            book_ver = 2
+            toc_src = book_dir / f"{spec.book_id}_v{book_ver}_toc.json"
+            if toc_src.exists():
+                shutil.copy2(toc_src, tocs_dst / f"{spec.book_id}.json")
+            if not spec.is_free:
+                sample_src = book_dir / f"{spec.book_id}_v{book_ver}_sample.pdf"
+                if sample_src.exists():
+                    shutil.copy2(sample_src, samples_dst / sample_src.name)
+        print(f"Sinkronisasi Flutter (mode kitab tunggal) selesai untuk {[s.book_id for s in specs]}.")
+        return
 
     # Bersihkan berkas usang di assets/books (terutama jaminan syarh_al_usus tidak pernah masuk!)
     for old_f in books_dst.glob("*.otbook"):

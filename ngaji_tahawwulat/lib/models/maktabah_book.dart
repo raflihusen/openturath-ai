@@ -350,10 +350,10 @@ class MaktabahBook {
 
   static const MaktabahBook syarhAlUsusFallback = MaktabahBook(
     bookId: 'syarh_al_usus',
-    bookVersion: 1,
-    seriesId: 'fikih_tahawwulat',
-    seriesTitleId: 'Seri Fikih Tahawwulat',
-    seriesTitleAr: 'سلسلة فقه التحولات',
+    bookVersion: 2,
+    seriesId: 'ushul_tahawwulat',
+    seriesTitleId: 'Ushul Fikih Tahawwulat',
+    seriesTitleAr: 'أصول فقه التحولات',
     titleAr: 'شرح الأسس والمنطلقات',
     titleId: 'Syarh al-Usus wa al-Munthalaqat',
     titleEn: 'Explanation of al-Usus wa al-Munthalaqat',
@@ -374,14 +374,16 @@ class MaktabahBook {
     dimensionsCm: '17 × 24 cm',
     lessonsCount: 39,
     footnotesCount: 778,
-    tocCount: 1110,
-    hasReflow: true,
+    tocCount: 1109,
+    hasReflow: false,
     isFree: false,
     isOwned: false,
     priceIdr: 99000,
     regularPriceIdr: 149000,
     priceUsd: 9.0,
-    otbookSize: 23289189,
+    otbookSize: 22543408,
+    otbookSha256:
+        '032e30faed1a1bb8450fef51be43a0334c91202ca17d32ac353c6a5098bcb99f',
   );
 }
 

@@ -42,13 +42,18 @@
 7. **Pemulihan Lencana Eksklusif & Perombakan Banner Beranda *Alabaster Gallery* (2026-12-10)**
    - **Kartu *Syarh al-Usus* (`centered_catalog_grid.dart`):** Mengembalikan segel editorial `◆ EKSKLUSIF` / `◆ EXCLUSIVE` / `◆ خاص` bergaris tipis kiri-kanan di atas sampul kitab eksklusif (yang sebelumnya terhapus di commit `2b553336`).
    - **Banner Beranda (`ot_colors.dart`, `home_screen.dart`):** Menghapus palet gradien hijau/navy/merah dan `_BannerBackdropPainter` generik; menyelaraskan `OTColors.bannerPalette` ke monokrom editorial adaptif Light (*Alabaster Gallery*) & Dark (*Obsidian Studio*); menata ulang panggung sampul asli (`syarh_al_usus.webp`, `al_usus_wal_munthalaqat.webp`, `al_marsad_an_nabawi_1..3.webp`) serta menghubungkan 3 aset latar panggung lokal (`assets/images/banner_syarh_al_usus.jpg`, `assets/images/banner_syamilah_search.jpg`, `assets/images/banner_marsad_collection.jpg`) dengan *scrim* kiri adaptif.
+8. **Pembaruan Nuskah Final *Syarh al-Usus wa al-Munthalaqat* & Sinkronisasi Pencarian (2026-12-10)**
+   - **Pipeline Packaging (`ecosystem/openturath_maktabah/cli/pack_all_tahawwulat.py`):** Memprioritaskan nuskah Markdown tahqiq final (`شرح_الأسس_والمنطلقات_محقق.md`, 1.245.788 karakter & 778 catatan kaki) untuk ekstraksi indeks pencarian (menggantikan nuskah lama 721 catatan kaki), merender sampul langsung dari `غلاف_أمامي_شرح_الأسس_والمنطلقات_300DPI.png` (bukan v1 lama), serta menambahkan mode merge non-destruktif pada `books_catalog.json` dan sinkronisasi Flutter khusus kitab tunggal (`--book-id`).
+   - **Artefak Backend & Klien:** Membangun ulang `syarh_al_usus_v2.otbook` (`22.543.408` bytes, SHA-256 `032e30faed1a1bb8450fef51be43a0334c91202ca17d32ac353c6a5098bcb99f`, 1.207 hal, 1.109 entri TOC, 26.385 token HMAC-SSE + KWIC shards), memperbarui `data/fts_vault.db` & `data/maktabah.db`, dan menyinkronkan sampul (`assets/covers/syarh_al_usus.webp`), sampel 30 halaman (`assets/samples/syarh_al_usus_v2_sample.pdf`), TOC (`assets/tocs/syarh_al_usus.json`), serta `assets/data/books_catalog.json` (44 kitab utuh; kitab berbayar tetap tidak pernah masuk `assets/books/`).
+   - **Penyelarasan Model & Tautan Matan–Syarah:** Memperbarui fallback `MaktabahBook.syarhAlUsusFallback` (`lib/models/maktabah_book.dart`) dan memperbarui anchor halaman `MatanSyarhLinker` (`lib/services/scholar_workspace_service.dart`) dari skala lama `667` halaman ke edisi final `1.207` halaman (`al_usus_wal_munthalaqat` 469 hal ↔ `syarh_al_usus` 1.207 hal).
 
 ---
 
 ## 3. Status Terverifikasi Saat Ini
-- **Analisis Statis & Sintaks (2026-12-09):**
+- **Analisis Statis & Sintaks (2026-12-10):**
   - `dart analyze lib test`: **No issues found!**
-  - `python3 -m py_compile` (`app/api.py`, `app/mailer.py`): **OK**
+  - `python3 -m py_compile cli/pack_all_tahawwulat.py`: **OK**
+  - Verifikasi integritas & keamanan: SHA-256 `syarh_al_usus_v2.otbook` cocok 1:1 antara disk, manifest, `books_catalog.json`, dan `maktabah.db`; pencarian `fts_vault.db` terverifikasi; 43 `.otbook` gratis utuh dan `syarh_al_usus` terverifikasi tidak ada di `assets/books/` maupun `bundled_free_book_keys.dart`.
   - Catatan sandbox: 24 file Dart mati (0 referensi di `lib/` & `test/`) dan pembatasan `client_max_body_size` per lokasi di `deploy/nginx_maktabah_location.conf` belum diterapkan otomatis karena pembatasan policy penghapusan/edit file `.conf` di sandbox, dan tercatat pada langkah lanjutan.
 - **Build Lokal Berhasil (Tersimpan di `ngaji_tahawwulat/dist/`):**
   - `Maktabah_Tahawwulat_Android.apk` (`259M`, SHA-256: `a802a7366c09b448ed246e7cb51e1417ecc5ceb83f510893d81471507c63131a`)
