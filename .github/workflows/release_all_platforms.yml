@@ -244,6 +244,7 @@ jobs:
 
       - name: Enable Linux Desktop & fetch dependencies
         run: |
+          git config --global --add safe.directory '*'
           flutter config --enable-linux-desktop
           cd openturath_ai
           flutter pub get --enforce-lockfile
