@@ -109,6 +109,10 @@
      - `at_takwin_al_adami`: `10` (celah kosong 107 hal) → **`22` bab terstruktur** (`word_structural`, 0 masalah).
      - `al_marsad_an_nabawi_2`: `43` → **`45` bab bersih** (`word_markdown`, 0 masalah).
    - **Audit Otomatis:** `audit_toc_quality.py` lulus **44/44**, `books_catalog.json` mempertahankan 43 penerbit asli terverifikasi, `bundled_free_book_keys.dart` mempertahankan dukungan kunci OTA runtime.
+20. **Publikasi 12 Kitab Tambahan OTA ke VPS (44 → 56 Kitab) & Cron Backup Harian VPS (2026-12-11)**
+   - **Skrip Pengemas OTA (`ecosystem/openturath_maktabah/cli/publish_ota_books.py`):** Mengemas 12 kitab prosa inti baru (*Al-Khuruj min ad-Da'irah al-Hamra'*, *Ushul ad-Din al-Arba'ah*, *Tafsir Surat al-Kahfi*, *Lama'at*, *Ighatsah ash-Sharikh*, *Nubdzah an-Nubdzah*, *Nubdzah Ta'rifiyyah*, *Hamisyat*, *Ahlul Bait an-Nabawi*, *Taudhih al-Ma'alim*, *Fiqh ad-Da'wah al-Mu'ashirah*, dan *Siyahah Nafsiyyah*) menjadi kontainer `.otbook` v2 terenkripsi + sampul WebP + TOC + indeks FTS5 tanpa menambah ukuran bundel APK/DMG.
+   - **Sinkronisasi VPS (`43.156.83.60`):** Mengunggah 12 kitab OTA baru + 4 kitab Fahrasah terbaru, membungkus CEK dengan `MAKTABAH_KEK_B64` produksi, mengimpor indeks ke `fts_vault.db`, dan memverifikasi live `/api/v1/maktabah/catalog` (**56 kitab aktif**) & `/books/usul_al_din/free-package` (`success: True`, `has_key: True`). Status `syarh_al_usus` (`price_idr = 1000`, `editor_ar = 'رفلي حسين'`, `publisher_ar = ''`) tetap terjaga utuh.
+   - **Backup Harian Otomatis VPS:** Memasang `/usr/local/bin/backup-maktabah-db.sh` & `/etc/cron.d/openturath-maktabah-backup` (03:15 UTC setiap hari, hot-backup `sqlite3.backup()` terkompresi + salinan `.env` `chmod 600` di `/var/backups/openturath_maktabah/`, retensi 14 hari) dan memverifikasi arsip backup perdana.
 
 ---
 
