@@ -1,0 +1,114 @@
+[
+  {
+    "level": 1,
+    "title": "المقدمة",
+    "pdf_page": 2,
+    "printed_page": 2,
+    "id": 1
+  },
+  {
+    "level": 1,
+    "title": "الدرس الأول",
+    "pdf_page": 3,
+    "printed_page": 3,
+    "id": 2
+  },
+  {
+    "level": 2,
+    "title": "حديث جبريل (أم السنة)",
+    "pdf_page": 3,
+    "printed_page": 3,
+    "id": 3
+  },
+  {
+    "level": 1,
+    "title": "الدرس الثاني",
+    "pdf_page": 5,
+    "printed_page": 5,
+    "id": 4
+  },
+  {
+    "level": 1,
+    "title": "الدرس الثالث",
+    "pdf_page": 6,
+    "printed_page": 6,
+    "id": 5
+  },
+  {
+    "level": 1,
+    "title": "الدرس الرابع",
+    "pdf_page": 7,
+    "printed_page": 7,
+    "id": 6
+  },
+  {
+    "level": 1,
+    "title": "الدرس الخامس",
+    "pdf_page": 8,
+    "printed_page": 8,
+    "id": 7
+  },
+  {
+    "level": 2,
+    "title": "تعريف فقه التحولات اصطلاحاً",
+    "pdf_page": 8,
+    "printed_page": 8,
+    "id": 8
+  },
+  {
+    "level": 1,
+    "title": "الدرس السادس",
+    "pdf_page": 10,
+    "printed_page": 10,
+    "id": 9
+  },
+  {
+    "level": 2,
+    "title": "دراسة نصوص فقه التحولات",
+    "pdf_page": 10,
+    "printed_page": 10,
+    "id": 10
+  },
+  {
+    "level": 1,
+    "title": "الدرس السابع",
+    "pdf_page": 11,
+    "printed_page": 11,
+    "id": 11
+  },
+  {
+    "level": 2,
+    "title": "سنة المواقف وسنة الدلالة وعلاقتها بمفهوم السنة الحسنة",
+    "pdf_page": 11,
+    "printed_page": 11,
+    "id": 12
+  },
+  {
+    "level": 1,
+    "title": "الدرس الثامن",
+    "pdf_page": 13,
+    "printed_page": 13,
+    "id": 13
+  },
+  {
+    "level": 2,
+    "title": "مفهوم الخلفاء الراشدين في فقه التحولات",
+    "pdf_page": 13,
+    "printed_page": 13,
+    "id": 14
+  },
+  {
+    "level": 1,
+    "title": "الدرس التاسع",
+    "pdf_page": 16,
+    "printed_page": 16,
+    "id": 15
+  },
+  {
+    "level": 1,
+    "title": "الدرس العاشر",
+    "pdf_page": 18,
+    "printed_page": 18,
+    "id": 16
+  }
+]

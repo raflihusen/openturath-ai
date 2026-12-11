@@ -1,0 +1,331 @@
+[
+  {
+    "level": 2,
+    "title": "المطلع القرآني",
+    "pdf_page": 5,
+    "printed_page": 5,
+    "id": 1
+  },
+  {
+    "level": 2,
+    "title": "شاهد الحال",
+    "pdf_page": 7,
+    "printed_page": 7,
+    "id": 2
+  },
+  {
+    "level": 2,
+    "title": "الإهداء",
+    "pdf_page": 9,
+    "printed_page": 9,
+    "id": 3
+  },
+  {
+    "level": 2,
+    "title": "المَنبَع ْ",
+    "pdf_page": 11,
+    "printed_page": 11,
+    "id": 4
+  },
+  {
+    "level": 2,
+    "title": "أركان الد ِّين الأربعة",
+    "pdf_page": 71,
+    "printed_page": 71,
+    "id": 5
+  },
+  {
+    "level": 2,
+    "title": "ثوابت الركن الرابع من أركان الدّين",
+    "pdf_page": 91,
+    "printed_page": 91,
+    "id": 6
+  },
+  {
+    "level": 2,
+    "title": "ً٨١",
+    "pdf_page": 91,
+    "printed_page": 2,
+    "id": 7
+  },
+  {
+    "level": 2,
+    "title": "العلامات والأشراط الواجب معرفته إجمـالا",
+    "pdf_page": 91,
+    "printed_page": 32,
+    "id": 8
+  },
+  {
+    "level": 2,
+    "title": "تفصيل دراسة الأشراط",
+    "pdf_page": 91,
+    "printed_page": 42,
+    "id": 9
+  },
+  {
+    "level": 2,
+    "title": "تفصيل دراسة الفتن",
+    "pdf_page": 91,
+    "printed_page": 25,
+    "id": 10
+  },
+  {
+    "level": 2,
+    "title": "فتن معينة بالرمز",
+    "pdf_page": 91,
+    "printed_page": 52,
+    "id": 11
+  },
+  {
+    "level": 2,
+    "title": "افتن تعيّنت بأسماء أصحا",
+    "pdf_page": 91,
+    "printed_page": 27,
+    "id": 12
+  },
+  {
+    "level": 2,
+    "title": "فتن تعيّنت بأحداث تاريخية",
+    "pdf_page": 91,
+    "printed_page": 72,
+    "id": 13
+  },
+  {
+    "level": 2,
+    "title": "فتن عامّة",
+    "pdf_page": 92,
+    "printed_page": 92,
+    "id": 14
+  },
+  {
+    "level": 2,
+    "title": "أصول",
+    "pdf_page": 92,
+    "printed_page": 92,
+    "id": 15
+  },
+  {
+    "level": 2,
+    "title": "الدين الأربعة",
+    "pdf_page": 92,
+    "printed_page": 3,
+    "id": 16
+  },
+  {
+    "level": 2,
+    "title": "نسخة",
+    "pdf_page": 92,
+    "printed_page": 13,
+    "id": 17
+  },
+  {
+    "level": 2,
+    "title": "قيد",
+    "pdf_page": 92,
+    "printed_page": 23,
+    "id": 18
+  },
+  {
+    "level": 2,
+    "title": "التعديل",
+    "pdf_page": 92,
+    "printed_page": 33,
+    "id": 19
+  },
+  {
+    "level": 2,
+    "title": "فتن الهوى",
+    "pdf_page": 92,
+    "printed_page": 43,
+    "id": 20
+  },
+  {
+    "level": 2,
+    "title": "فتنة مرتبطة بالمال والعلم",
+    "pdf_page": 92,
+    "printed_page": 43,
+    "id": 21
+  },
+  {
+    "level": 2,
+    "title": "الفتن المرتبطة بالقلوب",
+    "pdf_page": 92,
+    "printed_page": 63,
+    "id": 22
+  },
+  {
+    "level": 2,
+    "title": "فتنة الهرج وموت القلب",
+    "pdf_page": 92,
+    "printed_page": 63,
+    "id": 23
+  },
+  {
+    "level": 2,
+    "title": "فتنة الحركة والمشاركة",
+    "pdf_page": 92,
+    "printed_page": 73,
+    "id": 24
+  },
+  {
+    "level": 2,
+    "title": "فتنة ترك الأعما",
+    "pdf_page": 93,
+    "printed_page": 93,
+    "id": 25
+  },
+  {
+    "level": 2,
+    "title": "ل وبيع الدين بالدنيا",
+    "pdf_page": 93,
+    "printed_page": 4,
+    "id": 26
+  },
+  {
+    "level": 2,
+    "title": "فتنة الظلالة بعد المعرفة وطغيان الشهوات",
+    "pdf_page": 93,
+    "printed_page": 24,
+    "id": 27
+  },
+  {
+    "level": 2,
+    "title": "فتنة المحيا والممات",
+    "pdf_page": 93,
+    "printed_page": 34,
+    "id": 28
+  },
+  {
+    "level": 2,
+    "title": "فتنة العقول",
+    "pdf_page": 93,
+    "printed_page": 44,
+    "id": 29
+  },
+  {
+    "level": 2,
+    "title": "فتنة المشرق",
+    "pdf_page": 93,
+    "printed_page": 64,
+    "id": 30
+  },
+  {
+    "level": 2,
+    "title": "فتنة الكلام",
+    "pdf_page": 93,
+    "printed_page": 74,
+    "id": 31
+  },
+  {
+    "level": 2,
+    "title": "فتنة السيف الذي لا يرفع والأئمة المضلين",
+    "pdf_page": 93,
+    "printed_page": 15,
+    "id": 32
+  },
+  {
+    "level": 2,
+    "title": "فتنة الولاء",
+    "pdf_page": 93,
+    "printed_page": 65,
+    "id": 33
+  },
+  {
+    "level": 2,
+    "title": "أصول",
+    "pdf_page": 93,
+    "printed_page": 6,
+    "id": 34
+  },
+  {
+    "level": 2,
+    "title": "الدين الأربعة",
+    "pdf_page": 93,
+    "printed_page": 26,
+    "id": 35
+  },
+  {
+    "level": 2,
+    "title": "نسخة",
+    "pdf_page": 93,
+    "printed_page": 36,
+    "id": 36
+  },
+  {
+    "level": 2,
+    "title": "قيد",
+    "pdf_page": 93,
+    "printed_page": 46,
+    "id": 37
+  },
+  {
+    "level": 2,
+    "title": "التعديل",
+    "pdf_page": 93,
+    "printed_page": 76,
+    "id": 38
+  },
+  {
+    "level": 2,
+    "title": "العلاقة الشرعيّة بين العلم بال",
+    "pdf_page": 93,
+    "printed_page": 47,
+    "id": 39
+  },
+  {
+    "level": 2,
+    "title": "ركن الرابع وسنة المواقف",
+    "pdf_page": 93,
+    "printed_page": 57,
+    "id": 40
+  },
+  {
+    "level": 2,
+    "title": "أقسام وأنواع السنة على ضوء العلاقة بالركن الرابع ما هي سنة المَواقف",
+    "pdf_page": 93,
+    "printed_page": 67,
+    "id": 41
+  },
+  {
+    "level": 2,
+    "title": "أدلة سنة المواقف ما يستفاد من سنة ا",
+    "pdf_page": 93,
+    "printed_page": 87,
+    "id": 42
+  },
+  {
+    "level": 2,
+    "title": "لموقف أمـام التحولات",
+    "pdf_page": 97,
+    "printed_page": 97,
+    "id": 43
+  },
+  {
+    "level": 1,
+    "title": "الملحق المفيد لكل طالب مستفيد",
+    "pdf_page": 97,
+    "printed_page": 28,
+    "id": 44
+  },
+  {
+    "level": 2,
+    "title": "عن أركان الديانة الأربعة وما يقابلها من المفهوم الجديد",
+    "pdf_page": 97,
+    "printed_page": 68,
+    "id": 45
+  },
+  {
+    "level": 2,
+    "title": "ها المُـستنبَطَةِ ومَعَانيِركانُ الد ِّينَأ",
+    "pdf_page": 98,
+    "printed_page": 98,
+    "id": 46
+  },
+  {
+    "level": 2,
+    "title": "الإسلام-ّكرِ يُقَابلُه الذ",
+    "pdf_page": 98,
+    "printed_page": 69,
+    "id": 47
+  }
+]

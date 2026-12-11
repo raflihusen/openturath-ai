@@ -1,0 +1,143 @@
+/* ==========================================================================
+   Maktabah Fikih Tahawwulat — Monochrome Editorial Design Tokens
+   DNA: OpenTurath "The Quiet Islamic Scholar" (Zero patch overrides)
+   ========================================================================== */
+
+:root {
+  /* Surfaces — Light Mode (Paper & Ink) */
+  --bg: #ffffff;
+  --bg-soft: #f5f5f7;
+  --bg-card: #ffffff;
+  --bg-tonal: #efeff2;
+  --bg-glass: rgba(255, 255, 255, 0.82);
+
+  /* Ink & Hierarchy (All >= 6.0:1 WCAG AA+) */
+  --ink: #111214;
+  --ink-2: #3a3c42;
+  --muted: #565860;
+
+  /* Hairlines & Interactive Boundaries */
+  --line: rgba(17, 18, 20, 0.11);
+  --line-strong: rgba(17, 18, 20, 0.36);
+  --card-border: 1px solid rgba(17, 18, 20, 0.10);
+  --cover-border: rgba(17, 18, 20, 0.12);
+  --cover-mat: #f2f2f5;
+
+  /* Monolithic Inverse Block (Obsidian in Light Mode) */
+  --inv-bg: #0c0c0e;
+  --inv-surface: #16161a;
+  --inv-ink: #fafafa;
+  --inv-ink-2: #d4d4d8;
+  --inv-muted: #b4b4be;
+  --inv-line: rgba(250, 250, 250, 0.14);
+  --inv-line-strong: rgba(250, 250, 250, 0.38);
+
+  /* Buttons */
+  --btn-bg: #111214;
+  --btn-ink: #ffffff;
+  --btn-hover: #27282d;
+
+  /* Focus Ring (High contrast >= 3:1) */
+  --focus: #111214;
+  --focus-offset: #ffffff;
+
+  /* Typography */
+  --font-sans: "OT Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-ar-ui: "OT Cairo", "OT Sans", -apple-system, sans-serif;
+  --font-naskh: "OT Naskh", "Amiri", "Traditional Arabic", Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Deliberate Radius Scale (Not everything is a pill) */
+  --r-sm: 10px;
+  --r-md: 18px;
+  --r-lg: 28px;
+  --r-xl: 44px;
+  --r-pill: 9999px;
+
+  /* Selective Elevation (Dose-capped: Header, Physical Books, Modals only) */
+  --shadow-header: 0 8px 28px rgba(17, 18, 20, 0.08), 0 1px 2px rgba(17, 18, 20, 0.05);
+  --shadow-book: 0 14px 30px rgba(17, 18, 20, 0.14), 0 2px 6px rgba(17, 18, 20, 0.08);
+  --shadow-book-lg: 0 24px 52px rgba(17, 18, 20, 0.22), 0 4px 12px rgba(17, 18, 20, 0.10);
+  --shadow-modal: 0 28px 80px rgba(0, 0, 0, 0.28);
+
+  /* Container & Vertical Rhythm */
+  --max-w: 1240px;
+  --gutter: clamp(18px, 3vw, 36px);
+  --sec-pad: clamp(56px, 7.5vw, 112px);
+  --sec-pad-tight: clamp(36px, 4.5vw, 68px);
+
+  /* Motion */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 160ms;
+  --dur-med: 320ms;
+  --dur-morph: 440ms;
+}
+
+/* Dark Mode — Neutral Obsidian (Inverted Monolithic Block becomes Warm Alabaster) */
+[data-theme="dark"] {
+  --bg: #09090b;
+  --bg-soft: #111114;
+  --bg-card: #16161a;
+  --bg-tonal: #1f1f24;
+  --bg-glass: rgba(15, 15, 18, 0.84);
+
+  --ink: #fafafa;
+  --ink-2: #d4d4d8;
+  --muted: #a1a1aa;
+
+  --line: rgba(250, 250, 250, 0.11);
+  --line-strong: rgba(250, 250, 250, 0.34);
+  --card-border: 1px solid rgba(250, 250, 250, 0.11);
+  --cover-border: rgba(250, 250, 250, 0.14);
+  --cover-mat: #1e1e23;
+
+  --inv-bg: #f4f4f6;
+  --inv-surface: #ffffff;
+  --inv-ink: #111214;
+  --inv-ink-2: #35373d;
+  --inv-muted: #50525a;
+  --inv-line: rgba(17, 18, 20, 0.12);
+  --inv-line-strong: rgba(17, 18, 20, 0.36);
+
+  --btn-bg: #fafafa;
+  --btn-ink: #09090b;
+  --btn-hover: #e4e4e7;
+
+  --focus: #fafafa;
+  --focus-offset: #09090b;
+
+  --shadow-header: 0 12px 32px rgba(0, 0, 0, 0.48), 0 1px 0 rgba(250, 250, 250, 0.08);
+  --shadow-book: 0 16px 34px rgba(0, 0, 0, 0.50);
+  --shadow-book-lg: 0 28px 60px rgba(0, 0, 0, 0.65);
+  --shadow-modal: 0 32px 90px rgba(0, 0, 0, 0.72);
+}
+
+/* Reader Paper Themes (4 Authentic Maktabah App Surfaces) */
+[data-paper="white"] {
+  --paper-bg: #ffffff;
+  --paper-ink: #111214;
+  --paper-muted: #565860;
+  --paper-line: #e4e5ea;
+  --paper-chrome: #f6f6f8;
+}
+[data-paper="cream"] {
+  --paper-bg: #faf6ee;
+  --paper-ink: #1e1b16;
+  --paper-muted: #5a5246;
+  --paper-line: #e5dcc8;
+  --paper-chrome: #f2ece0;
+}
+[data-paper="sepia"] {
+  --paper-bg: #f1e6d2;
+  --paper-ink: #2b2118;
+  --paper-muted: #5c4938;
+  --paper-line: #d8c6a6;
+  --paper-chrome: #e8dac0;
+}
+[data-paper="night"] {
+  --paper-bg: #121316;
+  --paper-ink: #eceae4;
+  --paper-muted: #a8a49b;
+  --paper-line: #2a2c32;
+  --paper-chrome: #1a1b20;
+}

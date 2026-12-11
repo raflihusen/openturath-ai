@@ -1,0 +1,309 @@
+{
+  "lang": "id",
+  "dir": "ltr",
+  "site_name": "Maktabah Fikih Tahawwulat",
+  "short_brand": "Maktabah Tahawwulat",
+  "tagline": "Khazanah 56 kitab Fikih Tahawwulat dalam satu aplikasi baca offline yang tenang.",
+  "meta_desc": "Aplikasi baca dan pencarian 56 kitab Fikih Tahawwulat karya al-Habib Abu Bakr al-Adni bin Ali al-Masyhur. 44 kitab langsung siap baca offline, Fahrasah rapi, tersedia untuk Android, macOS, Windows, dan Linux.",
+  "skip_to_content": "Langsung ke isi utama",
+  "menu_label": "Menu",
+  "close_label": "Tutup",
+  "theme_toggle_label": "Ubah tema terang atau gelap",
+  "nav": {
+    "home": "Beranda",
+    "catalog": "56 Kitab",
+    "syarh": "Syarh & Pro",
+    "download": "Unduh",
+    "legal": "Bantuan & Legal"
+  },
+  "hero": {
+    "h1": "Satu ruang baca tenang untuk 56 kitab Fikih Tahawwulat.",
+    "lede": "Baca naskah Arab dengan Fahrasah terstruktur dan telusuri frasa lintas kitab tanpa internet. 44 kitab langsung tersedia begitu aplikasi terpasang, ditambah 12 kitab lanjutan yang dapat diunduh kapan saja.",
+    "cta_primary_default": "Unduh Aplikasi",
+    "cta_secondary": "Jelajahi 56 Kitab",
+    "meta_note": "Tersedia untuk Android (arm64-v8a), macOS, Windows, dan Linux. Tanpa iklan, seluruh kitab dasar gratis.",
+    "facts": [
+      {"num": "56", "label": "Kitab dalam 6 seri"},
+      {"num": "44", "label": "Siap baca 100% offline"},
+      {"num": "4", "label": "Tema kertas & RTL 2 halaman"}
+    ],
+    "stage_caption": "Klik sampul mana saja untuk mengintip daftar isi aslinya."
+  },
+  "lab": {
+    "kicker": "Pratinjau Langsung",
+    "h2": "Rasakan ruang baca dan pencarian sebelum mengunduh.",
+    "lede": "Dua fitur yang paling sering dipakai saat mutalaah, dapat dicoba langsung dari browser dengan naskah dan daftar isi asli.",
+    "tab_reader": "Ruang Baca 4 Kertas",
+    "tab_search": "Cari Lintas 56 Kitab",
+    "paper_white": "Putih",
+    "paper_cream": "Krem",
+    "paper_sepia": "Sepia",
+    "paper_night": "Malam",
+    "single_page": "1 Halaman",
+    "double_page": "2 Halaman RTL",
+    "prev_page": "Halaman sebelumnya",
+    "next_page": "Halaman berikutnya",
+    "page_prefix": "Hal.",
+    "open_toc": "Buka Daftar Isi",
+    "search_label": "Ketik kata Arab (dengan atau tanpa harakat) atau judul Latin",
+    "search_placeholder": "Contoh: فقه التحولات atau علامات الساعة atau iqlid",
+    "search_clear": "Hapus pencarian",
+    "search_chips": ["فقه التحولات", "علامات الساعة", "الركن الرابع", "المهدي", "الإقليد", "الدوائر"],
+    "search_hint": "Menampilkan hasil nyata dari judul kitab dan Fahrasah 56 kitab.",
+    "search_empty_title": "Tidak ditemukan padanan",
+    "search_empty_body": "Coba kata kunci Arab yang lebih ringkas tanpa harakat atau pilih salah satu topik di atas.",
+    "search_reset": "Tampilkan contoh awal"
+  },
+  "path": {
+    "kicker": "Peta Mutalaah",
+    "h2": "Mulai membaca dari mana?",
+    "lede": "Jika baru mengenal khazanah Fikih Tahawwulat, urutan empat kitab berikut membantu membangun fondasi secara bertahap.",
+    "cta_all": "Lihat seluruh 56 kitab",
+    "cta_toc": "Intip Daftar Isi",
+    "steps": [
+      {
+        "step": "Tahap 01",
+        "book_id": "al_usus_wal_munthalaqat",
+        "title": "Al-Usus wa al-Munthalaqat",
+        "title_ar": "الأسس والمنطلقات",
+        "desc": "Kitab induk yang meletakkan definisi, kaidah, serta konsep Rukun Keempat agama dari hadis Jibril."
+      },
+      {
+        "step": "Tahap 02",
+        "book_id": "syarh_al_usus",
+        "title": "Syarh al-Usus wa al-Munthalaqat",
+        "title_ar": "شرح الأسس والمنطلقات",
+        "desc": "Uraian mendalam 1.207 halaman atas matan Al-Usus, lengkap dengan 1.109 entri Fahrasah dan 778 catatan kaki."
+      },
+      {
+        "step": "Tahap 03",
+        "book_id": "dawair_al_iadah",
+        "title": "Dawa'ir al-I'adah",
+        "title_ar": "دوائر الإعادة ومراتب الإفادة",
+        "desc": "Peta ringkas yang menyatukan empat rukun ilmu agama (Islam, Iman, Ihsan, dan Tanda Kiamat) dalam satu kerangka utuh."
+      },
+      {
+        "step": "Tahap 04",
+        "book_id": "al_iqlid",
+        "title": "Al-Iqlid",
+        "title_ar": "الإقليد في فتح أبواب العلوم الخمسة",
+        "desc": "Kunci lima cabang ilmu yang terhubung dengan Fikih Tahawwulat sebelum mendalami seri Marsad dan risalah lanjutan."
+      }
+    ]
+  },
+  "syarh": {
+    "kicker": "Edisi Eksklusif Offline",
+    "h2": "Syarh al-Usus wa al-Munthalaqat.",
+    "lede": "Naskah syarah lengkap dalam satu jilid digital yang terstruktur rapi untuk mutalaah pribadi maupun rujukan majelis. Dibeli sekali, aktif selamanya di akun Anda hingga 3 perangkat.",
+    "stats": [
+      {"num": "1.207", "label": "Halaman lengkap"},
+      {"num": "1.109", "label": "Entri Fahrasah"},
+      {"num": "778", "label": "Catatan kaki"}
+    ],
+    "price_now": "Rp 99.000",
+    "price_was": "Rp 149.000",
+    "price_tag": "Sekali bayar, akses permanen hingga 3 perangkat. Tanpa biaya bulanan.",
+    "flow_title": "Cara memiliki Syarh al-Usus di dalam aplikasi:",
+    "flow_steps": [
+      "Unduh dan pasang Maktabah Fikih Tahawwulat di Android, macOS, Windows, atau Linux.",
+      "Masuk dengan email (kode verifikasi OTP 6 digit) dan buka halaman Syarh al-Usus.",
+      "Selesaikan pembayaran satu kali melalui Midtrans (QRIS, Virtual Account, atau Transfer Bank). Kitab langsung aktif dan siap dibaca offline."
+    ],
+    "cta_download": "Unduh Aplikasi untuk Membeli",
+    "cta_toc": "Lihat Daftar Isi Syarh al-Usus",
+    "pro_kicker": "Rencana Pengembangan",
+    "pro_badge": "Maktabah Pro · Segera Hadir",
+    "pro_h3": "Dua naskah dalam satu kitab: cetakan asli dan edisi tahqiq.",
+    "pro_lede": "Banyak cetakan lama masih menyisakan salah cetak, perbedaan penomoran, atau rujukan hadis yang belum ditakhrij. Maktabah Pro disiapkan untuk menghadirkan edisi tahqiq mendalam secara bertahap.",
+    "orig_title": "Cetakan Asli Penulis",
+    "orig_sub": "Tersedia gratis di seluruh kitab dasar",
+    "orig_items": [
+      "Menjaga teks sesuai cetakan asli yang beredar sebagai pembanding.",
+      "Fahrasah terstruktur untuk berpindah bab secara cepat.",
+      "Siap baca offline di 4 tema kertas dan tampilan 2 halaman RTL."
+    ],
+    "tahqiq_title": "Edisi Tahqiq Maktabah (Pro)",
+    "tahqiq_sub": "Segera hadir, sedang dalam pengerjaan tahqiq bertahap",
+    "tahqiq_items": [
+      "Revisi salah ketik dan pemeriksaan ibarah berdasarkan naskah rujukan.",
+      "Tahqiq dan takhrij hadis beserta catatan pembanding yang terverifikasi.",
+      "Pencarian lintas seluruh kitab tanpa batas harian dan sinkronisasi catatan."
+    ]
+  },
+  "catalog": {
+    "kicker": "Khazanah Lengkap",
+    "h2": "56 kitab dalam enam seri keilmuan.",
+    "lede": "44 kitab dasar langsung terpasang offline di dalam aplikasi. 12 kitab tambahan tersedia gratis untuk diunduh satu per satu sesuai kebutuhan ruang penyimpanan Anda.",
+    "search_label": "Cari kitab berdasarkan judul Arab, judul Latin, atau seri",
+    "search_placeholder": "Cari judul kitab, misalnya الأسس, Marsad, Dawa'ir...",
+    "filter_all": "Semua Seri",
+    "scope_all": "Semua (56)",
+    "scope_offline": "44 Bawaan Offline",
+    "scope_ota": "12 Tambahan Gratis",
+    "scope_exclusive": "Edisi Eksklusif",
+    "toggle_to_list": "Ubah ke tampilan daftar",
+    "toggle_to_grid": "Ubah ke tampilan kisi",
+    "count_tpl": "Menampilkan {shown} dari {total} kitab",
+    "badge_offline": "Offline",
+    "badge_ota": "Unduh di Aplikasi",
+    "badge_exclusive": "Eksklusif",
+    "pages_unit": "hal.",
+    "toc_unit": "bab",
+    "empty_title": "Tidak ada kitab yang cocok",
+    "empty_body": "Ubah kata kunci pencarian atau pilih seri lain untuk menampilkan koleksi kitab.",
+    "reset_filters": "Atur ulang filter",
+    "drawer_kicker": "Detail & Fahrasah Kitab",
+    "drawer_toc_heading": "Daftar Isi (Fahrasah)",
+    "drawer_toc_search_label": "Saring bab di dalam kitab ini",
+    "drawer_toc_placeholder": "Cari nama bab...",
+    "drawer_loading": "Memuat daftar isi kitab...",
+    "drawer_toc_empty": "Daftar isi tidak cocok dengan kata kunci tersebut.",
+    "drawer_toc_error": "Gagal memuat berkas daftar isi. Muat ulang halaman untuk mencoba kembali.",
+    "drawer_cta_download": "Baca di Aplikasi",
+    "meta_author": "Pengarang",
+    "meta_editor": "Muhaqqiq / Pengolah",
+    "meta_publisher": "Penerbit",
+    "meta_series": "Seri",
+    "meta_pages": "Jumlah Halaman",
+    "meta_access": "Ketersediaan",
+    "access_bundled": "Gratis, langsung offline di aplikasi",
+    "access_ota": "Gratis, diunduh satu klik di dalam aplikasi",
+    "access_paid": "Edisi eksklusif (beli sekali di aplikasi, Rp 99.000)"
+  },
+  "download": {
+    "kicker": "Rilis Langsung 4 Platform",
+    "h2": "Unduh langsung untuk perangkat Anda.",
+    "lede": "Didistribusikan langsung tanpa toko perantara. Setiap berkas dilengkapi sidik jari SHA-256 agar Anda dapat memeriksa keasliannya sebelum memasang.",
+    "why_220_title": "Mengapa ukuran paket sekitar 213 sampai 220 MB?",
+    "why_220_body": "Ukuran tersebut sudah memuat seluruh 44 kitab lengkap terenkripsi beserta indeks pencarian lokal. Begitu terpasang, Anda dapat membaca dan mencari teks tanpa koneksi internet. 12 kitab tambahan tetap opsional agar penyimpanan tetap hemat.",
+    "rec_badge": "Perangkat Anda",
+    "spec_arch": "Arsitektur",
+    "spec_size": "Ukuran Paket",
+    "spec_os": "Minimal Sistem",
+    "spec_ver": "Versi Rilis",
+    "sha_label": "SHA-256",
+    "copy_sha": "Salin",
+    "copied": "Tersalin",
+    "btn_download_now": "Unduh",
+    "btn_release_page": "Buka Halaman Rilis",
+    "btn_install_guide": "Panduan Pasang",
+    "status_pipeline": "Melalui alur rilis GitHub Actions",
+    "modal_title_prefix": "Panduan Pemasangan",
+    "modal_subtitle": "Karena aplikasi didistribusikan langsung (tanpa toko aplikasi pihak ketiga), sistem operasi mungkin menampilkan peringatan keamanan standar pada pemasangan pertama.",
+    "modal_copy_cmd": "Salin perintah",
+    "guides": {
+      "android": {
+        "title": "Android (arm64-v8a)",
+        "steps": [
+          "Buka berkas Maktabah_Tahawwulat_Android.apk yang selesai diunduh dari folder Unduhan.",
+          "Jika muncul peringatan sumber tidak dikenal, pilih Setelan lalu aktifkan izin pasang dari browser atau pengelola berkas Anda.",
+          "Tekan Pasang dan tunggu beberapa detik. Seluruh 44 kitab dasar langsung tersedia tanpa perlu unduhan tambahan."
+        ]
+      },
+      "macos": {
+        "title": "macOS (Apple Silicon & Intel)",
+        "steps": [
+          "Buka berkas Maktabah_Tahawwulat_macOS.dmg lalu seret Maktabah Fikih Tahawwulat ke folder Applications.",
+          "Jika macOS Gatekeeper menahan pembukaan pertama atau melaporkan aplikasi belum dinotarisasi, buka Terminal lalu tempel perintah di bawah ini.",
+          "Jalankan aplikasi dari folder Applications. Perintah tersebut hanya perlu dijalankan sekali setelah pemasangan."
+        ],
+        "cmd": "xattr -cr \"/Applications/Maktabah Fikih Tahawwulat.app\""
+      },
+      "windows": {
+        "title": "Windows 10 / 11 (64-bit)",
+        "steps": [
+          "Unduh berkas Setup EXE (atau arsip Portable ZIP) dari halaman rilis resmi.",
+          "Jika Windows SmartScreen menampilkan peringatan pengembang tidak dikenal, klik More info (Info selengkapnya) lalu pilih Run anyway (Tetap jalankan).",
+          "Ikuti panduan pemasang hingga selesai, lalu buka Maktabah Fikih Tahawwulat dari Start Menu."
+        ]
+      },
+      "linux": {
+        "title": "Linux x86_64 (.deb / AppImage / tar.gz)",
+        "steps": [
+          "Untuk Ubuntu atau Debian, unduh berkas .deb lalu pasang melalui perintah di bawah.",
+          "Untuk distro lain, gunakan AppImage (jadikan executable dengan chmod +x) atau ekstrak berkas tar.gz.",
+          "Buka aplikasi dari peluncur aplikasi desktop Anda."
+        ],
+        "cmd": "sudo apt install ./Maktabah_Tahawwulat_Linux_x86_64.deb"
+      }
+    }
+  },
+  "faq": {
+    "kicker": "Pertanyaan Umum",
+    "h2": "Hal-hal yang sering ditanyakan.",
+    "lede": "Jawaban ringkas mengenai akses kitab offline, pembelian Syarh al-Usus, dan posisi Maktabah di dalam ekosistem OpenTurath.",
+    "items": [
+      {
+        "q": "Apakah seluruh kitab bisa dibaca tanpa internet?",
+        "a": "Ya. 44 kitab dasar sudah tertanam di dalam paket aplikasi sehingga langsung dapat dibaca dan dicari tanpa internet sejak pemasangan pertama. 12 kitab tambahan gratis cukup diunduh sekali di dalam aplikasi agar tersimpan offline di perangkat Anda."
+      },
+      {
+        "q": "Apa bedanya Maktabah Fikih Tahawwulat dengan OpenTurath AI?",
+        "a": "Maktabah Fikih Tahawwulat adalah aplikasi perpustakaan kitab digital murni tanpa AI, fokus pada membaca naskah asli, Fahrasah, dan pencarian teks persis secara offline. OpenTurath AI adalah aplikasi terpisah untuk tanya-jawab ilmiah berbasis rujukan kitab. Keduanya berada dalam satu keluarga ekosistem OpenTurath."
+      },
+      {
+        "q": "Apakah membeli Syarh al-Usus bersifat langganan bulanan?",
+        "a": "Tidak. Syarh al-Usus wa al-Munthalaqat dibeli satu kali (Rp 99.000) tanpa perpanjangan otomatis. Setelah lunas melalui Midtrans di dalam aplikasi, akses permanen terikat ke akun email Anda dan dapat dipakai hingga di 3 perangkat sekaligus."
+      },
+      {
+        "q": "Apakah harus membuat akun untuk membaca kitab gratis?",
+        "a": "Tidak wajib. Anda dapat langsung menjelajahi dan membaca seluruh kitab gratis tanpa akun. Akun (masuk dengan kode OTP email) hanya diperlukan jika Anda ingin menyinkronkan penanda halaman, catatan bacaan, atau membeli kitab eksklusif."
+      },
+      {
+        "q": "Mengapa aplikasi Android hanya menyediakan versi arm64-v8a?",
+        "a": "Hampir seluruh ponsel Android keluaran beberapa tahun terakhir memakai arsitektur 64-bit (arm64-v8a). Memaketkan khusus arm64-v8a membuat ukuran APK lebih ramping sekitar 40 MB dibandingkan paket gabungan untuk perangkat lawas."
+      }
+    ]
+  },
+  "legal": {
+    "kicker": "Bantuan & Dokumen Resmi",
+    "h2": "Kebijakan layanan, privasi, dan pembayaran.",
+    "lede": "Dokumen versi 2.0 (berlaku 7 Desember 2026), sinkron dengan halaman Tentang & Kebijakan di dalam aplikasi Maktabah Fikih Tahawwulat.",
+    "contact_title": "Saluran Bantuan Resmi",
+    "contact_body": "Untuk kendala pemasangan, verifikasi pembayaran Midtrans, laporan salah ketik kitab, atau pertanyaan privasi, hubungi kami melalui email resmi.",
+    "contact_hours": "Jam layanan: Senin sampai Jumat, 09.00 sampai 17.00 WIB. Target balasan maksimal 2 hari kerja.",
+    "sections": [
+      {
+        "id": "ketentuan",
+        "nav": "Ketentuan Layanan",
+        "title": "Ketentuan Layanan",
+        "clauses": [
+          {"h": "1. Pengelola dan Ruang Lingkup", "p": "Maktabah Fikih Tahawwulat dikelola oleh Pengelola OpenTurath di Indonesia melalui saluran resmi support@openturath.id. Ketentuan ini mengatur penggunaan akun, pengunduhan kitab gratis dan berbayar, pencarian teks, sinkronisasi penanda bacaan, serta lisensi baca offline."},
+          {"h": "2. Akun, OTP Email, dan Keamanan", "p": "Masuk akun memakai kode verifikasi sekali pakai (OTP) 6 digit yang dikirim ke alamat email Anda melalui layanan pengiriman email transaksional (Resend), serta kata sandi opsional. Jangan membagikan kode OTP atau token sesi kepada pihak lain."},
+          {"h": "3. Akses Gratis dan Pembelian Satu Kali", "p": "Seluruh kitab dasar tersedia gratis tanpa biaya langganan. Kitab induk eksklusif seperti Syarh al-Usus wa al-Munthalaqat memerlukan pembelian satu kali melalui Midtrans di dalam aplikasi tanpa penagihan otomatis berulang."},
+          {"h": "4. Lisensi Offline 3 Perangkat dan Edisi Forensik", "p": "Pembelian kitab eksklusif dapat diaktifkan hingga 3 perangkat sekaligus. Lisensi offline ditandatangani secara kriptografis (Ed25519 dan X25519) dengan masa berlaku offline 45 hari yang diperbarui otomatis saat perangkat kembali terhubung ke internet. Berkas kitab berbayar membawa penanda edisi forensik per pembeli."},
+          {"h": "5. Perlindungan Layar dan Larangan Penyebaran Ilegal", "p": "Pada Android dan iOS, perlindungan tangkap layar aktif ketika membuka kitab berbayar. Pada macOS dan Windows, pembatasan tangkap layar diterapkan sesuai batas sistem operasi. Kitab gratis tidak dibebani pembatasan ini. Pengguna dilarang membongkar enkripsi berkas .otbook atau menyebarluaskan salinan kitab berbayar."},
+          {"h": "6. Rujukan Ilmiah", "p": "Seluruh naskah bersumber dari cetakan dan arsip resmi Fikih Tahawwulat. Aplikasi bukan pengganti bimbingan ulama atau guru dalam memahami konteks dan penerapan hukum syariat."}
+        ]
+      },
+      {
+        "id": "privasi",
+        "nav": "Kebijakan Privasi",
+        "title": "Kebijakan Privasi",
+        "clauses": [
+          {"h": "1. Data yang Kami Simpan", "p": "Jika Anda menggunakan aplikasi tanpa masuk akun, tidak ada data pribadi yang dikirim ke server. Saat Anda masuk akun, kami hanya menyimpan alamat email, identitas perangkat aktif (untuk batas 3 perangkat), riwayat transaksi pembayaran, serta penanda dan catatan bacaan yang Anda sinkronkan."},
+          {"h": "2. Infrastruktur Mandiri", "p": "Autentikasi, manajemen katalog, sinkronisasi catatan, dan penerbitan lisensi berjalan pada server mandiri kami (maktabah.openturath.id). Kami tidak menjual data pengguna dan tidak memasang pelacak iklan pihak ketiga."},
+          {"h": "3. Penghapusan Akun Mandiri", "p": "Anda dapat menghapus akun secara permanen kapan saja langsung dari menu Pengaturan di dalam aplikasi tanpa permohonan manual. Token sesi, lisensi, dan data sinkronisasi baca langsung dihapus, sementara arsip transaksi keuangan disimpan sesuai kewajiban pembukuan."}
+        ]
+      },
+      {
+        "id": "pembayaran",
+        "nav": "Pembayaran & Dana",
+        "title": "Kebijakan Pembayaran dan Pengembalian Dana",
+        "clauses": [
+          {"h": "1. Pemrosesan Melalui Midtrans", "p": "Seluruh pembayaran digital di dalam aplikasi diproses oleh Midtrans (QRIS, Virtual Account, dan Transfer Bank). Setelah status transaksi lunas diterima server, hak akses kitab aktif secara otomatis pada akun Anda."},
+          {"h": "2. Pembayaran Ganda atau Kendala Aktivasi", "p": "Jika pembayaran sudah terpotong namun akses belum terbuka atau terjadi transaksi ganda pada pesanan yang sama, hubungi support@openturath.id dengan melampirkan nomor pesanan dan bukti transfer. Pengembalian dana yang sah diproses dalam waktu maksimal 7 hari kerja."},
+          {"h": "3. Sifat Produk Digital", "p": "Karena kitab eksklusif berwujud konten digital yang langsung dapat diunduh setelah pembelian berhasil, pembelian yang sudah aktif dan berfungsi normal tidak dapat dibatalkan sepihak di luar kendala teknis atau transaksi ganda."}
+        ]
+      }
+    ]
+  },
+  "footer": {
+    "desc": "Aplikasi perpustakaan digital offline untuk membaca dan menelusuri 56 kitab Fikih Tahawwulat. Bagian dari keluarga ekosistem OpenTurath.",
+    "col_pages": "Halaman",
+    "col_support": "Bantuan & Ekosistem",
+    "link_openturath": "Ekosistem OpenTurath (openturath.id)",
+    "link_instagram": "Instagram @openturath.id",
+    "copy": "© Maktabah Fikih Tahawwulat · OpenTurath"
+  }
+}
