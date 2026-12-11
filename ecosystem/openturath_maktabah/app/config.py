@@ -56,6 +56,7 @@ class Settings:
 
     telegram_bot_token: str
     telegram_owner_chat_id: str
+    midtrans_webhook_keys: tuple[str, ...] = ()
 
     @property
     def db_path(self) -> Path:
@@ -74,6 +75,12 @@ class Settings:
         if self.midtrans_is_production:
             return "https://app.midtrans.com/snap/v1/transactions"
         return "https://app.sandbox.midtrans.com/snap/v1/transactions"
+
+    @property
+    def midtrans_status_api_base(self) -> str:
+        if self.midtrans_is_production:
+            return "https://api.midtrans.com"
+        return "https://api.sandbox.midtrans.com"
 
 
 def _resolve_dev_keys(data_dir: Path, signing_secret: str) -> tuple[bytes, bytes]:
@@ -113,6 +120,18 @@ def load_settings() -> Settings:
     admin_token = os.getenv("MAKTABAH_ADMIN_TOKEN", "dev-admin-token-change-in-prod").strip()
     mail_provider = os.getenv("MAIL_PROVIDER", "console").strip().lower()
     midtrans_server_key = os.getenv("MIDTRANS_SERVER_KEY", "").strip()
+    webhook_key_list: list[str] = []
+    if midtrans_server_key:
+        webhook_key_list.append(midtrans_server_key)
+    for raw_wk in (
+        os.getenv("MIDTRANS_WEBHOOK_SERVER_KEY", ""),
+        os.getenv("MIDTRANS_WEBHOOK_SIGNING_KEYS", ""),
+    ):
+        for part in raw_wk.split(","):
+            clean_part = part.strip()
+            if clean_part and clean_part not in webhook_key_list:
+                webhook_key_list.append(clean_part)
+    midtrans_webhook_keys = tuple(webhook_key_list)
 
     if env == "production":
         bad: list[str] = []
@@ -164,6 +183,7 @@ def load_settings() -> Settings:
         license_grace_days=int(os.getenv("MAKTABAH_LICENSE_GRACE_DAYS", "45")),
         midtrans_is_production=_bool("MIDTRANS_IS_PRODUCTION", False),
         midtrans_server_key=midtrans_server_key,
+        midtrans_webhook_keys=midtrans_webhook_keys,
         midtrans_client_key=os.getenv("MIDTRANS_CLIENT_KEY", "").strip(),
         midtrans_webhook_override_url=os.getenv(
             "MIDTRANS_WEBHOOK_OVERRIDE_URL",

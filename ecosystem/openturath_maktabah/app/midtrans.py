@@ -34,6 +34,68 @@ def verify_midtrans_signature(
     return hmac.compare_digest(expected.lower(), provided_signature.strip().lower())
 
 
+def verify_midtrans_signature_any(
+    order_id: str,
+    status_code: str,
+    gross_amount: str,
+    candidate_keys: tuple[str, ...] | list[str],
+    provided_signature: str,
+) -> bool:
+    if not provided_signature:
+        return False
+    for key in candidate_keys:
+        if key and verify_midtrans_signature(order_id, status_code, gross_amount, key, provided_signature):
+            return True
+    return False
+
+
+async def reconcile_order_with_midtrans(
+    *,
+    db: Database,
+    settings: Settings,
+    midtrans_order_id: str,
+) -> dict[str, Any] | None:
+    """Kueri langsung Midtrans Status API v2 untuk merekonsiliasi pesanan yang masih pending."""
+    if not settings.midtrans_server_key or not midtrans_order_id:
+        return None
+    auth_b64 = base64.b64encode(f"{settings.midtrans_server_key}:".encode("utf-8")).decode("ascii")
+    url = f"{settings.midtrans_status_api_base}/v2/{midtrans_order_id}/status"
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            resp = await client.get(
+                url,
+                headers={
+                    "Authorization": f"Basic {auth_b64}",
+                    "Accept": "application/json",
+                },
+            )
+            if resp.status_code != 200:
+                return None
+            data = resp.json()
+    except Exception:
+        return None
+
+    tx_status = str(data.get("transaction_status") or "").strip().lower()
+    fraud_status = str(data.get("fraud_status") or "accept").strip().lower()
+    tx_id = str(data.get("transaction_id") or "").strip()
+    gross_raw = str(data.get("gross_amount") or "0").strip()
+
+    if tx_status in {"settlement", "capture"} and fraud_status in {"accept", ""}:
+        try:
+            return fulfill_paid_order(db, midtrans_order_id, tx_id, float(gross_raw))
+        except Exception:
+            return None
+
+    if tx_status in {"expire", "cancel", "deny"}:
+        with db.connect() as conn:
+            conn.execute(
+                "UPDATE orders SET status = ? WHERE midtrans_order_id = ? AND status = 'pending'",
+                ("expired" if tx_status == "expire" else "failed", midtrans_order_id),
+            )
+        return {"status": "expired" if tx_status == "expire" else "failed"}
+    return None
+
+
 async def create_checkout_session(
     *,
     db: Database,

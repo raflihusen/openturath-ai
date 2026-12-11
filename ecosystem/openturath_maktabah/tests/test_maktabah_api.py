@@ -1174,4 +1174,111 @@ def test_forensic_license_payload_fail_closed_concurrency_catalog_tv_and_account
     assert client.get("/api/v1/maktabah/me", headers={"Authorization": f"Bearer {tv2_token}"}).status_code == 401
 
 
+def test_midtrans_webhook_secondary_signer_key_and_active_reconcile(tmp_path: Path, monkeypatch) -> None:
+    import hashlib
+    from dataclasses import replace
+    import app.api as api_mod
+    from app.config import load_settings
+
+    monkeypatch.setenv("MAKTABAH_ENV", "development")
+    monkeypatch.setenv("MAKTABAH_DATA_DIR", str(tmp_path / "env_data"))
+    monkeypatch.setenv("MAKTABAH_STORAGE_DIR", str(tmp_path / "env_storage"))
+    monkeypatch.setenv("MIDTRANS_SERVER_KEY", "Mid-server-primary-test-key-000000")
+    monkeypatch.setenv("MIDTRANS_WEBHOOK_SERVER_KEY", "Mid-server-webhook-signer-key-1111")
+    loaded = load_settings()
+    assert "Mid-server-primary-test-key-000000" in loaded.midtrans_webhook_keys
+    assert "Mid-server-webhook-signer-key-1111" in loaded.midtrans_webhook_keys
+
+    settings = replace(
+        _make_settings(tmp_path),
+        midtrans_server_key="Mid-server-primary-test-key-000000",
+        midtrans_webhook_keys=(
+            "Mid-server-primary-test-key-000000",
+            "Mid-server-webhook-signer-key-1111",
+        ),
+    )
+
+    pdf_path = tmp_path / "pay.pdf"
+    _make_sample_pdf(pdf_path, pages=10)
+    manifest = package_book(pdf_path=pdf_path, out_dir=settings.books_storage_dir / "pay_book", book_id="pay_book")
+    app = create_app(settings)
+    client = TestClient(app)
+
+    client.post(
+        "/api/v1/maktabah/admin/books",
+        headers={"X-Admin-Token": settings.admin_token},
+        json={
+            "book_id": "pay_book",
+            "title_ar": "كتاب",
+            "title_id": "Kitab Uji",
+            "author_ar": "مؤلف",
+            "page_count": 10,
+            "is_free": False,
+            "price_idr": 1000,
+            "otbook_object_key": f"pay_book/{manifest['otbook_filename']}",
+            "otbook_size": manifest["otbook_size"],
+            "otbook_sha256": manifest["otbook_sha256"],
+            "sample_object_key": f"pay_book/{manifest['sample_filename']}",
+            "cover_object_key": f"pay_book/{manifest['cover_filename']}",
+            "cek_b64": manifest["cek_b64"],
+        },
+    )
+
+    otp = client.post("/api/v1/maktabah/auth/request-otp", json={"email": "buyer@example.com"}).json()["dev_otp"]
+    token = client.post("/api/v1/maktabah/auth/verify-otp", json={"email": "buyer@example.com", "code": otp}).json()["token"]
+
+    # Insert pending order directly to test webhook signed by secondary MAP key
+    from app.db import Database, utc_now_iso
+    with Database(settings.db_path).connect() as conn:
+        conn.execute(
+            """
+            INSERT INTO orders (order_id, midtrans_order_id, user_email, item_type, item_id, book_ids_snapshot_json, amount_idr, status, created_at)
+            VALUES ('ORD-MAP1', 'OTB-PAYBOOK-1111', 'buyer@example.com', 'book', 'pay_book', '["pay_book"]', 1000, 'pending', ?)
+            """,
+            (utc_now_iso(),),
+        )
+
+    sig = hashlib.sha512(b"OTB-PAYBOOK-11112001000.00Mid-server-webhook-signer-key-1111").hexdigest()
+    wh = client.post(
+        "/api/v1/maktabah/midtrans/webhook",
+        json={
+            "order_id": "OTB-PAYBOOK-1111",
+            "status_code": "200",
+            "gross_amount": "1000.00",
+            "signature_key": sig,
+            "transaction_status": "settlement",
+            "fraud_status": "accept",
+            "transaction_id": "tx-map-1",
+        },
+    )
+    assert wh.status_code == 200
+    assert wh.json()["status"] == "paid"
+
+    # Test active reconciliation on /payment/status when webhook never arrived
+    otp2 = client.post("/api/v1/maktabah/auth/request-otp", json={"email": "buyer2@example.com"}).json()["dev_otp"]
+    token2 = client.post("/api/v1/maktabah/auth/verify-otp", json={"email": "buyer2@example.com", "code": otp2}).json()["token"]
+    with Database(settings.db_path).connect() as conn:
+        conn.execute(
+            """
+            INSERT INTO orders (order_id, midtrans_order_id, user_email, item_type, item_id, book_ids_snapshot_json, amount_idr, status, created_at)
+            VALUES ('ORD-REC2', 'OTB-PAYBOOK-2222', 'buyer2@example.com', 'book', 'pay_book', '["pay_book"]', 1000, 'pending', ?)
+            """,
+            (utc_now_iso(),),
+        )
+
+    async def fake_reconcile(*, db, settings, midtrans_order_id):
+        from app.midtrans import fulfill_paid_order
+        return fulfill_paid_order(db, midtrans_order_id, "tx-reconcile-2", 1000.0)
+
+    monkeypatch.setattr(api_mod, "reconcile_order_with_midtrans", fake_reconcile)
+    st = client.get(
+        "/api/v1/maktabah/payment/status?order_id=OTB-PAYBOOK-2222",
+        headers={"Authorization": f"Bearer {token2}"},
+    )
+    assert st.status_code == 200
+    assert st.json()["status"] == "paid"
+    assert "pay_book" in st.json()["owned_book_ids"]
+
+
+
 

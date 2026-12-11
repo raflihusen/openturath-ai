@@ -24,7 +24,12 @@ from app.community_courses import build_community_courses_router
 from app.config import Settings, load_settings
 from app.db import Database, utc_now_iso
 from app.mailer import MailNotConfiguredError, send_otp_email
-from app.midtrans import create_checkout_session, fulfill_paid_order, verify_midtrans_signature
+from app.midtrans import (
+    create_checkout_session,
+    fulfill_paid_order,
+    reconcile_order_with_midtrans,
+    verify_midtrans_signature_any,
+)
 from app.otbook_crypto import (
     b64u_decode,
     compute_buyer_forensic_hex32,
@@ -1126,7 +1131,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"success": True, **session}
 
     @app.get("/api/v1/maktabah/payment/status")
-    def payment_status(order_id: str = Query(...), user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+    async def payment_status(order_id: str = Query(...), user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
         with db.connect() as conn:
             row = conn.execute(
                 "SELECT order_id, midtrans_order_id, item_type, item_id, amount_idr, status, paid_at FROM orders WHERE (order_id = ? OR midtrans_order_id = ?) AND user_email = ?",
@@ -1134,6 +1139,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="Pesanan tidak ditemukan.")
+        if str(row["status"]) == "pending" and cfg.midtrans_server_key:
+            await reconcile_order_with_midtrans(
+                db=db,
+                settings=cfg,
+                midtrans_order_id=str(row["midtrans_order_id"]),
+            )
+            with db.connect() as conn:
+                row = conn.execute(
+                    "SELECT order_id, midtrans_order_id, item_type, item_id, amount_idr, status, paid_at FROM orders WHERE order_id = ?",
+                    (row["order_id"],),
+                ).fetchone() or row
         return {"success": True, **dict(row), "owned_book_ids": db.list_owned_book_ids(user["email"])}
 
     @app.post("/api/v1/maktabah/midtrans/webhook")
@@ -1147,11 +1163,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         fraud_status = str(body.get("fraud_status") or "accept").lower()
         tx_id = str(body.get("transaction_id") or "")
 
-        if not cfg.midtrans_server_key:
+        if not cfg.midtrans_webhook_keys:
             if cfg.env == "production":
                 raise HTTPException(status_code=503, detail="MIDTRANS_SERVER_KEY belum dikonfigurasi.")
         else:
-            if not verify_midtrans_signature(order_id, status_code, gross_amount, cfg.midtrans_server_key, sig):
+            if not verify_midtrans_signature_any(order_id, status_code, gross_amount, cfg.midtrans_webhook_keys, sig):
+                logger.warning("Midtrans webhook signature mismatch for order_id=%s status=%s", order_id, status_code)
                 raise HTTPException(status_code=403, detail="Invalid Midtrans signature.")
 
         if tx_status in {"settlement", "capture"} and fraud_status in {"accept", ""}:

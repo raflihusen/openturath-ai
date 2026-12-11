@@ -7,6 +7,7 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_platform.dart';
+import '../core/app_snackbar.dart';
 import '../core/constants.dart';
 import '../core/design/ot_colors.dart';
 import '../core/design/ot_radius.dart';
@@ -155,6 +156,22 @@ class _PaymentCheckoutSheetState extends State<PaymentCheckoutSheet> {
         if (mounted) {
           Navigator.of(context).pop(true);
         }
+      } else if (manual && mounted) {
+        final status = (res['status'] ?? 'pending').toString().toLowerCase();
+        AppSnackBar.show(
+          context,
+          message: status == 'expired' || status == 'failed'
+              ? Loc.pick(
+                  'Pembayaran kedaluwarsa atau gagal. Silakan buat transaksi baru.',
+                  'Payment expired or failed. Please start a new transaction.',
+                  'انتهت صلاحية الدفع أو فشل. يرجى بدء عملية جديدة.',
+                )
+              : Loc.pick(
+                  'Pembayaran belum tercatat lunas. Jika baru saja membayar, tunggu beberapa detik lalu tekan lagi.',
+                  'Payment not confirmed yet. If you just paid, wait a few seconds and try again.',
+                  'لم يُؤكَّد الدفع بعد. إذا دفعت للتو، انتظر ثوانٍ ثم حاول مجددًا.',
+                ),
+        );
       }
     } on MaktabahApiException catch (e) {
       if (e.statusCode == 401) {
@@ -162,9 +179,44 @@ class _PaymentCheckoutSheetState extends State<PaymentCheckoutSheet> {
         if (mounted) {
           Navigator.of(context).pop(false);
         }
+      } else if (manual && mounted) {
+        AppSnackBar.show(
+          context,
+          message: MaktabahApiService.formatError(e),
+        );
+      }
+    } catch (e) {
+      if (manual && mounted) {
+        AppSnackBar.show(
+          context,
+          message: MaktabahApiService.formatError(e),
+        );
       }
     } finally {
       if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  Future<void> _handleClose() async {
+    if (_isSuccess || !mounted) return;
+    _pollTimer?.cancel();
+    try {
+      final res = await _paymentService
+          .checkPaymentStatus(widget.invoiceNumber)
+          .timeout(const Duration(milliseconds: 2500));
+      if (res['isPaid'] == true && mounted) {
+        _isSuccess = true;
+        await MaktabahApiService.instance.refreshMe();
+        if (mounted) {
+          Navigator.of(context).pop(true);
+          return;
+        }
+      }
+    } catch (_) {
+      // Tetap tutup mulus jika belum lunas atau jaringan lambat.
+    }
+    if (mounted) {
+      Navigator.of(context).pop(false);
     }
   }
 
@@ -179,31 +231,15 @@ class _PaymentCheckoutSheetState extends State<PaymentCheckoutSheet> {
     try {
       await controller.evaluateJavascript(source: '''
         (function() {
-          document.documentElement.style.overflow = 'auto';
-          document.body.style.overflow = 'auto';
           if (!document.getElementById('ot-qris-boost')) {
             var st = document.createElement('style');
             st.id = 'ot-qris-boost';
             st.textContent = `
               body { background: #F6F6F3 !important; }
-              #application, .app-container, .snap-container, .page-container {
-                max-width: 720px !important;
-                width: 100% !important;
-                margin-left: auto !important;
-                margin-right: auto !important;
-              }
-              img[src*="qris" i], img[src*="qr-code" i], img[alt*="qr" i], .qr-image, .qris-image, .qr-wrapper img {
-                width: min(360px, 85vw) !important;
-                max-width: 360px !important;
+              img[src*="qris" i], img[src*="qr-code" i], .qr-image, .qris-image {
+                max-width: 300px !important;
                 height: auto !important;
                 image-rendering: crisp-edges !important;
-                image-rendering: pixelated !important;
-              }
-              .qr-wrapper, .qris-wrapper {
-                max-width: 420px !important;
-                width: 100% !important;
-                margin-left: auto !important;
-                margin-right: auto !important;
               }
             `;
             (document.head || document.documentElement).appendChild(st);
@@ -249,9 +285,9 @@ class _PaymentCheckoutSheetState extends State<PaymentCheckoutSheet> {
               const SizedBox(width: OTSpacing.xs),
               Text(
                 Loc.pick(
-                  'PEMBAYARAN TERENKRIPSI',
-                  'ENCRYPTED CHECKOUT',
-                  'دفع آمن ومشفّر',
+                  'PEMBAYARAN AMAN',
+                  'SECURE PAYMENT',
+                  'دفع آمن',
                 ),
                 style: OTTypography.metadataTag(color: secondary),
               ),
@@ -537,7 +573,7 @@ class _PaymentCheckoutSheetState extends State<PaymentCheckoutSheet> {
                 ),
                 IconButton(
                   tooltip: Loc.pick('Tutup', 'Close', 'إغلاق'),
-                  onPressed: () => Navigator.of(context).pop(false),
+                  onPressed: _handleClose,
                   icon: const Icon(Icons.close_rounded, size: 22),
                 ),
               ],
