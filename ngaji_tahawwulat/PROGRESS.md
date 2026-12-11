@@ -90,9 +90,9 @@
   - *Catatan 2 test screen pra-ada di `test/ngaji_tahawwulat_screens_test.dart` (`BookCatalogScreen` baris 69 & `BookDetailScreen` baris 90):* masih pra-ada sejak sebelum Batch 1.
 - **Build Lokal Berhasil (Tersimpan di `ngaji_tahawwulat/dist/`):**
   - `Maktabah_Tahawwulat_Android.apk` (`259M`, SHA-256: `a802a7366c09b448ed246e7cb51e1417ecc5ceb83f510893d81471507c63131a`)
-  - `Maktabah_Tahawwulat_macOS.dmg` (`215M`, SHA-256: `0a5e8bc37a09ce1664c5f5e77067d6b2eac766790d03f30f870d698c9ce6b787`)
+  - `Maktabah_Tahawwulat_macOS.dmg` (`214M`, SHA-256: `d66bdd95d30e3be648b4901ddcb364ac42b88277037e7938d3fde19bd320a693`)
   - `SHA256SUMS.txt`
-- **Aplikasi macOS Terpasang:** `/Applications/Maktabah Fikih Tahawwulat.app` sudah diperbarui (`272.6 MB`).
+- **Aplikasi macOS Terpasang:** `/Applications/Maktabah Fikih Tahawwulat.app` sudah diperbarui (`268.6 MB`).
 
 ---
 
