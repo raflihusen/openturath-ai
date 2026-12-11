@@ -1019,3 +1019,159 @@ def test_dynamic_ota_free_package_and_reading_completion_sync(tmp_path: Path) ->
     assert items[0]["completed_at"] == "2026-12-07T12:00:00Z"
 
 
+def test_forensic_license_payload_fail_closed_concurrency_catalog_tv_and_account_delete(tmp_path: Path) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    settings = _make_settings(tmp_path)
+    pdf_path = tmp_path / "forensic_sample.pdf"
+    _make_sample_pdf(pdf_path, pages=24)
+    pdf_bytes = pdf_path.read_bytes()
+    manifest = package_book(pdf_path=pdf_path, out_dir=settings.books_storage_dir / "usul_test", book_id="syarh_usul_forensic")
+    app = create_app(settings)
+    client = TestClient(app)
+
+    # Setup paid book syarh_usul_forensic
+    client.post(
+        "/api/v1/maktabah/admin/books",
+        headers={"X-Admin-Token": settings.admin_token},
+        json={
+            "book_id": "syarh_usul_forensic",
+            "title_ar": "شرح الأسس",
+            "title_id": "Syarh al-Usus Test",
+            "author_ar": "الحبيب أبو بكر",
+            "page_count": 24,
+            "is_free": False,
+            "price_idr": 99000,
+            "otbook_object_key": f"usul_test/{manifest['otbook_filename']}",
+            "otbook_size": manifest["otbook_size"],
+            "otbook_sha256": manifest["otbook_sha256"],
+            "sample_object_key": f"usul_test/{manifest['sample_filename']}",
+            "cover_object_key": f"usul_test/{manifest['cover_filename']}",
+            "cek_b64": manifest["cek_b64"],
+        },
+    )
+
+    email = "pembeli.test@example.com"
+    otp = client.post("/api/v1/maktabah/auth/request-otp", json={"email": email}).json()["dev_otp"]
+    token = client.post("/api/v1/maktabah/auth/verify-otp", json={"email": email, "code": otp, "name": "Pembeli"}).json()["token"]
+    code_res = client.post(
+        "/api/v1/maktabah/admin/codes",
+        headers={"X-Admin-Token": settings.admin_token},
+        json={"target_type": "book", "target_id": "syarh_usul_forensic", "max_uses": 5, "count": 1},
+    )
+    assert code_res.status_code == 200
+    client.post(
+        "/api/v1/maktabah/redeem-code",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"code": code_res.json()["codes"][0], "device_hash": "dev_hash_a1"},
+    )
+
+    # 1. P1-02 Concurrent /license requests for same user & book must produce identical SHA/CEK file
+    priv = x25519.X25519PrivateKey.generate()
+    pub_b64 = b64u_encode(priv.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw))
+    priv_raw = priv.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption())
+
+    def call_license():
+        return client.post(
+            "/api/v1/maktabah/license",
+            headers={"Authorization": f"Bearer {token}"},
+            json={"book_id": "syarh_usul_forensic", "device_hash": "dev_hash_a1", "device_pub_key": pub_b64, "model": "Mac"},
+        )
+
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        results = [f.result() for f in [ex.submit(call_license) for _ in range(4)]]
+
+    assert all(r.status_code == 200 for r in results), [(r.status_code, r.text) for r in results]
+    shas = {r.json()["license"]["otbook_sha256"] for r in results}
+    assert len(shas) == 1
+    first_lic = results[0].json()["license"]
+    assert first_lic["edition"] == "forensic"
+    assert first_lic["master_sha256"] == manifest["otbook_sha256"]
+    assert first_lic["server_now"]
+    assert first_lic["otbook_sha256"] != manifest["otbook_sha256"]
+
+    # Every issued license must unwrap and match the single file on disk
+    dl_path = results[0].json()["download_url"].replace("http://testserver", "")
+    blob = client.get(dl_path).content
+    for r in results:
+        lp = r.json()["license"]
+        cek = unwrap_cek_on_device(
+            device_priv_bytes=priv_raw,
+            eph_pub_b64=lp["eph_pub_b64"],
+            wrap_nonce_b64=lp["wrap_nonce_b64"],
+            wrapped_cek_b64=lp["wrapped_cek_b64"],
+            user_id=email,
+            device_hash="dev_hash_a1",
+            book_id="syarh_usul_forensic",
+            book_version=1,
+            license_id=lp["license_id"],
+        )
+        assert OtbookReader(blob, cek).read_all_pdf_bytes().startswith(pdf_bytes[:32])
+
+    # 2. P1-05 /catalog refresh token MUST preserve token_version >= 2
+    from app.security import issue_session_token
+    client.post(
+        "/api/v1/maktabah/auth/set-password",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"password": "KuatPassword#2026"},
+    )
+    # Bump token_version by changing password via set-password again
+    ch = client.post(
+        "/api/v1/maktabah/auth/set-password",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"current_password": "KuatPassword#2026", "password": "KuatPasswordBaru#2026"},
+    )
+    assert ch.status_code == 200
+    tv2_token = ch.json()["token"]
+    assert client.get("/api/v1/maktabah/me", headers={"Authorization": f"Bearer {token}"}).status_code == 401
+    # Issue a tv=2 token near expiry (<30 days remaining)
+    near_exp_tv2 = issue_session_token(
+        settings,
+        email,
+        ttl_days=10,
+        token_version=2,
+    )
+    cat_res = client.get("/api/v1/maktabah/catalog", headers={"Authorization": f"Bearer {near_exp_tv2}"})
+    assert cat_res.status_code == 200
+    refreshed = cat_res.json().get("refreshed_token")
+    assert refreshed
+    assert client.get("/api/v1/maktabah/me", headers={"Authorization": f"Bearer {refreshed}"}).status_code == 200
+
+    # 3. P1-01 Fail-closed 503 if paid book master missing (never falls back to master CEK)
+    master_file = (settings.books_storage_dir / "usul_test" / manifest["otbook_filename"])
+    master_backup = master_file.read_bytes()
+    master_file.unlink()
+    # Force cache miss by requesting for a different book or removing cached forensic row
+    from app.db import Database
+    with Database(settings.db_path).connect() as conn:
+        conn.execute("DELETE FROM user_forensic_editions WHERE user_email = ?", (email,))
+    fail_res = client.post(
+        "/api/v1/maktabah/license",
+        headers={"Authorization": f"Bearer {tv2_token}"},
+        json={"book_id": "syarh_usul_forensic", "device_hash": "dev_hash_a1", "device_pub_key": pub_b64, "model": "Mac"},
+    )
+    assert fail_res.status_code == 503
+    master_file.write_bytes(master_backup)
+    # Pulihkan baris forensik lalu uji delete_me membersihkan file forensik & menolak token lama
+    assert client.post(
+        "/api/v1/maktabah/license",
+        headers={"Authorization": f"Bearer {tv2_token}"},
+        json={"book_id": "syarh_usul_forensic", "device_hash": "dev_hash_a1", "device_pub_key": pub_b64, "model": "Mac"},
+    ).status_code == 200
+
+    # 4. P1-04 & P3-05 Delete account rejects old tokens (no resurrection) & cleans forensic files + deterministic pseudonym
+    del_res = client.delete("/api/v1/maktabah/me", headers={"Authorization": f"Bearer {tv2_token}"})
+    assert del_res.status_code == 200
+    assert client.get("/api/v1/maktabah/me", headers={"Authorization": f"Bearer {tv2_token}"}).status_code == 401
+    assert client.get("/api/v1/maktabah/me", headers={"Authorization": f"Bearer {refreshed}"}).status_code == 401
+    forensic_files = list((settings.books_storage_dir / "forensic").rglob("*.otbook"))
+    assert forensic_files == []
+
+    # Same-second re-login via OTP gets higher token_version so pre-delete token STILL stays 401
+    otp2 = client.post("/api/v1/maktabah/auth/request-otp", json={"email": email}).json()["dev_otp"]
+    new_tok = client.post("/api/v1/maktabah/auth/verify-otp", json={"email": email, "code": otp2}).json()["token"]
+    assert client.get("/api/v1/maktabah/me", headers={"Authorization": f"Bearer {new_tok}"}).status_code == 200
+    assert client.get("/api/v1/maktabah/me", headers={"Authorization": f"Bearer {tv2_token}"}).status_code == 401
+
+
+

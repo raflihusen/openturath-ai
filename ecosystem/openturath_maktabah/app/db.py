@@ -1,8 +1,11 @@
 """Skema & akses SQLite WAL untuk Ngaji Tahawwulat."""
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import sqlite3
+import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -226,6 +229,16 @@ CREATE TABLE IF NOT EXISTS preorder_leads (
     quantity INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS deleted_accounts (
+    email_hash TEXT PRIMARY KEY,
+    deleted_at INTEGER NOT NULL,
+    next_token_version INTEGER NOT NULL DEFAULT 2
+);
+
+CREATE INDEX IF NOT EXISTS idx_otp_challenges_email_created ON otp_challenges(email, created_at);
+CREATE INDEX IF NOT EXISTS idx_license_audit_log_user_created ON license_audit_log(user_email, created_at);
+CREATE INDEX IF NOT EXISTS idx_orders_user_email ON orders(user_email);
 
 -- ── PILAR 2: KOMUNITAS & ARTIKEL PENULIS ──
 CREATE TABLE IF NOT EXISTS community_posts (
@@ -461,27 +474,59 @@ class Database:
         name: str = "",
         is_vip: bool = False,
         is_admin: bool = False,
+        min_token_version: int = 1,
     ) -> dict[str, Any]:
         clean = email.strip().lower()
         now = utc_now_iso()
         role = "admin" if is_admin else ("vip" if is_vip else "reader")
         vip_flag = 1 if (is_vip or is_admin) else 0
+        init_tv = max(1, int(min_token_version))
         with self.connect() as conn:
             conn.execute(
                 """
-                INSERT INTO users (email, name, role, is_vip, max_devices, created_at, updated_at)
-                VALUES (?, ?, ?, ?, 3, ?, ?)
+                INSERT INTO users (email, name, role, is_vip, max_devices, token_version, created_at, updated_at)
+                VALUES (?, ?, ?, ?, 3, ?, ?, ?)
                 ON CONFLICT(email) DO UPDATE SET
                     name = CASE WHEN excluded.name != '' THEN excluded.name ELSE users.name END,
                     role = CASE WHEN excluded.role = 'admin' THEN 'admin' ELSE users.role END,
                     is_vip = CASE WHEN excluded.is_vip = 1 THEN 1 ELSE users.is_vip END,
                     max_devices = CASE WHEN users.max_devices < 3 THEN 3 ELSE users.max_devices END,
+                    token_version = CASE WHEN users.token_version < excluded.token_version THEN excluded.token_version ELSE users.token_version END,
                     updated_at = excluded.updated_at
                 """,
-                (clean, name.strip() or clean.split("@")[0], role, vip_flag, now, now),
+                (clean, name.strip() or clean.split("@")[0], role, vip_flag, init_tv, now, now),
             )
             row = conn.execute("SELECT * FROM users WHERE email = ?", (clean,)).fetchone()
             return dict(row)
+
+    @staticmethod
+    def _email_hmac(email: str, signing_secret: str = "") -> str:
+        clean = email.strip().lower().encode("utf-8")
+        if signing_secret:
+            return hmac.new(signing_secret.encode("utf-8"), clean, hashlib.sha256).hexdigest()
+        return hashlib.sha256(clean).hexdigest()
+
+    def get_deleted_account_info(self, email: str, signing_secret: str = "") -> dict[str, int] | None:
+        ehash = self._email_hmac(email, signing_secret)
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT deleted_at, next_token_version FROM deleted_accounts WHERE email_hash = ?",
+                (ehash,),
+            ).fetchone()
+            return {"deleted_at": int(row["deleted_at"]), "next_token_version": int(row["next_token_version"])} if row else None
+
+    def clear_deleted_account(self, email: str, signing_secret: str = "") -> int:
+        ehash = self._email_hmac(email, signing_secret)
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT next_token_version FROM deleted_accounts WHERE email_hash = ?",
+                (ehash,),
+            ).fetchone()
+            if not row:
+                return 1
+            next_tv = max(2, int(row["next_token_version"]))
+            conn.execute("DELETE FROM deleted_accounts WHERE email_hash = ?", (ehash,))
+            return next_tv
 
     def get_user(self, email: str) -> dict[str, Any] | None:
         clean = email.strip().lower()
@@ -517,11 +562,21 @@ class Database:
             row = conn.execute("SELECT token_version FROM users WHERE email = ?", (clean,)).fetchone()
             return int(row["token_version"]) if row else 1
 
-    def delete_user_account(self, email: str) -> None:
+    def delete_user_account(self, email: str, signing_secret: str = "") -> list[str]:
         clean = email.strip().lower()
+        ehash = self._email_hmac(clean, signing_secret)
+        now_ts = int(time.time())
+        forensic_keys: list[str] = []
         with self.connect() as conn:
             conn.execute("BEGIN IMMEDIATE;")
             try:
+                user_row = conn.execute("SELECT token_version FROM users WHERE email = ?", (clean,)).fetchone()
+                next_tv = (int(user_row["token_version"]) + 1) if user_row else 2
+                f_rows = conn.execute(
+                    "SELECT otbook_object_key FROM user_forensic_editions WHERE user_email = ?",
+                    (clean,),
+                ).fetchall()
+                forensic_keys = [str(r["otbook_object_key"]) for r in f_rows if r["otbook_object_key"]]
                 conn.execute("DELETE FROM reading_sync WHERE user_email = ?", (clean,))
                 conn.execute("DELETE FROM devices WHERE user_email = ?", (clean,))
                 conn.execute("DELETE FROM otp_challenges WHERE email = ?", (clean,))
@@ -529,12 +584,28 @@ class Database:
                 conn.execute("DELETE FROM redeem_redemptions WHERE user_email = ?", (clean,))
                 conn.execute("DELETE FROM preorder_leads WHERE user_email = ?", (clean,))
                 conn.execute("DELETE FROM user_forensic_editions WHERE user_email = ?", (clean,))
-                conn.execute("UPDATE orders SET user_email = ? WHERE user_email = ?", (f"deleted:{hash(clean) & 0xffffffff:x}", clean))
+                conn.execute("DELETE FROM license_audit_log WHERE user_email = ?", (clean,))
+                conn.execute("UPDATE orders SET user_email = ? WHERE user_email = ?", (f"deleted:{ehash[:16]}", clean))
+                conn.execute(
+                    """
+                    INSERT INTO deleted_accounts (email_hash, deleted_at, next_token_version)
+                    VALUES (?, ?, ?)
+                    ON CONFLICT(email_hash) DO UPDATE SET
+                        deleted_at = excluded.deleted_at,
+                        next_token_version = CASE
+                            WHEN excluded.next_token_version > deleted_accounts.next_token_version
+                            THEN excluded.next_token_version
+                            ELSE deleted_accounts.next_token_version + 1
+                        END
+                    """,
+                    (ehash, now_ts, next_tv),
+                )
                 conn.execute("DELETE FROM users WHERE email = ?", (clean,))
                 conn.execute("COMMIT;")
             except Exception:
                 conn.execute("ROLLBACK;")
                 raise
+        return forensic_keys
 
     def user_owns_book(self, email: str, book_id: str) -> bool:
         clean = email.strip().lower()

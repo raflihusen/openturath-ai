@@ -85,6 +85,9 @@ def test_community_article_like_bookmark_threaded_comments_and_share(tmp_path: P
     assert detail.json()["post"]["liked_by_me"] is True
     assert detail.json()["post"]["bookmarked_by_me"] is True
     assert len(detail.json()["comments"]) == 2
+    for cm in detail.json()["comments"]:
+        assert "user_email" not in cm
+        assert cm["user_name"]
 
     # 6. Halaman Share OpenGraph publik merender judul
     share = client.get(f"/api/v1/maktabah/share/post/{slug}")

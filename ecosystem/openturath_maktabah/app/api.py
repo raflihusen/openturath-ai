@@ -9,6 +9,7 @@ import os
 import re
 import secrets
 import sys
+import threading
 import time
 from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
@@ -299,20 +300,55 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.db = db
     app.state.storage = storage
 
-    def get_current_user(authorization: str | None = Header(default=None)) -> dict[str, Any]:
-        if not authorization or not authorization.lower().startswith("bearer "):
-            raise HTTPException(status_code=401, detail={"reason": "unauthenticated", "message": "Silakan masuk terlebih dahulu."})
-        token = authorization.split(" ", 1)[1].strip()
+    _forensic_locks_guard = threading.Lock()
+    _forensic_locks: dict[tuple[str, str], threading.Lock] = {}
+
+    def _get_forensic_lock(email_key: str, book_key: str) -> threading.Lock:
+        pair = (email_key.strip().lower(), book_key)
+        with _forensic_locks_guard:
+            lock = _forensic_locks.get(pair)
+            if lock is None:
+                if len(_forensic_locks) > 4096:
+                    _forensic_locks.clear()
+                lock = threading.Lock()
+                _forensic_locks[pair] = lock
+            return lock
+
+    def _resolve_authenticated_user(token: str) -> dict[str, Any]:
         payload = verify_session_token(cfg, token)
         if not payload or not payload.get("email"):
             raise HTTPException(status_code=401, detail={"reason": "session_expired", "message": "Sesi akun telah kedaluwarsa."})
         email = str(payload["email"])
-        user = db.ensure_user(email, is_vip=is_vip_email(email), is_admin=is_admin_email(email))
+        tomb = db.get_deleted_account_info(email, cfg.signing_secret)
+        token_iat = int(payload.get("iat0") or payload.get("iat") or 0)
+        if tomb is not None and token_iat <= tomb["deleted_at"]:
+            raise HTTPException(
+                status_code=401,
+                detail={"reason": "session_expired", "message": "Akun telah dihapus. Silakan masuk kembali."},
+            )
+        user = db.get_user(email)
+        need_vip = is_vip_email(email)
+        need_admin = is_admin_email(email)
+        if user is None:
+            if tomb is not None:
+                raise HTTPException(
+                    status_code=401,
+                    detail={"reason": "session_expired", "message": "Akun telah dihapus. Silakan masuk kembali."},
+                )
+            user = db.ensure_user(email, is_vip=need_vip, is_admin=need_admin)
+        elif (need_vip and not bool(user["is_vip"])) or (need_admin and user["role"] != "admin"):
+            user = db.ensure_user(email, is_vip=need_vip, is_admin=need_admin)
         token_tv = int(payload.get("tv") or 1)
         db_tv = int(user.get("token_version") or 1)
         if token_tv != db_tv:
             raise HTTPException(status_code=401, detail={"reason": "session_expired", "message": "Sesi akun telah diakhiri. Silakan masuk kembali."})
         return user
+
+    def get_current_user(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        if not authorization or not authorization.lower().startswith("bearer "):
+            raise HTTPException(status_code=401, detail={"reason": "unauthenticated", "message": "Silakan masuk terlebih dahulu."})
+        token = authorization.split(" ", 1)[1].strip()
+        return _resolve_authenticated_user(token)
 
     def require_admin(x_admin_token: str | None = Header(default=None)) -> None:
         if not x_admin_token or not hmac.compare_digest(x_admin_token, cfg.admin_token):
@@ -396,7 +432,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=400, detail={"reason": "invalid_email", "message": str(exc)}) from exc
         if not verify_otp_challenge(db, cfg, clean, body.code):
             raise HTTPException(status_code=401, detail={"reason": "invalid_otp", "message": "Kode OTP salah atau telah kedaluwarsa."})
-        user = db.ensure_user(clean, name=body.name, is_vip=is_vip_email(clean), is_admin=is_admin_email(clean))
+        next_tv = db.clear_deleted_account(clean, cfg.signing_secret)
+        user = db.ensure_user(
+            clean,
+            name=body.name,
+            is_vip=is_vip_email(clean),
+            is_admin=is_admin_email(clean),
+            min_token_version=next_tv,
+        )
         token = issue_session_token(cfg, clean, token_version=int(user.get("token_version") or 1))
         owned = db.list_owned_book_ids(clean)
         return {
@@ -506,6 +549,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         owned = db.list_owned_book_ids(user["email"])
         resp: dict[str, Any] = {
             "success": True,
+            "server_now": utc_now_iso(),
             "ed25519_pub_b64": cfg.ed25519_pub_b64,
             "user": _serialize_user(user, owned),
         }
@@ -516,16 +560,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.delete("/api/v1/maktabah/me")
     def delete_me(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
-        db.delete_user_account(user["email"])
+        forensic_keys = db.delete_user_account(user["email"], signing_secret=cfg.signing_secret)
+        if cfg.storage_backend == "local":
+            for fkey in forensic_keys:
+                try:
+                    fpath = storage.resolve_local_path(fkey)
+                    fpath.unlink(missing_ok=True)
+                except Exception as exc:
+                    logger.warning("Gagal menghapus berkas forensik %s: %s", fkey, exc)
         return {"success": True, "deleted": True}
 
     @app.get("/api/v1/maktabah/catalog")
     def catalog(authorization: str | None = Header(default=None)) -> dict[str, Any]:
         owned_ids: set[str] = set()
+        auth_user: dict[str, Any] | None = None
         if authorization and authorization.lower().startswith("bearer "):
-            payload = verify_session_token(cfg, authorization.split(" ", 1)[1].strip())
-            if payload and payload.get("email"):
-                owned_ids = set(db.list_owned_book_ids(str(payload["email"])))
+            try:
+                auth_user = _resolve_authenticated_user(authorization.split(" ", 1)[1].strip())
+                owned_ids = set(db.list_owned_book_ids(str(auth_user["email"])))
+            except HTTPException:
+                auth_user = None
 
         with db.connect() as conn:
             book_rows = conn.execute(
@@ -619,7 +673,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "books": books,
             "bundles": bundles,
         }
-        refreshed = _extract_refreshed_token(authorization)
+        refreshed = (
+            _extract_refreshed_token(authorization, token_version=int(auth_user.get("token_version") or 1))
+            if auth_user is not None
+            else None
+        )
         if refreshed:
             resp["refreshed_token"] = refreshed
         return resp
@@ -802,44 +860,57 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         book_id_str = str(book["book_id"])
         book_ver = int(book["book_version"])
+        is_paid_book = not bool(book["is_free"])
+        master_sha256 = str(book["otbook_sha256"])
         master_cek = decrypt_kek_secret(cfg.kek, str(book["wrapped_cek_b64"]), book_id_str, book_ver)
         cek = master_cek
         served_object_key = str(book["otbook_object_key"])
-        served_sha256 = str(book["otbook_sha256"])
+        served_sha256 = master_sha256
         served_size = int(book["otbook_size"])
 
         # Untuk kitab berbayar (!is_free), bangun salinan `.otbook` ber-CEK unik + sidik jari forensik PDF per pembeli
-        if not bool(book["is_free"]) and cfg.storage_backend == "local":
-            with db.connect() as conn:
-                cached_forensic = conn.execute(
-                    """
-                    SELECT * FROM user_forensic_editions
-                    WHERE user_email = ? AND book_id = ? AND book_version = ?
-                    """,
-                    (email, book_id_str, book_ver),
-                ).fetchone()
-            forensic_ready = False
-            if cached_forensic:
-                try:
-                    f_path = storage.resolve_local_path(str(cached_forensic["otbook_object_key"]))
-                    if f_path.exists() and f_path.is_file():
-                        cek = decrypt_kek_secret(
-                            cfg.kek,
-                            str(cached_forensic["wrapped_cek_b64"]),
-                            book_id_str,
-                            book_ver,
-                        )
-                        served_object_key = str(cached_forensic["otbook_object_key"])
-                        served_sha256 = str(cached_forensic["otbook_sha256"])
-                        served_size = int(cached_forensic["otbook_size"])
-                        forensic_ready = True
-                except Exception as exc:
-                    logger.warning("Cache forensik gagal dimuat (%s): %s", book_id_str, exc)
+        # Fail-closed: JANGAN pernah jatuh ke CEK master global jika edisi forensik tidak siap.
+        if is_paid_book:
+            if cfg.storage_backend != "local":
+                raise HTTPException(
+                    status_code=503,
+                    detail={
+                        "reason": "forensic_unavailable",
+                        "message": "Edisi kitab sedang disiapkan. Silakan coba lagi beberapa saat.",
+                    },
+                )
+            with _get_forensic_lock(email, book_id_str):
+                with db.connect() as conn:
+                    cached_forensic = conn.execute(
+                        """
+                        SELECT * FROM user_forensic_editions
+                        WHERE user_email = ? AND book_id = ? AND book_version = ?
+                        """,
+                        (email, book_id_str, book_ver),
+                    ).fetchone()
+                forensic_ready = False
+                if cached_forensic:
+                    try:
+                        f_path = storage.resolve_local_path(str(cached_forensic["otbook_object_key"]))
+                        if f_path.exists() and f_path.is_file():
+                            cek = decrypt_kek_secret(
+                                cfg.kek,
+                                str(cached_forensic["wrapped_cek_b64"]),
+                                book_id_str,
+                                book_ver,
+                            )
+                            served_object_key = str(cached_forensic["otbook_object_key"])
+                            served_sha256 = str(cached_forensic["otbook_sha256"])
+                            served_size = int(cached_forensic["otbook_size"])
+                            forensic_ready = True
+                    except Exception as exc:
+                        logger.warning("Cache forensik gagal dimuat (%s): %s", book_id_str, exc)
 
-            if not forensic_ready:
-                try:
-                    master_path = storage.resolve_local_path(served_object_key)
-                    if master_path.exists() and master_path.is_file():
+                if not forensic_ready:
+                    try:
+                        master_path = storage.resolve_local_path(served_object_key)
+                        if not (master_path.exists() and master_path.is_file()):
+                            raise FileNotFoundError(f"Master otbook tidak ditemukan: {served_object_key}")
                         buyer_cek = secrets.token_bytes(32)
                         forensic_tag = compute_buyer_forensic_hex32(cfg.signing_secret, email, book_id_str, book_ver)
                         fts_pages: list[dict[str, Any]] = []
@@ -866,7 +937,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         forensic_key = f"forensic/{book_id_str}/{forensic_tag}_v{book_ver}.otbook"
                         forensic_path = storage.resolve_local_path(forensic_key)
                         forensic_path.parent.mkdir(parents=True, exist_ok=True)
-                        tmp_f = forensic_path.with_suffix(".otbook.tmp")
+                        tmp_f = forensic_path.with_name(f"{forensic_path.name}.{secrets.token_hex(4)}.tmp")
                         tmp_f.write_bytes(pkg.otbook_bytes)
                         tmp_f.replace(forensic_path)
 
@@ -898,12 +969,42 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                                     now,
                                 ),
                             )
-                        cek = buyer_cek
-                        served_object_key = forensic_key
-                        served_sha256 = pkg.sha256_hex
-                        served_size = pkg.file_size
-                except Exception as exc:
-                    logger.warning("Pembuatan salinan forensik gagal (%s/%s): %s", email, book_id_str, exc)
+                            stored_row = conn.execute(
+                                """
+                                SELECT * FROM user_forensic_editions
+                                WHERE user_email = ? AND book_id = ? AND book_version = ?
+                                """,
+                                (email, book_id_str, book_ver),
+                            ).fetchone()
+                        if not stored_row:
+                            raise RuntimeError("Baris edisi forensik tidak ditemukan setelah penyimpanan.")
+                        cek = decrypt_kek_secret(
+                            cfg.kek,
+                            str(stored_row["wrapped_cek_b64"]),
+                            book_id_str,
+                            book_ver,
+                        )
+                        served_object_key = str(stored_row["otbook_object_key"])
+                        served_sha256 = str(stored_row["otbook_sha256"])
+                        served_size = int(stored_row["otbook_size"])
+                        forensic_ready = True
+                    except Exception as exc:
+                        logger.warning("Pembuatan salinan forensik gagal (%s/%s): %s", email, book_id_str, exc)
+                        raise HTTPException(
+                            status_code=503,
+                            detail={
+                                "reason": "forensic_unavailable",
+                                "message": "Edisi kitab sedang disiapkan. Silakan coba lagi beberapa saat.",
+                            },
+                        ) from exc
+                if not forensic_ready:
+                    raise HTTPException(
+                        status_code=503,
+                        detail={
+                            "reason": "forensic_unavailable",
+                            "message": "Edisi kitab sedang disiapkan. Silakan coba lagi beberapa saat.",
+                        },
+                    )
 
         license_id = f"LIC-{secrets.token_hex(8).upper()}"
         eph_pub_b64, wrap_nonce_b64, wrapped_cek_b64 = wrap_cek_for_device(
@@ -921,6 +1022,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "user_email": email,
             "book_id": book_id_str,
             "book_version": book_ver,
+            "edition": "forensic" if is_paid_book else "master",
+            "master_sha256": master_sha256,
             "device_hash": body.device_hash,
             "eph_pub_b64": eph_pub_b64,
             "wrap_nonce_b64": wrap_nonce_b64,
@@ -929,6 +1032,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "otbook_sha256": served_sha256,
             "otbook_size": served_size,
             "issued_at": now,
+            "server_now": now,
             "valid_until": valid_until,
         }
         signature_b64 = sign_license_payload(cfg.ed25519_priv_seed, payload)
