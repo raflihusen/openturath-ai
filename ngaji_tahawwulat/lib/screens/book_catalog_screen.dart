@@ -34,12 +34,27 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
   bool _loading = false;
   String? _loadError;
   TahawwulatCatalogFilter _filter = TahawwulatCatalogFilter.all;
+  CatalogViewMode _viewMode = CatalogViewMode.grid;
   String _query = '';
 
   @override
   void initState() {
     super.initState();
+    _restoreViewMode();
     _load();
+  }
+
+  Future<void> _restoreViewMode() async {
+    final saved = await CatalogViewPrefs.load();
+    if (mounted && saved != _viewMode) {
+      setState(() => _viewMode = saved);
+    }
+  }
+
+  void _setViewMode(CatalogViewMode next) {
+    if (next == _viewMode) return;
+    setState(() => _viewMode = next);
+    CatalogViewPrefs.save(next);
   }
 
   @override
@@ -249,6 +264,10 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
                             OTTypography.caption(color: secondary),
                           ),
                         ),
+                      CatalogViewModeToggle(
+                        mode: _viewMode,
+                        onChanged: _setViewMode,
+                      ),
                     ],
                   ),
                   if (!_loading)
@@ -330,6 +349,7 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
                   else
                     CenteredCatalogGrid(
                       books: items,
+                      viewMode: _viewMode,
                       downloadedIds: _downloadedBookIds,
                       lastReadPages: _lastReadPage,
                       completedIds: _completedBookIds,

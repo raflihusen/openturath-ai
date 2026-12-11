@@ -44,6 +44,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   bool _loading = true;
   String? _loadError;
   TahawwulatCatalogFilter _filter = TahawwulatCatalogFilter.all;
+  CatalogViewMode _viewMode = CatalogViewMode.grid;
   String _titleQuery = '';
   final TextEditingController _filterCtrl = TextEditingController();
 
@@ -51,9 +52,23 @@ class _DashboardScreenState extends State<DashboardScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _restoreViewMode();
     _load();
     _updateService.addListener(_onUpdateChanged);
     _updateService.checkForUpdatesSilently();
+  }
+
+  Future<void> _restoreViewMode() async {
+    final saved = await CatalogViewPrefs.load();
+    if (mounted && saved != _viewMode) {
+      setState(() => _viewMode = saved);
+    }
+  }
+
+  void _setViewMode(CatalogViewMode next) {
+    if (next == _viewMode) return;
+    setState(() => _viewMode = next);
+    unawaited(CatalogViewPrefs.save(next));
   }
 
   @override
@@ -335,6 +350,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                             OTTypography.caption(color: secondary),
                           ),
                         ),
+                      CatalogViewModeToggle(
+                        mode: _viewMode,
+                        onChanged: _setViewMode,
+                      ),
                     ],
                   ),
                   const SizedBox(height: OTSpacing.xl),
@@ -398,6 +417,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                   else
                     CenteredCatalogGrid(
                       books: filtered,
+                      viewMode: _viewMode,
                       downloadedIds: _downloadedBookIds,
                       lastReadPages: lastReadPages,
                       completedIds: {
