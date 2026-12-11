@@ -468,8 +468,13 @@ class _HomeHighlightsCarouselState extends State<_HomeHighlightsCarousel> {
                         curve: Curves.easeOutCubic,
                       );
                     },
-                    icon: Icon(Icons.chevron_left_rounded,
-                        size: 20, color: primary),
+                    icon: Icon(
+                      Directionality.of(context) == TextDirection.rtl
+                          ? Icons.chevron_right_rounded
+                          : Icons.chevron_left_rounded,
+                      size: 20,
+                      color: primary,
+                    ),
                   ),
                   IconButton(
                     visualDensity: VisualDensity.compact,
@@ -482,8 +487,13 @@ class _HomeHighlightsCarouselState extends State<_HomeHighlightsCarousel> {
                         curve: Curves.easeOutCubic,
                       );
                     },
-                    icon: Icon(Icons.chevron_right_rounded,
-                        size: 20, color: primary),
+                    icon: Icon(
+                      Directionality.of(context) == TextDirection.rtl
+                          ? Icons.chevron_left_rounded
+                          : Icons.chevron_right_rounded,
+                      size: 20,
+                      color: primary,
+                    ),
                   ),
                 ],
                 if (banners.length > 1)
@@ -692,21 +702,21 @@ class _BannerEditorialSlide extends StatelessWidget {
   final double parallaxDelta;
   final VoidCallback onTapCta;
 
+  bool get _usesPhotographicBackdrop =>
+      banner.visualPreset == 'syamilah_quote' ||
+      banner.bannerKey == 'syamilah_search_44';
+
   String _localBackdropAsset() {
-    if (banner.visualPreset == 'syamilah_quote' ||
-        banner.bannerKey == 'syamilah_search_44') {
+    if (_usesPhotographicBackdrop) {
       return 'assets/images/banner_syamilah_search.jpg';
     }
-    if (banner.visualPreset == 'marsad_fan' ||
-        banner.bannerKey == 'marsad_collection_offline') {
-      return 'assets/images/banner_marsad_collection.jpg';
-    }
-    return 'assets/images/banner_syarh_al_usus.jpg';
+    return '';
   }
 
   @override
   Widget build(BuildContext context) {
     final banner = this.banner;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final palette = OTColors.bannerPalette(
       index: slideIndex,
@@ -723,9 +733,11 @@ class _BannerEditorialSlide extends StatelessWidget {
     final ctaBg = palette.ctaBg;
     final ctaFg = palette.ctaFg;
 
-    final scrollShift = reduceMotion ? 0.0 : parallaxDelta;
+    final dirSign = isRtl ? -1.0 : 1.0;
+    final scrollShift = reduceMotion ? 0.0 : parallaxDelta * dirSign;
     final hasRemoteImage = banner.imageUrl.trim().isNotEmpty;
     final localBackdrop = _localBackdropAsset();
+    final showBookStage = !hasRemoteImage && !_usesPhotographicBackdrop;
 
     return GestureDetector(
       onTap: onTapCta,
@@ -734,12 +746,12 @@ class _BannerEditorialSlide extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: OTRadius.cardBorder,
           border: Border.all(
-            color: OTColors.borderSubtle(dark),
+            color: OTColors.border(dark),
             width: 1.0,
           ),
           gradient: LinearGradient(
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
+            begin: AlignmentDirectional.centerStart,
+            end: AlignmentDirectional.centerEnd,
             colors: [stageBgStart, stageBgEnd],
           ),
           boxShadow: [
@@ -754,49 +766,75 @@ class _BannerEditorialSlide extends StatelessWidget {
           borderRadius: OTRadius.cardBorder,
           child: Stack(
             children: [
-              // Ilustrasi panggung arsitektural lokal (atau gambar remote jika tersedia)
-              Positioned.fill(
-                child: Transform.translate(
-                  offset: Offset(scrollShift * -10.0, 0),
-                  child: hasRemoteImage
-                      ? Image.network(
-                          banner.imageUrl.trim(),
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                        )
-                      : Image.asset(
-                          localBackdrop,
-                          fit: BoxFit.cover,
-                          alignment: Alignment.centerRight,
-                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                        ),
-                ),
-              ),
-              // Scrim adaptif Light/Dark di sisi kiri agar tipografi selalu berkontras tinggi
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                      stops: const [0.0, 0.48, 0.72, 1.0],
-                      colors: dark
-                          ? [
-                              stageBgStart.withValues(alpha: 0.96),
-                              stageBgStart.withValues(alpha: 0.90),
-                              stageBgStart.withValues(alpha: 0.56),
-                              stageBgStart.withValues(alpha: 0.34),
-                            ]
-                          : [
-                              stageBgStart.withValues(alpha: 0.96),
-                              stageBgStart.withValues(alpha: 0.88),
-                              stageBgStart.withValues(alpha: 0.32),
-                              stageBgStart.withValues(alpha: 0.0),
-                            ],
+              // Panggung visual belakang: foto studio untuk pencarian (simetris RTL)
+              // atau panggung arsitektural bersih untuk pameran kitab asli.
+              if (hasRemoteImage)
+                Positioned.fill(
+                  child: Transform.translate(
+                    offset: Offset(scrollShift * -10.0, 0),
+                    child: Transform.flip(
+                      flipX: isRtl,
+                      child: Image.network(
+                        banner.imageUrl.trim(),
+                        fit: BoxFit.cover,
+                        alignment: Alignment.centerRight,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                      ),
+                    ),
+                  ),
+                )
+              else if (localBackdrop.isNotEmpty)
+                Positioned.fill(
+                  child: Transform.translate(
+                    offset: Offset(scrollShift * -10.0, 0),
+                    child: Transform.flip(
+                      flipX: isRtl,
+                      child: Image.asset(
+                        localBackdrop,
+                        fit: BoxFit.cover,
+                        alignment: Alignment.centerRight,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                      ),
+                    ),
+                  ),
+                )
+              else
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _EditorialStagePainter(
+                      ink: ink,
+                      hairline: hairline,
+                      isRtl: isRtl,
+                      dark: dark,
                     ),
                   ),
                 ),
-              ),
+              // Scrim directional: sisi teks selalu bersih kontras tinggi di LTR maupun RTL
+              if (hasRemoteImage || localBackdrop.isNotEmpty)
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: AlignmentDirectional.centerStart,
+                        end: AlignmentDirectional.centerEnd,
+                        stops: const [0.0, 0.44, 0.66, 1.0],
+                        colors: dark
+                            ? [
+                                stageBgStart.withValues(alpha: 0.96),
+                                stageBgStart.withValues(alpha: 0.90),
+                                stageBgStart.withValues(alpha: 0.50),
+                                stageBgStart.withValues(alpha: 0.28),
+                              ]
+                            : [
+                                stageBgStart.withValues(alpha: 0.97),
+                                stageBgStart.withValues(alpha: 0.90),
+                                stageBgStart.withValues(alpha: 0.36),
+                                stageBgStart.withValues(alpha: 0.0),
+                              ],
+                      ),
+                    ),
+                  ),
+                ),
               Padding(
                 padding: EdgeInsets.symmetric(
                   horizontal: wide ? OTSpacing.xxl : OTSpacing.lg,
@@ -917,25 +955,26 @@ class _BannerEditorialSlide extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (!hasRemoteImage &&
-                        banner.visualPreset != 'syamilah_quote') ...[
-                      const SizedBox(width: OTSpacing.md),
+                    if (showBookStage) ...[
+                      SizedBox(width: wide ? OTSpacing.xl : OTSpacing.md),
                       SizedBox(
-                        width: wide ? 280 : 112,
-                        height: wide ? 236 : 180,
+                        width: wide ? 330 : 124,
+                        height: wide ? 242 : 186,
                         child: Transform.translate(
-                          offset: Offset(scrollShift * 12.0, 0),
+                          offset: Offset(scrollShift * 10.0, 0),
                           child: _BannerArtworkStage(
                             banner: banner,
                             ink: ink,
                             hairline: hairline,
                             wide: wide,
+                            dark: dark,
+                            isRtl: isRtl,
                           ),
                         ),
                       ),
                     ] else if (!hasRemoteImage && wide) ...[
-                      const SizedBox(width: OTSpacing.md),
-                      const SizedBox(width: 240),
+                      const SizedBox(width: OTSpacing.xl),
+                      const SizedBox(width: 280),
                     ],
                   ],
                 ),
@@ -948,18 +987,103 @@ class _BannerEditorialSlide extends StatelessWidget {
   }
 }
 
+class _EditorialStagePainter extends CustomPainter {
+  const _EditorialStagePainter({
+    required this.ink,
+    required this.hairline,
+    required this.isRtl,
+    required this.dark,
+  });
+
+  final Color ink;
+  final Color hairline;
+  final bool isRtl;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stageCenterX = isRtl ? size.width * 0.22 : size.width * 0.78;
+    final stageCenter = Offset(stageCenterX, size.height * 0.52);
+
+    // Sorotan panggung lembut di sisi pameran kitab
+    final glowRadius = size.height * 1.15;
+    final glowPaint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          ink.withValues(alpha: dark ? 0.08 : 0.045),
+          ink.withValues(alpha: 0.0),
+        ],
+      ).createShader(Rect.fromCircle(center: stageCenter, radius: glowRadius));
+    canvas.drawCircle(stageCenter, glowRadius, glowPaint);
+
+    // Bingkai lengkung arsitektural sangat halus di belakang kitab
+    final archPaint = Paint()
+      ..color = hairline.withValues(alpha: dark ? 0.45 : 0.65)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+
+    final archW = size.height * 0.82;
+    final archH = size.height * 0.94;
+    final archRect = Rect.fromCenter(
+      center: Offset(stageCenterX, size.height * 0.58),
+      width: archW,
+      height: archH,
+    );
+    final archPath = Path()
+      ..moveTo(archRect.left, size.height)
+      ..lineTo(archRect.left, archRect.top + archW * 0.46)
+      ..arcToPoint(
+        Offset(archRect.right, archRect.top + archW * 0.46),
+        radius: Radius.circular(archW * 0.5),
+      )
+      ..lineTo(archRect.right, size.height);
+    canvas.drawPath(archPath, archPaint);
+
+    // Garis rak dasar tipis tempat kitab bertumpu
+    final shelfY = size.height * 0.87;
+    final shelfPaint = Paint()
+      ..shader = LinearGradient(
+        colors: [
+          hairline.withValues(alpha: 0.0),
+          hairline.withValues(alpha: dark ? 0.6 : 0.85),
+          hairline.withValues(alpha: 0.0),
+        ],
+      ).createShader(
+        Rect.fromLTWH(stageCenterX - archW * 0.65, shelfY, archW * 1.3, 1),
+      )
+      ..strokeWidth = 1.0;
+    canvas.drawLine(
+      Offset(stageCenterX - archW * 0.65, shelfY),
+      Offset(stageCenterX + archW * 0.65, shelfY),
+      shelfPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _EditorialStagePainter oldDelegate) {
+    return oldDelegate.ink != ink ||
+        oldDelegate.hairline != hairline ||
+        oldDelegate.isRtl != isRtl ||
+        oldDelegate.dark != dark;
+  }
+}
+
 class _BannerArtworkStage extends StatelessWidget {
   const _BannerArtworkStage({
     required this.banner,
     required this.ink,
     required this.hairline,
     required this.wide,
+    required this.dark,
+    required this.isRtl,
   });
 
   final MaktabahBanner banner;
   final Color ink;
   final Color hairline;
   final bool wide;
+  final bool dark;
+  final bool isRtl;
 
   @override
   Widget build(BuildContext context) {
@@ -972,37 +1096,98 @@ class _BannerArtworkStage extends StatelessWidget {
     }
   }
 
-  Widget _coverCard(String bookId, double w, double h) {
-    return Container(
-      width: w,
-      height: h,
-      decoration: BoxDecoration(
-        borderRadius: OTRadius.xsBorder,
-        border: Border.all(color: OTColors.shadow.withValues(alpha: 0.14)),
-        boxShadow: [
-          BoxShadow(
-            color: OTColors.shadow.withValues(alpha: 0.16),
-            blurRadius: 6,
-            offset: const Offset(0, 3),
+  Widget _groundedBook(
+    String bookId,
+    double w,
+    double h, {
+    bool isHero = false,
+  }) {
+    final surface = OTColors.surface(dark);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: w,
+          height: h,
+          decoration: BoxDecoration(
+            color: surface,
+            borderRadius: OTRadius.xsBorder,
+            border: Border.all(
+              color: isHero
+                  ? OTColors.borderStrong(dark).withValues(alpha: 0.55)
+                  : OTColors.border(dark).withValues(alpha: 0.85),
+              width: 1.0,
+            ),
+            boxShadow: [
+              // Bayangan kontak rapat di tepi bawah kitab
+              BoxShadow(
+                color: OTColors.shadow.withValues(alpha: dark ? 0.42 : 0.14),
+                blurRadius: isHero ? 8 : 5,
+                offset: const Offset(0, 4),
+              ),
+              // Bayangan studio lembut berdimensi
+              BoxShadow(
+                color: OTColors.shadow.withValues(alpha: dark ? 0.36 : 0.14),
+                blurRadius: isHero ? 26 : 18,
+                offset: Offset(0, isHero ? 14 : 10),
+              ),
+            ],
           ),
-          BoxShadow(
-            color: OTColors.shadow.withValues(alpha: 0.18),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: OTRadius.xsBorder,
-        child: Image.asset(
-          'assets/covers/$bookId.webp',
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => ColoredBox(
-            color: ink.withValues(alpha: 0.08),
-            child: Icon(Icons.menu_book_rounded, color: ink.withValues(alpha: 0.5)),
+          child: ClipRRect(
+            borderRadius: OTRadius.xsBorder,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.asset(
+                  'assets/covers/$bookId.webp',
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => ColoredBox(
+                    color: ink.withValues(alpha: 0.08),
+                    child: Icon(
+                      Icons.menu_book_rounded,
+                      color: ink.withValues(alpha: 0.5),
+                    ),
+                  ),
+                ),
+                // Garis punggung jilid halus di tepi kanan (kitab Arab)
+                Positioned(
+                  top: 0,
+                  bottom: 0,
+                  right: 0,
+                  width: 6,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                        colors: [
+                          Colors.transparent,
+                          OTColors.shadow.withValues(alpha: 0.16),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-      ),
+        // Bayangan alas datar di permukaan rak agar kitab tidak tampak melayang
+        Container(
+          width: w * 0.86,
+          height: isHero ? 7 : 5,
+          margin: const EdgeInsets.only(top: OTSpacing.xxs),
+          decoration: BoxDecoration(
+            borderRadius: OTRadius.pillBorder,
+            gradient: RadialGradient(
+              colors: [
+                OTColors.shadow.withValues(alpha: dark ? 0.45 : 0.18),
+                Colors.transparent,
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -1012,31 +1197,40 @@ class _BannerArtworkStage extends StatelessWidget {
         : (banner.actionTarget.isNotEmpty
             ? banner.actionTarget
             : 'syarh_al_usus');
-    final coverW = wide ? 144.0 : 88.0;
-    final coverH = wide ? 204.0 : 126.0;
+    final heroW = wide ? 146.0 : 94.0;
+    final heroH = wide ? 208.0 : 134.0;
+    final sideOffset = isRtl ? -84.0 : 84.0;
+    final heroShift = isRtl ? 28.0 : -28.0;
 
-    return Center(
-      child: Stack(
-        alignment: Alignment.center,
-        clipBehavior: Clip.none,
-        children: [
-          if (wide && targetId == 'syarh_al_usus')
-            Transform.translate(
-              offset: const Offset(54, 14),
-              child: Opacity(
-                opacity: 0.88,
-                child: _coverCard(
-                  'al_usus_wal_munthalaqat',
-                  coverW * 0.76,
-                  coverH * 0.76,
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: OTSpacing.xs),
+        child: Stack(
+          alignment: Alignment.bottomCenter,
+          clipBehavior: Clip.none,
+          children: [
+            if (wide && targetId == 'syarh_al_usus')
+              Transform.translate(
+                offset: Offset(sideOffset, -6),
+                child: Transform.rotate(
+                  angle: isRtl ? -0.045 : 0.045,
+                  child: Opacity(
+                    opacity: 0.92,
+                    child: _groundedBook(
+                      'al_usus_wal_munthalaqat',
+                      heroW * 0.78,
+                      heroH * 0.78,
+                    ),
+                  ),
                 ),
               ),
+            Transform.translate(
+              offset: Offset(wide ? heroShift : 0, 0),
+              child: _groundedBook(targetId, heroW, heroH, isHero: true),
             ),
-          Transform.translate(
-            offset: Offset(wide ? -14 : 0, -2),
-            child: _coverCard(targetId, coverW, coverH),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1049,34 +1243,41 @@ class _BannerArtworkStage extends StatelessWidget {
             'al_marsad_an_nabawi_2',
             'al_marsad_an_nabawi_3',
           ];
-    final w = wide ? 96.0 : 62.0;
-    final h = wide ? 138.0 : 88.0;
-    final dx = wide ? 68.0 : 20.0;
+    final w = wide ? 112.0 : 68.0;
+    final h = wide ? 160.0 : 98.0;
+    final dx = wide ? 86.0 : 24.0;
 
-    return Center(
-      child: Stack(
-        alignment: Alignment.center,
-        clipBehavior: Clip.none,
-        children: [
-          Transform.translate(
-            offset: Offset(-dx, 10),
-            child: Opacity(
-              opacity: 0.92,
-              child: _coverCard(ids[0], w * 0.90, h * 0.90),
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: OTSpacing.xs),
+        child: Stack(
+          alignment: Alignment.bottomCenter,
+          clipBehavior: Clip.none,
+          children: [
+            Transform.translate(
+              offset: Offset(-dx, -8),
+              child: Transform.rotate(
+                angle: -0.055,
+                child: Opacity(
+                  opacity: 0.92,
+                  child: _groundedBook(ids[0], w * 0.86, h * 0.86),
+                ),
+              ),
             ),
-          ),
-          Transform.translate(
-            offset: Offset(dx, 10),
-            child: Opacity(
-              opacity: 0.92,
-              child: _coverCard(ids[2], w * 0.90, h * 0.90),
+            Transform.translate(
+              offset: Offset(dx, -8),
+              child: Transform.rotate(
+                angle: 0.055,
+                child: Opacity(
+                  opacity: 0.92,
+                  child: _groundedBook(ids[2], w * 0.86, h * 0.86),
+                ),
+              ),
             ),
-          ),
-          Transform.translate(
-            offset: const Offset(0, -4),
-            child: _coverCard(ids[1], w, h),
-          ),
-        ],
+            _groundedBook(ids[1], w, h, isHero: true),
+          ],
+        ),
       ),
     );
   }
