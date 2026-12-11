@@ -264,6 +264,20 @@ abstract final class MatanSyarhLinker {
   static bool isPairedBook(String bookId) =>
       bookId == matanId || bookId == syarhId;
 
+  static int _interp(int x, List<(int, int)> pts) {
+    if (pts.isEmpty) return x;
+    if (x <= pts.first.$1) return pts.first.$2;
+    for (var i = 0; i < pts.length - 1; i++) {
+      final (x0, y0) = pts[i];
+      final (x1, y1) = pts[i + 1];
+      if (x >= x0 && x <= x1) {
+        if (x1 == x0) return y0;
+        return (y0 + (x - x0) * (y1 - y0) / (x1 - x0)).round();
+      }
+    }
+    return pts.last.$2;
+  }
+
   static MatanSyarhLinkResult? resolvePair(String bookId, int currentPdfPage) {
     if (!isPairedBook(bookId)) return null;
     final fromMatan = bookId == matanId;
@@ -274,12 +288,16 @@ abstract final class MatanSyarhLinker {
         best = a;
       }
     }
-    final ratio = fromMatan
-        ? (currentPdfPage / _matanTotalPages).clamp(0.0, 1.0)
-        : (currentPdfPage / _syarhTotalPages).clamp(0.0, 1.0);
     final estPage = fromMatan
-        ? math.max(best.syarhPage, (ratio * _syarhTotalPages).round()).clamp(1, _syarhTotalPages)
-        : math.max(best.matanPage, (ratio * _matanTotalPages).round()).clamp(1, _matanTotalPages);
+        ? _interp(currentPdfPage, [
+            for (final a in _anchors) (a.matanPage, a.syarhPage),
+            (_matanTotalPages, _syarhTotalPages),
+          ]).clamp(1, _syarhTotalPages)
+        : _interp(currentPdfPage, [
+            (1, 1),
+            for (final a in _anchors) (a.syarhPage, a.matanPage),
+            (_syarhTotalPages, _matanTotalPages),
+          ]).clamp(1, _matanTotalPages);
 
     return MatanSyarhLinkResult(
       sourceBookId: bookId,

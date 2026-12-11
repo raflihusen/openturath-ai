@@ -134,18 +134,23 @@ void main() {
     );
     expect(queueAfter, isEmpty);
 
-    // Bidirectional Matan (469 hal) <-> Syarh (1.207 hal) link check
+    // Bidirectional Matan (469 hal) <-> Syarh (1.207 hal) piecewise link check
     final toSyarhIntro = MatanSyarhLinker.resolvePair('al_usus_wal_munthalaqat', 28);
     expect(toSyarhIntro?.targetBookId, equals('syarh_al_usus'));
-    expect(toSyarhIntro?.targetPdfPage, greaterThanOrEqualTo(60));
+    expect(toSyarhIntro?.targetPdfPage, inInclusiveRange(61, 68));
+
+    // Anchor exactness: Matan 68 maps to Syarh 112 (never overshoots to 175)
+    final toSyarhRukn = MatanSyarhLinker.resolvePair('al_usus_wal_munthalaqat', 68);
+    expect(toSyarhRukn?.targetBookId, equals('syarh_al_usus'));
+    expect(toSyarhRukn?.targetPdfPage, inInclusiveRange(108, 116));
 
     final toSyarhMid = MatanSyarhLinker.resolvePair('al_usus_wal_munthalaqat', 220);
     expect(toSyarhMid?.targetBookId, equals('syarh_al_usus'));
-    expect(toSyarhMid?.targetPdfPage, greaterThanOrEqualTo(556));
+    expect(toSyarhMid?.targetPdfPage, inInclusiveRange(560, 578));
 
     final toMatan = MatanSyarhLinker.resolvePair('syarh_al_usus', 620);
     expect(toMatan?.targetBookId, equals('al_usus_wal_munthalaqat'));
-    expect(toMatan?.targetPdfPage, greaterThanOrEqualTo(215));
+    expect(toMatan?.targetPdfPage, inInclusiveRange(235, 245));
   });
 
   testWidgets('BookmarkScreen renders Majelis and Murajaah tabs cleanly', (tester) async {

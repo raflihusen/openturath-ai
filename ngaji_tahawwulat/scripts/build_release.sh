@@ -62,7 +62,7 @@ fi
 
 if [ "$BUILD_APK" -eq 1 ]; then
   echo "==> Membangun Android APK (Direct Release Website)"
-  flutter build apk --release "${DART_DEFINES[@]}"
+  flutter build apk --release --obfuscate --split-debug-info=build/symbols/android "${DART_DEFINES[@]}"
   apk_src="$project_root/build/app/outputs/flutter-apk/app-release.apk"
   test -f "$apk_src"
   cp -f "$apk_src" "$dist_dir/Maktabah_Tahawwulat_Android.apk"
@@ -75,7 +75,7 @@ if [ "$BUILD_MACOS" -eq 1 ]; then
     exit 1
   fi
   echo "==> Membangun macOS App & DMG"
-  flutter build macos --release "${DART_DEFINES[@]}"
+  flutter build macos --release --obfuscate --split-debug-info=build/symbols/macos "${DART_DEFINES[@]}"
   bash "$project_root/tool/package_macos.sh"
   dmg_src="$project_root/build/macos/Build/Products/Release/Maktabah_Tahawwulat_macOS.dmg"
   test -f "$dmg_src"
@@ -89,7 +89,7 @@ if [ "$BUILD_LINUX" -eq 1 ]; then
     exit 1
   fi
   echo "==> Membangun Linux Bundle (.deb / .AppImage / .tar.gz)"
-  flutter build linux --release "${DART_DEFINES[@]}"
+  flutter build linux --release --obfuscate --split-debug-info=build/symbols/linux "${DART_DEFINES[@]}"
   chmod +x "$project_root/tool/package_linux.sh"
   bash "$project_root/tool/package_linux.sh"
   cp -f "$project_root/build/linux/packages"/Maktabah_Tahawwulat_Linux_* "$dist_dir/"

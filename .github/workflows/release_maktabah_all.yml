@@ -79,7 +79,7 @@ jobs:
           if [ -n "$MAKTABAH_TLS_SHA256_PINS" ]; then
             TLS_ARGS+=(--dart-define=MAKTABAH_TLS_SHA256_PINS="$MAKTABAH_TLS_SHA256_PINS")
           fi
-          flutter build apk --release "${TLS_ARGS[@]}"
+          flutter build apk --release --obfuscate --split-debug-info=build/symbols/android "${TLS_ARGS[@]}"
           mkdir -p dist
           cp build/app/outputs/flutter-apk/app-release.apk dist/Maktabah_Tahawwulat_Android.apk
           (cd dist && sha256sum Maktabah_Tahawwulat_Android.apk > Maktabah_Tahawwulat_Android.apk.sha256)
@@ -113,7 +113,7 @@ jobs:
           if [ -n "$MAKTABAH_TLS_SHA256_PINS" ]; then
             TLS_ARGS+=(--dart-define=MAKTABAH_TLS_SHA256_PINS="$MAKTABAH_TLS_SHA256_PINS")
           fi
-          flutter build macos --release "${TLS_ARGS[@]}"
+          flutter build macos --release --obfuscate --split-debug-info=build/symbols/macos "${TLS_ARGS[@]}"
           chmod +x tool/package_macos.sh
           bash tool/package_macos.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -160,7 +160,7 @@ jobs:
           if [ -n "$MAKTABAH_TLS_SHA256_PINS" ]; then
             TLS_ARGS+=(--dart-define=MAKTABAH_TLS_SHA256_PINS="$MAKTABAH_TLS_SHA256_PINS")
           fi
-          flutter build linux --release "${TLS_ARGS[@]}"
+          flutter build linux --release --obfuscate --split-debug-info=build/symbols/linux "${TLS_ARGS[@]}"
           chmod +x tool/package_linux.sh
           bash tool/package_linux.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -200,7 +200,7 @@ jobs:
           if ($env:MAKTABAH_TLS_SHA256_PINS) {
             $tlsArgs += "--dart-define=MAKTABAH_TLS_SHA256_PINS=$($env:MAKTABAH_TLS_SHA256_PINS)"
           }
-          flutter build windows --release @tlsArgs
+          flutter build windows --release --obfuscate --split-debug-info=build/symbols/windows @tlsArgs
           ./tool/package_windows.ps1
       - name: Build Windows Setup (Inno Setup)
         shell: pwsh

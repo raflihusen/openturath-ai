@@ -892,7 +892,7 @@ class MaktabahApiService {
     return _parseBodyOrThrow(res);
   }
 
-  /// Silent refresh lisensi Ed25519 di latar belakang bila sisa masa tenggang < 45 hari.
+  /// Silent refresh lisensi Ed25519 di latar belakang bila sisa masa tenggang < 15 hari.
   Future<void> silentRefreshLicenseIfNeeded(String bookId) async {
     final token = await getToken();
     if (token == null || token.isEmpty) return;
@@ -904,7 +904,7 @@ class MaktabahApiService {
       );
       final validUntil = stored?.validUntil?.toUtc();
       if (validUntil == null ||
-          validUntil.difference(DateTime.now().toUtc()).inDays < 45) {
+          validUntil.difference(DateTime.now().toUtc()).inDays < 15) {
         await requestBookLicense(bookId);
       }
     } catch (_) {

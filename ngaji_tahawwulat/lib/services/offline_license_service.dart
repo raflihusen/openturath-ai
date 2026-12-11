@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as crypto;
@@ -25,8 +26,14 @@ class StoredBookLicense {
   int get bookVersion => (payload['book_version'] as num?)?.toInt() ?? 1;
   String get deviceHash => (payload['device_hash'] ?? '').toString();
   String get watermarkLabel => (payload['watermark_label'] ?? '').toString();
+  String get edition =>
+      (payload['edition'] ?? '').toString().trim().toLowerCase();
+  String get masterSha256 =>
+      (payload['master_sha256'] ?? '').toString().trim().toLowerCase();
   String get otbookSha256 => (payload['otbook_sha256'] ?? '').toString();
   int get otbookSize => (payload['otbook_size'] as num?)?.toInt() ?? 0;
+  DateTime? get serverNow =>
+      DateTime.tryParse((payload['server_now'] ?? '').toString());
   DateTime? get validUntil =>
       DateTime.tryParse((payload['valid_until'] ?? '').toString());
 
@@ -117,6 +124,7 @@ class OfflineLicenseService {
     required Map<String, dynamic> payload,
     required String signatureB64,
     String? serverPubB64,
+    DateTime? nowOverride,
   }) async {
     if (serverPubB64 != null && serverPubB64.isNotEmpty) {
       await saveServerPublicKey(serverPubB64);
@@ -128,7 +136,27 @@ class OfflineLicenseService {
     if (email.isNotEmpty) {
       await _store.delete('$_legacyLicensePrefix$bookId');
     }
-    await _advanceMonotonicClock(DateTime.now().toUtc());
+    final now = (nowOverride ?? DateTime.now()).toUtc();
+    final signedServerNow = record.serverNow?.toUtc();
+    if (signedServerNow != null) {
+      final pubB64 = await getServerPublicKeyB64();
+      final sigOk = pubB64.isNotEmpty &&
+          await OtbookCrypto.verifyEd25519License(
+            ed25519PubB64: pubB64,
+            payload: record.payload,
+            signatureB64: record.signatureB64,
+          );
+      if (sigOk &&
+          (now.difference(signedServerNow).inMilliseconds).abs() <= 300000) {
+        final targetMs = math.max(
+          signedServerNow.millisecondsSinceEpoch,
+          now.millisecondsSinceEpoch,
+        );
+        await _store.write(_monotonicClockKey, targetMs.toString());
+        return;
+      }
+    }
+    await _advanceMonotonicClock(now);
   }
 
   Future<StoredBookLicense?> getStoredLicense(
@@ -298,14 +326,19 @@ class OfflineLicenseService {
       overrideDeviceHash: overrideDeviceHash,
       nowOverride: nowOverride,
     );
-    if (serverRes.isValid &&
-        book.otbookSha256.trim().isNotEmpty &&
-        serverRes.license != null &&
-        serverRes.license!.otbookSha256.trim().isNotEmpty &&
-        serverRes.license!.otbookSha256.trim().toLowerCase() !=
-            book.otbookSha256.trim().toLowerCase()) {
-      await deleteLicense(book.bookId, activeUserEmail: activeUserEmail);
-      return const LicenseCheckResult(status: LicenseValidationStatus.missing);
+    final catalogSha = book.otbookSha256.trim().toLowerCase();
+    final lic = serverRes.license;
+    if (serverRes.isValid && catalogSha.isNotEmpty && lic != null) {
+      final isForensic = lic.edition == 'forensic';
+      final licSha = lic.otbookSha256.trim().toLowerCase();
+      final masterSha = lic.masterSha256;
+      final bool mismatch = isForensic
+          ? (masterSha.isNotEmpty && masterSha != catalogSha)
+          : (licSha.isNotEmpty && licSha != catalogSha);
+      if (mismatch) {
+        await deleteLicense(book.bookId, activeUserEmail: activeUserEmail);
+        return const LicenseCheckResult(status: LicenseValidationStatus.missing);
+      }
     }
     return serverRes;
   }

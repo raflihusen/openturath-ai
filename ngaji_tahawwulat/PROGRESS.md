@@ -50,14 +50,22 @@
    - **Aset Banner Beranda (`assets/images/`):** Memasang `banner_syarh_al_usus.jpg` (dari `11.jpeg`), `banner_syamilah_search.jpg` (dari `12.jpeg`), dan `banner_marsad_collection.jpg` (dari `13.jpeg`).
    - **Perbaikan & Penguatan Tes CI (`test/`):** Menyelaraskan ekspektasi `MatanSyarhLinker` di `test/scholar_workspace_test.dart` ke skala 469 ↔ 1.207 halaman; memperbaiki kompatibilitas versi `v1` serta menambahkan tes dekripsi penuh `syarh_al_usus_v2.otbook` (TOC + Blinded SSE/KWIC, zero plaintext Word) di `test/otbook_vault_and_security_test.dart`; menambahkan penjaga keberadaan 3 aset banner & kontras WCAG `OTColors.bannerPalette` (Light/Dark) di `test/design_system_test.dart`.
 
+10. **Penutupan Blocker Audit Forensik v2 — Batch 1 (2026-12-11)**
+   - **P0-01 (Loop Lisensi Edisi Forensik `syarh_al_usus`):** `/license` (`ecosystem/openturath_maktabah/app/api.py`) kini menandatangani `"edition"` (`"forensic"` / `"master"`) dan `"master_sha256"`; `OfflineLicenseService.resolveBookLicense` (`lib/services/offline_license_service.dart`) membandingkan `masterSha256` dengan katalog agar lisensi forensik sah tidak terhapus.
+   - **P1-01 & P1-02 (Fail-Closed & Race Condition Forensik):** `/license` kini menggunakan `_get_forensic_lock(email, book_id)`, berkas sementara unik, serta **fail-closed HTTP 503** untuk kitab berbayar jika storage bukan lokal atau pembuatan edisi forensik gagal (tidak pernah jatuh ke `master_cek`).
+   - **P1-04, P1-05, P2-04, P3-05 (Tombstone Akun, `/catalog` Refresh `tv`, Indeks SQLite, Pseudonim Deterministik):** `db.py` menambah tabel `deleted_accounts`, indeks `otp_challenges`/`license_audit_log`/`orders`, pseudonim `orders` berbasis HMAC/SHA-256 deterministik, serta membersihkan `license_audit_log` dan berkas `.otbook` forensik di disk saat `/delete_me`. `api.py` memakai pola *read-first* sebelum `ensure_user`, memblokir token sebelum penghapusan akun (serta menaikkan `next_token_version` bila daftar ulang), dan memperbaiki `/catalog` agar meneruskan `token_version` DB ke `_extract_refreshed_token`.
+   - **P2-06, P2-01, P2-07, P2-11, P1-08 (Privasi Komentar, Refresh 15 Hari, Linker Matan–Syarah, Jam Monotonik, Obfuscation):** `community_courses.py` menghapus `user_email` dari serializer komentar publik; `MaktabahApiService.silentRefreshLicenseIfNeeded` menurunkan ambang refresh dari `< 45` ke `< 15` hari; `MatanSyarhLinker.resolvePair` memakai interpolasi linear per segmen antar-jangkar (Matan 68 → Syarah 112 tepat, tanpa loncatan +63 hal); `OfflineLicenseService.saveLicense` mendukung pemulihan `_monotonicClockKey` dari `server_now` bertanda tangan Ed25519; `scripts/build_release.sh` dan `.github/workflows/release_maktabah_all.yml` mengaktifkan `--obfuscate --split-debug-info`.
+   - **Regresi Tes (P2-10):** Memperbaiki prefix key usang di `test/otbook_vault_and_security_test.dart`, menambah tes lisensi forensik & pemulihan `clockRollback`, memperketat `test/scholar_workspace_test.dart`, dan menambah tes backend P0-01/P1-01/P1-02/P1-04/P1-05/P2-06 di `tests/test_maktabah_api.py` & `tests/test_community_courses.py`.
+
 ---
 
 ## 3. Status Terverifikasi Saat Ini
-- **Analisis Statis & Sintaks (2026-12-10):**
-  - `dart analyze lib test`: **No issues found!**
-  - `python3 -m py_compile cli/pack_all_tahawwulat.py`: **OK**
-  - Verifikasi integritas & keamanan: SHA-256 `syarh_al_usus_v2.otbook` cocok 1:1 antara disk, manifest, `books_catalog.json`, dan `maktabah.db`; pencarian `fts_vault.db` terverifikasi; 43 `.otbook` gratis utuh dan `syarh_al_usus` terverifikasi tidak ada di `assets/books/` maupun `bundled_free_book_keys.dart`.
-  - Catatan sandbox: 24 file Dart mati (0 referensi di `lib/` & `test/`) dan pembatasan `client_max_body_size` per lokasi di `deploy/nginx_maktabah_location.conf` belum diterapkan otomatis karena pembatasan policy penghapusan/edit file `.conf` di sandbox, dan tercatat pada langkah lanjutan.
+- **Backend Python (`ecosystem/openturath_maktabah` — 2026-12-11):**
+  - `uv run --with pytest pytest -v`: **19 passed** (0 failed).
+- **Analisis Statis & Uji Flutter (`ngaji_tahawwulat` — 2026-12-11):**
+  - `flutter analyze`: **No issues found!**
+  - `test/otbook_vault_and_security_test.dart` + `test/scholar_workspace_test.dart`: **28 passed** (0 failed).
+  - *Catatan 2 test screen pra-ada di `test/ngaji_tahawwulat_screens_test.dart` (`BookCatalogScreen` baris 69 & `BookDetailScreen` baris 90):* gagal sejak sebelum Batch 1 karena perubahan desain sebelumnya, dan dibiarkan apa adanya dalam audit Batch 1.
 - **Build Lokal Berhasil (Tersimpan di `ngaji_tahawwulat/dist/`):**
   - `Maktabah_Tahawwulat_Android.apk` (`259M`, SHA-256: `a802a7366c09b448ed246e7cb51e1417ecc5ceb83f510893d81471507c63131a`)
   - `Maktabah_Tahawwulat_macOS.dmg` (`215M`, SHA-256: `0a5e8bc37a09ce1664c5f5e77067d6b2eac766790d03f30f870d698c9ce6b787`)

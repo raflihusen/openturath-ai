@@ -93,6 +93,7 @@ void main() {
         payload: payload,
         signatureB64: sigB64,
         serverPubB64: serverPubB64,
+        nowOverride: DateTime.utc(2026, 12, 10),
       );
 
       // 1. Valid
@@ -907,21 +908,30 @@ void main() {
         () async {
       SharedPreferences.setMockInitialValues({});
       final store = InMemoryKeyValueStore();
-      // Plant a stale/corrupt stored license in secure storage for al_usus_wal_munthalaqat
+      // Plant a stale/corrupt stored license under real OfflineLicenseService key prefixes
+      final staleJson = jsonEncode({
+        'payload': {
+          'license_id': 'LIC-STALE',
+          'user_email': 'user@example.com',
+          'book_id': 'al_usus_wal_munthalaqat',
+          'book_version': 2,
+          'device_hash': 'dev1',
+          'valid_until': '2099-01-01T00:00:00Z',
+          'otbook_sha256': '0000',
+        },
+        'signature_b64': 'bad',
+      });
       await store.write(
-        'ot_license_v1_user@example.com_al_usus_wal_munthalaqat',
-        jsonEncode({
-          'payload': {
-            'license_id': 'LIC-STALE',
-            'user_email': 'user@example.com',
-            'book_id': 'al_usus_wal_munthalaqat',
-            'book_version': 2,
-            'device_hash': 'dev1',
-            'valid_until': '2099-01-01T00:00:00Z',
-            'otbook_sha256': '0000',
-          },
-          'signature_b64': 'bad',
-        }),
+        'ntw_book_license_v1_al_usus_wal_munthalaqat',
+        staleJson,
+      );
+      final emailDigest = crypto_hash.sha256
+          .convert(utf8.encode('user@example.com'))
+          .toString()
+          .substring(0, 16);
+      await store.write(
+        'ntw_book_license_v2_${emailDigest}_al_usus_wal_munthalaqat',
+        staleJson,
       );
       final svc = OfflineLicenseService(store: store);
       const book = MaktabahBook(
@@ -949,6 +959,135 @@ void main() {
       // ignore: sdk_version_since
       final unmod = raw.asUnmodifiableView();
       expect(() => OtbookCrypto.zeroFill(unmod), returnsNormally);
+    });
+
+    test(
+        'OfflineLicenseService preserves forensic license when forensic SHA differs from catalog master SHA and recovers clockRollback from signed server_now',
+        () async {
+      final store = InMemoryKeyValueStore();
+      final keyService = DeviceKeyService(store: store);
+      final licenseService = OfflineLicenseService(
+        store: store,
+        deviceKeyService: keyService,
+      );
+      final deviceKp = await keyService.getOrCreateDeviceKeyPair();
+      final ed25519 = Ed25519();
+      final serverEdKp = await ed25519.newKeyPair();
+      final serverPubB64 =
+          OtbookCrypto.b64uEncode((await serverEdKp.extractPublicKey()).bytes);
+
+      Future<({Map<String, dynamic> payload, String sig})> buildSigned({
+        required String edition,
+        required String otbookSha256,
+        required String masterSha256,
+        required String serverNow,
+      }) async {
+        final x25519 = X25519();
+        final ephKp = await x25519.newKeyPair();
+        final cekPlain = Uint8List.fromList(List<int>.generate(32, (i) => i + 3));
+        final shared = await x25519.sharedSecretKey(
+          keyPair: ephKp,
+          remotePublicKey: deviceKp.publicKey,
+        );
+        final wrapKey = await Hkdf(hmac: Hmac.sha256(), outputLength: 32)
+            .deriveKey(
+          secretKey: shared,
+          nonce: utf8.encode('otbook-wrap-v1'),
+          info: utf8.encode('pembeli@example.com:dev_f1:syarh_al_usus:1'),
+        );
+        final nonce = Uint8List.fromList(List<int>.generate(12, (i) => i + 5));
+        final sealed = await AesGcm.with256bits().encrypt(
+          cekPlain,
+          secretKey: wrapKey,
+          nonce: nonce,
+          aad: utf8.encode('LIC-FORENSIC-1'),
+        );
+        final wrapped =
+            Uint8List.fromList([...sealed.cipherText, ...sealed.mac.bytes]);
+        final payload = <String, dynamic>{
+          'license_id': 'LIC-FORENSIC-1',
+          'user_email': 'pembeli@example.com',
+          'book_id': 'syarh_al_usus',
+          'book_version': 1,
+          'edition': edition,
+          'master_sha256': masterSha256,
+          'device_hash': 'dev_f1',
+          'eph_pub_b64':
+              OtbookCrypto.b64uEncode((await ephKp.extractPublicKey()).bytes),
+          'wrap_nonce_b64': OtbookCrypto.b64uEncode(nonce),
+          'wrapped_cek_b64': OtbookCrypto.b64uEncode(wrapped),
+          'watermark_label': 'Pembeli · pem***@example.com',
+          'otbook_sha256': otbookSha256,
+          'otbook_size': 21000000,
+          'issued_at': serverNow,
+          'server_now': serverNow,
+          'valid_until': '2027-06-01T00:00:00Z',
+        };
+        final sig = await ed25519.sign(
+          utf8.encode(OtbookCrypto.canonicalJsonString(payload)),
+          keyPair: serverEdKp,
+        );
+        return (payload: payload, sig: OtbookCrypto.b64uEncode(sig.bytes));
+      }
+
+      // Simulasikan jam rusak ke masa depan (2028) yang memicu clockRollback di 2026
+      await store.write(
+        'ntw_monotonic_clock_ms_v1',
+        DateTime.utc(2028, 1, 1).millisecondsSinceEpoch.toString(),
+      );
+
+      final realNow = DateTime.utc(2026, 12, 11, 10, 0);
+      final forensic = await buildSigned(
+        edition: 'forensic',
+        otbookSha256: 'forensic_buyer_sha_9999',
+        masterSha256: 'catalog_master_sha_1111',
+        serverNow: realNow.toIso8601String(),
+      );
+      await licenseService.saveLicense(
+        payload: forensic.payload,
+        signatureB64: forensic.sig,
+        serverPubB64: serverPubB64,
+        nowOverride: realNow,
+      );
+
+      // Harus VALID walau otbook_sha256 forensik != book.otbookSha256 master, dan clockRollback pulih
+      const paidBook = MaktabahBook(
+        bookId: 'syarh_al_usus',
+        bookVersion: 1,
+        titleAr: 'شرح الأسس والمنطلقات',
+        titleId: 'Syarh al-Usus',
+        authorAr: 'الحبيب أبو بكر',
+        pageCount: 1207,
+        isFree: false,
+        otbookSha256: 'catalog_master_sha_1111',
+      );
+      final okRes = await licenseService.resolveBookLicense(
+        book: paidBook,
+        activeUserEmail: 'pembeli@example.com',
+        overrideDeviceHash: 'dev_f1',
+        nowOverride: realNow,
+      );
+      expect(okRes.status, LicenseValidationStatus.valid);
+      expect(okRes.isValid, isTrue);
+
+      // Bila master_sha256 berubah (kitab diperbarui admin), barulah lisensi harus invalidated
+      const updatedMasterBook = MaktabahBook(
+        bookId: 'syarh_al_usus',
+        bookVersion: 1,
+        titleAr: 'شرح الأسس والمنطلقات',
+        titleId: 'Syarh al-Usus',
+        authorAr: 'الحبيب أبو بكر',
+        pageCount: 1207,
+        isFree: false,
+        otbookSha256: 'catalog_master_sha_2222',
+      );
+      final staleRes = await licenseService.resolveBookLicense(
+        book: updatedMasterBook,
+        activeUserEmail: 'pembeli@example.com',
+        overrideDeviceHash: 'dev_f1',
+        nowOverride: realNow,
+      );
+      expect(staleRes.status, LicenseValidationStatus.missing);
     });
   });
 }
