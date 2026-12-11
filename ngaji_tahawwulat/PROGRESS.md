@@ -57,6 +57,10 @@
    - **P2-06, P2-01, P2-07, P2-11, P1-08 (Privasi Komentar, Refresh 15 Hari, Linker Matan–Syarah, Jam Monotonik, Obfuscation):** `community_courses.py` menghapus `user_email` dari serializer komentar publik; `MaktabahApiService.silentRefreshLicenseIfNeeded` menurunkan ambang refresh dari `< 45` ke `< 15` hari; `MatanSyarhLinker.resolvePair` memakai interpolasi linear per segmen antar-jangkar (Matan 68 → Syarah 112 tepat, tanpa loncatan +63 hal); `OfflineLicenseService.saveLicense` mendukung pemulihan `_monotonicClockKey` dari `server_now` bertanda tangan Ed25519; `scripts/build_release.sh` dan `.github/workflows/release_maktabah_all.yml` mengaktifkan `--obfuscate --split-debug-info`.
    - **Regresi Tes (P2-10):** Memperbaiki prefix key usang di `test/otbook_vault_and_security_test.dart`, menambah tes lisensi forensik & pemulihan `clockRollback`, memperketat `test/scholar_workspace_test.dart`, dan menambah tes backend P0-01/P1-01/P1-02/P1-04/P1-05/P2-06 di `tests/test_maktabah_api.py` & `tests/test_community_courses.py`.
 
+11. **Pembaruan Nuskah Final Revisi *Syarh al-Usus* (`Dec 10 20:43`) ke Lokal & VPS (2026-12-11)**
+   - **Packaging Ulang (`pack_all_tahawwulat.py --book-id syarh_al_usus --force --overwrite-covers --register-db --sync-flutter`):** Mengemas ulang dari `/Users/apple/Downloads/Syarh_al-Usus_Darul_Minhaj_Final/شرح_الأسس_والمنطلقات_كامل_مع_الغلاف.pdf` (`Dec 10 20:43`), `شرح_الأسس_والمنطلقات_محقق.md` (`Dec 10 20:43`), dan `غلاف_أمامي_شرح_الأسس_والمنطلقات_300DPI.png` menjadi `syarh_al_usus_v2.otbook` (`22.109.868` bytes, SHA-256 `a15060ae99ee907b74b85decac32b2a0486b2e9ea990719b85676c75fb151763`, `1.207` hal, `1.109` TOC, `1.198` halaman terindeks FTS).
+   - **Sinkronisasi VPS (`43.156.83.60`):** Mengunggah `syarh_al_usus_v2.*`, memperbarui `maktabah.db` (termasuk pembungkusan ulang `wrapped_cek_b64` dengan KEK produksi VPS dan menghapus cache `user_forensic_editions` lama), memperbarui `1.198` baris `pages_fts` di `fts_vault.db`, men-deploy perbaikan backend Batch 1 (`api.py`, `db.py`, `community_courses.py`), serta menyetel harga uji coba sementara `syarh_al_usus` ke `1000` IDR.
+
 ---
 
 ## 3. Status Terverifikasi Saat Ini
