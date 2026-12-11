@@ -59,6 +59,13 @@ class MainFlutterWindow: NSWindow {
         result(true)
       case "checkRuntimeIntegrity":
         result(Self.isRuntimeClean())
+      case "checkCaptureState":
+        let active = Self.hasActiveScreenRecordingProcess()
+        DispatchQueue.main.async {
+          self?.lastCaptureFlag = active
+          self?.screenSecurityChannel?.invokeMethod("onScreenCaptureChanged", arguments: active)
+        }
+        result(active)
       default:
         result(FlutterMethodNotImplemented)
       }
@@ -102,25 +109,28 @@ class MainFlutterWindow: NSWindow {
   }
 
   private static func hasActiveScreenRecordingProcess() -> Bool {
-    // Deteksi proses tangkap layar macOS (screencaptureui / CLI screencapture) & window overlay rekaman aktif
-    let captureBundles: Set<String> = [
-      "com.apple.screencaptureui",
-      "com.apple.screencapture",
-    ]
+    // Catatan: self.sharingType = .none sudah memblokir capture OS secara native.
+    // Jangan mengecek com.apple.screencaptureui di runningApplications karena macOS
+    // membiarkan daemon tersebut hidup permanen di latar belakang setelah 1x dipakai.
+    // Hanya deteksi proses CLI `screencapture` aktif atau jendela overlay rekaman nyata di layar.
     for app in NSWorkspace.shared.runningApplications {
-      if let bid = app.bundleIdentifier, captureBundles.contains(bid) {
-        return true
-      }
       if let execName = app.executableURL?.lastPathComponent.lowercased(),
-         execName == "screencapture" || execName == "screencaptureui" {
+         execName == "screencapture" {
         return true
       }
     }
-    if let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID)
+    if let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
         as? [[String: Any]] {
       for win in windows {
         let owner = (win[kCGWindowOwnerName as String] as? String ?? "").lowercased()
-        if owner == "screencaptureui" || owner == "screencapture" {
+        let alpha = (win[kCGWindowAlpha as String] as? Double) ?? 1.0
+        let bounds = win[kCGWindowBounds as String] as? [String: Any]
+        let w = (bounds?["Width"] as? Double) ?? 0
+        let h = (bounds?["Height"] as? Double) ?? 0
+        if owner == "screencapture" {
+          return true
+        }
+        if owner == "screencaptureui" && alpha > 0.05 && w >= 60 && h >= 40 {
           return true
         }
         let title = (win[kCGWindowName as String] as? String ?? "").lowercased()

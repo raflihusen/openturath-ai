@@ -362,7 +362,7 @@ class MaktabahBook {
     authorAr: 'الحبيب أبو بكر العدني بن علي المشهور',
     authorId: "Al-Habib Abu Bakr al-'Adni ibn 'Ali al-Masyhur",
     editorAr: 'رفلي حسين',
-    publisherAr: 'مكتبة التراث المفتوح',
+    publisherAr: '',
     language: 'ar',
     synopsisAr:
         'تسعةٌ وثلاثون درسًا علميًّا مستفيضًا في شرح كتاب «الأسس والمنطلقات» في فقه التحولات، مع ٧٧٨ حاشيةً محقّقةً و١١ مخططًا توضيحيًّا وخمسة فهارس علمية.',
@@ -381,9 +381,9 @@ class MaktabahBook {
     priceIdr: 99000,
     regularPriceIdr: 149000,
     priceUsd: 9.0,
-    otbookSize: 22543408,
+    otbookSize: 22109868,
     otbookSha256:
-        '032e30faed1a1bb8450fef51be43a0334c91202ca17d32ac353c6a5098bcb99f',
+        'a15060ae99ee907b74b85decac32b2a0486b2e9ea990719b85676c75fb151763',
   );
 }
 

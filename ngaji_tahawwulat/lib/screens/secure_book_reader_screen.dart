@@ -1667,46 +1667,110 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                       ScreenSecurityService.instance.isScreenCaptured,
                   builder: (context, captured, _) {
                     if (!captured) return const SizedBox.shrink();
+                    final shieldDark =
+                        Theme.of(context).brightness == Brightness.dark;
+                    final shieldBg = OTColors.canvas(shieldDark);
+                    final shieldInk = OTColors.textPrimary(shieldDark);
+                    final shieldMuted = OTColors.textSecondary(shieldDark);
                     return Positioned.fill(
                       child: ColoredBox(
-                        color: paperStyle.background,
-                        child: Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(OTSpacing.xl),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.visibility_off_outlined,
-                                  size: 42,
-                                  color: paperStyle.ink,
-                                ),
-                                const SizedBox(height: OTSpacing.base),
-                                Text(
-                                  Loc.pick(
-                                    'Konten Eksklusif Dilindungi',
-                                    'Exclusive Content Protected',
-                                    'المحتوى الخاص محميّ',
+                        color: shieldBg,
+                        child: SafeArea(
+                          child: Stack(
+                            children: [
+                              PositionedDirectional(
+                                top: OTSpacing.sm,
+                                start: OTSpacing.sm,
+                                child: TextButton.icon(
+                                  onPressed: () => Navigator.of(context).pop(),
+                                  icon: Icon(
+                                    Icons.arrow_back_rounded,
+                                    color: shieldInk,
+                                    size: 20,
                                   ),
-                                  textAlign: TextAlign.center,
-                                  style: OTTypography.sectionTitle(
-                                    color: paperStyle.ink,
+                                  label: Text(
+                                    Loc.pick('Kembali', 'Back', 'رجوع'),
+                                    style: OTTypography.bodyMedium(
+                                      color: shieldInk,
+                                    ),
                                   ),
                                 ),
-                                const SizedBox(height: OTSpacing.xs),
-                                Text(
-                                  Loc.pick(
-                                    'Layar dilindungi saat perekaman atau perpindahan aplikasi terdeteksi untuk menjaga amanah naskah edisi eksklusif.',
-                                    'Screen protection activates when recording or app switching is detected to safeguard exclusive editions.',
-                                    'تُفعَّل حماية الشاشة عند رصد التسجيل أو تبديل التطبيق حفظًا لأمانة الإصدار الخاص.',
-                                  ),
-                                  textAlign: TextAlign.center,
-                                  style: OTTypography.body(
-                                    color: paperStyle.secondaryInk,
+                              ),
+                              Center(
+                                child: ConstrainedBox(
+                                  constraints:
+                                      const BoxConstraints(maxWidth: 420),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(OTSpacing.xl),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.visibility_off_outlined,
+                                          size: 42,
+                                          color: shieldInk,
+                                        ),
+                                        const SizedBox(height: OTSpacing.base),
+                                        Text(
+                                          Loc.pick(
+                                            'Konten Eksklusif Dilindungi',
+                                            'Exclusive Content Protected',
+                                            'المحتوى الخاص محميّ',
+                                          ),
+                                          textAlign: TextAlign.center,
+                                          style: OTTypography.sectionTitle(
+                                            color: shieldInk,
+                                          ),
+                                        ),
+                                        const SizedBox(height: OTSpacing.xs),
+                                        Text(
+                                          Loc.pick(
+                                            'Layar disembunyikan sementara saat tangkapan atau rekaman layar terdeteksi untuk menjaga amanah naskah edisi eksklusif.',
+                                            'The page is temporarily hidden while screen capture or recording is detected to protect exclusive editions.',
+                                            'تُخفى الصفحة مؤقتًا عند رصد التقاط أو تسجيل الشاشة حفظًا لأمانة الإصدار الخاص.',
+                                          ),
+                                          textAlign: TextAlign.center,
+                                          style: OTTypography.body(
+                                            color: shieldMuted,
+                                          ),
+                                        ),
+                                        const SizedBox(height: OTSpacing.xl),
+                                        Wrap(
+                                          alignment: WrapAlignment.center,
+                                          spacing: OTSpacing.sm,
+                                          runSpacing: OTSpacing.sm,
+                                          children: [
+                                            FilledButton(
+                                              onPressed: () =>
+                                                  ScreenSecurityService.instance
+                                                      .recheckCaptureState(),
+                                              child: Text(
+                                                Loc.pick(
+                                                  'Lanjutkan Membaca',
+                                                  'Resume Reading',
+                                                  'متابعة القراءة',
+                                                ),
+                                              ),
+                                            ),
+                                            OutlinedButton(
+                                              onPressed: () =>
+                                                  Navigator.of(context).pop(),
+                                              child: Text(
+                                                Loc.pick(
+                                                  'Kembali ke Maktabah',
+                                                  'Back to Library',
+                                                  'العودة للمكتبة',
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -1736,15 +1800,13 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                       ),
                       curve: Curves.easeOutCubic,
                       child: AppLoader.fullscreen(
-                        backgroundColor: paperStyle.background,
-                        color: paperStyle.ink,
                         isComplete: !_loading && _pdfDoc != null,
                         title: widget.book.displayShortTitleId,
                         stages: [
                           Loc.pick(
                             'Membuka halaman kitab…',
                             'Opening book pages…',
-                            'جارٍ فتح الخزينة المشفّرة…',
+                            'جارٍ فتح صفحات الكتاب…',
                           ),
                           Loc.pick(
                             'Menyiapkan halaman kitab…',

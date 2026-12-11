@@ -108,6 +108,27 @@ class ScreenSecurityService {
     }
   }
 
+  Future<bool> recheckCaptureState() async {
+    if (kIsWeb || !_active) {
+      isScreenCaptured.value = false;
+      return false;
+    }
+    try {
+      if (Platform.isIOS) {
+        final rec = await ScreenProtector.isRecording().catchError((_) => false);
+        isScreenCaptured.value = rec;
+        return rec;
+      }
+      final res = await _channel.invokeMethod<bool>('checkCaptureState');
+      final captured = res == true;
+      isScreenCaptured.value = captured;
+      return captured;
+    } catch (_) {
+      isScreenCaptured.value = false;
+      return false;
+    }
+  }
+
   Future<void> disableProtection() async {
     if (!_active || kIsWeb) return;
     _active = false;
