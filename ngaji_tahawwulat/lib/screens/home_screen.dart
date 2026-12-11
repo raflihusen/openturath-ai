@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_copy.dart';
 import '../core/design/ot_colors.dart';
@@ -92,6 +93,10 @@ class _HomeScreenState extends State<HomeScreen> {
           await MaktabahApiService.instance.loadCachedCatalog() ??
               await MaktabahApiService.instance.loadBundledCatalog();
       final cachedUser = await MaktabahApiService.instance.restoreCachedUser();
+      final cachedBanners = await MaktabahApiService.instance.loadCachedBanners();
+      if (mounted && cachedBanners.isNotEmpty) {
+        setState(() => _banners = cachedBanners);
+      }
       if (instantSnap != null && instantSnap.books.isNotEmpty && mounted) {
         final instantOffline = await _countOfflineReady(instantSnap.books);
         if (mounted) {
@@ -179,6 +184,13 @@ class _HomeScreenState extends State<HomeScreen> {
       case 'open_bundle':
       case 'open_exclusive':
         Navigator.of(context).pushNamed(AppRoutes.subscription);
+        break;
+      case 'open_url':
+        final uri = Uri.tryParse(banner.actionTarget.trim());
+        if (uri != null &&
+            (uri.scheme == 'https' || uri.scheme == 'http')) {
+          unawaited(launchUrl(uri, mode: LaunchMode.externalApplication));
+        }
         break;
       default:
         MainShellController.switchTo(ShellTab.library);
@@ -702,16 +714,28 @@ class _BannerEditorialSlide extends StatelessWidget {
   final double parallaxDelta;
   final VoidCallback onTapCta;
 
-  bool get _usesPhotographicBackdrop =>
+  bool get _isSearchSpotlight =>
       banner.visualPreset == 'syamilah_quote' ||
       banner.bannerKey == 'syamilah_search_44';
 
   String _localBackdropAsset() {
-    if (_usesPhotographicBackdrop) {
+    if (_isSearchSpotlight) {
       return 'assets/images/banner_syamilah_search.jpg';
     }
-    return '';
+    if (banner.visualPreset == 'marsad_fan' ||
+        banner.bannerKey == 'marsad_collection_offline') {
+      return 'assets/images/banner_marsad_collection.jpg';
+    }
+    return 'assets/images/banner_syarh_al_usus.jpg';
   }
+
+  // Filter redup gelap agar foto batu travertine tampil sebagai galeri malam di Dark Mode
+  static const ColorFilter _darkStudioPhotoFilter = ColorFilter.matrix(<double>[
+    0.26, 0, 0, 0, 8,
+    0, 0.26, 0, 0, 8,
+    0, 0, 0.28, 0, 10,
+    0, 0, 0, 1, 0,
+  ]);
 
   @override
   Widget build(BuildContext context) {
@@ -737,7 +761,34 @@ class _BannerEditorialSlide extends StatelessWidget {
     final scrollShift = reduceMotion ? 0.0 : parallaxDelta * dirSign;
     final hasRemoteImage = banner.imageUrl.trim().isNotEmpty;
     final localBackdrop = _localBackdropAsset();
-    final showBookStage = !hasRemoteImage && !_usesPhotographicBackdrop;
+    final showBookStage =
+        !hasRemoteImage && !_isSearchSpotlight && banner.visualPreset != 'photo_hero';
+
+    Widget buildBackdropImage() {
+      final raw = hasRemoteImage
+          ? Image.network(
+              banner.imageUrl.trim(),
+              fit: BoxFit.cover,
+              alignment: Alignment.centerRight,
+              errorBuilder: (_, __, ___) => Image.asset(
+                localBackdrop,
+                fit: BoxFit.cover,
+                alignment: Alignment.centerRight,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              ),
+            )
+          : Image.asset(
+              localBackdrop,
+              fit: BoxFit.cover,
+              alignment: Alignment.centerRight,
+              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+            );
+      final flipped = Transform.flip(flipX: isRtl, child: raw);
+      if (dark && !hasRemoteImage) {
+        return ColorFiltered(colorFilter: _darkStudioPhotoFilter, child: flipped);
+      }
+      return flipped;
+    }
 
     return GestureDetector(
       onTap: onTapCta,
@@ -766,75 +817,38 @@ class _BannerEditorialSlide extends StatelessWidget {
           borderRadius: OTRadius.cardBorder,
           child: Stack(
             children: [
-              // Panggung visual belakang: foto studio untuk pencarian (simetris RTL)
-              // atau panggung arsitektural bersih untuk pameran kitab asli.
-              if (hasRemoteImage)
-                Positioned.fill(
-                  child: Transform.translate(
-                    offset: Offset(scrollShift * -10.0, 0),
-                    child: Transform.flip(
-                      flipX: isRtl,
-                      child: Image.network(
-                        banner.imageUrl.trim(),
-                        fit: BoxFit.cover,
-                        alignment: Alignment.centerRight,
-                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                      ),
-                    ),
-                  ),
-                )
-              else if (localBackdrop.isNotEmpty)
-                Positioned.fill(
-                  child: Transform.translate(
-                    offset: Offset(scrollShift * -10.0, 0),
-                    child: Transform.flip(
-                      flipX: isRtl,
-                      child: Image.asset(
-                        localBackdrop,
-                        fit: BoxFit.cover,
-                        alignment: Alignment.centerRight,
-                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                      ),
-                    ),
-                  ),
-                )
-              else
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: _EditorialStagePainter(
-                      ink: ink,
-                      hairline: hairline,
-                      isRtl: isRtl,
-                      dark: dark,
+              // Foto panggung arsitektural asli (atau remote VPS), selalu simetris LTR/RTL
+              Positioned.fill(
+                child: Transform.translate(
+                  offset: Offset(scrollShift * -10.0, 0),
+                  child: buildBackdropImage(),
+                ),
+              ),
+              // Scrim directional: sisi teks selalu kontras tinggi di LTR maupun Arab RTL
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: AlignmentDirectional.centerStart,
+                      end: AlignmentDirectional.centerEnd,
+                      stops: const [0.0, 0.44, 0.66, 1.0],
+                      colors: dark
+                          ? [
+                              stageBgStart.withValues(alpha: 0.96),
+                              stageBgStart.withValues(alpha: 0.88),
+                              stageBgStart.withValues(alpha: 0.42),
+                              stageBgStart.withValues(alpha: 0.14),
+                            ]
+                          : [
+                              stageBgStart.withValues(alpha: 0.96),
+                              stageBgStart.withValues(alpha: 0.86),
+                              stageBgStart.withValues(alpha: 0.26),
+                              stageBgStart.withValues(alpha: 0.0),
+                            ],
                     ),
                   ),
                 ),
-              // Scrim directional: sisi teks selalu bersih kontras tinggi di LTR maupun RTL
-              if (hasRemoteImage || localBackdrop.isNotEmpty)
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: AlignmentDirectional.centerStart,
-                        end: AlignmentDirectional.centerEnd,
-                        stops: const [0.0, 0.44, 0.66, 1.0],
-                        colors: dark
-                            ? [
-                                stageBgStart.withValues(alpha: 0.96),
-                                stageBgStart.withValues(alpha: 0.90),
-                                stageBgStart.withValues(alpha: 0.50),
-                                stageBgStart.withValues(alpha: 0.28),
-                              ]
-                            : [
-                                stageBgStart.withValues(alpha: 0.97),
-                                stageBgStart.withValues(alpha: 0.90),
-                                stageBgStart.withValues(alpha: 0.36),
-                                stageBgStart.withValues(alpha: 0.0),
-                              ],
-                      ),
-                    ),
-                  ),
-                ),
+              ),
               Padding(
                 padding: EdgeInsets.symmetric(
                   horizontal: wide ? OTSpacing.xxl : OTSpacing.lg,
@@ -958,8 +972,8 @@ class _BannerEditorialSlide extends StatelessWidget {
                     if (showBookStage) ...[
                       SizedBox(width: wide ? OTSpacing.xl : OTSpacing.md),
                       SizedBox(
-                        width: wide ? 330 : 124,
-                        height: wide ? 242 : 186,
+                        width: wide ? 320 : 120,
+                        height: wide ? 242 : 184,
                         child: Transform.translate(
                           offset: Offset(scrollShift * 10.0, 0),
                           child: _BannerArtworkStage(
@@ -984,87 +998,6 @@ class _BannerEditorialSlide extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-class _EditorialStagePainter extends CustomPainter {
-  const _EditorialStagePainter({
-    required this.ink,
-    required this.hairline,
-    required this.isRtl,
-    required this.dark,
-  });
-
-  final Color ink;
-  final Color hairline;
-  final bool isRtl;
-  final bool dark;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final stageCenterX = isRtl ? size.width * 0.22 : size.width * 0.78;
-    final stageCenter = Offset(stageCenterX, size.height * 0.52);
-
-    // Sorotan panggung lembut di sisi pameran kitab
-    final glowRadius = size.height * 1.15;
-    final glowPaint = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          ink.withValues(alpha: dark ? 0.08 : 0.045),
-          ink.withValues(alpha: 0.0),
-        ],
-      ).createShader(Rect.fromCircle(center: stageCenter, radius: glowRadius));
-    canvas.drawCircle(stageCenter, glowRadius, glowPaint);
-
-    // Bingkai lengkung arsitektural sangat halus di belakang kitab
-    final archPaint = Paint()
-      ..color = hairline.withValues(alpha: dark ? 0.45 : 0.65)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0;
-
-    final archW = size.height * 0.82;
-    final archH = size.height * 0.94;
-    final archRect = Rect.fromCenter(
-      center: Offset(stageCenterX, size.height * 0.58),
-      width: archW,
-      height: archH,
-    );
-    final archPath = Path()
-      ..moveTo(archRect.left, size.height)
-      ..lineTo(archRect.left, archRect.top + archW * 0.46)
-      ..arcToPoint(
-        Offset(archRect.right, archRect.top + archW * 0.46),
-        radius: Radius.circular(archW * 0.5),
-      )
-      ..lineTo(archRect.right, size.height);
-    canvas.drawPath(archPath, archPaint);
-
-    // Garis rak dasar tipis tempat kitab bertumpu
-    final shelfY = size.height * 0.87;
-    final shelfPaint = Paint()
-      ..shader = LinearGradient(
-        colors: [
-          hairline.withValues(alpha: 0.0),
-          hairline.withValues(alpha: dark ? 0.6 : 0.85),
-          hairline.withValues(alpha: 0.0),
-        ],
-      ).createShader(
-        Rect.fromLTWH(stageCenterX - archW * 0.65, shelfY, archW * 1.3, 1),
-      )
-      ..strokeWidth = 1.0;
-    canvas.drawLine(
-      Offset(stageCenterX - archW * 0.65, shelfY),
-      Offset(stageCenterX + archW * 0.65, shelfY),
-      shelfPaint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _EditorialStagePainter oldDelegate) {
-    return oldDelegate.ink != ink ||
-        oldDelegate.hairline != hairline ||
-        oldDelegate.isRtl != isRtl ||
-        oldDelegate.dark != dark;
   }
 }
 
@@ -1103,6 +1036,8 @@ class _BannerArtworkStage extends StatelessWidget {
     bool isHero = false,
   }) {
     final surface = OTColors.surface(dark);
+    final remoteCoverUrl =
+        'https://maktabah.openturath.id/api/v1/maktabah/files/public?key=$bookId/${bookId}_v2_cover.webp';
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -1119,15 +1054,13 @@ class _BannerArtworkStage extends StatelessWidget {
               width: 1.0,
             ),
             boxShadow: [
-              // Bayangan kontak rapat di tepi bawah kitab
               BoxShadow(
-                color: OTColors.shadow.withValues(alpha: dark ? 0.42 : 0.14),
+                color: OTColors.shadow.withValues(alpha: dark ? 0.48 : 0.16),
                 blurRadius: isHero ? 8 : 5,
                 offset: const Offset(0, 4),
               ),
-              // Bayangan studio lembut berdimensi
               BoxShadow(
-                color: OTColors.shadow.withValues(alpha: dark ? 0.36 : 0.14),
+                color: OTColors.shadow.withValues(alpha: dark ? 0.40 : 0.18),
                 blurRadius: isHero ? 26 : 18,
                 offset: Offset(0, isHero ? 14 : 10),
               ),
@@ -1141,15 +1074,18 @@ class _BannerArtworkStage extends StatelessWidget {
                 Image.asset(
                   'assets/covers/$bookId.webp',
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => ColoredBox(
-                    color: ink.withValues(alpha: 0.08),
-                    child: Icon(
-                      Icons.menu_book_rounded,
-                      color: ink.withValues(alpha: 0.5),
+                  errorBuilder: (_, __, ___) => Image.network(
+                    remoteCoverUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => ColoredBox(
+                      color: ink.withValues(alpha: 0.08),
+                      child: Icon(
+                        Icons.menu_book_rounded,
+                        color: ink.withValues(alpha: 0.5),
+                      ),
                     ),
                   ),
                 ),
-                // Garis punggung jilid halus di tepi kanan (kitab Arab)
                 Positioned(
                   top: 0,
                   bottom: 0,
@@ -1162,7 +1098,7 @@ class _BannerArtworkStage extends StatelessWidget {
                         end: Alignment.centerRight,
                         colors: [
                           Colors.transparent,
-                          OTColors.shadow.withValues(alpha: 0.16),
+                          OTColors.shadow.withValues(alpha: 0.18),
                         ],
                       ),
                     ),
@@ -1172,16 +1108,15 @@ class _BannerArtworkStage extends StatelessWidget {
             ),
           ),
         ),
-        // Bayangan alas datar di permukaan rak agar kitab tidak tampak melayang
         Container(
-          width: w * 0.86,
+          width: w * 0.88,
           height: isHero ? 7 : 5,
           margin: const EdgeInsets.only(top: OTSpacing.xxs),
           decoration: BoxDecoration(
             borderRadius: OTRadius.pillBorder,
             gradient: RadialGradient(
               colors: [
-                OTColors.shadow.withValues(alpha: dark ? 0.45 : 0.18),
+                OTColors.shadow.withValues(alpha: dark ? 0.52 : 0.24),
                 Colors.transparent,
               ],
             ),
@@ -1191,6 +1126,8 @@ class _BannerArtworkStage extends StatelessWidget {
     );
   }
 
+  /// Kitab tunggal berdiri tepat di atas podium batu relung lengkung
+  /// (tanpa mencampur kitab lain di belakangnya).
   Widget _buildBookSpotlight() {
     final targetId = banner.accentBookIds.isNotEmpty
         ? banner.accentBookIds.first
@@ -1198,39 +1135,13 @@ class _BannerArtworkStage extends StatelessWidget {
             ? banner.actionTarget
             : 'syarh_al_usus');
     final heroW = wide ? 146.0 : 94.0;
-    final heroH = wide ? 208.0 : 134.0;
-    final sideOffset = isRtl ? -84.0 : 84.0;
-    final heroShift = isRtl ? 28.0 : -28.0;
+    final heroH = wide ? 206.0 : 132.0;
 
     return Align(
       alignment: Alignment.bottomCenter,
       child: Padding(
-        padding: const EdgeInsets.only(bottom: OTSpacing.xs),
-        child: Stack(
-          alignment: Alignment.bottomCenter,
-          clipBehavior: Clip.none,
-          children: [
-            if (wide && targetId == 'syarh_al_usus')
-              Transform.translate(
-                offset: Offset(sideOffset, -6),
-                child: Transform.rotate(
-                  angle: isRtl ? -0.045 : 0.045,
-                  child: Opacity(
-                    opacity: 0.92,
-                    child: _groundedBook(
-                      'al_usus_wal_munthalaqat',
-                      heroW * 0.78,
-                      heroH * 0.78,
-                    ),
-                  ),
-                ),
-              ),
-            Transform.translate(
-              offset: Offset(wide ? heroShift : 0, 0),
-              child: _groundedBook(targetId, heroW, heroH, isHero: true),
-            ),
-          ],
-        ),
+        padding: EdgeInsets.only(bottom: wide ? OTSpacing.lg : OTSpacing.md),
+        child: _groundedBook(targetId, heroW, heroH, isHero: true),
       ),
     );
   }
@@ -1243,14 +1154,14 @@ class _BannerArtworkStage extends StatelessWidget {
             'al_marsad_an_nabawi_2',
             'al_marsad_an_nabawi_3',
           ];
-    final w = wide ? 112.0 : 68.0;
-    final h = wide ? 160.0 : 98.0;
-    final dx = wide ? 86.0 : 24.0;
+    final w = wide ? 104.0 : 66.0;
+    final h = wide ? 148.0 : 94.0;
+    final dx = wide ? 82.0 : 22.0;
 
     return Align(
       alignment: Alignment.bottomCenter,
       child: Padding(
-        padding: const EdgeInsets.only(bottom: OTSpacing.xs),
+        padding: EdgeInsets.only(bottom: wide ? OTSpacing.base : OTSpacing.sm),
         child: Stack(
           alignment: Alignment.bottomCenter,
           clipBehavior: Clip.none,
@@ -1258,20 +1169,20 @@ class _BannerArtworkStage extends StatelessWidget {
             Transform.translate(
               offset: Offset(-dx, -8),
               child: Transform.rotate(
-                angle: -0.055,
+                angle: -0.045,
                 child: Opacity(
-                  opacity: 0.92,
-                  child: _groundedBook(ids[0], w * 0.86, h * 0.86),
+                  opacity: 0.94,
+                  child: _groundedBook(ids[0], w * 0.88, h * 0.88),
                 ),
               ),
             ),
             Transform.translate(
               offset: Offset(dx, -8),
               child: Transform.rotate(
-                angle: 0.055,
+                angle: 0.045,
                 child: Opacity(
-                  opacity: 0.92,
-                  child: _groundedBook(ids[2], w * 0.86, h * 0.86),
+                  opacity: 0.94,
+                  child: _groundedBook(ids[2], w * 0.88, h * 0.88),
                 ),
               ),
             ),

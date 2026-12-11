@@ -818,10 +818,16 @@ class MaktabahBanner {
   final String bannerKey;
   final String badgeAr;
   final String badgeId;
+  final String badgeEn;
   final String titleAr;
   final String titleId;
+  final String titleEn;
   final String subtitleId;
+  final String subtitleAr;
+  final String subtitleEn;
   final String ctaLabelId;
+  final String ctaLabelAr;
+  final String ctaLabelEn;
   final String actionType;
   final String actionTarget;
   final String imageUrl;
@@ -833,10 +839,16 @@ class MaktabahBanner {
     required this.bannerKey,
     this.badgeAr = '',
     this.badgeId = '',
+    this.badgeEn = '',
     this.titleAr = '',
     required this.titleId,
+    this.titleEn = '',
     this.subtitleId = '',
+    this.subtitleAr = '',
+    this.subtitleEn = '',
     this.ctaLabelId = '',
+    this.ctaLabelAr = '',
+    this.ctaLabelEn = '',
     this.actionType = 'open_catalog',
     this.actionTarget = '',
     this.imageUrl = '',
@@ -849,10 +861,16 @@ class MaktabahBanner {
         bannerKey: (j['banner_key'] ?? '').toString(),
         badgeAr: (j['badge_ar'] ?? '').toString(),
         badgeId: (j['badge_id'] ?? '').toString(),
+        badgeEn: (j['badge_en'] ?? '').toString(),
         titleAr: (j['title_ar'] ?? '').toString(),
         titleId: (j['title_id'] ?? '').toString(),
+        titleEn: (j['title_en'] ?? '').toString(),
         subtitleId: (j['subtitle_id'] ?? '').toString(),
+        subtitleAr: (j['subtitle_ar'] ?? '').toString(),
+        subtitleEn: (j['subtitle_en'] ?? '').toString(),
         ctaLabelId: (j['cta_label_id'] ?? '').toString(),
+        ctaLabelAr: (j['cta_label_ar'] ?? '').toString(),
+        ctaLabelEn: (j['cta_label_en'] ?? '').toString(),
         actionType: (j['action_type'] ?? 'open_catalog').toString(),
         actionTarget: (j['action_target'] ?? '').toString(),
         imageUrl: (j['image_url'] ?? '').toString(),
@@ -864,15 +882,43 @@ class MaktabahBanner {
         priority: (j['priority'] as num?)?.toInt() ?? 10,
       );
 
+  Map<String, dynamic> toJson() => {
+        'banner_key': bannerKey,
+        'badge_ar': badgeAr,
+        'badge_id': badgeId,
+        'badge_en': badgeEn,
+        'title_ar': titleAr,
+        'title_id': titleId,
+        'title_en': titleEn,
+        'subtitle_id': subtitleId,
+        'subtitle_ar': subtitleAr,
+        'subtitle_en': subtitleEn,
+        'cta_label_id': ctaLabelId,
+        'cta_label_ar': ctaLabelAr,
+        'cta_label_en': ctaLabelEn,
+        'action_type': actionType,
+        'action_target': actionTarget,
+        'image_url': imageUrl,
+        'visual_preset': visualPreset,
+        'accent_book_ids': accentBookIds,
+        'priority': priority,
+      };
+
   static const List<MaktabahBanner> curatedFallbacks = [
     MaktabahBanner(
       bannerKey: 'exclusive_syarh_al_usus',
       badgeAr: 'حصري',
       badgeId: 'Eksklusif',
+      badgeEn: 'Exclusive',
       titleAr: 'شرح الأسس والمنطلقات',
       titleId: 'Syarh al-Usus wa al-Munthalaqat',
-      subtitleId: '1.207 halaman syarah resmi lengkap dengan 778 hasyiyah tahkik dan fahras.',
+      titleEn: 'Syarh al-Usus wa al-Munthalaqat',
+      subtitleId: '1.207 halaman syarah resmi lengkap dengan 778 catatan kaki dan daftar isi terstruktur.',
+      subtitleAr: '١٬٢٠٧ صفحة من الشرح المعتمد مع ٧٧٨ حاشية تحقيق وفهارس مضبوطة.',
+      subtitleEn: '1,207 pages of official commentary with 778 tahqiq footnotes and structured contents.',
       ctaLabelId: 'Lihat Kitab',
+      ctaLabelAr: 'عرض الكتاب',
+      ctaLabelEn: 'View Book',
       actionType: 'open_book',
       actionTarget: 'syarh_al_usus',
       visualPreset: 'book_spotlight',
@@ -883,10 +929,16 @@ class MaktabahBanner {
       bannerKey: 'syamilah_search_44',
       badgeAr: 'البحث الشامل',
       badgeId: 'Pencarian Syamilah',
-      titleAr: 'ابحث في ٤٤ كتابًا فورًا',
-      titleId: 'Pencarian Kilat Lintas 44 Kitab',
-      subtitleId: 'Temukan frasa Arab persis lintas 44 kitab Fikih Tahawwulat lengkap dengan kutipan.',
+      badgeEn: 'Exact Search',
+      titleAr: 'ابحث في جميع الكتب فورًا',
+      titleId: 'Pencarian Cepat di Semua Kitab',
+      titleEn: 'Instant Search Across All Books',
+      subtitleId: 'Temukan kata atau kalimat Arab di seluruh kitab Fikih Tahawwulat lengkap dengan cuplikan halamannya.',
+      subtitleAr: 'اعثر على الكلمة أو العبارة العربية المطابقة في جميع الكتب مع تظليل السياق.',
+      subtitleEn: 'Find exact Arabic words and phrases across all Fiqh al-Tahawwulat volumes.',
       ctaLabelId: 'Cari Sekarang',
+      ctaLabelAr: 'ابحث الآن',
+      ctaLabelEn: 'Search Now',
       actionType: 'open_search',
       actionTarget: '',
       visualPreset: 'syamilah_quote',
@@ -896,10 +948,16 @@ class MaktabahBanner {
       bannerKey: 'marsad_collection_offline',
       badgeAr: 'المرصد النبوي',
       badgeId: 'Koleksi Offline',
+      badgeEn: 'Offline Library',
       titleAr: 'المرصد النبوي ١–٤',
       titleId: 'Khazanah Matan & Marsad Offline',
-      subtitleId: '43 kitab matan, risalah, dan 4 jilid Al-Marsad an-Nabawi siap dibaca tanpa internet.',
+      titleEn: 'Al-Marsad & Core Texts Offline',
+      subtitleId: 'Koleksi lengkap kitab matan, risalah, dan 4 jilid Al-Marsad an-Nabawi siap dibaca tanpa internet.',
+      subtitleAr: 'مجموعة كاملة من المتون والرسائل وأجزاء المرصد النبوي متاحة للقراءة دون اتصال.',
+      subtitleEn: 'Complete foundational treatises and 4 Al-Marsad volumes ready offline anytime.',
       ctaLabelId: 'Buka Maktabah',
+      ctaLabelAr: 'تصفح المكتبة',
+      ctaLabelEn: 'Open Library',
       actionType: 'open_catalog',
       actionTarget: '',
       visualPreset: 'marsad_fan',
@@ -916,9 +974,10 @@ class MaktabahBanner {
   String localizedBadge(String lang) {
     if (lang == 'ar' && badgeAr.isNotEmpty) return badgeAr;
     if (lang == 'en') {
+      if (badgeEn.isNotEmpty) return badgeEn;
       return switch (bannerKey) {
         'exclusive_syarh_al_usus' => 'Exclusive',
-        'syamilah_search_44' => 'Syamilah Search',
+        'syamilah_search_44' => 'Exact Search',
         'marsad_collection_offline' => 'Offline Library',
         _ => badgeId,
       };
@@ -929,8 +988,9 @@ class MaktabahBanner {
   String localizedTitle(String lang) {
     if (lang == 'ar' && titleAr.isNotEmpty) return titleAr;
     if (lang == 'en') {
+      if (titleEn.isNotEmpty) return titleEn;
       return switch (bannerKey) {
-        'syamilah_search_44' => 'Instant Search Across 44 Books',
+        'syamilah_search_44' => 'Instant Search Across All Books',
         'marsad_collection_offline' => 'Al-Marsad & Core Texts Offline',
         _ => titleId,
       };
@@ -940,24 +1000,26 @@ class MaktabahBanner {
 
   String localizedSubtitle(String lang) {
     if (lang == 'ar') {
+      if (subtitleAr.isNotEmpty) return subtitleAr;
       return switch (bannerKey) {
         'exclusive_syarh_al_usus' =>
           '١٬٢٠٧ صفحة من الشرح المعتمد مع ٧٧٨ حاشية تحقيق وفهارس مضبوطة.',
         'syamilah_search_44' =>
-          'اعثر على العبارة العربية المطابقة في ٤٤ كتابًا مع تظليل السياق.',
+          'اعثر على العبارة العربية المطابقة في جميع الكتب مع تظليل السياق.',
         'marsad_collection_offline' =>
-          '٤٣ كتابًا من المتون والرسائل وأجزاء المرصد النبوي متاحة دون اتصال.',
+          'مجموعة كاملة من المتون والرسائل وأجزاء المرصد النبوي متاحة دون اتصال.',
         _ => subtitleId,
       };
     }
     if (lang == 'en') {
+      if (subtitleEn.isNotEmpty) return subtitleEn;
       return switch (bannerKey) {
         'exclusive_syarh_al_usus' =>
-          '1,207 pages of official commentary with 778 tahqiq footnotes and TOC.',
+          '1,207 pages of official commentary with 778 tahqiq footnotes and contents.',
         'syamilah_search_44' =>
-          'Find exact Arabic phrases across all 44 Fiqh al-Tahawwulat volumes.',
+          'Find exact Arabic phrases across all Fiqh al-Tahawwulat volumes.',
         'marsad_collection_offline' =>
-          '43 foundational treatises and 4 Al-Marsad volumes ready offline anytime.',
+          'Foundational treatises and 4 Al-Marsad volumes ready offline anytime.',
         _ => subtitleId,
       };
     }
@@ -966,6 +1028,7 @@ class MaktabahBanner {
 
   String localizedCta(String lang) {
     if (lang == 'ar') {
+      if (ctaLabelAr.isNotEmpty) return ctaLabelAr;
       return switch (bannerKey) {
         'exclusive_syarh_al_usus' => 'عرض الكتاب',
         'syamilah_search_44' => 'ابحث الآن',
@@ -974,6 +1037,7 @@ class MaktabahBanner {
       };
     }
     if (lang == 'en') {
+      if (ctaLabelEn.isNotEmpty) return ctaLabelEn;
       return switch (bannerKey) {
         'exclusive_syarh_al_usus' => 'View Book',
         'syamilah_search_44' => 'Search Now',

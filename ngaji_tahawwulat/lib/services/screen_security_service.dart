@@ -18,14 +18,18 @@ enum BookSecurityTier {
 }
 
 abstract final class BookSecurityPolicy {
-  /// Menentukan tingkat proteksi berdasarkan allowlist 43 kitab gratis yang
-  /// dikompilasi di biner (bukan dari cache JSON/SharedPreferences yang dapat diubah).
+  /// Menentukan tingkat proteksi:
+  /// - Kitab gratis bawaan (`BundledFreeBookKeys`) & kitab gratis baru OTA (`isFree && priceIdr == 0`,
+  ///   kecuali kitab induk berbayar `syarh_al_usus`) -> `freeStandard`
+  /// - Kitab eksklusif berbayar -> `exclusiveProtected`
   static BookSecurityTier tierFor(MaktabahBook book, {bool isSampleOnly = false}) {
+    if (isSampleOnly) return BookSecurityTier.freeStandard;
     final compiledFree = BundledFreeBookKeys.hasKey(book.bookId);
-    if (!compiledFree && !isSampleOnly) {
-      return BookSecurityTier.exclusiveProtected;
+    if (compiledFree) return BookSecurityTier.freeStandard;
+    if (book.isFree && book.priceIdr <= 0 && book.bookId != 'syarh_al_usus') {
+      return BookSecurityTier.freeStandard;
     }
-    return BookSecurityTier.freeStandard;
+    return BookSecurityTier.exclusiveProtected;
   }
 
   static bool shouldBlockCapture(MaktabahBook book, {bool isSampleOnly = false}) =>

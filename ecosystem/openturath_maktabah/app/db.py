@@ -465,6 +465,18 @@ class Database:
                 conn.execute(
                     "ALTER TABLE banners ADD COLUMN accent_book_ids_json TEXT NOT NULL DEFAULT '[]'"
                 )
+            for col in (
+                "badge_en",
+                "title_en",
+                "subtitle_ar",
+                "subtitle_en",
+                "cta_label_ar",
+                "cta_label_en",
+            ):
+                if col not in banner_cols:
+                    conn.execute(
+                        f"ALTER TABLE banners ADD COLUMN {col} TEXT NOT NULL DEFAULT ''"
+                    )
             # Naikkan kuota baku akun standar dari 2 -> 3 perangkat
             conn.execute("UPDATE users SET max_devices = 3 WHERE max_devices < 3")
 

@@ -242,9 +242,9 @@ class _QuickSearchDialogState extends State<QuickSearchDialog> {
                   Expanded(
                     child: Text(
                       Loc.pick(
-                        'Mencakup 44 kitab Fikih Tahawwulat',
-                        'Covers all 44 Fiqh al-Tahawwulat volumes',
-                        'يشمل ٤٤ كتابًا في فقه التحولات',
+                        'Mencakup seluruh kitab Fikih Tahawwulat',
+                        'Covers all Fiqh al-Tahawwulat books',
+                        'يشمل جميع كتب فقه التحولات',
                       ),
                       style: OTTypography.caption(color: secondary),
                     ),

@@ -132,10 +132,16 @@ class AdminBannerIn(BaseModel):
     banner_key: str = Field(..., min_length=2, max_length=64)
     badge_ar: str = ""
     badge_id: str = ""
+    badge_en: str = ""
     title_ar: str = ""
     title_id: str = Field(..., min_length=2, max_length=160)
+    title_en: str = ""
     subtitle_id: str = ""
+    subtitle_ar: str = ""
+    subtitle_en: str = ""
     cta_label_id: str = ""
+    cta_label_ar: str = ""
+    cta_label_en: str = ""
     action_type: str = Field(default="open_catalog", pattern="^(open_book|open_catalog|open_search|open_bundle|open_exclusive|open_url)$")
     action_target: str = ""
     image_url: str = ""
@@ -1278,8 +1284,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         with db.connect() as conn:
             rows = conn.execute(
                 """
-                SELECT banner_key, badge_ar, badge_id, title_ar, title_id, subtitle_id,
-                       cta_label_id, action_type, action_target, image_url, visual_preset,
+                SELECT banner_key, badge_ar, badge_id, badge_en,
+                       title_ar, title_id, title_en,
+                       subtitle_id, subtitle_ar, subtitle_en,
+                       cta_label_id, cta_label_ar, cta_label_en,
+                       action_type, action_target, image_url, visual_preset,
                        accent_book_ids_json, priority, starts_at, ends_at
                 FROM banners
                 WHERE is_active = 1
@@ -1308,17 +1317,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             conn.execute(
                 """
                 INSERT INTO banners (
-                    banner_key, badge_ar, badge_id, title_ar, title_id, subtitle_id,
-                    cta_label_id, action_type, action_target, image_url, visual_preset,
+                    banner_key, badge_ar, badge_id, badge_en,
+                    title_ar, title_id, title_en,
+                    subtitle_id, subtitle_ar, subtitle_en,
+                    cta_label_id, cta_label_ar, cta_label_en,
+                    action_type, action_target, image_url, visual_preset,
                     accent_book_ids_json, priority, is_active, starts_at, ends_at, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(banner_key) DO UPDATE SET
                     badge_ar = excluded.badge_ar,
                     badge_id = excluded.badge_id,
+                    badge_en = excluded.badge_en,
                     title_ar = excluded.title_ar,
                     title_id = excluded.title_id,
+                    title_en = excluded.title_en,
                     subtitle_id = excluded.subtitle_id,
+                    subtitle_ar = excluded.subtitle_ar,
+                    subtitle_en = excluded.subtitle_en,
                     cta_label_id = excluded.cta_label_id,
+                    cta_label_ar = excluded.cta_label_ar,
+                    cta_label_en = excluded.cta_label_en,
                     action_type = excluded.action_type,
                     action_target = excluded.action_target,
                     image_url = excluded.image_url,
@@ -1333,10 +1351,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     body.banner_key.strip(),
                     body.badge_ar.strip(),
                     body.badge_id.strip(),
+                    body.badge_en.strip(),
                     body.title_ar.strip(),
                     body.title_id.strip(),
+                    body.title_en.strip(),
                     body.subtitle_id.strip(),
+                    body.subtitle_ar.strip(),
+                    body.subtitle_en.strip(),
                     body.cta_label_id.strip(),
+                    body.cta_label_ar.strip(),
+                    body.cta_label_en.strip(),
                     body.action_type,
                     body.action_target.strip(),
                     body.image_url.strip(),

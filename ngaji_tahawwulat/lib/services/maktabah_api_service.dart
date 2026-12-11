@@ -1068,6 +1068,25 @@ class MaktabahApiService {
         .toList();
   }
 
+  static const _bannersCacheKey = 'maktabah_banners_cache_v1';
+
+  Future<List<MaktabahBanner>> loadCachedBanners() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_bannersCacheKey);
+      if (raw == null || raw.trim().isEmpty) return const [];
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      return decoded
+          .whereType<Map>()
+          .map((e) => MaktabahBanner.fromJson(Map<String, dynamic>.from(e)))
+          .where((b) => b.titleId.isNotEmpty)
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
   Future<List<MaktabahBanner>> fetchBanners() async {
     try {
       final res = await _client
@@ -1079,8 +1098,18 @@ class MaktabahApiService {
           .map((e) => MaktabahBanner.fromJson(Map<String, dynamic>.from(e)))
           .where((b) => b.titleId.isNotEmpty)
           .toList();
-      if (list.isNotEmpty) return list;
+      if (list.isNotEmpty) {
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString(
+            _bannersCacheKey,
+            jsonEncode(list.map((b) => b.toJson()).toList()),
+          );
+        } catch (_) {}
+        return list;
+      }
     } catch (_) {}
-    return MaktabahBanner.curatedFallbacks;
+    final cached = await loadCachedBanners();
+    return cached.isNotEmpty ? cached : MaktabahBanner.curatedFallbacks;
   }
 }

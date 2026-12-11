@@ -311,8 +311,8 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       _hits = merged;
       _errorMessage = (merged.isEmpty && !usedServer && !usedOffline && errMsg == null)
           ? Loc.pick(
-              'Tidak ditemukan kecocokan di 44 kitab Fikih Tahawwulat.',
-              'No matches found across 44 Fiqh al-Tahawwulat volumes.',
+              'Tidak ditemukan kecocokan di seluruh kitab Fikih Tahawwulat.',
+              'No matches found across the Fiqh al-Tahawwulat library.',
               'لا توجد نتائج مطابقة لهذا البحث.',
             )
           : errMsg;
@@ -353,7 +353,13 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
   }
 
   String _scopeLabel(_SearchScope s) => switch (s) {
-        _SearchScope.all => Loc.pick('Semua (44)', 'All (44)', 'الكل (٤٤)'),
+        _SearchScope.all => _bookById.isNotEmpty
+            ? Loc.pick(
+                'Semua (${_bookById.length})',
+                'All (${_bookById.length})',
+                'الكل (${toArabicIndicDigits(_bookById.length)})',
+              )
+            : Loc.pick('Semua', 'All', 'الكل'),
         _SearchScope.offlineOnly => Loc.pick('Offline', 'Offline', 'أوفلاين'),
         _SearchScope.exclusiveOnly =>
           Loc.pick('Eksklusif', 'Exclusive', 'إصدار خاص'),
@@ -394,9 +400,9 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                 const SizedBox(height: OTSpacing.xs),
                 Text(
                   Loc.pick(
-                    'Cari frasa Arab persis lintas 44 kitab Fikih Tahawwulat ala Maktabah Syamilah.',
-                    'Search exact Arabic phrases across 44 Fiqh al-Tahawwulat volumes.',
-                    'ابحث عن العبارة العربية بدقة في ٤٤ كتابًا من فقه التحولات.',
+                    'Cari kata atau kalimat Arab secara akurat di seluruh kitab Fikih Tahawwulat.',
+                    'Search exact Arabic words and phrases across the entire Fiqh al-Tahawwulat library.',
+                    'ابحث عن الكلمة أو العبارة العربية بدقة في جميع كتب فقه التحولات.',
                   ),
                   style: OTTypography.body(color: secondary),
                 ),
@@ -522,9 +528,9 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                   const SizedBox(height: OTSpacing.sm),
                   Text(
                     Loc.pick(
-                      'Mode Frasa Persis · Pencarian bebas batas harian untuk seluruh 43 kitab gratis.',
-                      'Exact-Phrase Mode · Unlimited offline search across all 43 free books.',
-                      'البحث بالعبارة الدقيقة · مجاني بلا حدود يومية عبر ٤٣ كتابًا.',
+                      'Mode Frasa Persis · Pencarian bebas batas harian di seluruh kitab offline.',
+                      'Exact-Phrase Mode · Unlimited offline search across all free books.',
+                      'البحث بالعبارة الدقيقة · مجاني بلا حدود يومية في جميع الكتب.',
                     ),
                     style: OTTypography.caption(color: secondary),
                   ),
@@ -557,9 +563,9 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                       ? SingleChildScrollView(
                           child: QuietStateView.loading(
                             message: Loc.pick(
-                              'Menelusuri 44 kitab Fikih Tahawwulat...',
-                              'Searching 44 Fiqh al-Tahawwulat volumes...',
-                              'جارٍ البحث في ٤٤ كتابًا...',
+                              'Menelusuri seluruh kitab Fikih Tahawwulat...',
+                              'Searching all Fiqh al-Tahawwulat books...',
+                              'جارٍ البحث في جميع الكتب...',
                             ),
                           ),
                         )

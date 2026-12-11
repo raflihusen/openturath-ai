@@ -23,14 +23,14 @@ abstract final class OnboardingCopy {
         'مكتبة فقه التحوّلات',
       );
   static String get p1Title => Loc.pick(
-        '44 kitab Fikih Tahawwulat dalam satu aplikasi',
-        '44 Fiqh al-Tahawwulat books in one library',
-        '٤٤ كتابًا في فقه التحوّلات في تطبيق واحد',
+        'Seluruh kitab Fikih Tahawwulat dalam satu aplikasi',
+        'The complete Fiqh al-Tahawwulat library in one app',
+        'مكتبة فقه التحوّلات الكاملة في تطبيق واحد',
       );
   static String get p1Body => Loc.pick(
-        'Himpunan lengkap kitab ushul, syarah, risalah, hingga seri Al-Marsad an-Nabawi. 43 kitab bisa langsung dibaca tanpa internet, bersama edisi khusus Syarh al-Usus wa al-Munthalaqat.',
-        'A complete collection of core texts, commentaries, treatises, and Al-Marsad an-Nabawi. Read 43 books offline right away alongside the special edition of Syarh al-Usus.',
-        'مجموعة كاملة من المتون والشروح والرسائل وسلسلة المرصد النبوي؛ ٤٣ كتابًا جاهزة للقراءة دون إنترنت، إلى جانب الطبعة الخاصة من شرح الأسس والمنطلقات.',
+        'Himpunan lengkap kitab ushul, syarah, risalah, hingga seri Al-Marsad an-Nabawi yang terus bertambah otomatis. Siap dibaca tanpa internet bersama edisi khusus Syarh al-Usus wa al-Munthalaqat.',
+        'A growing collection of core texts, commentaries, treatises, and Al-Marsad an-Nabawi that updates automatically. Read offline anytime alongside the special edition of Syarh al-Usus.',
+        'مجموعة متكاملة ومتجددة من المتون والشروح والرسائل وسلسلة المرصد النبوي؛ جاهزة للقراءة دون إنترنت إلى جانب الطبعة الخاصة من شرح الأسس والمنطلقات.',
       );
 
   static String get p2Title => Loc.pick(
@@ -50,9 +50,9 @@ abstract final class OnboardingCopy {
         'ابحث بالكلمة والعبارة في جميع الكتب',
       );
   static String get p3Body => Loc.pick(
-        'Temukan kata atau potongan kalimat Arab di 44 kitab sekaligus tanpa perlu mengetik harakat. Setiap hasil menampilkan cuplikan kalimat dan nomor halamannya.',
-        'Find any Arabic word or phrase across all 44 books without typing diacritics. Every result shows the matching line and exact page.',
-        'اعثر على أي كلمة أو عبارة عربية في ٤٤ كتابًا دون الحاجة إلى التشكيل، مع عرض السياق ورقم الصفحة مباشرة.',
+        'Temukan kata atau potongan kalimat Arab di seluruh kitab sekaligus tanpa perlu mengetik harakat. Setiap hasil menampilkan cuplikan kalimat dan nomor halamannya.',
+        'Find any Arabic word or phrase across the entire library without typing diacritics. Every result shows the matching line and exact page.',
+        'اعثر على أي كلمة أو عبارة عربية في جميع الكتب دون الحاجة إلى التشكيل، مع عرض السياق ورقم الصفحة مباشرة.',
       );
 
   static String get p4Title => Loc.pick(
