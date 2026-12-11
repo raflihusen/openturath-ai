@@ -2162,12 +2162,12 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
     final isWide = isWideCanvas ?? _isWideDesktop;
     final uiDark = paperStyle.isDark;
     final barBg = Color.alphaBlend(
-      paperStyle.ink.withValues(alpha: paperStyle.isDark ? 0.05 : 0.02),
+      paperStyle.ink.withValues(alpha: paperStyle.isDark ? 0.06 : 0.025),
       paperStyle.background,
-    ).withValues(alpha: 0.96);
+    ).withValues(alpha: 0.97);
     final barBorder = paperStyle.secondaryInk.withValues(alpha: 0.24);
     final pillBg = Color.alphaBlend(
-      paperStyle.ink.withValues(alpha: paperStyle.isDark ? 0.09 : 0.05),
+      paperStyle.ink.withValues(alpha: paperStyle.isDark ? 0.10 : 0.055),
       paperStyle.background,
     );
     final ink = paperStyle.ink;
@@ -2177,18 +2177,23 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
         : 0;
 
     final hasPrintedOffset = printedPage != shownPdfPage;
-    final pageLabel = Loc.isArabic
-        ? (hasPrintedOffset
-            ? 'ص ${toArabicIndicDigits(printedPage)} (ملف ${toArabicIndicDigits(shownPdfPage)}/${toArabicIndicDigits(totalPages)})'
-            : 'ص ${toArabicIndicDigits(printedPage)} من ${toArabicIndicDigits(totalPages)}')
-        : (hasPrintedOffset
-            ? '${Loc.pick('Hal.', 'Page', 'ص')} $printedPage (PDF $shownPdfPage/$totalPages)'
-            : '${Loc.pick('Hal.', 'Page', 'ص')} $printedPage ${Loc.pick('dari', 'of', 'من')} $totalPages');
+    final primaryPageLabel = Loc.isArabic
+        ? 'ص ${toArabicIndicDigits(printedPage)} / ${toArabicIndicDigits(totalPages)}'
+        : '${Loc.pick('Hal.', 'P.', 'ص')} $printedPage / $totalPages';
+    final pdfSubLabel = hasPrintedOffset
+        ? (Loc.isArabic
+            ? 'ملف ${toArabicIndicDigits(shownPdfPage)}'
+            : 'PDF $shownPdfPage')
+        : null;
     final pctLabel =
         Loc.isArabic ? '${toArabicIndicDigits(pct)}٪' : '$pct%';
+    final startCap = Loc.isArabic ? toArabicIndicDigits(1) : '1';
+    final endCap =
+        Loc.isArabic ? toArabicIndicDigits(totalPages) : '$totalPages';
     final pillRadius = OTRadius.heroBorder;
+    final isScrubbing = _scrubPage != null;
 
-    final inner = Container(
+    final dockCard = Container(
       decoration: BoxDecoration(
         color: barBg,
         borderRadius: isWide ? pillRadius : null,
@@ -2198,9 +2203,9 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
         boxShadow: isWide
             ? [
                 BoxShadow(
-                  color: OTColors.shadow.withValues(alpha: uiDark ? 0.35 : 0.08),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
+                  color: OTColors.shadow.withValues(alpha: uiDark ? 0.38 : 0.09),
+                  blurRadius: 22,
+                  offset: const Offset(0, 8),
                 ),
               ]
             : null,
@@ -2220,101 +2225,136 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                // Baris informasi ringkas: lencana halaman (ketuk untuk lompat),
+                // nama bab aktif yang selalu terlihat, dan persentase bacaan.
                 Row(
                   children: [
-                    InkWell(
-                      onTap: _openJumpPageDialog,
-                      borderRadius: OTRadius.pillBorder,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: OTSpacing.sm,
-                          vertical: OTSpacing.xs,
-                        ),
-                        decoration: BoxDecoration(
-                          color: pillBg,
-                          borderRadius: OTRadius.pillBorder,
-                          border: Border.all(
-                            color: OTColors.borderSubtle(uiDark),
+                    Tooltip(
+                      message: Loc.pick(
+                        'Ketuk untuk lompat ke halaman',
+                        'Tap to jump to page',
+                        'اضغط للانتقال إلى صفحة',
+                      ),
+                      child: InkWell(
+                        onTap: _openJumpPageDialog,
+                        borderRadius: OTRadius.pillBorder,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: OTSpacing.sm,
+                            vertical: OTSpacing.xs,
                           ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              pageLabel,
-                              style: OTTypography.numeric(
-                                OTTypography.captionMedium(color: ink),
-                              ),
+                          decoration: BoxDecoration(
+                            color: pillBg,
+                            borderRadius: OTRadius.pillBorder,
+                            border: Border.all(
+                              color: OTColors.borderSubtle(uiDark),
                             ),
-                            const SizedBox(width: OTSpacing.xs),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: OTSpacing.sm,
-                                vertical: OTSpacing.xxs,
-                              ),
-                              decoration: BoxDecoration(
-                                color: OTColors.accent(uiDark),
-                                borderRadius: OTRadius.pillBorder,
-                              ),
-                              child: Text(
-                                pctLabel,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                primaryPageLabel,
                                 style: OTTypography.numeric(
-                                  OTTypography.captionMedium(
-                                    color: OTColors.onAccent(uiDark),
-                                  ),
+                                  OTTypography.captionMedium(color: ink),
                                 ),
                               ),
-                            ),
-                          ],
+                              if (pdfSubLabel != null) ...[
+                                const SizedBox(width: OTSpacing.xs),
+                                Text(
+                                  '· $pdfSubLabel',
+                                  style: OTTypography.numeric(
+                                    OTTypography.caption(color: muted),
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(width: OTSpacing.xs),
+                              Icon(
+                                Icons.unfold_more_rounded,
+                                size: 14,
+                                color: muted,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                    if (_scrubPage != null && chapterTitle.isNotEmpty) ...[
-                      const SizedBox(width: OTSpacing.sm),
-                      Expanded(
-                        child: Directionality(
-                          textDirection: TextDirection.rtl,
-                          child: Text(
-                            chapterTitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: OTTypography.captionMedium(color: muted),
-                          ),
-                        ),
-                      ),
-                    ] else ...[
-                      if (chapterProg != null) ...[
-                        const SizedBox(width: OTSpacing.sm),
-                        Text(
-                          Loc.pick(
-                            'Bab ${chapterProg.current}/${chapterProg.total}',
-                            'Ch. ${chapterProg.current}/${chapterProg.total}',
-                            'الباب ${toArabicIndicDigits(chapterProg.current)}/${toArabicIndicDigits(chapterProg.total)}',
-                          ),
-                          style: OTTypography.caption(color: muted),
-                        ),
-                      ],
-                      const Spacer(),
-                    ],
-                    if (_jumpBackPdfPage != null)
+                    const SizedBox(width: OTSpacing.sm),
+                    Expanded(
+                      child: chapterTitle.isNotEmpty
+                          ? Directionality(
+                              textDirection: TextDirection.rtl,
+                              child: Text(
+                                chapterTitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.start,
+                                style: OTTypography.captionMedium(color: muted),
+                              ),
+                            )
+                          : (chapterProg != null
+                              ? Text(
+                                  Loc.pick(
+                                    'Bab ${chapterProg.current} dari ${chapterProg.total}',
+                                    'Ch. ${chapterProg.current} of ${chapterProg.total}',
+                                    'الباب ${toArabicIndicDigits(chapterProg.current)} من ${toArabicIndicDigits(chapterProg.total)}',
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: OTTypography.caption(color: muted),
+                                )
+                              : const SizedBox.shrink()),
+                    ),
+                    if (_jumpBackPdfPage != null) ...[
+                      const SizedBox(width: OTSpacing.xs),
                       TextButton.icon(
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: OTSpacing.sm,
+                            vertical: OTSpacing.xxs,
+                          ),
+                        ),
                         onPressed: () {
                           final back = _jumpBackPdfPage!;
                           setState(() => _jumpBackPdfPage = null);
                           _jumpToPdfPage(back);
                         },
-                        icon: const Icon(Icons.undo_rounded, size: 15),
+                        icon: const Icon(Icons.undo_rounded, size: 14),
                         label: Text(
                           Loc.isArabic
-                              ? 'رجوع ص ${toArabicIndicDigits(_jumpBackPdfPage!)}'
-                              : '${Loc.pick('Kembali Hal.', 'Back P.', 'رجوع ص')} $_jumpBackPdfPage',
+                              ? 'ص ${toArabicIndicDigits(_jumpBackPdfPage!)}'
+                              : '${Loc.pick('Hal.', 'P.', 'ص')} $_jumpBackPdfPage',
+                          style: OTTypography.captionMedium(color: ink),
                         ),
                       ),
+                    ],
+                    const SizedBox(width: OTSpacing.xs),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: OTSpacing.sm,
+                        vertical: OTSpacing.xxs,
+                      ),
+                      decoration: BoxDecoration(
+                        color: OTColors.accent(uiDark),
+                        borderRadius: OTRadius.pillBorder,
+                      ),
+                      child: Text(
+                        pctLabel,
+                        style: OTTypography.numeric(
+                          OTTypography.captionMedium(
+                            color: OTColors.onAccent(uiDark),
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
+                // Bilah geser RTL kitab Arab: kanan = awal (1) & mundur,
+                // kiri = akhir (N) & maju. Ikon panah selaras arah baca.
                 if (totalPages > 1)
                   Padding(
-                    padding: const EdgeInsets.only(top: OTSpacing.xxs),
+                    padding: const EdgeInsets.only(top: OTSpacing.xs),
                     child: Directionality(
                       textDirection: TextDirection.rtl,
                       child: Row(
@@ -2326,31 +2366,47 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                               'الصفحة السابقة',
                             ),
                             visualDensity: VisualDensity.compact,
-                            iconSize: 18,
+                            constraints: const BoxConstraints(
+                              minWidth: 32,
+                              minHeight: 32,
+                            ),
+                            padding: EdgeInsets.zero,
+                            iconSize: 20,
                             color: shownPdfPage > 1
                                 ? ink
-                                : muted.withValues(alpha: 0.35),
+                                : muted.withValues(alpha: 0.32),
                             onPressed: shownPdfPage > 1
                                 ? () => _jumpToPdfPage(shownPdfPage - 1)
                                 : null,
-                            icon: const Icon(Icons.chevron_left_rounded),
+                            icon: const Icon(Icons.chevron_right_rounded),
+                          ),
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                              end: OTSpacing.xs,
+                            ),
+                            child: Text(
+                              startCap,
+                              style: OTTypography.numeric(
+                                OTTypography.caption(color: muted),
+                              ),
+                            ),
                           ),
                           Expanded(
                             child: SliderTheme(
                               data: SliderTheme.of(context).copyWith(
                                 activeTrackColor: OTColors.accent(uiDark),
-                                inactiveTrackColor:
-                                    OTColors.border(uiDark).withValues(alpha: 0.65),
+                                inactiveTrackColor: OTColors.border(uiDark)
+                                    .withValues(alpha: 0.65),
                                 thumbColor: OTColors.accent(uiDark),
-                                overlayColor:
-                                    OTColors.accent(uiDark).withValues(alpha: 0.14),
-                                trackHeight: 4.0,
+                                overlayColor: OTColors.accent(uiDark)
+                                    .withValues(alpha: 0.14),
+                                trackHeight: 5.0,
                                 thumbShape: const RoundSliderThumbShape(
-                                  enabledThumbRadius: 7.0,
-                                  elevation: 1.5,
+                                  enabledThumbRadius: 7.5,
+                                  elevation: 2.0,
                                 ),
                                 overlayShape: const RoundSliderOverlayShape(
-                                  overlayRadius: 14.0,
+                                  overlayRadius: 15.0,
                                 ),
                                 trackShape: const RoundedRectSliderTrackShape(),
                               ),
@@ -2370,6 +2426,17 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                               ),
                             ),
                           ),
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                              start: OTSpacing.xs,
+                            ),
+                            child: Text(
+                              endCap,
+                              style: OTTypography.numeric(
+                                OTTypography.caption(color: muted),
+                              ),
+                            ),
+                          ),
                           IconButton(
                             tooltip: Loc.pick(
                               'Halaman Berikutnya',
@@ -2377,14 +2444,19 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                               'الصفحة التالية',
                             ),
                             visualDensity: VisualDensity.compact,
-                            iconSize: 18,
+                            constraints: const BoxConstraints(
+                              minWidth: 32,
+                              minHeight: 32,
+                            ),
+                            padding: EdgeInsets.zero,
+                            iconSize: 20,
                             color: shownPdfPage < totalPages
                                 ? ink
-                                : muted.withValues(alpha: 0.35),
+                                : muted.withValues(alpha: 0.32),
                             onPressed: shownPdfPage < totalPages
                                 ? () => _jumpToPdfPage(shownPdfPage + 1)
                                 : null,
-                            icon: const Icon(Icons.chevron_right_rounded),
+                            icon: const Icon(Icons.chevron_left_rounded),
                           ),
                         ],
                       ),
@@ -2432,7 +2504,87 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
       ),
     );
 
-    if (!isWide) return inner;
+    final wrapped = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Gelembung pratinjau langsung saat pengguna menggeser bilah halaman
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 160),
+          child: isScrubbing
+              ? Padding(
+                  key: const ValueKey('scrub-preview'),
+                  padding: const EdgeInsets.only(bottom: OTSpacing.sm),
+                  child: Container(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: OTSpacing.base,
+                      vertical: OTSpacing.sm,
+                    ),
+                    decoration: BoxDecoration(
+                      color: OTColors.accent(uiDark),
+                      borderRadius: OTRadius.cardBorder,
+                      boxShadow: [
+                        BoxShadow(
+                          color: OTColors.shadow
+                              .withValues(alpha: uiDark ? 0.45 : 0.18),
+                          blurRadius: 16,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              primaryPageLabel,
+                              style: OTTypography.numeric(
+                                OTTypography.cardTitle(
+                                  color: OTColors.onAccent(uiDark),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: OTSpacing.sm),
+                            Text(
+                              '· $pctLabel',
+                              style: OTTypography.numeric(
+                                OTTypography.captionMedium(
+                                  color: OTColors.onAccent(uiDark)
+                                      .withValues(alpha: 0.78),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (chapterTitle.isNotEmpty) ...[
+                          const SizedBox(height: OTSpacing.xxs),
+                          Directionality(
+                            textDirection: TextDirection.rtl,
+                            child: Text(
+                              chapterTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: OTTypography.caption(
+                                color: OTColors.onAccent(uiDark)
+                                    .withValues(alpha: 0.85),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                )
+              : const SizedBox.shrink(key: ValueKey('scrub-idle')),
+        ),
+        dockCard,
+      ],
+    );
+
+    if (!isWide) return wrapped;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         OTSpacing.base,
@@ -2441,8 +2593,8 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
         OTSpacing.md,
       ),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 660),
-        child: inner,
+        constraints: const BoxConstraints(maxWidth: 680),
+        child: wrapped,
       ),
     );
   }
