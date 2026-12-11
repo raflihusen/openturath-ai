@@ -46,7 +46,7 @@ abstract final class CatalogViewPrefs {
 }
 
 /// Sakelar ikon murni Grid ↔ Daftar (tanpa teks label) dengan animasi
-/// ledakan mini dan morfosis vektor 4 kotak ↔ 3 baris.
+/// morph vektor halus 4 kotak ↔ 3 baris.
 class CatalogViewModeToggle extends StatelessWidget {
   const CatalogViewModeToggle({
     super.key,
@@ -87,7 +87,7 @@ class CatalogViewModeToggle extends StatelessWidget {
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: () {
-              HapticFeedback.mediumImpact();
+              HapticFeedback.selectionClick();
               onChanged(isList ? CatalogViewMode.grid : CatalogViewMode.list);
             },
             child: SizedBox(
@@ -98,9 +98,9 @@ class CatalogViewModeToggle extends StatelessWidget {
                   tween: Tween<double>(end: isList ? 1.0 : 0.0),
                   duration: OTMotion.resolve(
                     context,
-                    const Duration(milliseconds: 520),
+                    const Duration(milliseconds: 460),
                   ),
-                  curve: Curves.easeInOutCubicEmphasized,
+                  curve: const Cubic(0.32, 0.0, 0.14, 1.0),
                   builder: (context, t, _) {
                     return CustomPaint(
                       size: const Size(16, 16),
@@ -132,8 +132,6 @@ class _MorphingGridListPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final p = progress.clamp(0.0, 1.0);
-    // Impuls menyebar mikro di puncak transisi (p = 0.5) selaras animasi ledakan kartu
-    final burst = math.sin(p * math.pi);
     final paint = Paint()
       ..color = color
       ..style = PaintingStyle.fill;
@@ -141,84 +139,64 @@ class _MorphingGridListPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
-    void drawPiece(
-      Rect rect,
-      double radius,
-      double rotAngle, {
-      double opacity = 1.0,
-    }) {
-      canvas.save();
-      canvas.translate(rect.center.dx, rect.center.dy);
-      canvas.rotate(rotAngle);
+    void drawPiece(Rect rect, double radius, {double opacity = 1.0}) {
       final pPaint = opacity >= 0.99
           ? paint
           : (Paint()
             ..color = color.withValues(alpha: opacity)
             ..style = PaintingStyle.fill);
       canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(
-            center: Offset.zero,
-            width: rect.width,
-            height: rect.height,
-          ),
-          Radius.circular(radius),
-        ),
+        RRect.fromRectAndRadius(rect, Radius.circular(radius)),
         pPaint,
       );
-      canvas.restore();
     }
 
-    // Keping 1 -> Bilah atas
+    // Kotak kiri atas -> memanjang mulus menjadi bilah atas
     drawPiece(
       Rect.fromLTWH(
-        ui.lerpDouble(0.5, 0.5, p)! - burst * 2.2,
-        ui.lerpDouble(0.5, 1.2, p)! - burst * 2.4,
+        0.5,
+        ui.lerpDouble(0.5, 1.2, p)!,
         ui.lerpDouble(w * 0.42, w - 1.0, p)!,
         ui.lerpDouble(h * 0.42, 2.5, p)!,
       ),
       ui.lerpDouble(2.0, 1.25, p)!,
-      -burst * 0.28,
     );
 
-    // Keping 2 (kanan atas) -> meledak keluar lalu menyatu
-    if (p < 0.85) {
-      final fade = (1.0 - (p / 0.85)).clamp(0.0, 1.0);
+    // Kotak kanan atas -> meluncur menyatu ke bilah atas
+    if (p < 0.72) {
+      final fade = (1.0 - (p / 0.72)).clamp(0.0, 1.0);
       drawPiece(
         Rect.fromLTWH(
-          ui.lerpDouble(w * 0.54, w * 0.34, p)! + burst * 2.8,
-          ui.lerpDouble(0.5, 1.2, p)! - burst * 2.0,
-          ui.lerpDouble(w * 0.42, w * 0.62, p)!,
+          ui.lerpDouble(w * 0.54, w * 0.36, p)!,
+          ui.lerpDouble(0.5, 1.2, p)!,
+          ui.lerpDouble(w * 0.42, w * 0.60, p)!,
           ui.lerpDouble(h * 0.42, 2.5, p)!,
         ),
         ui.lerpDouble(2.0, 1.25, p)!,
-        burst * 0.38,
         opacity: fade,
       );
     }
 
-    // Keping 3 -> Bilah tengah
+    // Kotak kiri bawah -> meluncur naik ke bilah tengah
     drawPiece(
       Rect.fromLTWH(
-        0.5 - burst * 2.6,
-        ui.lerpDouble(h * 0.54, (h - 2.5) / 2, p)! + burst * 1.4,
+        0.5,
+        ui.lerpDouble(h * 0.54, (h - 2.5) / 2, p)!,
         ui.lerpDouble(w * 0.42, w - 1.0, p)!,
         ui.lerpDouble(h * 0.42, 2.5, p)!,
       ),
       ui.lerpDouble(2.0, 1.25, p)!,
-      burst * 0.22,
     );
 
-    // Keping 4 -> Bilah bawah
+    // Kotak kanan bawah -> meluncur & memanjang menjadi bilah bawah
     drawPiece(
       Rect.fromLTWH(
-        ui.lerpDouble(w * 0.54, 0.5, p)! + burst * 2.4,
-        ui.lerpDouble(h * 0.54, h - 3.7, p)! + burst * 2.4,
+        ui.lerpDouble(w * 0.54, 0.5, p)!,
+        ui.lerpDouble(h * 0.54, h - 3.7, p)!,
         ui.lerpDouble(w * 0.42, w - 1.0, p)!,
         ui.lerpDouble(h * 0.42, 2.5, p)!,
       ),
       ui.lerpDouble(2.0, 1.25, p)!,
-      -burst * 0.32,
     );
   }
 
@@ -227,38 +205,66 @@ class _MorphingGridListPainter extends CustomPainter {
       oldDelegate.progress != progress || oldDelegate.color != color;
 }
 
-class _BurstReorderDelta {
-  const _BurstReorderDelta({
-    required this.dx,
-    required this.dy,
-    required this.sx,
-    required this.sy,
-    required this.burstX,
-    required this.burstY,
-    required this.burstRotZ,
-    required this.burstRotX,
-    required this.burstRotY,
-    required this.burstScale,
-    required this.stagger,
+class _CardGeometrySnapshot {
+  const _CardGeometrySnapshot({
+    required this.book,
+    required this.isDownloaded,
+    required this.lastReadPage,
+    required this.isCompleted,
+    required this.isOwned,
+    required this.cardLocal,
+    required this.coverLocal,
+    required this.cardGlobal,
+    required this.fromGrid,
   });
 
-  final double dx;
-  final double dy;
-  final double sx;
-  final double sy;
-  final double burstX;
-  final double burstY;
-  final double burstRotZ;
-  final double burstRotX;
-  final double burstRotY;
-  final double burstScale;
+  final MaktabahBook book;
+  final bool isDownloaded;
+  final int? lastReadPage;
+  final bool isCompleted;
+  final bool isOwned;
+  final Rect cardLocal;
+  final Rect coverLocal;
+  final Rect cardGlobal;
+  final bool fromGrid;
+}
+
+class _MorphItemSpec {
+  const _MorphItemSpec({
+    required this.book,
+    required this.isDownloaded,
+    required this.lastReadPage,
+    required this.isCompleted,
+    required this.isOwned,
+    required this.firstCard,
+    required this.firstCover,
+    required this.lastCard,
+    required this.lastCover,
+    required this.fromGrid,
+    required this.toGrid,
+    required this.stagger,
+    required this.arcLift,
+  });
+
+  final MaktabahBook book;
+  final bool isDownloaded;
+  final int? lastReadPage;
+  final bool isCompleted;
+  final bool isOwned;
+  final Rect? firstCard;
+  final Rect? firstCover;
+  final Rect lastCard;
+  final Rect lastCover;
+  final bool fromGrid;
+  final bool toGrid;
   final double stagger;
+  final double arcLift;
 }
 
 /// Katalog kitab Fikih Tahawwulat mendukung mode Grid & Daftar (List) dengan
-/// animasi kinetik "Radial Explosion → Chaotic 3D Scatter → Magnetic Snap Reorder":
-/// saat berganti tata letak, seluruh kartu kitab meledak menyebar secara organik
-/// dalam ruang 3D lalu tertarik kembali secara magnetis membentuk susunan baru.
+/// animasi PowerPoint Morph (Magic Move) sejati: bingkai kartu mengubah ukuran
+/// geometri aslinya tanpa distorsi, sampul kitab meluncur halus dari posisi &
+/// ukuran lama ke posisi & ukuran baru, serta teks melakukan cross-morph bersih.
 class CenteredCatalogGrid extends StatefulWidget {
   const CenteredCatalogGrid({
     super.key,
@@ -287,9 +293,16 @@ class CenteredCatalogGrid extends StatefulWidget {
 
 class _CenteredCatalogGridState extends State<CenteredCatalogGrid>
     with SingleTickerProviderStateMixin {
-  final Map<String, GlobalKey> _itemKeys = <String, GlobalKey>{};
-  Map<String, Rect> _firstRects = <String, Rect>{};
-  Map<String, _BurstReorderDelta> _burstDeltas = <String, _BurstReorderDelta>{};
+  static const Curve _morphCurve = Cubic(0.32, 0.0, 0.14, 1.0);
+
+  final GlobalKey _rootKey = GlobalKey(debugLabel: 'catalog_morph_root');
+  final Map<String, GlobalKey> _cardKeys = <String, GlobalKey>{};
+  final Map<String, GlobalKey> _coverKeys = <String, GlobalKey>{};
+
+  Map<String, _CardGeometrySnapshot> _pendingFirstSnapshots = const {};
+  List<_MorphItemSpec> _morphItems = const [];
+  Set<String> _morphedBookIds = const {};
+  bool _awaitingTargetMeasure = false;
   late final AnimationController _morphCtrl;
 
   @override
@@ -297,11 +310,19 @@ class _CenteredCatalogGridState extends State<CenteredCatalogGrid>
     super.initState();
     _morphCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 880),
+      duration: const Duration(milliseconds: 620),
     )..value = 1.0;
     _morphCtrl.addStatusListener((status) {
-      if (status == AnimationStatus.completed && _burstDeltas.isNotEmpty) {
-        if (mounted) setState(() => _burstDeltas = const {});
+      if (status == AnimationStatus.completed &&
+          (_morphItems.isNotEmpty || _morphedBookIds.isNotEmpty)) {
+        if (mounted) {
+          setState(() {
+            _morphItems = const [];
+            _morphedBookIds = const {};
+            _pendingFirstSnapshots = const {};
+            _awaitingTargetMeasure = false;
+          });
+        }
       }
     });
   }
@@ -312,32 +333,85 @@ class _CenteredCatalogGridState extends State<CenteredCatalogGrid>
     super.dispose();
   }
 
-  GlobalKey _keyFor(String bookId) =>
-      _itemKeys.putIfAbsent(bookId, () => GlobalKey(debugLabel: 'cat_$bookId'));
+  GlobalKey _cardKeyFor(String bookId) =>
+      _cardKeys.putIfAbsent(bookId, () => GlobalKey(debugLabel: 'card_$bookId'));
 
-  /// Hash deterministik halus (0.0 .. 1.0) per kitab dan kanal agar tiap kartu
-  /// meledak dengan vektor, rotasi 3D, dan kedalaman acak yang organik.
-  static double _organicHash(String id, int salt) {
-    var h = 2166136261 ^ (salt * 16777619);
-    for (var i = 0; i < id.length; i++) {
-      h ^= id.codeUnitAt(i);
-      h = (h * 16777619) & 0x7fffffff;
-    }
-    h ^= (h >> 13);
-    h = (h * 1274126177) & 0x7fffffff;
-    return ((h ^ (h >> 16)) & 0xffff) / 65535.0;
+  GlobalKey _coverKeyFor(String bookId) => _coverKeys.putIfAbsent(
+        bookId,
+        () => GlobalKey(debugLabel: 'cover_$bookId'),
+      );
+
+  void _clearMorphState() {
+    _morphCtrl.stop();
+    _morphCtrl.value = 1.0;
+    _pendingFirstSnapshots = const {};
+    _morphItems = const [];
+    _morphedBookIds = const {};
+    _awaitingTargetMeasure = false;
   }
 
-  Map<String, Rect> _measureMountedRects() {
-    final out = <String, Rect>{};
-    for (final entry in _itemKeys.entries) {
-      final ctx = entry.value.currentContext;
-      if (ctx == null) continue;
-      final ro = ctx.findRenderObject();
-      if (ro is RenderBox && ro.hasSize && ro.attached) {
-        final topLeft = ro.localToGlobal(Offset.zero);
-        out[entry.key] = topLeft & ro.size;
+  Map<String, _CardGeometrySnapshot> _captureSnapshots({
+    required List<MaktabahBook> books,
+    required bool isGrid,
+  }) {
+    final rootCtx = _rootKey.currentContext;
+    if (rootCtx == null) return const {};
+    final rootBox = rootCtx.findRenderObject();
+    if (rootBox is! RenderBox || !rootBox.hasSize || !rootBox.attached) {
+      return const {};
+    }
+
+    final bookById = <String, MaktabahBook>{
+      for (final b in books) b.bookId: b,
+    };
+    final out = <String, _CardGeometrySnapshot>{};
+    for (final entry in _cardKeys.entries) {
+      final book = bookById[entry.key];
+      if (book == null) continue;
+      final cardCtx = entry.value.currentContext;
+      if (cardCtx == null) continue;
+      final cardBox = cardCtx.findRenderObject();
+      if (cardBox is! RenderBox || !cardBox.hasSize || !cardBox.attached) {
+        continue;
       }
+
+      final cardGlobalTopLeft = cardBox.localToGlobal(Offset.zero);
+      final cardGlobal = cardGlobalTopLeft & cardBox.size;
+      final cardLocalTopLeft =
+          cardBox.localToGlobal(Offset.zero, ancestor: rootBox);
+      final cardLocal = cardLocalTopLeft & cardBox.size;
+
+      Rect coverLocal;
+      final coverCtx = _coverKeys[entry.key]?.currentContext;
+      final coverBox = coverCtx?.findRenderObject();
+      if (coverBox is RenderBox && coverBox.hasSize && coverBox.attached) {
+        coverLocal = MatrixUtils.transformRect(
+          coverBox.getTransformTo(rootBox),
+          Offset.zero & coverBox.size,
+        );
+      } else {
+        coverLocal = Rect.fromCenter(
+          center: cardLocal.center,
+          width: math.min(58.0, cardLocal.width * 0.4),
+          height: math.min(82.0, cardLocal.height * 0.6),
+        );
+      }
+
+      final lastPage = widget.lastReadPages[book.bookId];
+      final isCompleted = widget.completedIds.contains(book.bookId) ||
+          (lastPage != null && book.pageCount > 1 && lastPage >= book.pageCount);
+
+      out[entry.key] = _CardGeometrySnapshot(
+        book: book,
+        isDownloaded: widget.downloadedIds.contains(book.bookId),
+        lastReadPage: lastPage,
+        isCompleted: isCompleted,
+        isOwned: book.isOwned || book.isFree || widget.isVip,
+        cardLocal: cardLocal,
+        coverLocal: coverLocal,
+        cardGlobal: cardGlobal,
+        fromGrid: isGrid,
+      );
     }
     return out;
   }
@@ -345,179 +419,404 @@ class _CenteredCatalogGridState extends State<CenteredCatalogGrid>
   @override
   void didUpdateWidget(covariant CenteredCatalogGrid oldWidget) {
     super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.books.length != widget.books.length &&
+        (_morphItems.isNotEmpty || _awaitingTargetMeasure)) {
+      _clearMorphState();
+      return;
+    }
+
     if (oldWidget.viewMode != widget.viewMode) {
       final reduceMotion =
           MediaQuery.maybeDisableAnimationsOf(context) ?? false;
       if (reduceMotion) {
-        _burstDeltas = const {};
-        _morphCtrl.value = 1.0;
+        _clearMorphState();
         return;
       }
-      // FIRST: rekam koordinat seluruh kartu sebelum ledakan
-      _firstRects = _measureMountedRects();
+
+      // Jika sedang berjalan di tengah transisi dan user menekan lagi, reset bersih dulu
+      if (_morphCtrl.isAnimating || _awaitingTargetMeasure) {
+        _clearMorphState();
+      }
+
+      final first = _captureSnapshots(
+        books: oldWidget.books,
+        isGrid: oldWidget.viewMode == CatalogViewMode.grid,
+      );
+      if (first.isEmpty) {
+        _clearMorphState();
+        return;
+      }
+
+      final viewportH = MediaQuery.sizeOf(context).height;
+      // Saring hanya kartu di sekitar viewport agar 1 frame tahan-gambar ringan & tajam
+      final visibleFirst = <String, _CardGeometrySnapshot>{};
+      for (final e in first.entries) {
+        final g = e.value.cardGlobal;
+        if (g.bottom >= -260 && g.top <= viewportH + 340) {
+          visibleFirst[e.key] = e.value;
+        }
+      }
+
+      _pendingFirstSnapshots = visibleFirst.isNotEmpty ? visibleFirst : first;
+      _morphedBookIds = _pendingFirstSnapshots.keys.toSet();
+      _awaitingTargetMeasure = true;
+
+      final targetIsGrid = widget.viewMode == CatalogViewMode.grid;
+      final sourceIsGrid = oldWidget.viewMode == CatalogViewMode.grid;
+
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || _firstRects.isEmpty) return;
-        // LAST: ukur koordinat tujuan, hitung episentrum ledakan + vektor 3D
-        final lastRects = _measureMountedRects();
-        if (lastRects.isEmpty) return;
-
-        var sumX = 0.0;
-        var sumY = 0.0;
-        var count = 0;
-        for (final r in _firstRects.values) {
-          sumX += r.center.dx;
-          sumY += r.center.dy;
-          count++;
+        if (!mounted || !_awaitingTargetMeasure) return;
+        final last = _captureSnapshots(
+          books: widget.books,
+          isGrid: targetIsGrid,
+        );
+        if (last.isEmpty) {
+          setState(_clearMorphState);
+          return;
         }
-        final epiX = count > 0 ? sumX / count : 0.0;
-        final epiY = count > 0 ? sumY / count : 0.0;
 
-        final deltas = <String, _BurstReorderDelta>{};
-        var idx = 0;
-        for (final entry in lastRects.entries) {
-          final id = entry.key;
-          final first = _firstRects[id];
-          final last = entry.value;
-          if (last.width <= 0 || last.height <= 0) continue;
+        final vpH = MediaQuery.sizeOf(context).height;
+        final items = <_MorphItemSpec>[];
+        final morphedIds = <String>{};
 
-          final dx = first != null
-              ? (first.center.dx - last.center.dx).clamp(-620.0, 620.0)
+        for (var i = 0; i < widget.books.length; i++) {
+          final book = widget.books[i];
+          final id = book.bookId;
+          final target = last[id];
+          if (target == null) continue;
+
+          final src = _pendingFirstSnapshots[id];
+          final targetVisible =
+              target.cardGlobal.bottom >= -240 && target.cardGlobal.top <= vpH + 320;
+          final srcVisible = src != null &&
+              src.cardGlobal.bottom >= -240 &&
+              src.cardGlobal.top <= vpH + 320;
+
+          if (!targetVisible && !srcVisible) continue;
+
+          // Jika jarak perjalanan terlalu jauh (luar layar), perlakukan sebagai kartu masuk lembut
+          final tooFar = src != null &&
+              (src.cardLocal.center - target.cardLocal.center).distance >
+                  vpH * 1.45;
+          final effectiveSrc = tooFar ? null : src;
+
+          // Gelombang stagger halus mengikuti urutan baca agar transisi mengalir seperti air
+          final waveIndex = items.length.clamp(0, 12);
+          final stagger = (waveIndex * 0.012).clamp(0.0, 0.14);
+
+          // Busur melengkung sangat halus pada lintasan diagonal agar terasa seperti Magic Move
+          final dx = effectiveSrc != null
+              ? (target.coverLocal.center.dx - effectiveSrc.coverLocal.center.dx)
               : 0.0;
-          final dy = first != null
-              ? (first.center.dy - last.center.dy).clamp(-680.0, 680.0)
+          final arcLift = dx.abs() > 24.0
+              ? (dx > 0 ? -8.0 : 8.0) * (dx.abs() / 420.0).clamp(0.35, 1.0)
               : 0.0;
-          final sx = first != null
-              ? (first.width / last.width).clamp(0.45, 2.2)
-              : 0.9;
-          final sy = first != null
-              ? (first.height / last.height).clamp(0.45, 2.2)
-              : 0.9;
 
-          // Arah ledakan radial dari episentrum + jitter acak organik (gaya timeline meledak)
-          final srcCenter = first?.center ?? last.center;
-          final h1 = _organicHash(id, 11);
-          final h2 = _organicHash(id, 29);
-          final h3 = _organicHash(id, 47);
-          final h4 = _organicHash(id, 71);
-          final h5 = _organicHash(id, 97);
-          final h6 = _organicHash(id, 131);
-
-          final baseAngle = math.atan2(
-            srcCenter.dy - epiY + (h6 - 0.5) * 48.0,
-            srcCenter.dx - epiX + (h1 - 0.5) * 48.0,
+          items.add(
+            _MorphItemSpec(
+              book: target.book,
+              isDownloaded: target.isDownloaded,
+              lastReadPage: target.lastReadPage,
+              isCompleted: target.isCompleted,
+              isOwned: target.isOwned,
+              firstCard: effectiveSrc?.cardLocal,
+              firstCover: effectiveSrc?.coverLocal,
+              lastCard: target.cardLocal,
+              lastCover: target.coverLocal,
+              fromGrid: sourceIsGrid,
+              toGrid: targetIsGrid,
+              stagger: stagger,
+              arcLift: arcLift,
+            ),
           );
-          final chaosAngle = baseAngle + (h2 - 0.5) * 1.15;
-          final burstMag = 125.0 + h1 * 195.0;
-          final burstX = math.cos(chaosAngle) * burstMag;
-          final burstY = math.sin(chaosAngle) * burstMag * 0.84;
-
-          final burstRotZ = (h3 * 2.0 - 1.0) * 0.44; // ±25 derajat
-          final burstRotX = (h4 * 2.0 - 1.0) * 0.52; // pitch 3D
-          final burstRotY = (h5 * 2.0 - 1.0) * 0.58; // yaw 3D
-          final burstScale = 0.72 + h6 * 0.42; // kedalaman kamera (0.72x .. 1.14x)
-          final stagger = ((idx.clamp(0, 14) * 0.014) + h2 * 0.05).clamp(0.0, 0.22);
-
-          deltas[id] = _BurstReorderDelta(
-            dx: dx,
-            dy: dy,
-            sx: sx,
-            sy: sy,
-            burstX: burstX,
-            burstY: burstY,
-            burstRotZ: burstRotZ,
-            burstRotX: burstRotX,
-            burstRotY: burstRotY,
-            burstScale: burstScale,
-            stagger: stagger,
-          );
-          idx++;
+          morphedIds.add(id);
+          if (items.length >= 18) break;
         }
-        _firstRects = const {};
-        if (deltas.isEmpty) return;
-        setState(() => _burstDeltas = deltas);
+
+        if (items.isEmpty) {
+          setState(_clearMorphState);
+          return;
+        }
+
+        setState(() {
+          _awaitingTargetMeasure = false;
+          _pendingFirstSnapshots = const {};
+          _morphItems = items;
+          _morphedBookIds = morphedIds;
+        });
         _morphCtrl.forward(from: 0.0);
       });
     }
   }
 
-  /// Envelope 3-fase: Antisipasi mikro -> Ledakan cepat -> Tarikan magnetis dengan lock-in elastis.
-  static double _burstEnvelope(double u) {
-    if (u <= 0.0 || u >= 1.0) return 0.0;
-    if (u < 0.08) {
-      // Tarik napas kompresi mikro sebelum meledak
-      return -0.08 * math.sin((u / 0.08) * (math.pi / 2));
-    }
-    if (u < 0.36) {
-      // Detonasi cepat keluar secara dramatis
-      final p = (u - 0.08) / 0.28;
-      return Curves.easeOutExpo.transform(p);
-    }
-    // Fase penyusunan kembali secara magnetis dengan sedikit elastic settle
-    final p = (u - 0.36) / 0.64;
-    final decay = 1.0 - Curves.easeInOutCubicEmphasized.transform(p);
-    final microSnap = -0.045 * math.sin(p * math.pi * 2.0) * (1.0 - p);
-    return (decay + microSnap).clamp(-0.08, 1.05);
+  Widget _wrapSlot(String bookId, Widget child) {
+    final hidden = _awaitingTargetMeasure || _morphedBookIds.contains(bookId);
+    return KeyedSubtree(
+      key: _cardKeyFor(bookId),
+      child: Opacity(
+        opacity: hidden ? 0.0 : 1.0,
+        child: child,
+      ),
+    );
   }
 
-  Widget _wrapMorph(String bookId, int index, Widget child) {
-    final delta = _burstDeltas[bookId];
-    final key = _keyFor(bookId);
-    if (delta == null) {
-      return KeyedSubtree(key: key, child: child);
+  Widget _buildMorphCardContent({
+    required _MorphItemSpec item,
+    required bool asGrid,
+  }) {
+    if (asGrid) {
+      return _CenteredBookGridCard(
+        book: item.book,
+        isDownloaded: item.isDownloaded,
+        lastReadPage: item.lastReadPage,
+        isCompleted: item.isCompleted,
+        isOwned: item.isOwned,
+        onTap: () {},
+        hideCover: true,
+        hideShell: true,
+      );
     }
-    return KeyedSubtree(
-      key: key,
+    return _EditorialBookListCard(
+      book: item.book,
+      isDownloaded: item.isDownloaded,
+      lastReadPage: item.lastReadPage,
+      isCompleted: item.isCompleted,
+      isOwned: item.isOwned,
+      onTap: () {},
+      hideCover: true,
+      hideShell: true,
+    );
+  }
+
+  Widget _buildHoldFrameOverlay(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return IgnorePointer(
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          for (final snap in _pendingFirstSnapshots.values) ...[
+            Positioned(
+              left: snap.cardLocal.left,
+              top: snap.cardLocal.top,
+              width: snap.cardLocal.width,
+              height: snap.cardLocal.height,
+              child: _MorphCardShell(
+                dark: dark,
+                isExclusive: snap.book.isExclusiveEdition,
+                liftFactor: 0.0,
+                child: snap.fromGrid
+                    ? _CenteredBookGridCard(
+                        book: snap.book,
+                        isDownloaded: snap.isDownloaded,
+                        lastReadPage: snap.lastReadPage,
+                        isCompleted: snap.isCompleted,
+                        isOwned: snap.isOwned,
+                        onTap: () {},
+                        hideCover: true,
+                        hideShell: true,
+                      )
+                    : _EditorialBookListCard(
+                        book: snap.book,
+                        isDownloaded: snap.isDownloaded,
+                        lastReadPage: snap.lastReadPage,
+                        isCompleted: snap.isCompleted,
+                        isOwned: snap.isOwned,
+                        onTap: () {},
+                        hideCover: true,
+                        hideShell: true,
+                      ),
+              ),
+            ),
+            Positioned(
+              left: snap.coverLocal.left,
+              top: snap.coverLocal.top,
+              width: snap.coverLocal.width,
+              height: snap.coverLocal.height,
+              child: FittedBox(
+                fit: BoxFit.contain,
+                child: BookCoverFrame(
+                  book: snap.book,
+                  width: 176,
+                  height: 248,
+                  interactive: false,
+                  showPageBlock: false,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActiveMorphOverlay(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return IgnorePointer(
       child: AnimatedBuilder(
         animation: _morphCtrl,
-        child: child,
-        builder: (context, builtChild) {
-          final u = ((_morphCtrl.value - delta.stagger) / (1.0 - delta.stagger))
-              .clamp(0.0, 1.0);
-          final burstEnv = _burstEnvelope(u);
+        builder: (context, _) {
+          final layers = <Widget>[];
 
-          // Perpindahan dari koordinat lama -> baru terjadi terutama saat kartu melayang
-          final travelRaw = ((u - 0.14) / 0.78).clamp(0.0, 1.0);
-          final travelT = Curves.easeInOutCubicEmphasized.transform(travelRaw);
-          final invTravel = 1.0 - travelT;
+          for (final item in _morphItems) {
+            final u = ((_morphCtrl.value - item.stagger) / (1.0 - item.stagger))
+                .clamp(0.0, 1.0);
+            final t = _morphCurve.transform(u);
+            final lift = math.sin(t * math.pi);
 
-          final tx = delta.dx * invTravel + delta.burstX * burstEnv;
-          final ty = delta.dy * invTravel + delta.burstY * burstEnv;
+            if (item.firstCard == null || item.firstCover == null) {
+              // Kartu baru yang baru masuk viewport: luncur naik halus + fade in
+              final enterU = ((u - 0.16) / 0.84).clamp(0.0, 1.0);
+              final enterT = _morphCurve.transform(enterU);
+              final enterOpacity =
+                  Curves.easeOut.transform(enterU).clamp(0.0, 1.0);
+              final dy = (1.0 - enterT) * 20.0;
 
-          final baseSx = ui.lerpDouble(delta.sx, 1.0, travelT)!;
-          final baseSy = ui.lerpDouble(delta.sy, 1.0, travelT)!;
-          final airFactor = burstEnv.clamp(0.0, 1.0);
-          final depthScale = ui.lerpDouble(1.0, delta.burstScale, airFactor)!;
+              layers.add(
+                Positioned(
+                  left: item.lastCard.left,
+                  top: item.lastCard.top + dy,
+                  width: item.lastCard.width,
+                  height: item.lastCard.height,
+                  child: Opacity(
+                    opacity: enterOpacity,
+                    child: _MorphCardShell(
+                      dark: dark,
+                      isExclusive: item.book.isExclusiveEdition,
+                      liftFactor: 0.0,
+                      child: _buildMorphCardContent(
+                        item: item,
+                        asGrid: item.toGrid,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+              layers.add(
+                Positioned(
+                  left: item.lastCover.left,
+                  top: item.lastCover.top + dy,
+                  width: item.lastCover.width,
+                  height: item.lastCover.height,
+                  child: Opacity(
+                    opacity: enterOpacity,
+                    child: FittedBox(
+                      fit: BoxFit.contain,
+                      child: BookCoverFrame(
+                        book: item.book,
+                        width: 176,
+                        height: 248,
+                        interactive: false,
+                        showPageBlock: false,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+              continue;
+            }
 
-          // Sentuhan micro-overshoot skala saat kartu mengunci ke slot akhirnya
-          final lockPulse = u > 0.82
-              ? 1.0 + 0.025 * math.sin(((u - 0.82) / 0.18) * math.pi)
-              : 1.0;
+            final firstCard = item.firstCard!;
+            final firstCover = item.firstCover!;
+            final cardRect = Rect.lerp(firstCard, item.lastCard, t)!;
+            final rawCoverRect = Rect.lerp(firstCover, item.lastCover, t)!;
+            final coverRect = rawCoverRect.shift(Offset(0, item.arcLift * lift));
 
-          final m = Matrix4.identity()
-            ..setEntry(3, 2, 0.0014)
-            ..translateByDouble(tx, ty, 0.0, 1.0)
-            ..rotateX(delta.burstRotX * burstEnv)
-            ..rotateY(delta.burstRotY * burstEnv)
-            ..rotateZ(delta.burstRotZ * burstEnv)
-            ..scaleByDouble(
-              baseSx * depthScale * lockPulse,
-              baseSy * depthScale * lockPulse,
-              1.0,
-              1.0,
+            // Cross-morph teks 2 tahap: teks lama meluruh halus (0..26%),
+            // teks baru meluncur masuk bersih tanpa text-wrapping di tengah jalan (26..90%)
+            final outOpacity = (1.0 - (u / 0.26)).clamp(0.0, 1.0);
+            final inRaw = ((u - 0.26) / 0.64).clamp(0.0, 1.0);
+            final inOpacity = Curves.easeOut.transform(inRaw);
+            final inSlideY = (1.0 - Curves.easeOutCubic.transform(inRaw)) * 6.0;
+
+            layers.add(
+              Positioned(
+                left: cardRect.left,
+                top: cardRect.top,
+                width: cardRect.width,
+                height: cardRect.height,
+                child: _MorphCardShell(
+                  dark: dark,
+                  isExclusive: item.book.isExclusiveEdition,
+                  liftFactor: lift,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (outOpacity > 0.01)
+                        Opacity(
+                          opacity: outOpacity,
+                          child: OverflowBox(
+                            alignment: item.fromGrid
+                                ? Alignment.center
+                                : AlignmentDirectional.centerStart,
+                            minWidth: firstCard.width,
+                            maxWidth: firstCard.width,
+                            minHeight: firstCard.height,
+                            maxHeight: firstCard.height,
+                            child: _buildMorphCardContent(
+                              item: item,
+                              asGrid: item.fromGrid,
+                            ),
+                          ),
+                        ),
+                      if (inOpacity > 0.01)
+                        Opacity(
+                          opacity: inOpacity,
+                          child: Transform.translate(
+                            offset: Offset(0, inSlideY),
+                            child: OverflowBox(
+                              alignment: item.toGrid
+                                  ? Alignment.center
+                                  : AlignmentDirectional.centerStart,
+                              minWidth: item.lastCard.width,
+                              maxWidth: item.lastCard.width,
+                              minHeight: item.lastCard.height,
+                              maxHeight: item.lastCard.height,
+                              child: _buildMorphCardContent(
+                                item: item,
+                                asGrid: item.toGrid,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
             );
 
-          return Transform(
-            alignment: Alignment.center,
-            transform: m,
-            child: builtChild,
+            // Sampul kitab tepat di atas bingkainya sendiri (Z-order berpasangan)
+            // meluncur bebas & tajam dari Rect lama ke Rect baru
+            layers.add(
+              Positioned(
+                left: coverRect.left,
+                top: coverRect.top,
+                width: coverRect.width,
+                height: coverRect.height,
+                child: FittedBox(
+                  fit: BoxFit.contain,
+                  child: BookCoverFrame(
+                    book: item.book,
+                    width: 176,
+                    height: 248,
+                    interactive: false,
+                    showPageBlock: false,
+                  ),
+                ),
+              ),
+            );
+          }
+
+          return Stack(
+            clipBehavior: Clip.none,
+            children: layers,
           );
         },
       ),
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildCatalogLayout(BuildContext context) {
     final books = widget.books;
     final downloadedIds = widget.downloadedIds;
     final lastReadPages = widget.lastReadPages;
@@ -543,9 +842,8 @@ class _CenteredCatalogGridState extends State<CenteredCatalogGrid>
                     (lastPage != null &&
                         book.pageCount > 1 &&
                         lastPage >= book.pageCount);
-                return _wrapMorph(
+                return _wrapSlot(
                   book.bookId,
-                  index,
                   _EditorialBookListCard(
                     book: book,
                     isDownloaded: downloadedIds.contains(book.bookId),
@@ -553,6 +851,7 @@ class _CenteredCatalogGridState extends State<CenteredCatalogGrid>
                     isCompleted: isCompleted,
                     isOwned: book.isOwned || book.isFree || isVip,
                     onTap: () => widget.onTapBook(book),
+                    coverKey: _coverKeyFor(book.bookId),
                   ),
                 );
               },
@@ -577,9 +876,8 @@ class _CenteredCatalogGridState extends State<CenteredCatalogGrid>
             runSpacing: OTSpacing.lg,
             children: [
               for (var i = 0; i < books.length; i++)
-                _wrapMorph(
+                _wrapSlot(
                   books[i].bookId,
-                  i,
                   SizedBox(
                     width: 256,
                     height: cardHeight,
@@ -594,6 +892,7 @@ class _CenteredCatalogGridState extends State<CenteredCatalogGrid>
                                   books[i].pageCount),
                       isOwned: books[i].isOwned || books[i].isFree || isVip,
                       onTap: () => widget.onTapBook(books[i]),
+                      coverKey: _coverKeyFor(books[i].bookId),
                     ),
                   ),
                 ),
@@ -618,9 +917,8 @@ class _CenteredCatalogGridState extends State<CenteredCatalogGrid>
         itemCount: books.length,
         itemBuilder: (context, index) {
           final book = books[index];
-          return _wrapMorph(
+          return _wrapSlot(
             book.bookId,
-            index,
             _CenteredBookGridCard(
               book: book,
               isDownloaded: downloadedIds.contains(book.bookId),
@@ -631,9 +929,78 @@ class _CenteredCatalogGridState extends State<CenteredCatalogGrid>
                       lastReadPages[book.bookId]! >= book.pageCount),
               isOwned: book.isOwned || book.isFree || isVip,
               onTap: () => widget.onTapBook(book),
+              coverKey: _coverKeyFor(book.bookId),
             ),
           );
         },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = _buildCatalogLayout(context);
+    final showHold = _awaitingTargetMeasure && _pendingFirstSnapshots.isNotEmpty;
+    final showMorph = !_awaitingTargetMeasure && _morphItems.isNotEmpty;
+
+    return Stack(
+      key: _rootKey,
+      clipBehavior: Clip.none,
+      children: [
+        layout,
+        if (showHold) Positioned.fill(child: _buildHoldFrameOverlay(context)),
+        if (showMorph) Positioned.fill(child: _buildActiveMorphOverlay(context)),
+      ],
+    );
+  }
+}
+
+/// Bingkai kartu yang mengubah ukuran secara halus saat PowerPoint Morph aktif,
+/// dengan garis tepi tetap tajam 1px dan elevasi lembut saat melayang.
+class _MorphCardShell extends StatelessWidget {
+  const _MorphCardShell({
+    required this.dark,
+    required this.isExclusive,
+    required this.liftFactor,
+    required this.child,
+  });
+
+  final bool dark;
+  final bool isExclusive;
+  final double liftFactor;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final bgColor = isExclusive
+        ? OTColors.primaryContainer(dark)
+        : OTColors.surface(dark);
+    final borderColor =
+        isExclusive ? OTColors.accent(dark) : OTColors.border(dark);
+    final shadowAlpha = (dark ? 0.24 : 0.08) * liftFactor +
+        (isExclusive ? (dark ? 0.22 : 0.06) : 0.0);
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: OTRadius.cardBorder,
+        border: Border.all(
+          color: borderColor,
+          width: isExclusive ? 1.5 : 1.0,
+        ),
+        boxShadow: shadowAlpha > 0.01
+            ? [
+                BoxShadow(
+                  color: OTColors.shadow.withValues(alpha: shadowAlpha),
+                  blurRadius: 12 + liftFactor * 14,
+                  offset: Offset(0, 4 + liftFactor * 6),
+                ),
+              ]
+            : null,
+      ),
+      child: ClipRRect(
+        borderRadius: OTRadius.cardBorder,
+        child: child,
       ),
     );
   }
@@ -647,6 +1014,9 @@ class _EditorialBookListCard extends StatefulWidget {
     required this.isCompleted,
     required this.isOwned,
     required this.onTap,
+    this.coverKey,
+    this.hideCover = false,
+    this.hideShell = false,
   });
 
   final MaktabahBook book;
@@ -655,6 +1025,9 @@ class _EditorialBookListCard extends StatefulWidget {
   final bool isCompleted;
   final bool isOwned;
   final VoidCallback onTap;
+  final Key? coverKey;
+  final bool hideCover;
+  final bool hideShell;
 
   @override
   State<_EditorialBookListCard> createState() => _EditorialBookListCardState();
@@ -700,33 +1073,44 @@ class _EditorialBookListCardState extends State<_EditorialBookListCard> {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             padding: const EdgeInsets.all(OTSpacing.md),
-            decoration: BoxDecoration(
-              color: bgColor,
-              borderRadius: OTRadius.cardBorder,
-              border: Border.all(
-                color: borderColor,
-                width: isExclusive ? 1.5 : 1.0,
-              ),
-              boxShadow: isExclusive
-                  ? [
-                      BoxShadow(
-                        color: OTColors.shadow
-                            .withValues(alpha: dark ? 0.28 : 0.06),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ]
-                  : null,
-            ),
+            decoration: widget.hideShell
+                ? null
+                : BoxDecoration(
+                    color: bgColor,
+                    borderRadius: OTRadius.cardBorder,
+                    border: Border.all(
+                      color: borderColor,
+                      width: isExclusive ? 1.5 : 1.0,
+                    ),
+                    boxShadow: isExclusive
+                        ? [
+                            BoxShadow(
+                              color: OTColors.shadow
+                                  .withValues(alpha: dark ? 0.28 : 0.06),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                            ),
+                          ]
+                        : null,
+                  ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                BookCoverFrame(
-                  book: book,
-                  width: 58,
-                  height: 82,
-                  interactive: false,
-                  showPageBlock: false,
+                Visibility(
+                  visible: !widget.hideCover,
+                  maintainSize: true,
+                  maintainAnimation: true,
+                  maintainState: true,
+                  child: KeyedSubtree(
+                    key: widget.coverKey,
+                    child: BookCoverFrame(
+                      book: book,
+                      width: 58,
+                      height: 82,
+                      interactive: false,
+                      showPageBlock: false,
+                    ),
+                  ),
                 ),
                 const SizedBox(width: OTSpacing.base),
                 Expanded(
@@ -884,6 +1268,9 @@ class _CenteredBookGridCard extends StatefulWidget {
     required this.isCompleted,
     required this.isOwned,
     required this.onTap,
+    this.coverKey,
+    this.hideCover = false,
+    this.hideShell = false,
   });
 
   final MaktabahBook book;
@@ -892,6 +1279,9 @@ class _CenteredBookGridCard extends StatefulWidget {
   final bool isCompleted;
   final bool isOwned;
   final VoidCallback onTap;
+  final Key? coverKey;
+  final bool hideCover;
+  final bool hideShell;
 
   @override
   State<_CenteredBookGridCard> createState() => _CenteredBookGridCardState();
@@ -934,24 +1324,26 @@ class _CenteredBookGridCardState extends State<_CenteredBookGridCard> {
               OTSpacing.base,
               OTSpacing.md,
             ),
-            decoration: BoxDecoration(
-              color: bgColor,
-              borderRadius: OTRadius.cardBorder,
-              border: Border.all(
-                color: outerBorderColor,
-                width: isExclusive ? 1.6 : 1.0,
-              ),
-              boxShadow: isExclusive
-                  ? [
-                      BoxShadow(
-                        color: OTColors.shadow
-                            .withValues(alpha: dark ? 0.32 : 0.08),
-                        blurRadius: 16,
-                        offset: const Offset(0, 6),
-                      ),
-                    ]
-                  : null,
-            ),
+            decoration: widget.hideShell
+                ? null
+                : BoxDecoration(
+                    color: bgColor,
+                    borderRadius: OTRadius.cardBorder,
+                    border: Border.all(
+                      color: outerBorderColor,
+                      width: isExclusive ? 1.6 : 1.0,
+                    ),
+                    boxShadow: isExclusive
+                        ? [
+                            BoxShadow(
+                              color: OTColors.shadow
+                                  .withValues(alpha: dark ? 0.32 : 0.08),
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
+                            ),
+                          ]
+                        : null,
+                  ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -1008,13 +1400,22 @@ class _CenteredBookGridCardState extends State<_CenteredBookGridCard> {
                 ],
                 Expanded(
                   child: Center(
-                    child: FittedBox(
-                      fit: BoxFit.contain,
-                      child: BookCoverFrame(
-                        book: book,
-                        width: 176,
-                        height: 248,
-                        interactive: true,
+                    child: Visibility(
+                      visible: !widget.hideCover,
+                      maintainSize: true,
+                      maintainAnimation: true,
+                      maintainState: true,
+                      child: FittedBox(
+                        fit: BoxFit.contain,
+                        child: KeyedSubtree(
+                          key: widget.coverKey,
+                          child: BookCoverFrame(
+                            book: book,
+                            width: 176,
+                            height: 248,
+                            interactive: !widget.hideCover,
+                          ),
+                        ),
                       ),
                     ),
                   ),
