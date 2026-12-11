@@ -100,7 +100,7 @@ void main() {
     expect(await svc.useStreakFreezeToday(now: thu), isFalse);
   });
 
-  test('Murajaah queue schedules spaced repetition and Matan-Syarh pairs bidirectionally', () async {
+  test('Murajaah queue schedules spaced repetition cleanly', () async {
     final svc = ScholarWorkspaceService.instance;
     final now = DateTime.utc(2026, 12, 9, 8, 0);
     final notes = [
@@ -133,24 +133,6 @@ void main() {
       now: now,
     );
     expect(queueAfter, isEmpty);
-
-    // Bidirectional Matan (469 hal) <-> Syarh (1.207 hal) piecewise link check
-    final toSyarhIntro = MatanSyarhLinker.resolvePair('al_usus_wal_munthalaqat', 28);
-    expect(toSyarhIntro?.targetBookId, equals('syarh_al_usus'));
-    expect(toSyarhIntro?.targetPdfPage, inInclusiveRange(61, 68));
-
-    // Anchor exactness: Matan 68 maps to Syarh 112 (never overshoots to 175)
-    final toSyarhRukn = MatanSyarhLinker.resolvePair('al_usus_wal_munthalaqat', 68);
-    expect(toSyarhRukn?.targetBookId, equals('syarh_al_usus'));
-    expect(toSyarhRukn?.targetPdfPage, inInclusiveRange(108, 116));
-
-    final toSyarhMid = MatanSyarhLinker.resolvePair('al_usus_wal_munthalaqat', 220);
-    expect(toSyarhMid?.targetBookId, equals('syarh_al_usus'));
-    expect(toSyarhMid?.targetPdfPage, inInclusiveRange(560, 578));
-
-    final toMatan = MatanSyarhLinker.resolvePair('syarh_al_usus', 620);
-    expect(toMatan?.targetBookId, equals('al_usus_wal_munthalaqat'));
-    expect(toMatan?.targetPdfPage, inInclusiveRange(235, 245));
   });
 
   testWidgets('BookmarkScreen renders Majelis and Murajaah tabs cleanly', (tester) async {

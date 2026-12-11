@@ -760,16 +760,16 @@ class _MaktabahProComingSoonSection extends StatelessWidget {
         ),
       ),
       (
-        icon: Icons.compare_arrows_rounded,
+        icon: Icons.menu_book_outlined,
         title: Loc.pick(
-          'Tautan Matan–Syarh & Rujukan Silang',
-          'Matan–Syarh Linking & Cross-References',
-          'ربط المتن بالشرح والإحالات المرجعية',
+          'Indeks Istilah & Takhrij Hadis Interaktif',
+          'Terminology Index & Interactive Takhrij',
+          'معجم المصطلحات وتخريج الأحاديث',
         ),
         desc: Loc.pick(
-          'Ketuk ibarah pada kitab matan untuk langsung membuka penjelasan lengkapnya pada kitab syarah maupun rujukan istilah terkait di kitab lain.',
-          'Tap any passage in a core text to jump straight to its full commentary and cross-referenced terminology across volumes.',
-          'اضغط على العبارة في المتن للانتقال مباشرة إلى شرحها الكامل وما يتصل بها في سائر الكتب.',
+          'Telusuri definisi istilah kunci Fikih Tahawwulat beserta sumber ayat, derajat hadis, dan rujukan halaman di seluruh kitab.',
+          'Explore key Fiqh al-Tahawwulat terms alongside Quranic references, hadith takhrij notes, and page citations across books.',
+          'استعرض مصطلحات فقه التحوّلات مع تخريج الأحاديث وعزو الآيات ومواضعها في سائر الكتب.',
         ),
       ),
       (

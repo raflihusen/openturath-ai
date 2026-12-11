@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -44,9 +45,8 @@ abstract final class CatalogViewPrefs {
   }
 }
 
-/// Sakelar Grid ↔ Daftar (List) dengan ikon vektor bermorfosis mulus:
-/// 4 kotak galeri (2×2) secara fisik memanjang dan meluncur menjadi 3 baris
-/// daftar (dan sebaliknya) mengikuti pegas halus.
+/// Sakelar ikon murni Grid ↔ Daftar (tanpa teks label) dengan animasi
+/// ledakan mini dan morfosis vektor 4 kotak ↔ 3 baris.
 class CatalogViewModeToggle extends StatelessWidget {
   const CatalogViewModeToggle({
     super.key,
@@ -62,43 +62,43 @@ class CatalogViewModeToggle extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final primary = OTColors.textPrimary(dark);
     final isList = mode == CatalogViewMode.list;
+    final tooltipText = isList
+        ? Loc.pick(
+            'Ubah ke tampilan Grid',
+            'Switch to Grid view',
+            'التبديل إلى عرض الشبكة',
+          )
+        : Loc.pick(
+            'Ubah ke tampilan Daftar',
+            'Switch to List view',
+            'التبديل إلى عرض القائمة',
+          );
 
     return Tooltip(
-      message: isList
-          ? Loc.pick(
-              'Ubah ke tampilan Grid',
-              'Switch to Grid view',
-              'التبديل إلى عرض الشبكة',
-            )
-          : Loc.pick(
-              'Ubah ke tampilan Daftar',
-              'Switch to List view',
-              'التبديل إلى عرض القائمة',
-            ),
-      child: Material(
-        color: OTColors.surfaceSubtle(dark),
-        shape: StadiumBorder(
-          side: BorderSide(color: OTColors.border(dark)),
-        ),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: () {
-            HapticFeedback.selectionClick();
-            onChanged(isList ? CatalogViewMode.grid : CatalogViewMode.list);
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: OTSpacing.md,
-              vertical: OTSpacing.sm,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TweenAnimationBuilder<double>(
+      message: tooltipText,
+      child: Semantics(
+        button: true,
+        label: tooltipText,
+        child: Material(
+          color: OTColors.surfaceSubtle(dark),
+          shape: CircleBorder(
+            side: BorderSide(color: OTColors.border(dark)),
+          ),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () {
+              HapticFeedback.mediumImpact();
+              onChanged(isList ? CatalogViewMode.grid : CatalogViewMode.list);
+            },
+            child: SizedBox(
+              width: 38,
+              height: 38,
+              child: Center(
+                child: TweenAnimationBuilder<double>(
                   tween: Tween<double>(end: isList ? 1.0 : 0.0),
                   duration: OTMotion.resolve(
                     context,
-                    const Duration(milliseconds: 360),
+                    const Duration(milliseconds: 520),
                   ),
                   curve: Curves.easeInOutCubicEmphasized,
                   builder: (context, t, _) {
@@ -111,25 +111,7 @@ class CatalogViewModeToggle extends StatelessWidget {
                     );
                   },
                 ),
-                const SizedBox(width: OTSpacing.xs),
-                AnimatedSwitcher(
-                  duration: OTMotion.resolve(
-                    context,
-                    const Duration(milliseconds: 220),
-                  ),
-                  transitionBuilder: (child, anim) => FadeTransition(
-                    opacity: anim,
-                    child: child,
-                  ),
-                  child: Text(
-                    isList
-                        ? Loc.pick('Daftar', 'List', 'قائمة')
-                        : Loc.pick('Grid', 'Grid', 'شبكة'),
-                    key: ValueKey(mode),
-                    style: OTTypography.captionMedium(color: primary),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -150,6 +132,8 @@ class _MorphingGridListPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final p = progress.clamp(0.0, 1.0);
+    // Impuls menyebar mikro di puncak transisi (p = 0.5) selaras animasi ledakan kartu
+    final burst = math.sin(p * math.pi);
     final paint = Paint()
       ..color = color
       ..style = PaintingStyle.fill;
@@ -157,62 +141,84 @@ class _MorphingGridListPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
-    // Baris 1: kotak kiri-atas & kanan-atas menyatu menjadi bilah daftar atas
-    final r1Left = ui.lerpDouble(0.5, 0.5, p)!;
-    final r1Top = ui.lerpDouble(0.5, 1.2, p)!;
-    final r1W = ui.lerpDouble(w * 0.42, w - 1.0, p)!;
-    final r1H = ui.lerpDouble(h * 0.42, 2.6, p)!;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(r1Left, r1Top, r1W, r1H),
-        Radius.circular(ui.lerpDouble(2.0, 1.3, p)!),
-      ),
-      paint,
-    );
-
-    // Kotak kanan-atas memudar & meluncur masuk ke barisan atas
-    if (p < 0.85) {
-      final fade = (1.0 - (p / 0.85)).clamp(0.0, 1.0);
-      final rightTopPaint = Paint()
-        ..color = color.withValues(alpha: fade)
-        ..style = PaintingStyle.fill;
-      final rtX = ui.lerpDouble(w * 0.54, w * 0.32, p)!;
-      final rtY = ui.lerpDouble(0.5, 1.2, p)!;
-      final rtW = ui.lerpDouble(w * 0.42, w * 0.64, p)!;
-      final rtH = ui.lerpDouble(h * 0.42, 2.6, p)!;
+    void drawPiece(
+      Rect rect,
+      double radius,
+      double rotAngle, {
+      double opacity = 1.0,
+    }) {
+      canvas.save();
+      canvas.translate(rect.center.dx, rect.center.dy);
+      canvas.rotate(rotAngle);
+      final pPaint = opacity >= 0.99
+          ? paint
+          : (Paint()
+            ..color = color.withValues(alpha: opacity)
+            ..style = PaintingStyle.fill);
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromLTWH(rtX, rtY, rtW, rtH),
-          Radius.circular(ui.lerpDouble(2.0, 1.3, p)!),
+          Rect.fromCenter(
+            center: Offset.zero,
+            width: rect.width,
+            height: rect.height,
+          ),
+          Radius.circular(radius),
         ),
-        rightTopPaint,
+        pPaint,
+      );
+      canvas.restore();
+    }
+
+    // Keping 1 -> Bilah atas
+    drawPiece(
+      Rect.fromLTWH(
+        ui.lerpDouble(0.5, 0.5, p)! - burst * 2.2,
+        ui.lerpDouble(0.5, 1.2, p)! - burst * 2.4,
+        ui.lerpDouble(w * 0.42, w - 1.0, p)!,
+        ui.lerpDouble(h * 0.42, 2.5, p)!,
+      ),
+      ui.lerpDouble(2.0, 1.25, p)!,
+      -burst * 0.28,
+    );
+
+    // Keping 2 (kanan atas) -> meledak keluar lalu menyatu
+    if (p < 0.85) {
+      final fade = (1.0 - (p / 0.85)).clamp(0.0, 1.0);
+      drawPiece(
+        Rect.fromLTWH(
+          ui.lerpDouble(w * 0.54, w * 0.34, p)! + burst * 2.8,
+          ui.lerpDouble(0.5, 1.2, p)! - burst * 2.0,
+          ui.lerpDouble(w * 0.42, w * 0.62, p)!,
+          ui.lerpDouble(h * 0.42, 2.5, p)!,
+        ),
+        ui.lerpDouble(2.0, 1.25, p)!,
+        burst * 0.38,
+        opacity: fade,
       );
     }
 
-    // Baris 2: kotak kiri-bawah naik ke tengah & memanjang jadi bilah tengah
-    const r2Left = 0.5;
-    final r2Top = ui.lerpDouble(h * 0.54, (h - 2.6) / 2, p)!;
-    final r2W = ui.lerpDouble(w * 0.42, w - 1.0, p)!;
-    final r2H = ui.lerpDouble(h * 0.42, 2.6, p)!;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(r2Left, r2Top, r2W, r2H),
-        Radius.circular(ui.lerpDouble(2.0, 1.3, p)!),
+    // Keping 3 -> Bilah tengah
+    drawPiece(
+      Rect.fromLTWH(
+        0.5 - burst * 2.6,
+        ui.lerpDouble(h * 0.54, (h - 2.5) / 2, p)! + burst * 1.4,
+        ui.lerpDouble(w * 0.42, w - 1.0, p)!,
+        ui.lerpDouble(h * 0.42, 2.5, p)!,
       ),
-      paint,
+      ui.lerpDouble(2.0, 1.25, p)!,
+      burst * 0.22,
     );
 
-    // Baris 3: kotak kanan-bawah meluncur ke kiri bawah & memanjang jadi bilah bawah
-    final r3Left = ui.lerpDouble(w * 0.54, 0.5, p)!;
-    final r3Top = ui.lerpDouble(h * 0.54, h - 3.8, p)!;
-    final r3W = ui.lerpDouble(w * 0.42, w - 1.0, p)!;
-    final r3H = ui.lerpDouble(h * 0.42, 2.6, p)!;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(r3Left, r3Top, r3W, r3H),
-        Radius.circular(ui.lerpDouble(2.0, 1.3, p)!),
+    // Keping 4 -> Bilah bawah
+    drawPiece(
+      Rect.fromLTWH(
+        ui.lerpDouble(w * 0.54, 0.5, p)! + burst * 2.4,
+        ui.lerpDouble(h * 0.54, h - 3.7, p)! + burst * 2.4,
+        ui.lerpDouble(w * 0.42, w - 1.0, p)!,
+        ui.lerpDouble(h * 0.42, 2.5, p)!,
       ),
-      paint,
+      ui.lerpDouble(2.0, 1.25, p)!,
+      -burst * 0.32,
     );
   }
 
@@ -221,24 +227,38 @@ class _MorphingGridListPainter extends CustomPainter {
       oldDelegate.progress != progress || oldDelegate.color != color;
 }
 
-class _FlipDelta {
-  const _FlipDelta({
+class _BurstReorderDelta {
+  const _BurstReorderDelta({
     required this.dx,
     required this.dy,
     required this.sx,
     required this.sy,
+    required this.burstX,
+    required this.burstY,
+    required this.burstRotZ,
+    required this.burstRotX,
+    required this.burstRotY,
+    required this.burstScale,
+    required this.stagger,
   });
 
   final double dx;
   final double dy;
   final double sx;
   final double sy;
+  final double burstX;
+  final double burstY;
+  final double burstRotZ;
+  final double burstRotX;
+  final double burstRotY;
+  final double burstScale;
+  final double stagger;
 }
 
 /// Katalog kitab Fikih Tahawwulat mendukung mode Grid & Daftar (List) dengan
-/// animasi spasial FLIP (*First → Last → Invert → Play*): setiap kartu kitab
-/// meluncur mulus dari posisi tata letak lamanya ke posisi barunya dengan
-/// gelombang bertahap (*stagger*) dan pegas organik.
+/// animasi kinetik "Radial Explosion → Chaotic 3D Scatter → Magnetic Snap Reorder":
+/// saat berganti tata letak, seluruh kartu kitab meledak menyebar secara organik
+/// dalam ruang 3D lalu tertarik kembali secara magnetis membentuk susunan baru.
 class CenteredCatalogGrid extends StatefulWidget {
   const CenteredCatalogGrid({
     super.key,
@@ -269,7 +289,7 @@ class _CenteredCatalogGridState extends State<CenteredCatalogGrid>
     with SingleTickerProviderStateMixin {
   final Map<String, GlobalKey> _itemKeys = <String, GlobalKey>{};
   Map<String, Rect> _firstRects = <String, Rect>{};
-  Map<String, _FlipDelta> _flipDeltas = <String, _FlipDelta>{};
+  Map<String, _BurstReorderDelta> _burstDeltas = <String, _BurstReorderDelta>{};
   late final AnimationController _morphCtrl;
 
   @override
@@ -277,11 +297,11 @@ class _CenteredCatalogGridState extends State<CenteredCatalogGrid>
     super.initState();
     _morphCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 520),
+      duration: const Duration(milliseconds: 880),
     )..value = 1.0;
     _morphCtrl.addStatusListener((status) {
-      if (status == AnimationStatus.completed && _flipDeltas.isNotEmpty) {
-        if (mounted) setState(() => _flipDeltas = const {});
+      if (status == AnimationStatus.completed && _burstDeltas.isNotEmpty) {
+        if (mounted) setState(() => _burstDeltas = const {});
       }
     });
   }
@@ -294,6 +314,19 @@ class _CenteredCatalogGridState extends State<CenteredCatalogGrid>
 
   GlobalKey _keyFor(String bookId) =>
       _itemKeys.putIfAbsent(bookId, () => GlobalKey(debugLabel: 'cat_$bookId'));
+
+  /// Hash deterministik halus (0.0 .. 1.0) per kitab dan kanal agar tiap kartu
+  /// meledak dengan vektor, rotasi 3D, dan kedalaman acak yang organik.
+  static double _organicHash(String id, int salt) {
+    var h = 2166136261 ^ (salt * 16777619);
+    for (var i = 0; i < id.length; i++) {
+      h ^= id.codeUnitAt(i);
+      h = (h * 16777619) & 0x7fffffff;
+    }
+    h ^= (h >> 13);
+    h = (h * 1274126177) & 0x7fffffff;
+    return ((h ^ (h >> 16)) & 0xffff) / 65535.0;
+  }
 
   Map<String, Rect> _measureMountedRects() {
     final out = <String, Rect>{};
@@ -316,64 +349,166 @@ class _CenteredCatalogGridState extends State<CenteredCatalogGrid>
       final reduceMotion =
           MediaQuery.maybeDisableAnimationsOf(context) ?? false;
       if (reduceMotion) {
-        _flipDeltas = const {};
+        _burstDeltas = const {};
         _morphCtrl.value = 1.0;
         return;
       }
-      // FIRST: rekam posisi tiap kartu sebelum tata letak baru dirender
+      // FIRST: rekam koordinat seluruh kartu sebelum ledakan
       _firstRects = _measureMountedRects();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || _firstRects.isEmpty) return;
-        // LAST: ukur posisi baru lalu hitung delta INVERT -> PLAY
+        // LAST: ukur koordinat tujuan, hitung episentrum ledakan + vektor 3D
         final lastRects = _measureMountedRects();
-        final deltas = <String, _FlipDelta>{};
+        if (lastRects.isEmpty) return;
+
+        var sumX = 0.0;
+        var sumY = 0.0;
+        var count = 0;
+        for (final r in _firstRects.values) {
+          sumX += r.center.dx;
+          sumY += r.center.dy;
+          count++;
+        }
+        final epiX = count > 0 ? sumX / count : 0.0;
+        final epiY = count > 0 ? sumY / count : 0.0;
+
+        final deltas = <String, _BurstReorderDelta>{};
+        var idx = 0;
         for (final entry in lastRects.entries) {
-          final first = _firstRects[entry.key];
-          if (first == null) continue;
+          final id = entry.key;
+          final first = _firstRects[id];
           final last = entry.value;
           if (last.width <= 0 || last.height <= 0) continue;
-          final dx = (first.left - last.left).clamp(-560.0, 560.0);
-          final dy = (first.top - last.top).clamp(-640.0, 640.0);
-          final sx = (first.width / last.width).clamp(0.45, 2.2);
-          final sy = (first.height / last.height).clamp(0.45, 2.2);
-          if (dx.abs() > 1 || dy.abs() > 1 || (sx - 1).abs() > 0.02) {
-            deltas[entry.key] = _FlipDelta(dx: dx, dy: dy, sx: sx, sy: sy);
-          }
+
+          final dx = first != null
+              ? (first.center.dx - last.center.dx).clamp(-620.0, 620.0)
+              : 0.0;
+          final dy = first != null
+              ? (first.center.dy - last.center.dy).clamp(-680.0, 680.0)
+              : 0.0;
+          final sx = first != null
+              ? (first.width / last.width).clamp(0.45, 2.2)
+              : 0.9;
+          final sy = first != null
+              ? (first.height / last.height).clamp(0.45, 2.2)
+              : 0.9;
+
+          // Arah ledakan radial dari episentrum + jitter acak organik (gaya timeline meledak)
+          final srcCenter = first?.center ?? last.center;
+          final h1 = _organicHash(id, 11);
+          final h2 = _organicHash(id, 29);
+          final h3 = _organicHash(id, 47);
+          final h4 = _organicHash(id, 71);
+          final h5 = _organicHash(id, 97);
+          final h6 = _organicHash(id, 131);
+
+          final baseAngle = math.atan2(
+            srcCenter.dy - epiY + (h6 - 0.5) * 48.0,
+            srcCenter.dx - epiX + (h1 - 0.5) * 48.0,
+          );
+          final chaosAngle = baseAngle + (h2 - 0.5) * 1.15;
+          final burstMag = 125.0 + h1 * 195.0;
+          final burstX = math.cos(chaosAngle) * burstMag;
+          final burstY = math.sin(chaosAngle) * burstMag * 0.84;
+
+          final burstRotZ = (h3 * 2.0 - 1.0) * 0.44; // ±25 derajat
+          final burstRotX = (h4 * 2.0 - 1.0) * 0.52; // pitch 3D
+          final burstRotY = (h5 * 2.0 - 1.0) * 0.58; // yaw 3D
+          final burstScale = 0.72 + h6 * 0.42; // kedalaman kamera (0.72x .. 1.14x)
+          final stagger = ((idx.clamp(0, 14) * 0.014) + h2 * 0.05).clamp(0.0, 0.22);
+
+          deltas[id] = _BurstReorderDelta(
+            dx: dx,
+            dy: dy,
+            sx: sx,
+            sy: sy,
+            burstX: burstX,
+            burstY: burstY,
+            burstRotZ: burstRotZ,
+            burstRotX: burstRotX,
+            burstRotY: burstRotY,
+            burstScale: burstScale,
+            stagger: stagger,
+          );
+          idx++;
         }
         _firstRects = const {};
         if (deltas.isEmpty) return;
-        setState(() => _flipDeltas = deltas);
+        setState(() => _burstDeltas = deltas);
         _morphCtrl.forward(from: 0.0);
       });
     }
   }
 
+  /// Envelope 3-fase: Antisipasi mikro -> Ledakan cepat -> Tarikan magnetis dengan lock-in elastis.
+  static double _burstEnvelope(double u) {
+    if (u <= 0.0 || u >= 1.0) return 0.0;
+    if (u < 0.08) {
+      // Tarik napas kompresi mikro sebelum meledak
+      return -0.08 * math.sin((u / 0.08) * (math.pi / 2));
+    }
+    if (u < 0.36) {
+      // Detonasi cepat keluar secara dramatis
+      final p = (u - 0.08) / 0.28;
+      return Curves.easeOutExpo.transform(p);
+    }
+    // Fase penyusunan kembali secara magnetis dengan sedikit elastic settle
+    final p = (u - 0.36) / 0.64;
+    final decay = 1.0 - Curves.easeInOutCubicEmphasized.transform(p);
+    final microSnap = -0.045 * math.sin(p * math.pi * 2.0) * (1.0 - p);
+    return (decay + microSnap).clamp(-0.08, 1.05);
+  }
+
   Widget _wrapMorph(String bookId, int index, Widget child) {
-    final delta = _flipDeltas[bookId];
+    final delta = _burstDeltas[bookId];
     final key = _keyFor(bookId);
     if (delta == null) {
       return KeyedSubtree(key: key, child: child);
     }
-    final staggerStart = (index.clamp(0, 10) * 0.032).clamp(0.0, 0.32);
     return KeyedSubtree(
       key: key,
       child: AnimatedBuilder(
         animation: _morphCtrl,
         child: child,
         builder: (context, builtChild) {
-          final raw = ((_morphCtrl.value - staggerStart) / (1.0 - staggerStart))
+          final u = ((_morphCtrl.value - delta.stagger) / (1.0 - delta.stagger))
               .clamp(0.0, 1.0);
-          final t = Curves.easeOutQuart.transform(raw);
-          final inv = 1.0 - t;
-          final tx = delta.dx * inv;
-          final ty = delta.dy * inv;
-          final sx = ui.lerpDouble(delta.sx, 1.0, t)!;
-          final sy = ui.lerpDouble(delta.sy, 1.0, t)!;
+          final burstEnv = _burstEnvelope(u);
+
+          // Perpindahan dari koordinat lama -> baru terjadi terutama saat kartu melayang
+          final travelRaw = ((u - 0.14) / 0.78).clamp(0.0, 1.0);
+          final travelT = Curves.easeInOutCubicEmphasized.transform(travelRaw);
+          final invTravel = 1.0 - travelT;
+
+          final tx = delta.dx * invTravel + delta.burstX * burstEnv;
+          final ty = delta.dy * invTravel + delta.burstY * burstEnv;
+
+          final baseSx = ui.lerpDouble(delta.sx, 1.0, travelT)!;
+          final baseSy = ui.lerpDouble(delta.sy, 1.0, travelT)!;
+          final airFactor = burstEnv.clamp(0.0, 1.0);
+          final depthScale = ui.lerpDouble(1.0, delta.burstScale, airFactor)!;
+
+          // Sentuhan micro-overshoot skala saat kartu mengunci ke slot akhirnya
+          final lockPulse = u > 0.82
+              ? 1.0 + 0.025 * math.sin(((u - 0.82) / 0.18) * math.pi)
+              : 1.0;
+
+          final m = Matrix4.identity()
+            ..setEntry(3, 2, 0.0014)
+            ..translateByDouble(tx, ty, 0.0, 1.0)
+            ..rotateX(delta.burstRotX * burstEnv)
+            ..rotateY(delta.burstRotY * burstEnv)
+            ..rotateZ(delta.burstRotZ * burstEnv)
+            ..scaleByDouble(
+              baseSx * depthScale * lockPulse,
+              baseSy * depthScale * lockPulse,
+              1.0,
+              1.0,
+            );
+
           return Transform(
-            alignment: Alignment.topLeft,
-            transform: Matrix4.identity()
-              ..translateByDouble(tx, ty, 0.0, 1.0)
-              ..scaleByDouble(sx, sy, 1.0, 1.0),
+            alignment: Alignment.center,
+            transform: m,
             child: builtChild,
           );
         },
@@ -396,6 +531,7 @@ class _CenteredCatalogGridState extends State<CenteredCatalogGrid>
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 820),
             child: ListView.separated(
+              clipBehavior: Clip.none,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: books.length,
@@ -470,6 +606,7 @@ class _CenteredCatalogGridState extends State<CenteredCatalogGrid>
     return Padding(
       padding: widget.padding,
       child: GridView.builder(
+        clipBehavior: Clip.none,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(

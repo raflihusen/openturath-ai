@@ -70,11 +70,13 @@ void main() {
     expect(find.text('Terjemahan'), findsOneWidget);
     expect(find.text('◆ EKSKLUSIF'), findsOneWidget);
     expect(find.text('EKSKLUSIF · ٣٩ درسًا'), findsNothing);
-    expect(find.text('Grid'), findsOneWidget);
+    expect(find.byType(CatalogViewModeToggle), findsOneWidget);
+    expect(find.text('Grid'), findsNothing);
+    expect(find.text('Daftar'), findsNothing);
 
-    await tester.tap(find.text('Grid'));
+    await tester.tap(find.byType(CatalogViewModeToggle));
     await tester.pumpAndSettle();
-    expect(find.text('Daftar'), findsOneWidget);
+    expect(find.byTooltip('Ubah ke tampilan Grid'), findsOneWidget);
   });
 
   testWidgets('BookDetailScreen shows OpenTurath AI stat strip, honest facts card, aligned titles & sample 30p',

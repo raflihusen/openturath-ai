@@ -16,7 +16,6 @@ import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
 import '../core/localization.dart';
 import '../core/reader_paper_theme.dart';
-import '../core/routes.dart';
 import '../models/maktabah_book.dart';
 import '../services/bundled_free_book_keys.dart';
 import '../services/device_key_service.dart';
@@ -1175,113 +1174,6 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
     unawaited(_openInspectorOrSheet(_InspectorTab.thumbnails));
   }
 
-  Future<void> _openMatanSyarhLinkSheet() async {
-    final link = MatanSyarhLinker.resolvePair(widget.book.bookId, _currentPdfPage);
-    if (link == null || !mounted) return;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final primary = OTColors.textPrimary(dark);
-    final secondary = OTColors.textSecondary(dark);
-
-    final snap = await MaktabahApiService.instance.loadCachedCatalog() ??
-        await MaktabahApiService.instance.loadBundledCatalog();
-    final targetBook = snap?.books
-            .where((b) => b.bookId == link.targetBookId)
-            .firstOrNull ??
-        (link.targetBookId == MatanSyarhLinker.syarhId
-            ? MaktabahBook.syarhAlUsusFallback
-            : null);
-
-    if (!mounted) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      shape: RoundedRectangleBorder(borderRadius: OTRadius.sheetBorder),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(OTSpacing.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              Loc.pick(
-                'Tautan Matan–Syarh',
-                'Matan–Syarh Companion Link',
-                'ربط المتن بالشرح',
-              ),
-              style: OTTypography.sectionTitle(color: primary),
-            ),
-            const SizedBox(height: OTSpacing.xs),
-            Text(
-              link.anchorLabel,
-              style: OTTypography.bodyMedium(color: secondary),
-            ),
-            const SizedBox(height: OTSpacing.base),
-            QuietSurfaceCard(
-              padding: const EdgeInsets.all(OTSpacing.base),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Directionality(
-                    textDirection: TextDirection.rtl,
-                    child: Text(
-                      link.targetTitleAr,
-                      style: OTTypography.arabicCardTitle(color: primary),
-                    ),
-                  ),
-                  const SizedBox(height: OTSpacing.xxs),
-                  Text(
-                    '${link.targetTitleId} · ${Loc.pick('Perkiraan Hal.', 'Est. Page', 'صفحة تقريبية')} ${link.targetPdfPage}',
-                    style: OTTypography.caption(color: secondary),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: OTSpacing.base),
-            Wrap(
-              spacing: OTSpacing.sm,
-              children: [
-                FilledButton.icon(
-                  onPressed: () {
-                    Navigator.of(ctx).pop();
-                    if (targetBook == null) return;
-                    final isVip = MaktabahApiService
-                            .instance.currentUserNotifier.value?.isVip ==
-                        true;
-                    final canOpenDirectly =
-                        targetBook.isFree || targetBook.isOwned || isVip;
-                    if (canOpenDirectly) {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => SecureBookReaderScreen(
-                            book: targetBook,
-                            initialPdfPage: link.targetPdfPage,
-                          ),
-                        ),
-                      );
-                    } else {
-                      Navigator.of(context).pushNamed(AppRoutes.subscription);
-                    }
-                  },
-                  icon: const Icon(Icons.compare_arrows_rounded, size: 18),
-                  label: Text(
-                    Loc.pick(
-                      'Buka Pasangan Kitab',
-                      'Open Companion Book',
-                      'افتح الكتاب المقابل',
-                    ),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.of(ctx).pop(),
-                  child: Text(Loc.pick('Tutup', 'Close', 'إغلاق')),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   void _toggleAudioPlayer() {
     if (widget.book.audioTracks.isEmpty) return;
     if (_activeAudioTrack != null) {
@@ -1914,16 +1806,6 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                   onPressed: () => _openInspectorOrSheet(_InspectorTab.search),
                   icon: Icon(Icons.search_rounded, size: 20, color: ink),
                 ),
-                if (MatanSyarhLinker.isPairedBook(widget.book.bookId))
-                  IconButton(
-                    tooltip: Loc.pick(
-                      'Tautan Matan–Syarh',
-                      'Matan–Syarh Link',
-                      'ربط المتن بالشرح',
-                    ),
-                    onPressed: _openMatanSyarhLinkSheet,
-                    icon: Icon(Icons.compare_arrows_rounded, size: 20, color: ink),
-                  ),
                 IconButton(
                   tooltip: _isBookmarked
                       ? Loc.pick(
