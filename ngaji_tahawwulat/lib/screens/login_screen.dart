@@ -14,9 +14,9 @@ import '../core/routes.dart';
 import '../services/maktabah_api_service.dart';
 import '../widgets/language_switcher.dart';
 import '../widgets/legal_document_sheet.dart';
+import '../widgets/maktabah_showcase_canvas.dart';
 import '../widgets/openturath_brand.dart';
 import '../widgets/ot_motion_widgets.dart';
-import '../widgets/tahawwulat_astrolabe_canvas.dart';
 
 enum _AuthFlow { signIn, signUp }
 
@@ -402,16 +402,13 @@ class _LoginScreenState extends State<LoginScreen> {
     Navigator.of(context).pushReplacementNamed(AppRoutes.dashboard);
   }
 
-  void _openRedeemHint() {
-    AppSnackBar.show(
-      context,
-      message: Loc.pick(
-        'Masuk atau daftar akun terlebih dahulu, lalu aktifkan kode akses di Pengaturan atau halaman kitab.',
-        'Please sign in or register first, then activate your access code in Settings or on the book page.',
-        'يرجى تسجيل الدخول أو إنشاء حساب أولاً، ثم تفعيل رمز الوصول من الإعدادات أو صفحة الكتاب.',
-      ),
-    );
-    _emailFocus.requestFocus();
+  void _toggleAuthFlow() {
+    setState(() {
+      _authFlow =
+          _authFlow == _AuthFlow.signIn ? _AuthFlow.signUp : _AuthFlow.signIn;
+      _isResetPasswordFlow = false;
+      _errorText = null;
+    });
   }
 
   @override
@@ -420,7 +417,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final primary = OTColors.textPrimary(dark);
 
-    final topBar = Padding(
+    final mobileTopBar = Padding(
       padding: const EdgeInsets.fromLTRB(
         OTSpacing.xl,
         OTSpacing.base,
@@ -429,7 +426,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
       child: Row(
         children: [
-          OpenTurathMark(size: 46, color: primary),
+          OpenTurathMark(size: 38, color: primary),
           const SizedBox(width: OTSpacing.sm),
           Expanded(
             child: Text(
@@ -444,6 +441,21 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
 
+    final desktopTopBar = Padding(
+      padding: const EdgeInsets.fromLTRB(
+        OTSpacing.xl,
+        OTSpacing.base,
+        OTSpacing.xl,
+        0,
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: const [
+          LanguageSwitcher(),
+        ],
+      ),
+    );
+
     return Scaffold(
       backgroundColor: OTColors.canvas(dark),
       body: SafeArea(
@@ -453,7 +465,7 @@ class _LoginScreenState extends State<LoginScreen> {
             if (!isSplitDesktop) {
               return Column(
                 children: [
-                  topBar,
+                  mobileTopBar,
                   Expanded(
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(
@@ -495,7 +507,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   flex: 5,
                   child: Column(
                     children: [
-                      topBar,
+                      desktopTopBar,
                       Expanded(
                         child: Center(
                           child: SingleChildScrollView(
@@ -504,7 +516,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               constraints: const BoxConstraints(maxWidth: 380),
                               child: _buildForm(
                                 dark,
-                                includeBrandHeader: false,
+                                includeBrandHeader: true,
                               ),
                             ),
                           ),
@@ -532,11 +544,15 @@ class _LoginScreenState extends State<LoginScreen> {
         if (includeBrandHeader) ...[
           Row(
             children: [
-              OpenTurathMark(size: 28, color: OTColors.accent(dark)),
+              OpenTurathMark(size: 40, color: OTColors.accent(dark)),
               const SizedBox(width: OTSpacing.sm),
-              Text(
-                AppCopy.appName,
-                style: OTTypography.brandLogo(color: primary),
+              Expanded(
+                child: Text(
+                  AppCopy.appName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: OTTypography.brandLogo(color: primary),
+                ),
               ),
             ],
           ),
@@ -553,7 +569,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   )
                 : (_authFlow == _AuthFlow.signIn
                     ? Loc.pick('Masuk', 'Sign In', 'تسجيل الدخول')
-                    : Loc.pick('Daftar Akun', 'Sign Up', 'إنشاء حساب')),
+                    : Loc.pick('Buat Akun', 'Create Account', 'إنشاء حساب')),
             style: OTTypography.displayLarge(color: primary),
           ),
         ),
@@ -567,42 +583,22 @@ class _LoginScreenState extends State<LoginScreen> {
                     'A 6-digit verification code was sent to ${_emailCtrl.text.trim()}.',
                     'تم إرسال رمز تحقق من ٦ أرقام إلى ${_emailCtrl.text.trim()}.',
                   )
-                : Loc.pick(
-                    'Sinkronkan pustaka kitab dan catatan kajian hingga 3 perangkat.',
-                    'Sync your library and study notes across up to 3 devices.',
-                    'زامن مكتبتك وملاحظاتك العلمية عبر ما يصل إلى ٣ أجهزة.',
-                  ),
+                : (_authFlow == _AuthFlow.signIn
+                    ? Loc.pick(
+                        'Simpan riwayat baca, markah halaman, dan catatan Anda di semua perangkat.',
+                        'Keep your reading progress, bookmarks, and notes synced across devices.',
+                        'احفظ موضع قراءتك وعلاماتك وملاحظاتك عبر جميع أجهزتك.',
+                      )
+                    : Loc.pick(
+                        'Buat akun gratis untuk menyimpan riwayat baca dan mengakses kitab pilihan.',
+                        'Create a free account to save reading progress and access featured books.',
+                        'أنشئ حسابًا مجانيًا لحفظ قراءاتك والوصول إلى الكتب المختارة.',
+                      )),
             style: OTTypography.body(color: secondary),
           ),
         ),
-        const SizedBox(height: OTSpacing.base),
+        const SizedBox(height: OTSpacing.lg),
         if (!_otpSent) ...[
-          SegmentedButton<_AuthFlow>(
-            showSelectedIcon: false,
-            segments: [
-              ButtonSegment(
-                value: _AuthFlow.signIn,
-                label: Text(
-                  Loc.pick('Masuk', 'Sign In', 'تسجيل الدخول'),
-                ),
-              ),
-              ButtonSegment(
-                value: _AuthFlow.signUp,
-                label: Text(
-                  Loc.pick('Daftar', 'Sign Up', 'إنشاء حساب'),
-                ),
-              ),
-            ],
-            selected: {_authFlow},
-            onSelectionChanged: (next) {
-              setState(() {
-                _authFlow = next.first;
-                _isResetPasswordFlow = false;
-                _errorText = null;
-              });
-            },
-          ),
-          const SizedBox(height: OTSpacing.base),
           OTReveal(
             delayMs: OTMotion.loginHeadlineMs + 80,
             child: AutofillGroup(
@@ -744,6 +740,43 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
           ],
+          const SizedBox(height: OTSpacing.sm),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Flexible(
+                child: Text(
+                  _authFlow == _AuthFlow.signIn
+                      ? Loc.pick(
+                          'Belum punya akun?',
+                          "Don't have an account?",
+                          'ليس لديك حساب؟',
+                        )
+                      : Loc.pick(
+                          'Sudah punya akun?',
+                          'Already have an account?',
+                          'لديك حساب بالفعل؟',
+                        ),
+                  style: OTTypography.caption(color: secondary),
+                ),
+              ),
+              TextButton(
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: OTSpacing.xs,
+                  ),
+                ),
+                onPressed: (_sending || _verifying) ? null : _toggleAuthFlow,
+                child: Text(
+                  _authFlow == _AuthFlow.signIn
+                      ? Loc.pick('Buat akun', 'Create account', 'إنشاء حساب')
+                      : Loc.pick('Masuk', 'Sign in', 'تسجيل الدخول'),
+                  style: OTTypography.captionMedium(color: primary),
+                ),
+              ),
+            ],
+          ),
         ] else ...[
           _OtpSixBoxField(
             controller: _otpCtrl,
@@ -850,7 +883,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ],
-        const SizedBox(height: OTSpacing.xl),
+        const SizedBox(height: OTSpacing.base),
         Divider(height: 1, color: OTColors.borderSubtle(dark)),
         const SizedBox(height: OTSpacing.base),
         OTReveal(
@@ -859,58 +892,40 @@ class _LoginScreenState extends State<LoginScreen> {
             onPressed: _continueAsGuest,
             child: Text(
               Loc.pick(
-                'Jelajahi Katalog & Sampel Gratis',
-                'Browse Catalog & Free Samples',
-                'تصفح المكتبة والعينات المجانية',
+                'Jelajahi tanpa akun',
+                'Browse without an account',
+                'تصفح بدون حساب',
               ),
             ),
           ),
         ),
-        const SizedBox(height: OTSpacing.xs),
+        const SizedBox(height: OTSpacing.sm),
         OTReveal(
           delayMs: OTMotion.loginLegalMs,
-          child: Column(
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: OTSpacing.xs,
             children: [
-              Align(
-                alignment: AlignmentDirectional.center,
-                child: TextButton(
-                  onPressed: _openRedeemHint,
-                  child: Text(
-                    Loc.pick(
-                      'Punya Kode Akses?',
-                      'Have an Access Code?',
-                      'هل لديك رمز تفعيل؟',
-                    ),
-                  ),
+              TextButton(
+                onPressed: () => LegalDocumentSheet.showTermsOfService(context),
+                child: Text(
+                  Loc.pick('Ketentuan', 'Terms', 'الشروط'),
+                  style: OTTypography.caption(color: secondary),
                 ),
               ),
-              const SizedBox(height: OTSpacing.xs),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: OTSpacing.xs,
-                children: [
-                  TextButton(
-                    onPressed: () => LegalDocumentSheet.showTermsOfService(context),
-                    child: Text(
-                      Loc.pick('Ketentuan', 'Terms', 'الشروط'),
-                      style: OTTypography.caption(color: secondary),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () => LegalDocumentSheet.showPrivacyPolicy(context),
-                    child: Text(
-                      Loc.pick('Privasi', 'Privacy', 'الخصوصية'),
-                      style: OTTypography.caption(color: secondary),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () => LegalDocumentSheet.showContactSupport(context),
-                    child: Text(
-                      Loc.pick('Bantuan', 'Support', 'الدعم'),
-                      style: OTTypography.caption(color: secondary),
-                    ),
-                  ),
-                ],
+              TextButton(
+                onPressed: () => LegalDocumentSheet.showPrivacyPolicy(context),
+                child: Text(
+                  Loc.pick('Privasi', 'Privacy', 'الخصوصية'),
+                  style: OTTypography.caption(color: secondary),
+                ),
+              ),
+              TextButton(
+                onPressed: () => LegalDocumentSheet.showContactSupport(context),
+                child: Text(
+                  Loc.pick('Bantuan', 'Support', 'الدعم'),
+                  style: OTTypography.caption(color: secondary),
+                ),
               ),
             ],
           ),
@@ -944,7 +959,7 @@ class _MobileTahawwulatCard extends StatelessWidget {
         children: [
           const Positioned.fill(
             child: ExcludeSemantics(
-              child: TahawwulatAstrolabeCanvas(compact: true),
+              child: MaktabahShowcaseCanvas(compact: true),
             ),
           ),
           Positioned.fill(
@@ -1037,7 +1052,7 @@ class _DesktopTahawwulatStageState extends State<_DesktopTahawwulatStage> {
           children: [
             const Positioned.fill(
               child: ExcludeSemantics(
-                child: TahawwulatAstrolabeCanvas(),
+                child: MaktabahShowcaseCanvas(),
               ),
             ),
             Positioned.fill(
@@ -1047,10 +1062,12 @@ class _DesktopTahawwulatStageState extends State<_DesktopTahawwulatStage> {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      stops: const [0.46, 0.78],
+                      stops: const [0.0, 0.22, 0.56, 0.84],
                       colors: [
-                        OTColors.brandHero.withValues(alpha: 0),
-                        OTColors.brandHero,
+                        OTColors.brandHero.withValues(alpha: 0.45),
+                        OTColors.brandHero.withValues(alpha: 0.08),
+                        OTColors.brandHero.withValues(alpha: 0.68),
+                        OTColors.brandHero.withValues(alpha: 0.98),
                       ],
                     ),
                   ),
@@ -1083,14 +1100,14 @@ class _DesktopTahawwulatStageState extends State<_DesktopTahawwulatStage> {
                       children: [
                         _StageMetric(
                           value: '$_totalBooks',
-                          label: Loc.pick('Kitab Pilihan', 'Volumes', 'كتابًا'),
+                          label: Loc.pick('Kitab', 'Books', 'كتابًا'),
                           ink: ink,
                           muted: muted,
                         ),
                         _StageMetric(
                           value: '$_freeBooks',
                           label: Loc.pick(
-                            'Siap Offline',
+                            'Bisa Offline',
                             'Offline Ready',
                             'متاح أوفلاين',
                           ),
@@ -1098,11 +1115,11 @@ class _DesktopTahawwulatStageState extends State<_DesktopTahawwulatStage> {
                           muted: muted,
                         ),
                         _StageMetric(
-                          value: 'AES-256',
+                          value: '3',
                           label: Loc.pick(
-                            'Brankas Aman',
-                            'Encrypted Vault',
-                            'خزنة مشفرة',
+                            'Bahasa',
+                            'Languages',
+                            'لغات',
                           ),
                           ink: ink,
                           muted: muted,

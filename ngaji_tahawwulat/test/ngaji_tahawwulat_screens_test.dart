@@ -38,18 +38,19 @@ void main() {
         home: Scaffold(body: child),
       );
 
-  testWidgets('LoginScreen renders clean Sign In / Sign Up tabs & guest button',
+  testWidgets('LoginScreen defaults to Sign In with clean register link and guest browse',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
     await tester.pumpAndSettle();
 
     expect(find.text('Maktabah Fikih Tahawwulat'), findsOneWidget);
     expect(find.text('Masuk'), findsAtLeastNWidgets(1));
-    expect(find.text('Daftar'), findsOneWidget);
-    expect(find.text('Jelajahi Katalog & Sampel Gratis'), findsOneWidget);
+    expect(find.text('Buat akun'), findsOneWidget);
+    expect(find.text('Jelajahi tanpa akun'), findsOneWidget);
+    expect(find.text('Punya Kode Akses?'), findsNothing);
     expect(find.text('Kode Email OTP'), findsNothing);
 
-    await tester.tap(find.text('Daftar'));
+    await tester.tap(find.text('Buat akun'));
     await tester.pumpAndSettle();
     expect(find.text('Daftar Sekarang'), findsOneWidget);
   });
