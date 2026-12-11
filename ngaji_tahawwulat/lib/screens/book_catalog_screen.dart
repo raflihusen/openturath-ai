@@ -40,7 +40,24 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
   @override
   void initState() {
     super.initState();
+    MaktabahApiService.instance.currentUserNotifier
+        .addListener(_onSessionChanged);
     _restoreViewMode();
+    _load();
+  }
+
+  void _onSessionChanged() {
+    if (!mounted) return;
+    final latest = MaktabahApiService.instance.currentUserNotifier.value;
+    if (latest == null) {
+      setState(() {
+        _isVip = false;
+        _books = [
+          for (final b in _books)
+            b.isFree ? b : b.copyWith(isOwned: false),
+        ];
+      });
+    }
     _load();
   }
 
@@ -59,6 +76,8 @@ class _BookCatalogScreenState extends State<BookCatalogScreen> {
 
   @override
   void dispose() {
+    MaktabahApiService.instance.currentUserNotifier
+        .removeListener(_onSessionChanged);
     _searchCtrl.dispose();
     super.dispose();
   }

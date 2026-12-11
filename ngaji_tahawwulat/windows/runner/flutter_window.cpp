@@ -56,6 +56,11 @@ bool FlutterWindow::OnCreate() {
       }
       SetWindowDisplayAffinity(GetHandle(), enabled ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
       result->Success(flutter::EncodableValue(true));
+    } else if (call.method_name() == "checkCaptureState") {
+      result->Success(flutter::EncodableValue(false));
+    } else if (call.method_name() == "checkRuntimeIntegrity") {
+      const bool safe = !::IsDebuggerPresent();
+      result->Success(flutter::EncodableValue(safe));
     } else {
       result->NotImplemented();
     }

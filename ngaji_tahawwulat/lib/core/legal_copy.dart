@@ -291,13 +291,13 @@ abstract final class LegalCopy {
       id: 'privacy_13',
       title: '13. Riwayat Pencarian Teks Kitab',
       content:
-          'Pencarian frasa persis untuk 43 kitab gratis dan kitab yang telah terunduh diproses secara lokal di perangkat Anda. Permintaan pencarian ke server tidak disimpan sebagai profil minat jangka panjang.',
+          'Pencarian frasa persis untuk seluruh kitab gratis dan kitab yang telah terunduh diproses secara lokal di perangkat Anda. Permintaan pencarian ke server tidak disimpan sebagai profil minat jangka panjang.',
     ),
     LegalSection(
       id: 'privacy_14',
       title: '14. Pengelolaan Cache dan Berkas Offline',
       content:
-          'Anda dapat meninjau ukuran brankas dan membersihkan salinan berkas kitab offline kapan saja melalui menu Perangkat & Brankas Offline di Pengaturan.',
+          'Anda dapat meninjau ukuran penyimpanan dan membersihkan salinan berkas kitab offline kapan saja melalui menu Perangkat & Kitab Offline di Pengaturan.',
     ),
     LegalSection(
       id: 'privacy_15',
@@ -333,7 +333,7 @@ abstract final class LegalCopy {
       id: 'refund_01',
       title: '1. Model Pembelian Satu Kali',
       content:
-          'Maktabah Fikih Tahawwulat menyediakan 43 kitab gratis sepenuhnya tanpa biaya. Pembelian hanya berlaku untuk kitab induk eksklusif berbayar (seperti Syarh al-Usus wa al-Munthalaqat).',
+          'Maktabah Fikih Tahawwulat menyediakan seluruh koleksi kitab matan, risalah, dan marsad secara gratis sepenuhnya tanpa biaya. Pembelian hanya berlaku untuk kitab induk eksklusif berbayar (seperti Syarh al-Usus wa al-Munthalaqat).',
     ),
     LegalSection(
       id: 'refund_02',

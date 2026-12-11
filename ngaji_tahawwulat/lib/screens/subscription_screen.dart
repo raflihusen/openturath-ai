@@ -33,6 +33,8 @@ class SubscriptionScreen extends StatefulWidget {
 class _SubscriptionScreenState extends State<SubscriptionScreen> {
   final PaymentService _paymentService = PaymentService();
   List<MaktabahBook> _books = const [];
+  bool _isVip =
+      MaktabahApiService.instance.currentUserNotifier.value?.isVip == true;
   bool _loading = true;
   String? _loadError;
   bool _processing = false;
@@ -41,15 +43,36 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   @override
   void initState() {
     super.initState();
+    MaktabahApiService.instance.currentUserNotifier
+        .addListener(_onSessionChanged);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    MaktabahApiService.instance.currentUserNotifier
+        .removeListener(_onSessionChanged);
+    super.dispose();
+  }
+
+  void _onSessionChanged() {
+    if (!mounted) return;
+    final vip =
+        MaktabahApiService.instance.currentUserNotifier.value?.isVip == true;
+    if (vip != _isVip) {
+      setState(() => _isVip = vip);
+    }
     _load();
   }
 
   Future<void> _load() async {
     try {
+      final user = await MaktabahApiService.instance.restoreCachedUser();
       final instant = await MaktabahApiService.instance.loadCachedCatalog() ??
           await MaktabahApiService.instance.loadBundledCatalog();
       if (instant != null && instant.books.isNotEmpty && mounted) {
         setState(() {
+          _isVip = user?.isVip == true;
           _books = instant.books;
           _loading = false;
           _loadError = null;
@@ -58,6 +81,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       final snap = await MaktabahApiService.instance.fetchCatalog();
       if (!mounted) return;
       setState(() {
+        _isVip =
+            MaktabahApiService.instance.currentUserNotifier.value?.isVip ==
+                    true ||
+                user?.isVip == true;
         _books = snap.books.isNotEmpty
             ? snap.books
             : [MaktabahBook.syarhAlUsusFallback];
@@ -251,6 +278,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                                   _ExclusiveEditionShowcaseCard(
                                     book: book,
                                     dark: dark,
+                                    isVip: _isVip,
                                     processing: _processing,
                                     onBuy: () => _checkoutBook(book),
                                     onOpenDetail: () =>
@@ -410,6 +438,7 @@ class _ExclusiveEditionShowcaseCard extends StatelessWidget {
   const _ExclusiveEditionShowcaseCard({
     required this.book,
     required this.dark,
+    required this.isVip,
     required this.processing,
     required this.onBuy,
     required this.onOpenDetail,
@@ -417,6 +446,7 @@ class _ExclusiveEditionShowcaseCard extends StatelessWidget {
 
   final MaktabahBook book;
   final bool dark;
+  final bool isVip;
   final bool processing;
   final VoidCallback onBuy;
   final VoidCallback onOpenDetail;
@@ -544,25 +574,54 @@ class _ExclusiveEditionShowcaseCard extends StatelessWidget {
                     ),
                   ),
                 const SizedBox(height: OTSpacing.base),
-                if (book.isOwned)
-                  Row(
+                if (book.isOwned || isVip)
+                  Wrap(
+                    spacing: OTSpacing.md,
+                    runSpacing: OTSpacing.sm,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Icon(Icons.verified_rounded, size: 20, color: primary),
-                      const SizedBox(width: OTSpacing.sm),
-                      Expanded(
-                        child: Text(
-                          Loc.pick(
-                            'Sudah menjadi milik Anda · Siap dibuka di Maktabah',
-                            'Owned · Ready to read in Maktabah',
-                            'مملوك بالفعل · جاهز للمطالعة في المكتبة',
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: OTSpacing.md,
+                          vertical: OTSpacing.xs,
+                        ),
+                        decoration: BoxDecoration(
+                          color: OTColors.surfaceSubtle(dark),
+                          borderRadius: OTRadius.pillBorder,
+                          border: Border.all(
+                            color: OTColors.borderStrong(dark),
                           ),
-                          style: OTTypography.bodyMedium(color: primary),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.verified_rounded,
+                              size: 16,
+                              color: primary,
+                            ),
+                            const SizedBox(width: OTSpacing.xs),
+                            Text(
+                              book.isOwned
+                                  ? Loc.pick(
+                                      'Sudah Dibeli · Akses Permanen',
+                                      'Purchased · Lifetime Access',
+                                      'تم الشراء · وصول دائم',
+                                    )
+                                  : Loc.pick(
+                                      'Akses VIP Aktif',
+                                      'VIP Access Active',
+                                      'وصول خاص مفعّل',
+                                    ),
+                              style: OTTypography.captionMedium(color: primary),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(width: OTSpacing.sm),
-                      FilledButton(
+                      FilledButton.icon(
                         onPressed: onOpenDetail,
-                        child: Text(
+                        icon: const Icon(Icons.menu_book_outlined, size: 17),
+                        label: Text(
                           Loc.pick('Buka Kitab', 'Open Book', 'افتح الكتاب'),
                         ),
                       ),

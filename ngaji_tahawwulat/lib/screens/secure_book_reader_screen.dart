@@ -16,6 +16,7 @@ import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
 import '../core/localization.dart';
 import '../core/reader_paper_theme.dart';
+import '../core/routes.dart';
 import '../models/maktabah_book.dart';
 import '../services/bundled_free_book_keys.dart';
 import '../services/device_key_service.dart';
@@ -504,6 +505,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
   Future<void> _repairAndRetryOpen() async {
     setState(() {
       _loading = true;
+      _showLoaderCurtain = true;
       _errorIsLicense = false;
       _errorMessage = null;
     });
@@ -514,8 +516,24 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
   }
 
   Future<void> _reactivateLicenseAndOpen() async {
+    final currentUser =
+        MaktabahApiService.instance.currentUserNotifier.value ??
+            await MaktabahApiService.instance.restoreCachedUser();
+    if (currentUser == null || currentUser.email.isEmpty) {
+      if (!mounted) return;
+      await Navigator.of(context).pushNamed(AppRoutes.login);
+      if (!mounted) return;
+      final signedIn = MaktabahApiService.instance.currentUserNotifier.value ??
+          await MaktabahApiService.instance.restoreCachedUser();
+      if (signedIn == null || signedIn.email.isEmpty) {
+        return;
+      }
+    }
+
+    if (!mounted) return;
     setState(() {
       _loading = true;
+      _showLoaderCurtain = true;
       _errorMessage = null;
     });
     try {
@@ -524,8 +542,10 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
     } catch (e) {
       if (mounted) {
         setState(() {
+          _errorIsLicense = true;
           _errorMessage = MaktabahApiService.formatError(e);
           _loading = false;
+          _showLoaderCurtain = false;
         });
         return;
       }
@@ -1316,11 +1336,18 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
     final paperStyle = ReaderPaperTheme.of(_prefs.paperPreset);
 
     if (!_loading && (_errorMessage != null || _pdfDoc == null)) {
+      final errDark = Theme.of(context).brightness == Brightness.dark;
+      final errBg = OTColors.canvas(errDark);
+      final errInk = OTColors.textPrimary(errDark);
+      final isSignedOutPaid = _errorIsLicense &&
+          !widget.book.isFree &&
+          MaktabahApiService.instance.currentUserNotifier.value == null;
+
       return Scaffold(
-        backgroundColor: paperStyle.background,
+        backgroundColor: errBg,
         appBar: AppBar(
-          backgroundColor: paperStyle.background,
-          foregroundColor: paperStyle.ink,
+          backgroundColor: errBg,
+          foregroundColor: errInk,
           title: Text(widget.book.displayShortTitleId),
         ),
         body: Center(
@@ -1332,36 +1359,54 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   QuietStateView.error(
-                    title: Loc.pick(
-                      _errorIsLicense
-                          ? 'Verifikasi lisensi diperlukan'
-                          : 'Kitab belum dapat dibuka',
-                      _errorIsLicense
-                          ? 'License verification needed'
-                          : 'Unable to open book',
-                      _errorIsLicense
-                          ? 'يلزم التحقق من الترخيص'
-                          : 'تعذر فتح الكتاب',
-                    ),
-                    message: _errorMessage ??
-                        Loc.pick(
-                          'Terjadi gangguan memuat dokumen.',
-                          'An error occurred loading the document.',
-                          'حدث خطأ أثناء تحميل المستند.',
-                        ),
+                    title: isSignedOutPaid
+                        ? Loc.pick(
+                            'Masuk untuk membaca kitab ini',
+                            'Sign in to read this book',
+                            'سجّل الدخول لقراءة هذا الكتاب',
+                          )
+                        : Loc.pick(
+                            _errorIsLicense
+                                ? 'Verifikasi lisensi diperlukan'
+                                : 'Kitab belum dapat dibuka',
+                            _errorIsLicense
+                                ? 'License verification needed'
+                                : 'Unable to open book',
+                            _errorIsLicense
+                                ? 'يلزم التحقق من الترخيص'
+                                : 'تعذر فتح الكتاب',
+                          ),
+                    message: isSignedOutPaid
+                        ? Loc.pick(
+                            'Anda sedang keluar dari akun. Masuk kembali dengan akun pemilik kitab saat terhubung ke internet untuk memverifikasi akses.',
+                            'You are currently signed out. Sign back in with the account that owns this book while online to verify access.',
+                            'لقد سجّلت الخروج من حسابك. يرجى تسجيل الدخول مجددًا بحساب مالك الكتاب مع توفر الإنترنت للتحقق من الوصول.',
+                          )
+                        : (_errorMessage ??
+                            Loc.pick(
+                              'Terjadi gangguan memuat dokumen.',
+                              'An error occurred loading the document.',
+                              'حدث خطأ أثناء تحميل المستند.',
+                            )),
                     actionLabel: _vault.isBundledFreeBookAvailable(widget.book)
                         ? Loc.pick(
                             'Perbaiki & Muat Ulang',
                             'Repair & Reload',
                             'إصلاح وإعادة التحميل',
                           )
-                        : _errorIsLicense
+                        : isSignedOutPaid
                             ? Loc.pick(
-                                'Aktifkan Ulang Lisensi',
-                                'Reactivate License',
-                                'إعادة تفعيل الترخيص',
+                                'Masuk Akun',
+                                'Sign In',
+                                'تسجيل الدخول',
                               )
-                            : Loc.pick('Kembali', 'Back', 'رجوع'),
+                            : _errorIsLicense
+                                ? Loc.pick(
+                                    'Aktifkan Ulang Lisensi',
+                                    'Reactivate License',
+                                    'إعادة تفعيل الترخيص',
+                                  )
+                                : Loc.pick('Kembali', 'Back', 'رجوع'),
                     onAction: _vault.isBundledFreeBookAvailable(widget.book)
                         ? _repairAndRetryOpen
                         : _errorIsLicense

@@ -62,8 +62,31 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
   @override
   void initState() {
     super.initState();
+    MaktabahApiService.instance.currentUserNotifier
+        .addListener(_onSessionChanged);
     _refreshStatus();
     _loadToc();
+  }
+
+  @override
+  void dispose() {
+    MaktabahApiService.instance.currentUserNotifier
+        .removeListener(_onSessionChanged);
+    super.dispose();
+  }
+
+  void _onSessionChanged() {
+    if (!mounted) return;
+    final latest = MaktabahApiService.instance.currentUserNotifier.value;
+    if (latest == null) {
+      setState(() {
+        _isVip = false;
+        if (!_book.isFree) {
+          _book = _book.copyWith(isOwned: false);
+        }
+      });
+    }
+    unawaited(_refreshStatus());
   }
 
   Future<void> _loadToc() async {

@@ -920,41 +920,54 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ],
                         ),
                       ),
-                      if (_user == null || !hasFullAccess)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            OTSpacing.base,
-                            OTSpacing.xs,
-                            OTSpacing.base,
-                            OTSpacing.base,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (_user == null)
-                                SizedBox(
-                                  height: 48,
-                                  child: FilledButton.icon(
-                                    onPressed: () => Navigator.of(context)
-                                        .pushNamed(AppRoutes.login),
-                                    icon: const Icon(Icons.login_rounded, size: 18),
-                                    label: Text(
-                                      Loc.pick('Masuk Akun', 'Sign In', 'تسجيل الدخول'),
-                                    ),
-                                  ),
-                                )
-                              else
-                                SizedBox(
-                                  height: 48,
-                                  child: FilledButton.icon(
-                                    onPressed: () => Navigator.of(context)
-                                        .pushNamed(AppRoutes.subscription),
-                                    icon: const Icon(Icons.menu_book_outlined, size: 18),
-                                    label: Text(
-                                      Loc.pick('Aktifkan Edisi Eksklusif', 'Unlock Exclusive Edition', 'اقتناء الإصدار الخاص'),
-                                    ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          OTSpacing.base,
+                          OTSpacing.xs,
+                          OTSpacing.base,
+                          OTSpacing.base,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (_user == null)
+                              SizedBox(
+                                height: 48,
+                                child: FilledButton.icon(
+                                  onPressed: () => Navigator.of(context)
+                                      .pushNamed(AppRoutes.login),
+                                  icon: const Icon(Icons.login_rounded, size: 18),
+                                  label: Text(
+                                    Loc.pick('Masuk Akun', 'Sign In', 'تسجيل الدخول'),
                                   ),
                                 ),
+                              )
+                            else if (!hasFullAccess)
+                              SizedBox(
+                                height: 48,
+                                child: FilledButton.icon(
+                                  onPressed: () => Navigator.of(context)
+                                      .pushNamed(AppRoutes.subscription),
+                                  icon: const Icon(Icons.menu_book_outlined, size: 18),
+                                  label: Text(
+                                    Loc.pick('Kitab Eksklusif & Maktabah Pro', 'Exclusive Books & Maktabah Pro', 'الكتب الخاصة ومكتبة برو'),
+                                  ),
+                                ),
+                              )
+                            else
+                              SizedBox(
+                                height: 44,
+                                child: FilledButton.icon(
+                                  style: OTButtons.compactTonal(dark),
+                                  onPressed: () => Navigator.of(context)
+                                      .pushNamed(AppRoutes.subscription),
+                                  icon: const Icon(Icons.auto_awesome_outlined, size: 17),
+                                  label: Text(
+                                    Loc.pick('Kitab Eksklusif & Maktabah Pro', 'Exclusive Books & Maktabah Pro', 'الكتب الخاصة ومكتبة برو'),
+                                  ),
+                                ),
+                              ),
+                            if (_user == null || !hasFullAccess) ...[
                               const SizedBox(height: OTSpacing.sm),
                               SizedBox(
                                 height: 44,
@@ -986,8 +999,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 ),
                               ),
                             ],
-                          ),
+                          ],
                         ),
+                      ),
                     ],
                   ),
                 ),
@@ -1135,6 +1149,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   dark: dark,
                   child: Column(
                     children: [
+                      _SettingsListTile(
+                        dark: dark,
+                        icon: Icons.storefront_outlined,
+                        title: Loc.pick(
+                          'Kitab Eksklusif & Langganan',
+                          'Exclusive Books & Membership',
+                          'الكتب الخاصة والاشتراك',
+                        ),
+                        subtitle: Loc.pick(
+                          'Etalase kitab offline permanen & pratinjau Maktabah Pro',
+                          'Permanent offline editions & Maktabah Pro preview',
+                          'الكتب الخاصة الدائمة ومعاينة مكتبة برو',
+                        ),
+                        onTap: () => Navigator.of(context)
+                            .pushNamed(AppRoutes.subscription),
+                      ),
+                      Divider(height: 1, color: OTColors.borderSubtle(dark)),
                       _SettingsListTile(
                         dark: dark,
                         icon: Icons.devices_outlined,

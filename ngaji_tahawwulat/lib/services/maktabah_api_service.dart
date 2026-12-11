@@ -117,11 +117,13 @@ class MaktabahApiService {
         'Connection timed out. Please check your internet and try again.',
         'انتهت مهلة الاتصال بالخادم. يرجى التحقق من الإنترنت والمحاولة مجددًا.',
       );
-    } else if (error is SocketException) {
+    } else if (error is SocketException ||
+        error is http.ClientException ||
+        error is HandshakeException) {
       return Loc.pick(
-        'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.',
-        'Unable to connect to the server. Please check your internet connection.',
-        'تعذّر الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت.',
+        'Tidak dapat terhubung ke server. Periksa koneksi internet Anda lalu coba lagi.',
+        'Unable to connect to the server. Please check your internet connection and try again.',
+        'تعذّر الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت والمحاولة مجددًا.',
       );
     }
     var cleaned = error.toString().trim();
@@ -194,6 +196,30 @@ class MaktabahApiService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);
     await prefs.remove(_userJsonKey);
+    // Reset kepemilikan kitab berbayar pada cache katalog lokal agar status
+    // akun sebelumnya tidak bocor saat perangkat offline setelah keluar akun.
+    final rawCatalog = prefs.getString(_catalogCacheKey);
+    if (rawCatalog != null && rawCatalog.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawCatalog);
+        if (decoded is Map<String, dynamic> && decoded['books'] is List) {
+          final cleanedBooks = (decoded['books'] as List).map((item) {
+            if (item is Map) {
+              final m = Map<String, dynamic>.from(item);
+              if (m['is_free'] != true) {
+                m['is_owned'] = false;
+              }
+              return m;
+            }
+            return item;
+          }).toList();
+          decoded['books'] = cleanedBooks;
+          await prefs.setString(_catalogCacheKey, jsonEncode(decoded));
+        }
+      } catch (_) {
+        await prefs.remove(_catalogCacheKey);
+      }
+    }
   }
 
   Future<void> _captureRefreshedToken(
@@ -690,11 +716,19 @@ class MaktabahApiService {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_catalogCacheKey);
     if (raw == null || raw.isEmpty) return bundled;
+    final hasSignedInUser = currentUserNotifier.value != null ||
+        (prefs.getString(_userJsonKey)?.isNotEmpty ?? false);
     try {
       final data = jsonDecode(raw) as Map<String, dynamic>;
       final books = (data['books'] as List? ?? [])
           .whereType<Map>()
-          .map((e) => MaktabahBook.fromJson(Map<String, dynamic>.from(e)))
+          .map((e) {
+            final m = Map<String, dynamic>.from(e);
+            if (!hasSignedInUser && m['is_free'] != true) {
+              m['is_owned'] = false;
+            }
+            return MaktabahBook.fromJson(m);
+          })
           .toList();
       final bundles = (data['bundles'] as List? ?? [])
           .whereType<Map>()
@@ -737,6 +771,18 @@ class MaktabahApiService {
 
   Future<({String downloadUrl, Map<String, dynamic> license, String signatureB64})>
       requestBookLicense(String bookId) async {
+    final token = await getToken();
+    if (token == null || token.isEmpty) {
+      throw MaktabahApiException(
+        statusCode: 401,
+        reason: 'unauthenticated',
+        message: Loc.pick(
+          'Silakan masuk ke akun pemilik kitab terlebih dahulu untuk mengaktifkan lisensi.',
+          'Please sign in to the account that owns this book to activate its license.',
+          'يرجى تسجيل الدخول بحساب مالك الكتاب أولًا لتفعيل الترخيص.',
+        ),
+      );
+    }
     final fp = await DeviceService().getDeviceFingerprint();
     final keyService = DeviceKeyService(store: _secureStore);
     final pubKey = await keyService.getDevicePublicKeyB64();

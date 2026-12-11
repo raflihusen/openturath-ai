@@ -99,7 +99,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
     final primary = OTColors.textPrimary(dark);
     final secondary = OTColors.textSecondary(dark);
     final items = [
-      ('⌘K / Ctrl+K', Loc.pick('Buka tab Pencarian 44 Kitab', 'Open 44-Book Search', 'فتح البحث الشامل')),
+      ('⌘K / Ctrl+K', Loc.pick('Buka tab Pencarian Lintas Kitab', 'Open Cross-Book Search', 'فتح البحث الشامل')),
       ('⌘1 - ⌘5', Loc.pick('Pindah tab (Beranda, Maktabah, Cari, Catatan, Pengaturan)', 'Switch tabs (Home, Maktabah, Search, Notes, Settings)', 'التبديل بين التبويبات')),
       ('⌘F / ⌘G / ⌘B', Loc.pick('Cari isi, lompat halaman, markah di Reader', 'Search, jump page, bookmark in Reader', 'البحث والانتقال والعلامة')),
       ('⌃⌘F', Loc.pick('Mode baca fokus (Zen) di Reader', 'Zen reading mode in Reader', 'وضع القراءة المركّزة')),

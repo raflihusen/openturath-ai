@@ -64,11 +64,18 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _onUserChanged() {
     if (!mounted) return;
-    final name =
-        _extractUserName(MaktabahApiService.instance.currentUserNotifier.value);
-    if (name != _displayName) {
-      setState(() => _displayName = name);
-    }
+    final latest = MaktabahApiService.instance.currentUserNotifier.value;
+    final name = _extractUserName(latest);
+    setState(() {
+      _displayName = name;
+      if (latest == null) {
+        _books = [
+          for (final b in _books)
+            b.isFree ? b : b.copyWith(isOwned: false),
+        ];
+      }
+    });
+    unawaited(_hydrate());
   }
 
   void _onProgressChanged() {

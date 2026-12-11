@@ -615,7 +615,7 @@ class OnboardingSyamilahSearchArt extends StatelessWidget {
                               borderRadius: OTRadius.chipBorder,
                             ),
                             child: Text(
-                              Loc.pick('44 Kitab', '44 Books', '٤٤ كتابًا'),
+                              Loc.pick('Semua Kitab', 'All Books', 'جميع الكتب'),
                               style: OTTypography.numeric(
                                 OTTypography.metadataTag(
                                   color: OTColors.onAccent(dark),

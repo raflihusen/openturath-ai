@@ -52,10 +52,31 @@ class _DashboardScreenState extends State<DashboardScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    MaktabahApiService.instance.currentUserNotifier
+        .addListener(_onSessionChanged);
     _restoreViewMode();
     _load();
     _updateService.addListener(_onUpdateChanged);
     _updateService.checkForUpdatesSilently();
+  }
+
+  void _onSessionChanged() {
+    if (!mounted) return;
+    final latest = MaktabahApiService.instance.currentUserNotifier.value;
+    if (latest?.email != _user?.email ||
+        latest?.isVip != _user?.isVip ||
+        latest?.ownedBookIds.length != _user?.ownedBookIds.length) {
+      setState(() {
+        _user = latest;
+        if (latest == null) {
+          _books = [
+            for (final b in _books)
+              b.isFree ? b : b.copyWith(isOwned: false),
+          ];
+        }
+      });
+      unawaited(_load());
+    }
   }
 
   Future<void> _restoreViewMode() async {
@@ -95,6 +116,8 @@ class _DashboardScreenState extends State<DashboardScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    MaktabahApiService.instance.currentUserNotifier
+        .removeListener(_onSessionChanged);
     _filterCtrl.dispose();
     _updateService.removeListener(_onUpdateChanged);
     super.dispose();
