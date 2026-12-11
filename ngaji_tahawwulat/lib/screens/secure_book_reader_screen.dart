@@ -1830,50 +1830,6 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
     );
   }
 
-  Widget _buildPaperSwatchDot(
-    ReaderPaperPreset preset,
-    Color swatchBg,
-    Color activeRingColor,
-    String tooltip,
-  ) {
-    final active = _prefs.paperPreset == preset;
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        onTap: () => unawaited(
-          _updatePrefs(_prefs.copyWith(paperPreset: preset)),
-        ),
-        borderRadius: OTRadius.pillBorder,
-        child: Container(
-          width: 36,
-          height: 36,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: active
-                  ? activeRingColor
-                  : activeRingColor.withValues(alpha: 0.28),
-              width: active ? 2.0 : 1.0,
-            ),
-          ),
-          child: Container(
-            width: 18,
-            height: 18,
-            decoration: BoxDecoration(
-              color: swatchBg,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: activeRingColor.withValues(alpha: 0.30),
-                width: 0.8,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildTopBar(
     ReaderPaperStyle paperStyle,
     String chapterTitle,
@@ -1887,34 +1843,6 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
     final barBorder = paperStyle.secondaryInk.withValues(alpha: 0.24);
     final ink = paperStyle.ink;
     final muted = paperStyle.secondaryInk;
-
-    final nextLayout = switch (_prefs.layoutMode) {
-      ReaderLayoutMode.rtlSinglePage => ReaderLayoutMode.verticalScroll,
-      ReaderLayoutMode.verticalScroll => ReaderLayoutMode.rtlTwoPageSpread,
-      ReaderLayoutMode.rtlTwoPageSpread => ReaderLayoutMode.rtlSinglePage,
-    };
-    final layoutIcon = switch (_prefs.layoutMode) {
-      ReaderLayoutMode.rtlSinglePage => Icons.chrome_reader_mode_outlined,
-      ReaderLayoutMode.verticalScroll => Icons.view_day_outlined,
-      ReaderLayoutMode.rtlTwoPageSpread => Icons.auto_stories_outlined,
-    };
-    final layoutTip = switch (_prefs.layoutMode) {
-      ReaderLayoutMode.rtlSinglePage => Loc.pick(
-          'Mode: Halaman Tunggal (klik ganti)',
-          'Mode: Single Page (tap to switch)',
-          'الوضع: صفحة واحدة (انقر للتبديل)',
-        ),
-      ReaderLayoutMode.verticalScroll => Loc.pick(
-          'Mode: Gulir Vertikal (klik ganti)',
-          'Mode: Vertical Scroll (tap to switch)',
-          'الوضع: تمرير عمودي (انقر للتبديل)',
-        ),
-      ReaderLayoutMode.rtlTwoPageSpread => Loc.pick(
-          'Mode: 2 Halaman (klik ganti)',
-          'Mode: 2-Page Spread (tap to switch)',
-          'الوضع: صفحتان (انقر للتبديل)',
-        ),
-    };
 
     final inner = ClipRRect(
       borderRadius: isWide ? OTRadius.cardBorder : BorderRadius.zero,
@@ -1968,88 +1896,6 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                     ),
                   ),
                 ),
-                if (isWide) ...[
-                  const SizedBox(width: OTSpacing.xs),
-                  _buildPaperSwatchDot(
-                    ReaderPaperPreset.pureWhite,
-                    ReaderPaperTheme.pureWhite.background,
-                    ink,
-                    Loc.pick('Halaman Putih', 'White Page', 'صفحة بيضاء'),
-                  ),
-                  const SizedBox(width: OTSpacing.xs),
-                  _buildPaperSwatchDot(
-                    ReaderPaperPreset.shamwaCream,
-                    ReaderPaperTheme.shamwaCream.background,
-                    ink,
-                    Loc.pick('Halaman Krem', 'Cream Page', 'صفحة دافئة'),
-                  ),
-                  const SizedBox(width: OTSpacing.xs),
-                  _buildPaperSwatchDot(
-                    ReaderPaperPreset.smartDark,
-                    ReaderPaperTheme.smartDark.background,
-                    ink,
-                    Loc.pick('Mode Malam', 'Night Mode', 'الوضع الليلي'),
-                  ),
-                  const SizedBox(width: OTSpacing.xs),
-                  IconButton(
-                    tooltip: layoutTip,
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () => unawaited(
-                      _updatePrefs(_prefs.copyWith(layoutMode: nextLayout)),
-                    ),
-                    icon: Icon(layoutIcon, size: 19, color: ink),
-                  ),
-                  Container(
-                    width: 1,
-                    height: 18,
-                    margin:
-                        const EdgeInsets.symmetric(horizontal: OTSpacing.xs),
-                    color: muted.withValues(alpha: 0.28),
-                  ),
-                  IconButton(
-                    tooltip: Loc.pick('Perkecil (-)', 'Zoom out (-)', 'تصغير (-)'),
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () => _adjustZoom(-0.25),
-                    icon: Icon(Icons.remove_rounded, size: 18, color: ink),
-                  ),
-                  InkWell(
-                    onTap: _resetZoom,
-                    borderRadius: OTRadius.xsBorder,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: OTSpacing.xs,
-                        vertical: OTSpacing.xs,
-                      ),
-                      child: Text(
-                        '${(_zoomScale * 100).round()}%',
-                        style: OTTypography.captionMedium(color: ink),
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: Loc.pick('Perbesar (+)', 'Zoom in (+)', 'تكبير (+)'),
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () => _adjustZoom(0.25),
-                    icon: Icon(Icons.add_rounded, size: 18, color: ink),
-                  ),
-                  IconButton(
-                    tooltip: _fitWidth
-                        ? Loc.pick('Pas Halaman', 'Fit Page', 'ملاءمة الصفحة')
-                        : Loc.pick('Pas Lebar', 'Fit Width', 'ملاءمة العرض'),
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () {
-                      setState(() => _fitWidth = !_fitWidth);
-                      _scheduleScrollSave();
-                    },
-                    icon: Icon(
-                      _fitWidth
-                          ? Icons.fit_screen_outlined
-                          : Icons.width_wide_outlined,
-                      size: 18,
-                      color: ink,
-                    ),
-                  ),
-                ],
                 if (widget.book.audioTracks.isNotEmpty)
                   IconButton(
                     tooltip: Loc.pick('Audio Dars', 'Lesson Audio', 'الصوتيات'),
@@ -2063,32 +1909,8 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                           _activeAudioTrack != null ? paperStyle.accentRed : ink,
                     ),
                   ),
-                if (!isPhone) ...[
-                  IconButton(
-                    tooltip: Loc.pick(
-                      'Ikhtisar Halaman',
-                      'Page Thumbnails',
-                      'استعراض الصفحات',
-                    ),
-                    onPressed: _openThumbnailsSheet,
-                    icon: Icon(Icons.grid_view_rounded, size: 20, color: ink),
-                  ),
-                  IconButton(
-                    tooltip: Loc.pick(
-                      'Daftar Isi (T)',
-                      'Table of Contents (T)',
-                      'الفهرس (T)',
-                    ),
-                    onPressed: () => _openInspectorOrSheet(_InspectorTab.toc),
-                    icon: Icon(
-                      Icons.format_list_bulleted_rounded,
-                      size: 20,
-                      color: ink,
-                    ),
-                  ),
-                ],
                 IconButton(
-                  tooltip: Loc.pick('Cari (F)', 'Search (F)', 'بحث (F)'),
+                  tooltip: Loc.pick('Cari (⌘F)', 'Search (⌘F)', 'بحث'),
                   onPressed: () => _openInspectorOrSheet(_InspectorTab.search),
                   icon: Icon(Icons.search_rounded, size: 20, color: ink),
                 ),
@@ -2105,11 +1927,11 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                 IconButton(
                   tooltip: _isBookmarked
                       ? Loc.pick(
-                          'Hapus Markah (B)',
-                          'Remove Bookmark (B)',
-                          'إزالة الفاصل (B)',
+                          'Hapus Markah (⌘B)',
+                          'Remove Bookmark (⌘B)',
+                          'إزالة الفاصل',
                         )
-                      : Loc.pick('Markah (B)', 'Bookmark (B)', 'إضافة فاصل (B)'),
+                      : Loc.pick('Markah (⌘B)', 'Bookmark (⌘B)', 'إضافة فاصل'),
                   onPressed: _toggleBookmark,
                   icon: Icon(
                     _isBookmarked
@@ -2122,42 +1944,48 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                 if (!isPhone) ...[
                   IconButton(
                     tooltip: Loc.pick(
-                      'Markah & Catatan',
-                      'Bookmarks & Notes',
-                      'الفواصل والملاحظات',
-                    ),
-                    onPressed: () =>
-                        _openInspectorOrSheet(_InspectorTab.annotations),
-                    icon: Icon(Icons.edit_note_rounded, size: 20, color: ink),
-                  ),
-                  IconButton(
-                    tooltip: Loc.pick(
                       'Tampilan & Kertas',
                       'Display & Paper',
                       'العرض والورق',
                     ),
                     onPressed: () =>
                         _openInspectorOrSheet(_InspectorTab.settings),
-                    icon: Icon(Icons.tune_rounded, size: 20, color: ink),
+                    icon: Icon(
+                      Icons.tune_rounded,
+                      size: 20,
+                      color: _inspectorOpen &&
+                              _inspectorTab == _InspectorTab.settings
+                          ? paperStyle.accentRed
+                          : ink,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: _inspectorOpen
+                        ? Loc.pick('Tutup Panel Kitab', 'Hide Sidebar', 'إخفاء اللوحة')
+                        : Loc.pick('Daftar Isi & Catatan', 'Contents & Notes', 'الفهرس والملاحظات'),
+                    onPressed: () {
+                      if (isWide) {
+                        setState(() {
+                          if (_inspectorOpen) {
+                            _inspectorOpen = false;
+                          } else {
+                            _inspectorTab = _InspectorTab.toc;
+                            _inspectorOpen = true;
+                          }
+                        });
+                      } else {
+                        _openInspectorOrSheet(_InspectorTab.toc);
+                      }
+                    },
+                    icon: Icon(
+                      _inspectorOpen
+                          ? Icons.view_sidebar_rounded
+                          : Icons.view_sidebar_outlined,
+                      size: 20,
+                      color: _inspectorOpen ? ink : muted,
+                    ),
                   ),
                 ],
-                if (isWide)
-                  IconButton(
-                    tooltip: Loc.pick(
-                      'Mode Fokus Zen (⌃⌘F)',
-                      'Zen Focus Mode (⌃⌘F)',
-                      'وضع القراءة المركّزة',
-                    ),
-                    onPressed: () => setState(() {
-                      _chromeVisible = false;
-                      _inspectorOpen = false;
-                    }),
-                    icon: Icon(
-                      Icons.fullscreen_rounded,
-                      size: 20,
-                      color: muted,
-                    ),
-                  ),
               ],
             ),
           ),
@@ -2238,15 +2066,9 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
         ? ((shownPdfPage / totalPages) * 100).round().clamp(1, 100)
         : 0;
 
-    final hasPrintedOffset = printedPage != shownPdfPage;
     final primaryPageLabel = Loc.isArabic
-        ? 'ص ${toArabicIndicDigits(printedPage)} / ${toArabicIndicDigits(totalPages)}'
-        : '${Loc.pick('Hal.', 'P.', 'ص')} $printedPage / $totalPages';
-    final pdfSubLabel = hasPrintedOffset
-        ? (Loc.isArabic
-            ? 'ملف ${toArabicIndicDigits(shownPdfPage)}'
-            : 'PDF $shownPdfPage')
-        : null;
+        ? 'ص ${toArabicIndicDigits(printedPage)}'
+        : '${Loc.pick('Hal.', 'P.', 'ص')} $printedPage';
     final pctLabel =
         Loc.isArabic ? '${toArabicIndicDigits(pct)}٪' : '$pct%';
     final startCap = Loc.isArabic ? toArabicIndicDigits(1) : '1';
@@ -2321,15 +2143,6 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                                   OTTypography.captionMedium(color: ink),
                                 ),
                               ),
-                              if (pdfSubLabel != null) ...[
-                                const SizedBox(width: OTSpacing.xs),
-                                Text(
-                                  '· $pdfSubLabel',
-                                  style: OTTypography.numeric(
-                                    OTTypography.caption(color: muted),
-                                  ),
-                                ),
-                              ],
                               const SizedBox(width: OTSpacing.xs),
                               Icon(
                                 Icons.unfold_more_rounded,
@@ -2780,13 +2593,88 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                   },
                   onExportMarkdown: _exportBookMarkdown,
                 ),
-              _InspectorTab.settings => ReaderSettingsSheet(
-                  prefs: _prefs,
-                  engineMode: ReaderEngineMode.printedPdf,
-                  hasReflow: false,
-                  embedded: true,
-                  onPrefsChanged: (next) => unawaited(_updatePrefs(next)),
-                  onEngineChanged: (_) {},
+              _InspectorTab.settings => Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        OTSpacing.base,
+                        OTSpacing.sm,
+                        OTSpacing.base,
+                        OTSpacing.xs,
+                      ),
+                      child: Row(
+                        children: [
+                          Text(
+                            Loc.pick('Perbesaran', 'Zoom', 'التكبير'),
+                            style: OTTypography.captionMedium(
+                              color: paperStyle.secondaryInk,
+                            ),
+                          ),
+                          const Spacer(),
+                          IconButton(
+                            tooltip: Loc.pick('Perkecil (-)', 'Zoom out (-)', 'تصغير'),
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => _adjustZoom(-0.25),
+                            icon: Icon(Icons.remove_rounded,
+                                size: 18, color: paperStyle.ink),
+                          ),
+                          InkWell(
+                            onTap: _resetZoom,
+                            borderRadius: OTRadius.xsBorder,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: OTSpacing.xs,
+                                vertical: OTSpacing.xxs,
+                              ),
+                              child: Text(
+                                '${(_zoomScale * 100).round()}%',
+                                style: OTTypography.numeric(
+                                  OTTypography.captionMedium(
+                                    color: paperStyle.ink,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: Loc.pick('Perbesar (+)', 'Zoom in (+)', 'تكبير'),
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => _adjustZoom(0.25),
+                            icon: Icon(Icons.add_rounded,
+                                size: 18, color: paperStyle.ink),
+                          ),
+                          IconButton(
+                            tooltip: _fitWidth
+                                ? Loc.pick('Pas Halaman', 'Fit Page', 'ملاءمة الصفحة')
+                                : Loc.pick('Pas Lebar', 'Fit Width', 'ملاءمة العرض'),
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () {
+                              setState(() => _fitWidth = !_fitWidth);
+                              _scheduleScrollSave();
+                            },
+                            icon: Icon(
+                              _fitWidth
+                                  ? Icons.fit_screen_outlined
+                                  : Icons.width_wide_outlined,
+                              size: 18,
+                              color: paperStyle.ink,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Divider(height: 1, color: OTColors.borderSubtle(dark)),
+                    Expanded(
+                      child: ReaderSettingsSheet(
+                        prefs: _prefs,
+                        engineMode: ReaderEngineMode.printedPdf,
+                        hasReflow: false,
+                        embedded: true,
+                        onPrefsChanged: (next) => unawaited(_updatePrefs(next)),
+                        onEngineChanged: (_) {},
+                      ),
+                    ),
+                  ],
                 ),
             },
           ),
