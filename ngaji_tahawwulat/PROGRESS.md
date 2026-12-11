@@ -6,7 +6,7 @@
 ---
 
 ## 1. Ringkasan Eksekutif & Konteks Proyek
-- **Aplikasi:** Maktabah Fikih Tahawwulat (`ngaji_tahawwulat`) — pembaca kitab offline-first berisi **44 kitab** (43 kitab gratis bawaan + 1 edisi eksklusif berbayar *Syarh al-Usus wa al-Munthalaqat*).
+- **Aplikasi:** Maktabah Fikih Tahawwulat (`ngaji_tahawwulat`) — pembaca kitab offline-first berisi **56 kitab live** (**44 kitab inti bawaan offline**: 43 gratis + 1 edisi eksklusif berbayar *Syarh al-Usus wa al-Munthalaqat*, ditambah **12 kitab tambahan OTA on-demand** di VPS).
 - **Model Bisnis & Rilis Aktif:** **Direct Release (Website)** menggunakan **Midtrans** untuk pembelian permanen *Syarh al-Usus* + aktivasi **Kode Akses**. **Semua fitur langganan (Pro/subscription) dan Google Play Billing telah dihapus secara menyeluruh.**
 - **Branch Git Aktif:** `feature/rekonstruksi-arsitektur-sederhana` (commit terbaru sebelum dokumen ini: `79258134`).
 - **Catatan Penting Remote Git:** Remote `origin` di `/Users/apple/Downloads/ramadhan` saat ini masih mengarah ke `git@github.com:raflihusen/openturath-ai.git`. Repo GitHub khusus untuk `ngaji_tahawwulat` **belum dibuat** (`gh` CLI di mesin lokal belum login).
@@ -119,13 +119,13 @@
 ## 3. Status Terverifikasi Saat Ini
 - **Backend Python (`ecosystem/openturath_maktabah` — 2026-12-11):**
   - `uv run --with pytest pytest -v`: **20 passed** (0 failed).
-  - **VPS Produksi (`43.156.83.60`):** `db.py` & `api.py` terbaru (banner dinamis 3 bahasa) sudah di-deploy, `openturath-maktabah.service` aktif (`/api/v1/maktabah/health` OK), `syarh_al_usus` bersih (`publisher_ar = ""`, `editor_ar = "رفلي حسين"`, harga uji coba sementara tetap Rp 1.000 atas permintaan pengguna).
+  - **VPS Produksi (`43.156.83.60`):** `db.py` & `api.py` terbaru aktif (`/api/v1/maktabah/health` OK), **56 kitab live** (44 bawaan + 12 OTA on-demand), cron backup harian otomatis aktif (`/etc/cron.d/openturath-maktabah-backup` → `/var/backups/openturath_maktabah/`), `syarh_al_usus` bersih (`publisher_ar = ""`, `editor_ar = "رفلي حسين"`, harga uji coba sementara tetap Rp 1.000 atas permintaan pengguna).
 - **Analisis Statis & Uji Flutter (`ngaji_tahawwulat` — 2026-12-11):**
   - `flutter analyze`: **No issues found!**
   - Seluruh unit & widget test (`design_token_guard_test`, `design_system_test`, `onboarding_screen_test`, `otbook_vault_and_security_test`, `scholar_workspace_test`, `legal_policy_test`, `ngaji_tahawwulat_screens_test`, dll.): **100% LULUS (0 gagal)**, termasuk 2 tes pra-ada yang kini sudah diselaraskan & hijau.
 - **Build Lokal Berhasil (Tersimpan di `ngaji_tahawwulat/dist/`):**
-  - `Maktabah_Tahawwulat_Android.apk` (`220M`, `arm64-v8a`, SHA-256: `7462a46fbe0e86dc550bacdf1d531e49acbf5db94f6aa976294e1dfe2bc42963`)
-  - `Maktabah_Tahawwulat_macOS.dmg` (`213M`, SHA-256: `b75e628c0f264a5c6876382bf1f6af48341140b82f48c16966a2bd4a1c31bb63`)
+  - `Maktabah_Tahawwulat_Android.apk` (`220M`, `arm64-v8a`, SHA-256: `f3068bf91f01647e4cce6a88b2b0479914e54c168327677fc5fa6adb8ef9e881`)
+  - `Maktabah_Tahawwulat_macOS.dmg` (`213M`, SHA-256: `c88df3fbd0983c473a8c610a2d51848e329bf60075680863d2be0f61ce35149c`)
   - `SHA256SUMS.txt`
 - **Aplikasi macOS Terpasang:** `/Applications/Maktabah Fikih Tahawwulat.app` sudah diperbarui (`268.8 MB`).
 
