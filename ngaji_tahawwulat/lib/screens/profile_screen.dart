@@ -621,32 +621,122 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _openAboutDialog(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final primary = OTColors.textPrimary(dark);
     final secondary = OTColors.textSecondary(dark);
+    final surface = OTColors.surface(dark);
+    final border = OTColors.border(dark);
 
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Maktabah Fikih Tahawwulat'),
-        content: SizedBox(
-          width: 400,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${Loc.pick('Versi', 'Version', 'الإصدار')} $_version',
-                style: OTTypography.bodyMedium(color: OTColors.textPrimary(dark)),
-              ),
-              const SizedBox(height: OTSpacing.sm),
-              Text(
-                Loc.pick(
-                  'Maktabah Fikih Tahawwulat menghimpun $_totalBooksCount kitab lengkap dengan pencarian kata yang cepat, daftar isi yang rapi, serta catatan bacaan pribadi.',
-                  'Maktabah Fiqh al-Tahawwulat brings together $_totalBooksCount books with fast search, structured tables of contents, and personal reading notes.',
-                  'تضم مكتبة فقه التحولات $_totalBooksCount كتابًا مع بحث نصّي سريع وفهارس مرتّبة وملاحظات شخصية للقراءة.',
+        backgroundColor: surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: OTRadius.dialogBorder,
+          side: BorderSide(color: border, width: 0.8),
+        ),
+        title: Text(
+          Loc.pick(
+            'Tentang Maktabah Fikih Tahawwulat',
+            'About Maktabah Fikih Tahawwulat',
+            'حول مكتبة فقه التحوّلات',
+          ),
+          style: OTTypography.screenTitle(color: primary),
+        ),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${Loc.pick('Versi', 'Version', 'الإصدار')} $_version · Maktabah Fikih Tahawwulat',
+                  style: OTTypography.captionMedium(color: secondary),
                 ),
-                style: OTTypography.body(color: secondary),
-              ),
-            ],
+                const SizedBox(height: OTSpacing.md),
+                Text(
+                  Loc.pick(
+                    'Maktabah Fikih Tahawwulat menghimpun $_totalBooksCount kitab lengkap dengan pencarian kata yang cepat, daftar isi yang rapi, markah halaman, dan catatan bacaan pribadi.',
+                    'Maktabah Fiqh al-Tahawwulat brings together $_totalBooksCount books with fast search, structured tables of contents, bookmarks, and personal study notes.',
+                    'تضم مكتبة فقه التحولات $_totalBooksCount كتابًا مع بحث نصّي سريع وفهارس مرتّبة وعلامات مرجعية وملاحظات شخصية للقراءة.',
+                  ),
+                  style: OTTypography.body(color: primary),
+                ),
+                const SizedBox(height: OTSpacing.md),
+                Text(
+                  Loc.pick(
+                    'Dirancang untuk memudahkan penuntut ilmu menelaah rujukan Fikih Tahawwulat secara tenang, rapi, dan dapat diakses kapan saja bahkan tanpa koneksi internet.',
+                    'Built to help students and readers study Fiqh al-Tahawwulat references calmly, accurately, and offline whenever needed.',
+                    'صُمِّمت لتيسير مطالعة مراجع فقه التحوّلات بهدوء ودقّة وإتاحة القراءة في أي وقت حتى دون اتصال بالإنترنت.',
+                  ),
+                  style: OTTypography.caption(color: secondary),
+                ),
+                const SizedBox(height: OTSpacing.lg),
+                Divider(height: 1, color: OTColors.borderSubtle(dark)),
+                const SizedBox(height: OTSpacing.xs),
+                _AboutSubMenuTile(
+                  dark: dark,
+                  icon: Icons.auto_awesome_outlined,
+                  title: Loc.tr('logoPhilosophyRow'),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    _openLogoPhilosophyDialog(context);
+                  },
+                ),
+                _AboutSubMenuTile(
+                  dark: dark,
+                  icon: Icons.article_outlined,
+                  title: Loc.pick(
+                    'Ketentuan Layanan',
+                    'Terms of Service',
+                    'شروط الخدمة',
+                  ),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    LegalDocumentSheet.showTermsOfService(context);
+                  },
+                ),
+                _AboutSubMenuTile(
+                  dark: dark,
+                  icon: Icons.security_outlined,
+                  title: Loc.pick(
+                    'Kebijakan Privasi',
+                    'Privacy Policy',
+                    'سياسة الخصوصية',
+                  ),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    LegalDocumentSheet.showPrivacyPolicy(context);
+                  },
+                ),
+                _AboutSubMenuTile(
+                  dark: dark,
+                  icon: Icons.payment_outlined,
+                  title: Loc.pick(
+                    'Pembayaran dan Pengembalian Dana',
+                    'Payment and Refund Policy',
+                    'الدفع والاسترداد',
+                  ),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    LegalDocumentSheet.showRefundPolicy(context);
+                  },
+                ),
+                _AboutSubMenuTile(
+                  dark: dark,
+                  icon: Icons.headset_mic_outlined,
+                  title: Loc.pick(
+                    'Bantuan dan Kontak',
+                    'Support and Contact',
+                    'الدعم والتواصل',
+                  ),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    LegalDocumentSheet.showContactSupport(context);
+                  },
+                ),
+              ],
+            ),
           ),
         ),
         actions: [
@@ -1077,61 +1167,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           'About Maktabah Fikih Tahawwulat',
                           'حول مكتبة فقه التحوّلات',
                         ),
-                        subtitle:
-                            '${Loc.pick('Versi', 'Version', 'الإصدار')} $_version · Maktabah Fikih Tahawwulat',
+                        subtitle: Loc.pick(
+                          'Versi $_version · Lambang, kebijakan, dan bantuan',
+                          'Version $_version · Emblem, policies, and support',
+                          'الإصدار $_version · الشعار والسياسات والدعم',
+                        ),
                         onTap: () => _openAboutDialog(context),
-                      ),
-                      Divider(height: 1, color: OTColors.borderSubtle(dark)),
-                      _SettingsListTile(
-                        dark: dark,
-                        icon: Icons.auto_awesome_outlined,
-                        title: Loc.tr('logoPhilosophyRow'),
-                        subtitle: Loc.tr('logoPhilosophyRowSub'),
-                        onTap: () => _openLogoPhilosophyDialog(context),
-                      ),
-                      Divider(height: 1, color: OTColors.borderSubtle(dark)),
-                      _SettingsListTile(
-                        dark: dark,
-                        icon: Icons.gavel_outlined,
-                        title: Loc.pick(
-                          'Ketentuan Layanan & Privasi',
-                          'Terms of Service & Privacy',
-                          'شروط الخدمة والخصوصية',
-                        ),
-                        subtitle: Loc.pick(
-                          'Ketentuan penggunaan, privasi data, dan pengembalian dana',
-                          'Usage terms, privacy notice, and refund policy',
-                          'الشروط وسياسة الخصوصية والاسترداد',
-                        ),
-                        onTap: () => LegalDocumentSheet.showTermsOfService(context),
-                      ),
-                      Divider(height: 1, color: OTColors.borderSubtle(dark)),
-                      _SettingsListTile(
-                        dark: dark,
-                        icon: Icons.privacy_tip_outlined,
-                        title: Loc.pick(
-                          'Kebijakan Privasi',
-                          'Privacy Policy',
-                          'سياسة الخصوصية',
-                        ),
-                        subtitle: Loc.pick(
-                          'Rincian pemrosesan data dan lisensi perangkat',
-                          'Details on data handling and device licensing',
-                          'تفاصيل معالجة البيانات وتراخيص الأجهزة',
-                        ),
-                        onTap: () => LegalDocumentSheet.showPrivacyPolicy(context),
-                      ),
-                      Divider(height: 1, color: OTColors.borderSubtle(dark)),
-                      _SettingsListTile(
-                        dark: dark,
-                        icon: Icons.help_outline_rounded,
-                        title: Loc.pick(
-                          'Bantuan & Kontak Resmi',
-                          'Support & Official Contact',
-                          'الدعم والتواصل الرسمي',
-                        ),
-                        subtitle: LegalCopy.contactSupportEmail,
-                        onTap: () => LegalDocumentSheet.showContactSupport(context),
                       ),
                       if (_user != null) ...[
                         Divider(height: 1, color: OTColors.borderSubtle(dark)),
@@ -1434,6 +1475,55 @@ class _SettingsListTile extends StatelessWidget {
               Icons.chevron_right_rounded,
               size: 18,
               color: OTColors.textSecondary(dark),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AboutSubMenuTile extends StatelessWidget {
+  const _AboutSubMenuTile({
+    required this.dark,
+    required this.icon,
+    required this.title,
+    required this.onTap,
+  });
+
+  final bool dark;
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = OTColors.textPrimary(dark);
+    final secondary = OTColors.textSecondary(dark);
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: OTRadius.inputBorder,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: OTSpacing.sm,
+          vertical: OTSpacing.md,
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 19, color: secondary),
+            const SizedBox(width: OTSpacing.md),
+            Expanded(
+              child: Text(
+                title,
+                style: OTTypography.bodyMedium(color: primary),
+              ),
+            ),
+            Icon(
+              isRtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+              size: 18,
+              color: secondary,
             ),
           ],
         ),
