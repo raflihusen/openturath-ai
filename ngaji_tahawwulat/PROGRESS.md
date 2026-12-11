@@ -101,7 +101,7 @@
   - Seluruh unit & widget test (`design_token_guard_test`, `design_system_test`, `onboarding_screen_test`, `otbook_vault_and_security_test`, `scholar_workspace_test`, `legal_policy_test`, `ngaji_tahawwulat_screens_test`, dll.): **100% LULUS (0 gagal)**, termasuk 2 tes pra-ada yang kini sudah diselaraskan & hijau.
 - **Build Lokal Berhasil (Tersimpan di `ngaji_tahawwulat/dist/`):**
   - `Maktabah_Tahawwulat_Android.apk` (`259M`, SHA-256: `a802a7366c09b448ed246e7cb51e1417ecc5ceb83f510893d81471507c63131a`)
-  - `Maktabah_Tahawwulat_macOS.dmg` (`213M`, SHA-256: `8fe1f406f899b8f459c05189c525705f8ccf6730a80b19ae0f43ca4e7be8015b`)
+  - `Maktabah_Tahawwulat_macOS.dmg` (`213M`, SHA-256: `4eb0927706617cad8a56da73deb10bec3e40dae78e44acf49b2e9f2ac93fc25e`)
   - `SHA256SUMS.txt`
 - **Aplikasi macOS Terpasang:** `/Applications/Maktabah Fikih Tahawwulat.app` sudah diperbarui (`268.8 MB`).
 
