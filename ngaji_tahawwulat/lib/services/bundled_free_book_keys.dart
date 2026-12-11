@@ -12,7 +12,7 @@ abstract final class BundledFreeBookKeys {
     'al_usus_wal_munthalaqat': (version: 2, sealedB64: 'WlMpBENoa98IM/5pwKwtXrH8J9uhQ41VTJSm+lgqkQ8='),
     'al_iqlid': (version: 2, sealedB64: 'VFO+36xvGyyCe2S0/oDsGW5KmxCt+AZWaCzTmPFCw8k='),
     'an_nubdzah_as_sughra': (version: 2, sealedB64: 'zS8aI6/DWNnFuo3BFgMW+Xx0+6OTXLsxRkEukYFtXiY='),
-    'al_watsiqah': (version: 2, sealedB64: 'hpOr1mpv8tjMrS9J/GxXVfq6JRC7kCImWHXB4AIBLxo='),
+    'al_watsiqah': (version: 2, sealedB64: 'bqV4eluf0xGyuhjRTe4aEireRWz2c7wpio6RVcT6p+g='),
     'dawair_al_iadah': (version: 2, sealedB64: '5EZAR63twP7KEkar+do+aR/mBmEACw1nneQKjHJUBhY='),
     'izhar_al_ilm_al_maknun': (version: 2, sealedB64: 'hEKLVMyZ+ZFSyCVg2ilAQUb6niHiQp1RASa+6rqFTRo='),
     'al_masfufah_al_umm': (version: 2, sealedB64: 'Z29sKA2cw3kNK3jfwXlO4/G1g5KfTq7l8bqrYPQwVN8='),
@@ -32,7 +32,7 @@ abstract final class BundledFreeBookKeys {
     'ihya_manhajiyah_an_namath': (version: 2, sealedB64: 'QznIe+eRDudjCjXWdXlmIaLn51pMr0vlU7VXjeqz2MM='),
     'al_hujaj_al_bayyinat': (version: 2, sealedB64: 'lUrey0Q4kJOdfhIOjoDNFuW5X/vFZTZHuhXwgAWwwhc='),
     'al_istiqdad_al_hatsitsah': (version: 2, sealedB64: 'i4h1pmqe4a+/nIsGM9sN1tsQDzSw2VVuMqp0ADHurOo='),
-    'al_abniyah_al_fikriyah': (version: 2, sealedB64: 'fCR/VGYEJLLN7KxYCL2jgZ2qO4P4wvEiKLJwIRsQWP8='),
+    'al_abniyah_al_fikriyah': (version: 2, sealedB64: '4ZCrD3HHM1Lvif6eIuSMIBaijv0GzsvgerUtM0fJUaI='),
     'al_marji_at_tarbawi': (version: 2, sealedB64: 'eU/r8gT+8YzZ/r7X2c8WTha91SOgjcH9Mu0Nd1WTAMo='),
     'al_munasharah_wal_muazarah': (version: 2, sealedB64: 'f8HcryvGnGK3LjRkrfgbRS8kVfEKwtBjmFdkzft5ALc='),
     'inqadz_ma_yumkin': (version: 2, sealedB64: 'q04QgSX9DL0QPBFj63C9irJZw45zVMDLmq3HmS2T5gU='),
@@ -43,9 +43,9 @@ abstract final class BundledFreeBookKeys {
     'mabadi_as_suluk': (version: 2, sealedB64: 'dG2sjngeDw8jfrN5VNa3h7n5knEt0KIoV40sxM0IYVE='),
     'manhaj_as_salamah': (version: 2, sealedB64: 'l4u3kInBCyODZPhrnMZTLLpz2OoZ4yI2JdJeBXptyQQ='),
     'nafkh_ar_ruh': (version: 2, sealedB64: '+ZeP8Iqhk0+tChjBrEMZC+aZUm1nT3Pmb8mimrP7J0E='),
-    'at_takwin_al_adami': (version: 2, sealedB64: 'aDmr/0fMtj+O4sfT7sqkxwBp8klWNYcI4icpK2IKvLE='),
+    'at_takwin_al_adami': (version: 2, sealedB64: 'YCH3Js1BeSKqjz893aepjciErzJB2quJtWS8MpSYb9s='),
     'al_marsad_an_nabawi_1': (version: 2, sealedB64: '/UvJt3DoIv3MPmnx927J+I7ob6jHmB/0nyi6NQtRg0g='),
-    'al_marsad_an_nabawi_2': (version: 2, sealedB64: 'VYW3agY+OCKMfS7amujK/ItEprTvDmro1EO7XpxGUoM='),
+    'al_marsad_an_nabawi_2': (version: 2, sealedB64: 'fMSylma0lGJ57jMpQ4FFIsd6ffzSQtyBZpt4g7U6Hzw='),
     'al_marsad_an_nabawi_3': (version: 2, sealedB64: 'KsUroqIiRYzVdzcbDdioc5ZK076ruAq8Bjxff8g5IHE='),
     'al_marsad_an_nabawi_4': (version: 2, sealedB64: 'EnNCYAEFM//sLGeIfbz2ZSOMT7/ZqJ7TR33IAULeV1M='),
     'ash_shiddiq_al_akbar': (version: 2, sealedB64: 'YgV3Z1TL9iEkfwGXCr9lVMj/enKr7VlTEaV4jpmpVNw='),
@@ -54,9 +54,8 @@ abstract final class BundledFreeBookKeys {
     'taqlib_al_ardh_al_khasyiah': (version: 2, sealedB64: 'TGz7AtB0SQrjYl4rpAvO9648g3aTyrEXhUU1zwb0yIw='),
   };
 
-  static const _runtimePrefsKey = 'ot_runtime_free_keys_v1';
-  static final Map<String, ({int version, String sealedB64})> _runtimeEntries =
-      <String, ({int version, String sealedB64})>{};
+  static const _runtimePrefsKey = 'ntw_runtime_free_keys_v1';
+  static final Map<String, ({int version, String sealedB64})> _runtimeEntries = {};
   static bool _runtimeLoaded = false;
 
   static Future<void> loadRuntimeKeys() async {

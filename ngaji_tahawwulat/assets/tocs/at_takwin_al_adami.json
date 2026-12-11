@@ -1,72 +1,156 @@
 [
   {
-    "id": 1,
     "level": 1,
     "title": "المطلع القرآني",
     "pdf_page": 4,
-    "printed_page": 3
+    "printed_page": 3,
+    "id": 1
   },
   {
-    "id": 2,
+    "level": 1,
+    "title": "بسم الله الرحمن الرحيم",
+    "pdf_page": 4,
+    "printed_page": 3,
+    "id": 2
+  },
+  {
     "level": 1,
     "title": "المطلع النبوي",
     "pdf_page": 5,
-    "printed_page": 4
+    "printed_page": 4,
+    "id": 3
   },
   {
-    "id": 3,
     "level": 1,
     "title": "الإهداء",
     "pdf_page": 6,
-    "printed_page": 5
+    "printed_page": 5,
+    "id": 4
   },
   {
-    "id": 4,
     "level": 1,
     "title": "المقدمة",
     "pdf_page": 8,
-    "printed_page": 7
+    "printed_page": 7,
+    "id": 5
   },
   {
-    "id": 5,
+    "level": 2,
+    "title": "معركة التحدي",
+    "pdf_page": 10,
+    "printed_page": 9,
+    "id": 6
+  },
+  {
     "level": 2,
     "title": "ماهية الحاجز",
     "pdf_page": 13,
-    "printed_page": 12
+    "printed_page": 12,
+    "id": 7
   },
   {
-    "id": 6,
-    "level": 1,
-    "title": "النسيان للعهد والوقوع في المعصية",
-    "pdf_page": 120,
-    "printed_page": 119
+    "level": 2,
+    "title": "التاريخ الإنساني.. بين المادية الإبليسية والديانة الشرعية",
+    "pdf_page": 15,
+    "printed_page": 14,
+    "id": 8
   },
   {
-    "id": 7,
-    "level": 1,
-    "title": "الخروج من الجنة إلى أرض الخلافة",
-    "pdf_page": 133,
-    "printed_page": 132
+    "level": 2,
+    "title": "معركة الأزل",
+    "pdf_page": 18,
+    "printed_page": 17,
+    "id": 9
   },
   {
-    "id": 8,
-    "level": 1,
-    "title": "المرحلة الأبوية الأولى والثانية",
-    "pdf_page": 171,
-    "printed_page": 170
+    "level": 2,
+    "title": "القوة قبل أن يكون إنسانا في حيز الفعل",
+    "pdf_page": 28,
+    "printed_page": 27,
+    "id": 10
   },
   {
-    "id": 9,
+    "level": 2,
+    "title": "وما عليها",
+    "pdf_page": 31,
+    "printed_page": 30,
+    "id": 11
+  },
+  {
+    "level": 2,
+    "title": "وفرقهم في الجزائر والجبال)1)",
+    "pdf_page": 34,
+    "printed_page": 33,
+    "id": 12
+  },
+  {
+    "level": 2,
+    "title": "الملائكة استيعابا يليق بطبيعة تكوينهم النوراني",
+    "pdf_page": 40,
+    "printed_page": 39,
+    "id": 13
+  },
+  {
+    "level": 2,
+    "title": "الوسائل الإبليسية في السيطرة على الآدمية",
+    "pdf_page": 49,
+    "printed_page": 48,
+    "id": 14
+  },
+  {
+    "level": 2,
+    "title": "الذهاب للعراق والشام: (انظر أعلاه)",
+    "pdf_page": 95,
+    "printed_page": 94,
+    "id": 15
+  },
+  {
+    "level": 2,
+    "title": "ملاحظات حول حواء الأنوثة",
+    "pdf_page": 123,
+    "printed_page": 122,
+    "id": 16
+  },
+  {
+    "level": 2,
+    "title": "الأُبُلَّة [حاشية رقم 1, ص: 134]",
+    "pdf_page": 135,
+    "printed_page": 134,
+    "id": 17
+  },
+  {
+    "level": 2,
+    "title": "عالم الذر والإشهاد أصحاب اليمين وأصحاب الشمال",
+    "pdf_page": 139,
+    "printed_page": 138,
+    "id": 18
+  },
+  {
+    "level": 2,
+    "title": "موقع إبليس في مجتمع الخلافة",
+    "pdf_page": 143,
+    "printed_page": 142,
+    "id": 19
+  },
+  {
+    "level": 2,
+    "title": "في عرضه الشعبي)",
+    "pdf_page": 155,
+    "printed_page": 154,
+    "id": 20
+  },
+  {
+    "level": 2,
+    "title": "قابيل وهابيل ابنا آدم",
+    "pdf_page": 158,
+    "printed_page": 157,
+    "id": 21
+  },
+  {
     "level": 1,
-    "title": "المرحلة الثالثة: عهد الحنيفية السمحة",
+    "title": "المرحلة الثالثة: (عهد الحنيفية السمحة)",
     "pdf_page": 172,
-    "printed_page": 171
-  },
-  {
-    "id": 10,
-    "level": 1,
-    "title": "المرحلة الرابعة والخامسة: رسالة الإسلام",
-    "pdf_page": 172,
-    "printed_page": 171
+    "printed_page": 171,
+    "id": 22
   }
 ]

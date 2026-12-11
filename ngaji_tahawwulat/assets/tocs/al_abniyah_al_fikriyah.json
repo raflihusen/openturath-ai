@@ -1,51 +1,177 @@
 [
   {
-    "id": 1,
-    "level": 1,
-    "title": "بسم الله الرحمن الرحيم",
-    "pdf_page": 4,
-    "printed_page": 4
-  },
-  {
-    "id": 2,
     "level": 2,
-    "title": "ا طلع القرآ",
+    "title": "الـمطلع القرآن",
     "pdf_page": 5,
-    "printed_page": 5
+    "printed_page": 5,
+    "id": 1
   },
   {
-    "id": 3,
-    "level": 1,
-    "title": "الإهداء",
+    "level": 2,
+    "title": "شاهد الحال",
     "pdf_page": 7,
-    "printed_page": 7
+    "printed_page": 7,
+    "id": 2
   },
   {
-    "id": 4,
+    "level": 2,
+    "title": "الإهداء",
+    "pdf_page": 9,
+    "printed_page": 9,
+    "id": 3
+  },
+  {
     "level": 1,
     "title": "المقدمة",
-    "pdf_page": 9,
-    "printed_page": 9
+    "pdf_page": 11,
+    "printed_page": 11,
+    "id": 4
   },
   {
-    "id": 5,
+    "level": 2,
+    "title": "منهج السادة با علوي حضرموت والعالم",
+    "pdf_page": 14,
+    "printed_page": 14,
+    "id": 5
+  },
+  {
+    "level": 2,
+    "title": "مخطط التسلسل الفكري لأئمة آل البيت حضرموت والعالم",
+    "pdf_page": 15,
+    "printed_page": 15,
+    "id": 6
+  },
+  {
+    "level": 2,
+    "title": "انتقال الإمام المهاجر والتحولات الفكرية",
+    "pdf_page": 16,
+    "printed_page": 16,
+    "id": 7
+  },
+  {
+    "level": 2,
+    "title": "مذهب الإمام المهاجر",
+    "pdf_page": 19,
+    "printed_page": 19,
+    "id": 8
+  },
+  {
+    "level": 2,
+    "title": "تسلسل النسبة العرقية لبني علوي حضرموت",
+    "pdf_page": 23,
+    "printed_page": 23,
+    "id": 9
+  },
+  {
+    "level": 2,
+    "title": "مخطط تسلسل النسبة العرقية لبني علوي",
+    "pdf_page": 28,
+    "printed_page": 28,
+    "id": 10
+  },
+  {
+    "level": 2,
+    "title": "تسلسل النسبة الفكرية لبني علوي حضرموت",
+    "pdf_page": 29,
+    "printed_page": 29,
+    "id": 11
+  },
+  {
+    "level": 2,
+    "title": "مخطط التسلسل الرأسي لطريق السادة با علوي",
+    "pdf_page": 29,
+    "printed_page": 29,
+    "id": 12
+  },
+  {
+    "level": 2,
+    "title": "مخطط المراحل السياسية المتقلبة بحضرموت حتى وصول المهاجر",
+    "pdf_page": 33,
+    "printed_page": 33,
+    "id": 13
+  },
+  {
+    "level": 2,
+    "title": "ترسيخ مذهب أهل السنة على يد الإمام المهاجر وأولاده",
+    "pdf_page": 34,
+    "printed_page": 34,
+    "id": 14
+  },
+  {
+    "level": 2,
+    "title": "مذهب آل أبي علوي ومسائل الاختلاف",
+    "pdf_page": 35,
+    "printed_page": 35,
+    "id": 15
+  },
+  {
+    "level": 2,
+    "title": "السلف من آل أبي علوي لا يغلون إلى الغلو",
+    "pdf_page": 43,
+    "printed_page": 43,
+    "id": 16
+  },
+  {
+    "level": 2,
+    "title": "كتب السادة با علوي خالية عن غير منهج الفقيه",
+    "pdf_page": 48,
+    "printed_page": 48,
+    "id": 17
+  },
+  {
+    "level": 2,
+    "title": "مقولات السلف من آل باعلوي شاهد على طريقتهم",
+    "pdf_page": 59,
+    "printed_page": 59,
+    "id": 18
+  },
+  {
+    "level": 2,
+    "title": "مخطط التسلسل الأفقي لطريق السادة با علوي",
+    "pdf_page": 64,
+    "printed_page": 64,
+    "id": 19
+  },
+  {
+    "level": 2,
+    "title": "مواقف جيل با علوي المعاصرين من طريق أسلافهم",
+    "pdf_page": 68,
+    "printed_page": 68,
+    "id": 20
+  },
+  {
     "level": 1,
     "title": "الخاتمة",
-    "pdf_page": 73,
-    "printed_page": 73
+    "pdf_page": 69,
+    "printed_page": 69,
+    "id": 21
   },
   {
-    "id": 6,
     "level": 1,
+    "title": "الملحق",
+    "pdf_page": 75,
+    "printed_page": 75,
+    "id": 22
+  },
+  {
+    "level": 2,
     "title": "المطلب الأول: عرض للآثارات التي ألفت في هذا الموضوع",
-    "pdf_page": 76,
-    "printed_page": 76
+    "pdf_page": 77,
+    "printed_page": 77,
+    "id": 23
   },
   {
-    "id": 7,
-    "level": 1,
+    "level": 2,
     "title": "المطلب الثاني : دراسة حول احتمالية مذهب المهاجر لمذهب",
-    "pdf_page": 83,
-    "printed_page": 83
+    "pdf_page": 78,
+    "printed_page": 78,
+    "id": 24
+  },
+  {
+    "level": 2,
+    "title": "ما من خلال تاريخ التشريع الإسلامي",
+    "pdf_page": 86,
+    "printed_page": 86,
+    "id": 25
   }
 ]

@@ -101,6 +101,14 @@
    - **Sinkronisasi Sesi Lintas Tab (`home_screen.dart`, `dashboard_screen.dart`, `book_catalog_screen.dart`, `book_detail_screen.dart`):** Menambahkan listener `currentUserNotifier` agar status `isOwned` & `_isVip` langsung bersih seketika saat keluar/ganti akun.
    - **Akses Permanen Kitab Eksklusif & Maktabah Pro (`profile_screen.dart`, `subscription_screen.dart`):** Menampilkan tombol & baris menu permanen menuju `SubscriptionScreen` di Pengaturan meskipun pengguna sudah membeli kitab atau VIP; menampilkan lencana tegas *"Sudah Dibeli · Akses Permanen"* / *"Akses VIP Aktif"* + tombol *"Buka Kitab"* di etalase tanpa menyembunyikan tab *Maktabah Pro · Segera*.
    - **Pembersihan Copy Hardcoded & Kanal Windows (`main_shell_screen.dart`, `onboarding_art.dart`, `legal_copy.dart`, `windows/runner/flutter_window.cpp`):** Menghapus sisa angka hardcoded `44/43 kitab` agar dinamis untuk kitab OTA baru; melengkapi handler `checkCaptureState` & `checkRuntimeIntegrity` pada `id.openturath.ngajitahawwulat/screen_security` di Windows.
+19. **Maksimalisasi Fahrasah (TOC) & Penyempurnaan Ekstraktor Korpus (`docx_corpus.py`, 2026-12-11)**
+   - **Ekstraktor TOC Generasi Baru (`ecosystem/openturath_maktabah/app/docx_corpus.py`):** Menambahkan ekstraktor tajuk Markdown eksplisit (`#`/`##`/`###`) pasca awalan `[ص: ...]`, parser Fihris 2-kolom multi-halaman dua arah (`[Judul->Angka]` & `[Angka->Judul]` beserta normalisasi OCR `ه→5`), deteksi Fihris bernomor awalan satu spasi, serta filter anti-kalimat-terpotong (`_DANGLING_END_WORDS`).
+   - **Pembaruan 4 Kitab dengan Fahrasah Jauh Lebih Kaya & Bersih:**
+     - `al_watsiqah`: `16` (4 potongan kalimat rusak) → **`44` bab bersih** (`word_markdown`, 0 masalah).
+     - `al_abniyah_al_fikriyah`: `7` → **`25` bab Fihris asli** (`docx_fihris`, 0 masalah).
+     - `at_takwin_al_adami`: `10` (celah kosong 107 hal) → **`22` bab terstruktur** (`word_structural`, 0 masalah).
+     - `al_marsad_an_nabawi_2`: `43` → **`45` bab bersih** (`word_markdown`, 0 masalah).
+   - **Audit Otomatis:** `audit_toc_quality.py` lulus **44/44**, `books_catalog.json` mempertahankan 43 penerbit asli terverifikasi, `bundled_free_book_keys.dart` mempertahankan dukungan kunci OTA runtime.
 
 ---
 
