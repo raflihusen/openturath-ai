@@ -1,11 +1,9 @@
 import 'localization.dart';
 
-/// Naskah Pengenalan Resmi Maktabah Fikih Tahawwulat — memaparkan khazanah 44 kitab,
-/// kenyamanan pembaca naskah, pencarian frasa Syamilah presisi, serta progres khatam,
-/// catatan sinkron, dan pembaruan konten otomatis.
+/// Teks pengenalan Maktabah Fikih Tahawwulat dalam tiga bahasa (ID, EN, AR).
 abstract final class OnboardingCopy {
   static String get next => Loc.pick('Lanjut', 'Next', 'التالي');
-  static String get start => Loc.pick('Masuk', 'Enter', 'دخول');
+  static String get start => Loc.pick('Mulai', 'Get Started', 'ابدأ الآن');
   static String get skip => Loc.pick('Lewati', 'Skip', 'تخطي');
   static String get close => Loc.pick('Tutup', 'Close', 'إغلاق');
   static String get replayTitle => Loc.pick(
@@ -14,9 +12,9 @@ abstract final class OnboardingCopy {
         'التعريف بالتطبيق',
       );
   static String get replaySubtitle => Loc.pick(
-        'Jelajahi fitur unggulan Maktabah Fikih Tahawwulat',
-        'Explore the core features of Maktabah Fikih Tahawwulat',
-        'تعرّف على مزايا مكتبة فقه التحولات',
+        'Lihat sekilas fitur utama Maktabah Fikih Tahawwulat',
+        'Explore the main features of Maktabah Fikih Tahawwulat',
+        'تعرّف على أبرز مزايا مكتبة فقه التحولات',
       );
 
   static String get p1Kicker => Loc.pick(
@@ -25,72 +23,72 @@ abstract final class OnboardingCopy {
         'مكتبة فقه التحوّلات',
       );
   static String get p1Title => Loc.pick(
-        '44 kitab autentik dalam satu maktabah digital terkurasi',
-        '44 authentic volumes in one curated digital library',
-        '٤٤ كتابًا موثّقًا في مكتبةٍ رقميّةٍ متكاملة',
+        '44 kitab Fikih Tahawwulat dalam satu aplikasi',
+        '44 Fiqh al-Tahawwulat books in one library',
+        '٤٤ كتابًا في فقه التحوّلات في تطبيق واحد',
       );
   static String get p1Body => Loc.pick(
-        'Menghimpun khazanah Ushul, Syarah, Risalah, dan seri Al-Marsad an-Nabawi karya al-Habib Abu Bakr al-\'Adni, dengan 43 kitab siap dibaca offline serta edisi induk Syarh al-Usus wa al-Munthalaqat.',
-        'Bringing together Foundations, Commentaries, Treatises, and Al-Marsad an-Nabawi by al-Habib Abu Bakr al-\'Adni, with 43 volumes ready offline plus the flagship Syarh al-Usus.',
-        'تجمع متون الأصول والشروح والرسائل وسلسلة المرصد النبوي للحبيب أبي بكر العدني، مع ٤٣ كتابًا جاهزًا للقراءة دون اتصال.',
+        'Himpunan lengkap kitab ushul, syarah, risalah, hingga seri Al-Marsad an-Nabawi. 43 kitab bisa langsung dibaca tanpa internet, bersama edisi khusus Syarh al-Usus wa al-Munthalaqat.',
+        'A complete collection of core texts, commentaries, treatises, and Al-Marsad an-Nabawi. Read 43 books offline right away alongside the special edition of Syarh al-Usus.',
+        'مجموعة كاملة من المتون والشروح والرسائل وسلسلة المرصد النبوي؛ ٤٣ كتابًا جاهزة للقراءة دون إنترنت، إلى جانب الطبعة الخاصة من شرح الأسس والمنطلقات.',
       );
 
   static String get p2Title => Loc.pick(
-        'Ruang mutalaah nyaman dengan kendali kertas & tata letak',
-        'Comfortable reading canvas with multi-layout & paper presets',
-        'بيئة مطالعة مريحة بألوان الورق وأنماط العرض المتعددة',
+        'Nyaman dibaca di berbagai suasana',
+        'Comfortable reading in any light',
+        'قراءة مريحة في كل وقت وإضاءة',
       );
   static String get p2Body => Loc.pick(
-        'Ganti nuansa kertas Putih Asli, Shamwa Krem, atau Malam Cerdas sesuai pencahayaan, lengkapi dengan mode Satu Halaman, Gulir Vertikal, atau Dua Halaman berdampingan.',
-        'Switch smoothly between Pure White, Warm Shamwa, or Night Ink with Single Page, Vertical Scroll, or Two-Page Spread layouts.',
-        'بدّل بسهولة بين الورق الأبيض الناصع أو الشموا الدافئ أو الليلي الهادئ مع أوضاع الصفحة الواحدة والتمرير العمودي والصفحتين.',
+        'Pilih warna halaman Putih, Krem, atau Mode Malam agar mata tetap nyaman, lalu atur tampilan satu halaman, gulir ke bawah, atau dua halaman berdampingan.',
+        'Switch between White, Cream, or Night mode for easy reading, and choose Single Page, Vertical Scroll, or Two-Page Spread layouts.',
+        'اختر لون الصفحة المناسب لعينيك بين الأبيض أو الدافئ أو الليلي، وتنقّل بسهولة بين عرض الصفحة الواحدة أو التمرير العمودي أو الصفحتين.',
       );
 
   static String get p3Title => Loc.pick(
-        'Pencarian frasa persis ala Maktabah Syamilah',
-        'Exact phrase search inspired by Maktabah Syamilah',
-        'بحثٌ نصّيٌّ دقيقٌ بالعبارة على نمط المكتبة الشاملة',
+        'Cari kata dan kalimat di semua kitab',
+        'Search words and phrases across all books',
+        'ابحث بالكلمة والعبارة في جميع الكتب',
       );
   static String get p3Body => Loc.pick(
-        'Cari satu kata atau rangkaian frasa Arab lintas 44 kitab dalam sekejap tanpa terhambat harakat; kata kunci langsung disorot bersama konteks kalimat sebelum dan sesudahnya.',
-        'Search words or exact Arabic phrases across all 44 volumes regardless of diacritics; results highlight every match inside its surrounding sentence context.',
-        'ابحث بالكلمة أو العبارة العربية المطابقة عبر ٤٤ كتابًا في لحظات مع تظليل الكلمة داخل سياقها قبلها وبعدها.',
+        'Temukan kata atau potongan kalimat Arab di 44 kitab sekaligus tanpa perlu mengetik harakat. Setiap hasil menampilkan cuplikan kalimat dan nomor halamannya.',
+        'Find any Arabic word or phrase across all 44 books without typing diacritics. Every result shows the matching line and exact page.',
+        'اعثر على أي كلمة أو عبارة عربية في ٤٤ كتابًا دون الحاجة إلى التشكيل، مع عرض السياق ورقم الصفحة مباشرة.',
       );
 
   static String get p4Title => Loc.pick(
-        'Jejak khatam, catatan terenkripsi, & pembaruan otomatis',
-        'Reading completion tracking, encrypted vault & seamless sync',
-        'متابعة الإنجاز، حفظ الملاحظات، والمزامنة والتحديث التلقائي',
+        'Lanjut baca dan simpan catatan di semua perangkat',
+        'Keep your progress and notes everywhere',
+        'احفظ موضع قراءتك وملاحظاتك أينما كنت',
       );
   static String get p4Body => Loc.pick(
-        'Pantau persentase kitab yang telah dan sedang dibaca layaknya rak pribadi, sinkronkan markah & catatan hingga 3 perangkat, dan terima kitab atau edisi baru langsung tanpa instal ulang aplikasi.',
-        'Track finished and ongoing books with collection completion metrics, sync bookmarks and notes across up to 3 devices, and receive new books seamlessly over the air.',
-        'تابع نسبة إنجازك في قراءة الكتب والكتب المكتملة، وزامن الملاحظات والفواصل عبر ٣ أجهزة، مع وصول الكتب والإصدارات الجديدة تلقائيًا.',
+        'Halaman terakhir, markah bacaan, dan catatan pribadi tersimpan otomatis hingga di 3 perangkat. Tambahan kitab dan perbaikan edisi juga hadir otomatis.',
+        'Your last read page, bookmarks, and personal notes stay synced across up to 3 devices, while new books and updated editions arrive automatically.',
+        'تُحفظ آخر صفحة قرأتها وعلاماتك وملاحظاتك تلقائيًا عبر ٣ أجهزة، مع وصول الكتب والإصدارات الجديدة مباشرة.',
       );
 
   static String get p2SampleArabic =>
       'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ ۝ فقهُ التحوُّلاتِ قراءةٌ شرعيَّةٌ ناطقةٌ لسننِ المتغيِّراتِ بينَ ثوابتِ الدينِ وأشراطِ الساعة.';
   static String get p2SampleCaption => Loc.pick(
-        'Pratinjau langsung: ketuk tema kertas di atas untuk mencoba',
-        'Live interactive preview: tap any paper preset above',
-        'معاينة حيّة: اختر لون الورق أعلاه للتجربة',
+        'Ketuk pilihan warna di atas untuk mencoba',
+        'Tap a theme above to preview',
+        'جرّب اختيار لون الصفحة أعلاه للمعاينة',
       );
 
   static List<String> get p4Checklist => [
         Loc.pick(
-          'Progres khatam kitab & ringkasan bacaan ala Apple Books',
-          'Book completion badges & collection reading percentage',
-          'متابعة الكتب المقروءة ونسبة الإنجاز الشاملة في المكتبة',
+          'Halaman terakhir dan daftar kitab yang sudah dibaca tersimpan rapi',
+          'Reading progress and finished books stay neatly tracked',
+          'حفظ تلقائي لآخر صفحة قرأتها والكتب المكتملة',
         ),
         Loc.pick(
-          'Daftar isi (Fahras) terkalibrasi, markah, catatan, & ekspor Markdown',
-          'Calibrated tables of contents, bookmarks, notes & Markdown export',
-          'فهارس عربية مضبوطة، فواصل مرجعية، وملاحظات قابلة للتصدير',
+          'Daftar isi lengkap, markah halaman, dan catatan pribadi',
+          'Clean table of contents, bookmarks, and personal study notes',
+          'فهارس مرتّبة، علامات مرجعية، وملاحظات شخصية',
         ),
         Loc.pick(
-          'Baca kapan saja tanpa internet & pembaruan kitab otomatis di hingga 3 perangkat',
-          'Read anytime offline & receive seamless book updates across up to 3 devices',
-          'قراءة ميسّرة دون اتصال مع وصول الكتب والتحديثات عبر ٣ أجهزة',
+          'Bisa dibaca tanpa internet dan tersinkron hingga 3 perangkat',
+          'Read offline anytime and stay synced on up to 3 devices',
+          'قراءة دون إنترنت مع مزامنة سلسة عبر ٣ أجهزة',
         ),
       ];
 }

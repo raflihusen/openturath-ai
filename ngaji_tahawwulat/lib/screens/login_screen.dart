@@ -441,8 +441,8 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
 
-    final desktopTopBar = Padding(
-      padding: const EdgeInsets.fromLTRB(
+    const desktopTopBar = Padding(
+      padding: EdgeInsets.fromLTRB(
         OTSpacing.xl,
         OTSpacing.base,
         OTSpacing.xl,
@@ -450,7 +450,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
-        children: const [
+        children: [
           LanguageSwitcher(),
         ],
       ),

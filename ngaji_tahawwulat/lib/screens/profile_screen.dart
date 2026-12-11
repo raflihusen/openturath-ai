@@ -379,9 +379,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         'مسح ذاكرة الكتب المحمّلة؟',
       ),
       message: Loc.pick(
-        'Berkas .otbook terenkripsi (${_formatBytes(_vaultBytes)}) akan dihapus dari perangkat. Hak akses kitab tetap aman dan dapat diunduh ulang.',
-        'Encrypted .otbook files (${_formatBytes(_vaultBytes)}) will be removed. Your licenses stay safe to re-download.',
-        'ستُحذف الملفات المشفّرة مع بقاء تراخيصك محفوظة لإعادة التحميل.',
+        'Salinan kitab offline (${_formatBytes(_vaultBytes)}) akan dihapus dari perangkat ini. Kitab yang sudah dimiliki tetap aman di akun Anda dan bisa diunduh ulang kapan saja.',
+        'Downloaded book copies (${_formatBytes(_vaultBytes)}) will be removed from this device. Your library stays safe in your account and can be re-downloaded anytime.',
+        'ستُحذف النسخ المحمّلة من هذا الجهاز مع بقاء كتبك محفوظة في حسابك لإعادة تحميلها في أي وقت.',
       ),
       confirmLabel: Loc.pick('Hapus Cache', 'Clear Cache', 'مسح'),
     );
@@ -396,9 +396,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       AppSnackBar.show(
         context,
         message: Loc.pick(
-          'Berkas offline dihapus. Hak milik kitab tetap aman di akun.',
-          'Offline vault cleared safely.',
-          'تم مسح الملفات المحمّلة مع حفظ الحقوق.',
+          'Cache kitab offline berhasil dibersihkan.',
+          'Offline book cache cleared.',
+          'تم مسح ذاكرة الكتب المحمّلة.',
         ),
       );
     }
@@ -445,9 +445,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               else if (_devices.isEmpty)
                 Text(
                   Loc.pick(
-                    'Perangkat terdaftar otomatis saat Anda mengunduh atau membuka kitab terenkripsi.',
-                    'Devices register automatically when opening encrypted books.',
-                    'تُسجَّل الأجهزة تلقائيًا عند فتح الكتب المشفّرة.',
+                    'Perangkat terdaftar otomatis saat Anda membuka kitab di akun ini.',
+                    'Devices register automatically when you open books on this account.',
+                    'يُضاف الجهاز تلقائيًا عند فتح الكتب من هذا الحساب.',
                   ),
                   style: OTTypography.body(color: secondary),
                 )
@@ -640,9 +640,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: OTSpacing.sm),
               Text(
                 Loc.pick(
-                  'Maktabah Digital Fikih Tahawwulat berisi $_totalBooksCount kitab otentik dengan pencarian terindeks, daftar isi terverifikasi, dan arsip catatan terenkripsi.',
-                  'Digital Fiqh al-Tahawwulat Maktabah featuring $_totalBooksCount curated volumes with encrypted offline vault search and verified TOC.',
-                  'مكتبة فقه التحولات الرقمية وتضم $_totalBooksCount كتابًا موثّقًا بالبحث المعمّى والفهارس المحقّقة.',
+                  'Maktabah Fikih Tahawwulat menghimpun $_totalBooksCount kitab lengkap dengan pencarian kata yang cepat, daftar isi yang rapi, serta catatan bacaan pribadi.',
+                  'Maktabah Fiqh al-Tahawwulat brings together $_totalBooksCount books with fast search, structured tables of contents, and personal reading notes.',
+                  'تضم مكتبة فقه التحولات $_totalBooksCount كتابًا مع بحث نصّي سريع وفهارس مرتّبة وملاحظات شخصية للقراءة.',
                 ),
                 style: OTTypography.body(color: secondary),
               ),

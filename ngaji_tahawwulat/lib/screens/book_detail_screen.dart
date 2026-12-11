@@ -646,9 +646,9 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
           const SizedBox(height: OTSpacing.xs),
           Text(
             Loc.pick(
-              'Akses offline terenkripsi selamanya di hingga 3 perangkat.',
-              'Lifetime encrypted offline access on up to 3 devices.',
-              'وصول مشفّر أوفلاين مدى الحياة عبر ما يصل إلى ٣ أجهزة.',
+              'Sekali bayar untuk selamanya, bisa dibaca offline di hingga 3 perangkat.',
+              'One-time purchase with lifetime offline access on up to 3 devices.',
+              'شراء لمرة واحدة مدى الحياة، مع قراءة دون إنترنت عبر ٣ أجهزة.',
             ),
             textAlign: centered ? TextAlign.center : TextAlign.start,
             style: OTTypography.caption(color: secondary),

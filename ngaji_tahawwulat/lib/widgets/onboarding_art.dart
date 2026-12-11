@@ -367,12 +367,12 @@ class _OnboardingLivePaperArtState extends State<OnboardingLivePaperArt> {
     final options = [
       (
         ReaderPaperPreset.pureWhite,
-        Loc.pick('Murni', 'Pure', 'أبيض'),
+        Loc.pick('Putih', 'White', 'أبيض'),
         ReaderPaperTheme.pureWhite,
       ),
       (
         ReaderPaperPreset.shamwaCream,
-        Loc.pick('Shamwa', 'Shamwa', 'شموا'),
+        Loc.pick('Krem', 'Cream', 'دافئ'),
         ReaderPaperTheme.shamwaCream,
       ),
       (

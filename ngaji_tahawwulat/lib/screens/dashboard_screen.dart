@@ -367,7 +367,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                             ),
                       message: _filter == TahawwulatCatalogFilter.offline
                           ? Loc.pick(
-                              'Buka kitab mana saja untuk mengunduhnya ke brankas offline.',
+                              'Buka kitab mana saja untuk menyimpannya agar bisa dibaca tanpa internet.',
                               'Open any book to download it for offline reading.',
                               'افتح أي كتاب لحفظه للقراءة دون إنترنت.',
                             )

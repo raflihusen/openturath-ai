@@ -1579,17 +1579,17 @@ class ReaderSettingsSheet extends StatelessWidget {
                     ),
                     label: Text(switch (style.preset) {
                       ReaderPaperPreset.pureWhite =>
-                        Loc.pick('Putih Asli', 'Pure White', 'أبيض ناصع'),
+                        Loc.pick('Putih', 'White', 'أبيض'),
                       ReaderPaperPreset.softGray =>
-                        Loc.pick('Abu Lembut', 'Soft Gray', 'رمادي هادئ'),
+                        Loc.pick('Abu Teduh', 'Soft Gray', 'رمادي هادئ'),
                       ReaderPaperPreset.shamwaCream =>
-                        Loc.pick('Krim Shamwa', 'Shamwa Cream', 'شَمْوَا هادئ'),
+                        Loc.pick('Krem', 'Cream', 'دافئ'),
                       ReaderPaperPreset.warmSepia =>
-                        Loc.pick('Sepia Hangat', 'Warm Sepia', 'عاجي دافئ'),
+                        Loc.pick('Sepia', 'Sepia', 'عاجي'),
                       ReaderPaperPreset.smartDark =>
-                        Loc.pick('Malam Cerdas', 'Night Ink', 'الوضع الليلي'),
+                        Loc.pick('Malam', 'Night', 'ليلي'),
                       ReaderPaperPreset.oledBlack =>
-                        Loc.pick('Hitam OLED', 'OLED Black', 'أسود خالص'),
+                        Loc.pick('Hitam Pekat', 'OLED Black', 'أسود خالص'),
                     }),
                   ),
               ],

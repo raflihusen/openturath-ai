@@ -153,11 +153,11 @@ class _MaktabahShowcaseCanvasState extends State<MaktabahShowcaseCanvas>
       builder: (context, constraints) {
         final stageW = constraints.maxWidth;
         final stageH = constraints.maxHeight;
-        final colGap = OTSpacing.base;
+        const colGap = OTSpacing.base;
         final usableW = (stageW + 48).clamp(280.0, 960.0);
         final cardW = ((usableW - colGap * 2) / 3).clamp(112.0, 178.0);
         final cardH = cardW * 1.42;
-        final itemSpacing = OTSpacing.base;
+        const itemSpacing = OTSpacing.base;
         final itemPitch = cardH + itemSpacing;
 
         return ClipRect(

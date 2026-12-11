@@ -1779,9 +1779,9 @@ const copyCatalog = <String, List<String>>{
   "ui_5bcbc797a7": ["Lanjutkan", "Continue", "متابعة"],
   "ui_f0874594eb": ["Pembayaran", "Payment", "الدفع"],
   "ui_9218f901c4": [
-    "Koneksi terenkripsi",
-    "Encrypted connection",
-    "اتصال مشفر"
+    "Koneksi aman",
+    "Secure connection",
+    "اتصال آمن"
   ],
   "ui_1c93ce4af4": ["Muat ulang status", "Refresh status", "تحديث الحالة"],
   "ui_28654608b2": ["Alhamdulillah", "Alhamdulillah", "الحمد لله"],

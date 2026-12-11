@@ -65,9 +65,9 @@ class ReaderPaperStyle {
 abstract final class ReaderPaperTheme {
   static const ReaderPaperStyle pureWhite = ReaderPaperStyle(
     preset: ReaderPaperPreset.pureWhite,
-    labelId: 'Putih Asli',
-    labelEn: 'Pure White',
-    labelAr: 'أبيض ناصع',
+    labelId: 'Putih',
+    labelEn: 'White',
+    labelAr: 'أبيض',
     background: Color(0xFFFFFFFF),
     ink: Color(0xFF171717),
     secondaryInk: Color(0xFF555555),
@@ -97,9 +97,9 @@ abstract final class ReaderPaperTheme {
 
   static const ReaderPaperStyle shamwaCream = ReaderPaperStyle(
     preset: ReaderPaperPreset.shamwaCream,
-    labelId: 'Shamwa Krem',
-    labelEn: 'Warm Cream',
-    labelAr: 'شموا دافئ',
+    labelId: 'Krem',
+    labelEn: 'Cream',
+    labelAr: 'دافئ',
     background: Color(0xFFF5EEDB),
     ink: Color(0xFF1C1914),
     secondaryInk: Color(0xFF5F5648),
@@ -141,9 +141,9 @@ abstract final class ReaderPaperTheme {
   ///   R' = 0.254 + (-0.548)R + (-0.294)G + (0.044)B  (disesuaikan agar putih->#151515, hitam->#EBEBEB, marun->coral hangat)
   static const ReaderPaperStyle smartDark = ReaderPaperStyle(
     preset: ReaderPaperPreset.smartDark,
-    labelId: 'Malam Cerdas',
-    labelEn: 'Smart Dark',
-    labelAr: 'ليلي ذكي',
+    labelId: 'Malam',
+    labelEn: 'Night',
+    labelAr: 'ليلي',
     background: Color(0xFF151515),
     ink: Color(0xFFECECEC),
     secondaryInk: Color(0xFFB5B5B5),

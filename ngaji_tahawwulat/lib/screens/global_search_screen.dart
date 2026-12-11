@@ -547,26 +547,6 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                             style: OTTypography.captionMedium(color: primary),
                           ),
                         ),
-                        if (_usedServerVault || _usedOfflineSse)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: OTSpacing.sm,
-                              vertical: OTSpacing.xs,
-                            ),
-                            decoration: BoxDecoration(
-                              color: OTColors.surfaceSubtle(dark),
-                              borderRadius: OTRadius.chipBorder,
-                              border: Border.all(color: OTColors.borderSubtle(dark)),
-                            ),
-                            child: Text(
-                              _usedServerVault && _usedOfflineSse
-                                  ? 'FTS Vault + HMAC Offline'
-                                  : _usedServerVault
-                                      ? 'Server Vault'
-                                      : 'HMAC Offline',
-                              style: OTTypography.caption(color: secondary),
-                            ),
-                          ),
                       ],
                     ),
                   ),
@@ -596,9 +576,9 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                                   child: QuietStateView.empty(
                                     icon: Icons.manage_search_rounded,
                                     title: Loc.pick(
-                                      'Pencarian Terenkripsi Siap',
-                                      'Encrypted Search Ready',
-                                      'البحث المشفّر جاهز',
+                                      'Cari di Semua Kitab',
+                                      'Search All Books',
+                                      'ابحث في جميع الكتب',
                                     ),
                                     message: Loc.pick(
                                       'Ketik kata kunci di atas atau ketuk salah satu istilah populer.',

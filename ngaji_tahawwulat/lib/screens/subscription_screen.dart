@@ -160,18 +160,18 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               children: [
                 Text(
                   Loc.pick(
-                    'Perolehan Kitab Induk',
-                    'Exclusive Scholarly Edition',
-                    'اقتناء الإصدار العلمي الخاص',
+                    'Edisi Khusus Maktabah',
+                    'Special Library Edition',
+                    'الإصدار الخاص للمكتبة',
                   ),
                   style: OTTypography.editorialHero(color: primary),
                 ),
                 const SizedBox(height: OTSpacing.xs),
                 Text(
                   Loc.pick(
-                    'Sekali perolehan tanpa langganan bulanan, dilengkapi baca offline terenkripsi (sinkronisasi lisensi otomatis hingga 45 hari) lintas 3 perangkat.',
-                    'One-time purchase with encrypted offline reading (automatic 45-day license refresh) across up to 3 devices.',
-                    'اقتناء لمرة واحدة دون اشتراك شهري، مع قراءة أوفلاين مشفّرة (تحديث تلقائي للرخصة كل ٤٥ يومًا) على ٣ أجهزة.',
+                    'Sekali bayar untuk selamanya tanpa biaya bulanan. Bisa dibaca tanpa internet hingga di 3 perangkat.',
+                    'One-time purchase with lifetime access and offline reading on up to 3 devices.',
+                    'شراء لمرة واحدة مدى الحياة دون اشتراك شهري، مع قراءة دون إنترنت على ٣ أجهزة.',
                   ),
                   style: OTTypography.body(color: secondary),
                 ),

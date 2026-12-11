@@ -381,8 +381,8 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
           OtbookCrypto.zeroFill(cek);
           throw StateError(
             Loc.pick(
-              'Berkas kitab terenkripsi belum diunduh ke ruang simpan lokal.',
-              'Encrypted book file has not been downloaded to local storage.',
+              'Berkas kitab belum tersimpan di perangkat ini.',
+              'Book file has not been saved on this device yet.',
               'لم يتم تنزيل ملف الكتاب المشفر إلى التخزين المحلي بعد.',
             ),
           );
@@ -486,8 +486,8 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                 raw.contains('InvalidTag') ||
                 raw.contains('FormatException'))
             ? Loc.pick(
-                'Berkas terenkripsi di brankas lokal tidak cocok atau korup. Tekan tombol di bawah untuk memperbaiki salinan kitab.',
-                'Encrypted file in local vault is corrupted or mismatched. Tap below to repair.',
+                'Salinan kitab di perangkat ini tidak utuh atau perlu diperbarui. Tekan tombol di bawah untuk mengunduh ulang.',
+                'The local copy of this book appears incomplete. Tap below to re-download it.',
                 'الملف المشفّر في الخزنة تالف أو غير متطابق؛ اضغط أدناه للإصلاح.',
               )
             : raw;
@@ -1742,8 +1742,8 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                         title: widget.book.displayShortTitleId,
                         stages: [
                           Loc.pick(
-                            'Membuka brankas terenkripsi…',
-                            'Opening encrypted vault…',
+                            'Membuka halaman kitab…',
+                            'Opening book pages…',
                             'جارٍ فتح الخزينة المشفّرة…',
                           ),
                           Loc.pick(
@@ -1912,21 +1912,21 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                     ReaderPaperPreset.pureWhite,
                     ReaderPaperTheme.pureWhite.background,
                     ink,
-                    Loc.pick('Kertas Putih Asli', 'Pure White Paper', 'أبيض ناصع'),
+                    Loc.pick('Halaman Putih', 'White Page', 'صفحة بيضاء'),
                   ),
                   const SizedBox(width: OTSpacing.xs),
                   _buildPaperSwatchDot(
                     ReaderPaperPreset.shamwaCream,
                     ReaderPaperTheme.shamwaCream.background,
                     ink,
-                    Loc.pick('Kertas Shamwa', 'Warm Cream Paper', 'ورق شموا'),
+                    Loc.pick('Halaman Krem', 'Cream Page', 'صفحة دافئة'),
                   ),
                   const SizedBox(width: OTSpacing.xs),
                   _buildPaperSwatchDot(
                     ReaderPaperPreset.smartDark,
                     ReaderPaperTheme.smartDark.background,
                     ink,
-                    Loc.pick('Malam Cerdas', 'Night Paper', 'ورق ليلي'),
+                    Loc.pick('Mode Malam', 'Night Mode', 'الوضع الليلي'),
                   ),
                   const SizedBox(width: OTSpacing.xs),
                   IconButton(

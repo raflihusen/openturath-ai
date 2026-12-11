@@ -839,7 +839,7 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
           'اكتملت مراجعة اليوم',
         ),
         message: Loc.pick(
-          'Simpan markah atau catatan saat mutalaah agar muncul berkala dalam jadwal muraja\'ah harian.',
+          'Simpan markah atau catatan saat membaca agar muncul berkala dalam jadwal muraja\'ah harian.',
           'Bookmark or take notes while reading to feed your spaced-repetition queue.',
           'أضف علامات وملاحظات لتظهر في جدول المراجعة اليومي.',
         ),

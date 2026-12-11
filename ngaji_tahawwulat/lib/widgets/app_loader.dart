@@ -144,7 +144,7 @@ class _AppLoaderState extends State<AppLoader>
         return [
           customSub ?? 'Loading library catalog…',
           'Preparing book pages…',
-          'Checking offline vault…',
+          'Checking offline library…',
         ];
       case 'ar':
         return [
