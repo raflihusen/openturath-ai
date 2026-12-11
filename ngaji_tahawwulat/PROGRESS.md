@@ -62,16 +62,32 @@
    - **Sinkronisasi VPS (`43.156.83.60`):** Mengunggah `syarh_al_usus_v2.*`, memperbarui `maktabah.db` (termasuk pembungkusan ulang `wrapped_cek_b64` dengan KEK produksi VPS dan menghapus cache `user_forensic_editions` lama), memperbarui `1.198` baris `pages_fts` di `fts_vault.db`, men-deploy perbaikan backend Batch 1 (`api.py`, `db.py`, `community_courses.py`), serta menyetel harga uji coba sementara `syarh_al_usus` ke `1000` IDR.
 12. **Pembaruan Sampul *Al-Iqlid* (`al_iqlid`, 2026-12-11)**
    - Mengganti sampul `al_iqlid` dari gambar yang diunggah (`722×1024`, berlatar putih penuh dengan ilustrasi kunci antik) ke `ngaji_tahawwulat/assets/covers/al_iqlid.webp`, `ecosystem/openturath_maktabah/storage/books/al_iqlid/al_iqlid_v2_cover.webp`, dan VPS `/opt/openturath_maktabah/storage/books/al_iqlid/al_iqlid_v2_cover.webp`.
+13. **Perbaikan Fatal Pembayaran Midtrans, Desain Ulang Banner/RTL, Slider PDF, Login Animasi Maktabah & Audit Bahasa Alami (2026-12-11)**
+   - **Pembayaran Midtrans (`ecosystem/openturath_maktabah/app/config.py`, `app/midtrans.py`, `app/api.py`, `lib/widgets/payment_checkout_sheet.dart`):**
+     - Mengidentifikasi akar masalah *403 Forbidden* pada webhook Midtrans produksi (Midtrans MAP menandatangani webhook dengan `MIDTRANS_WEBHOOK_SERVER_KEY` berbeda dari `MIDTRANS_SERVER_KEY`). Menambahkan verifikasi multi-kunci (`verify_midtrans_signature_any`), menyalin `MIDTRANS_WEBHOOK_SERVER_KEY` ke `/opt/openturath_maktabah/.env` di VPS, serta menambahkan rekonsiliasi aktif ke API Status Midtrans (`/v2/{order_id}/status`) di `/api/v1/maktabah/payment/status` saat order masih `pending`.
+     - Merekoniliasi pesanan lunas `OTB-SYARHALUSU-FE632260` (`chenhuha135@gmail.com`) secara langsung di VPS sehingga `status = paid` dan hak akses `syarh_al_usus` aktif.
+     - Memperbaiki CSS checkout Snap (`payment_checkout_sheet.dart`) agar tidak lagi menggeser kartu ke kanan, menambahkan umpan balik `AppSnackBar` saat cek status manual, serta cek status akhir singkat saat tombol tutup (`X`) ditekan.
+   - **Banner Beranda & Simetri RTL Arab (`lib/screens/home_screen.dart`):**
+     - Memperbaiki arah gradien scrim (`AlignmentDirectional.centerStart` → `centerEnd`), membalik foto latar pencarian (`Transform.flip(flipX: isRtl)`), dan menyelaraskan panah korsel untuk bahasa Arab RTL (tidak ada lagi ruang kosong atau teks menimpa foto).
+     - Merombak panggung sampul kitab (`_EditorialStagePainter` + `_BannerArtworkStage`) dengan rak & lengkung arsitektural halus serta bayangan alas fisik yang membumi (bukan gambar sampul mengambang di atas foto latar).
+   - **Slider Bawah Pembaca PDF (`lib/screens/secure_book_reader_screen.dart`):**
+     - Merancang ulang bilah geser bawah: selalu menampilkan nama bab aktif, lencana halaman ringkas yang bisa diketuk untuk lompat halaman, gelembung pratinjau langsung (*floating scrub preview*) di atas slider saat digeser, angka batas awal/akhir (`1` di kanan, `$totalPages` di kiri), serta memperbaiki arah panah sebelumnya/berikutnya agar selaras penuh dengan arah baca kitab Arab (RTL).
+   - **Halaman Masuk & Animasi Maktabah (`lib/widgets/maktabah_showcase_canvas.dart`, `lib/screens/login_screen.dart`):**
+     - Mengganti kanvas statis dengan `MaktabahShowcaseCanvas` — dinding galeri 3 kolom (desktop) / 2 baris (mobile) berisi 18 sampul kitab asli yang mengalir berlawanan arah secara halus dengan cahaya ambient dan partikel lembut, serta mengganti metrik `AES-256 Brankas Aman` menjadi `3 Bahasa`.
+     - Menghapus `SegmentedButton` (`Masuk | Daftar`) dan tautan `"Punya Kode Akses?"`. Halaman default langsung ke **Masuk** dengan logo aplikasi, tautan natural 3 bahasa di bawah tombol (*"Belum punya akun? Buat akun"* / *"Don't have an account? Create account"* / *"ليس لديك حساب؟ إنشاء حساب"*), dan tombol *"Jelajahi tanpa akun"*.
+   - **Audit Bahasa Alami & Penghapusan "Shamwa" (`onboarding_copy.dart`, `onboarding_art.dart`, `reader_paper_theme.dart`, `reader_overlays.dart`, `secure_book_reader_screen.dart`, `global_search_screen.dart`, `profile_screen.dart`, `subscription_screen.dart`, `book_detail_screen.dart`, `dashboard_screen.dart`, `bookmark_screen.dart`, `app_loader.dart`, `copy_catalog.dart`):**
+     - Menghapus seluruh kata `"Shamwa"`, `"Malam Cerdas"`, `"Putih Asli"`, `"FTS Vault + HMAC Offline"`, `"Pencarian Terenkripsi Siap"`, `"Brankas Terenkripsi"`, `"terkurasi"`, `"terkalibrasi"`, `"ala Apple Books"`, dan jargon sistem lainnya ke bahasa Indonesia, Inggris, dan Arab yang hangat serta alami.
 
 ---
 
 ## 3. Status Terverifikasi Saat Ini
 - **Backend Python (`ecosystem/openturath_maktabah` — 2026-12-11):**
-  - `uv run --with pytest pytest -v`: **19 passed** (0 failed).
+  - `uv run --with pytest pytest -v`: **20 passed** (0 failed), termasuk `test_midtrans_webhook_secondary_signer_key_and_active_reconcile`.
+  - **VPS Produksi (`43.156.83.60`):** `openturath-maktabah.service` aktif (`2` kunci webhook termuat, `/api/v1/maktabah/health` OK, pesanan `OTB-SYARHALUSU-FE632260` lunas & `syarh_al_usus` aktif). *Catatan: harga `syarh_al_usus` di VPS masih disetel ke Rp 1.000 untuk pengujian — wajib dikembalikan ke Rp 99.000 sebelum rilis publik.*
 - **Analisis Statis & Uji Flutter (`ngaji_tahawwulat` — 2026-12-11):**
   - `flutter analyze`: **No issues found!**
-  - `test/otbook_vault_and_security_test.dart` + `test/scholar_workspace_test.dart`: **28 passed** (0 failed).
-  - *Catatan 2 test screen pra-ada di `test/ngaji_tahawwulat_screens_test.dart` (`BookCatalogScreen` baris 69 & `BookDetailScreen` baris 90):* gagal sejak sebelum Batch 1 karena perubahan desain sebelumnya, dan dibiarkan apa adanya dalam audit Batch 1.
+  - `design_token_guard_test.dart`, `onboarding_screen_test.dart`, `otbook_vault_and_security_test.dart`, `scholar_workspace_test.dart`, `design_system_test.dart`, serta tes `LoginScreen` & `ReaderSettingsSheet`: **seluruhnya LULUS (0 gagal)**.
+  - *Catatan 2 test screen pra-ada di `test/ngaji_tahawwulat_screens_test.dart` (`BookCatalogScreen` baris 69 & `BookDetailScreen` baris 90):* masih pra-ada sejak sebelum Batch 1.
 - **Build Lokal Berhasil (Tersimpan di `ngaji_tahawwulat/dist/`):**
   - `Maktabah_Tahawwulat_Android.apk` (`259M`, SHA-256: `a802a7366c09b448ed246e7cb51e1417ecc5ceb83f510893d81471507c63131a`)
   - `Maktabah_Tahawwulat_macOS.dmg` (`215M`, SHA-256: `0a5e8bc37a09ce1664c5f5e77067d6b2eac766790d03f30f870d698c9ce6b787`)

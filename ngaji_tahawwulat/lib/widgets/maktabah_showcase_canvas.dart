@@ -173,7 +173,7 @@ class _MaktabahShowcaseCanvasState extends State<MaktabahShowcaseCanvas>
                   for (var colIdx = 0;
                       colIdx < _desktopColumns.length;
                       colIdx++) ...[
-                    if (colIdx > 0) SizedBox(width: colGap),
+                    if (colIdx > 0) const SizedBox(width: colGap),
                     _DriftingBookColumn(
                       bookIds: _desktopColumns[colIdx],
                       cardW: cardW,
@@ -196,29 +196,33 @@ class _MaktabahShowcaseCanvasState extends State<MaktabahShowcaseCanvas>
   }
 
   Widget _buildMobileMarquee(double t) {
-    const cardW = 68.0;
-    const cardH = 96.0;
+    const cardW = 58.0;
+    const cardH = 82.0;
     const gap = OTSpacing.sm;
 
     return ClipRect(
-      child: Transform.rotate(
-        angle: -0.04,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            for (var rowIdx = 0; rowIdx < _mobileRows.length; rowIdx++) ...[
-              if (rowIdx > 0) const SizedBox(height: gap),
-              _DriftingBookRow(
-                bookIds: _mobileRows[rowIdx],
-                cardW: cardW,
-                cardH: cardH,
-                spacing: gap,
-                phase: t,
-                reverse: rowIdx == 1,
-                phaseOffset: rowIdx * 0.33,
-              ),
+      child: OverflowBox(
+        maxHeight: cardH * 2 + gap + 32,
+        child: Transform.rotate(
+          angle: -0.04,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var rowIdx = 0; rowIdx < _mobileRows.length; rowIdx++) ...[
+                if (rowIdx > 0) const SizedBox(height: gap),
+                _DriftingBookRow(
+                  bookIds: _mobileRows[rowIdx],
+                  cardW: cardW,
+                  cardH: cardH,
+                  spacing: gap,
+                  phase: t,
+                  reverse: rowIdx == 1,
+                  phaseOffset: rowIdx * 0.33,
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

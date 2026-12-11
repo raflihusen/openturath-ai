@@ -50,6 +50,7 @@ void main() {
     expect(find.text('Punya Kode Akses?'), findsNothing);
     expect(find.text('Kode Email OTP'), findsNothing);
 
+    await tester.ensureVisible(find.text('Buat akun'));
     await tester.tap(find.text('Buat akun'));
     await tester.pumpAndSettle();
     expect(find.text('Daftar Sekarang'), findsOneWidget);
@@ -191,7 +192,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Malam Cerdas'));
+    await tester.tap(find.text('Malam'));
     await tester.pumpAndSettle();
     expect(prefs.paperPreset, ReaderPaperPreset.smartDark);
 

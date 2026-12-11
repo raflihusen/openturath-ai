@@ -2308,13 +2308,6 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                     if (_jumpBackPdfPage != null) ...[
                       const SizedBox(width: OTSpacing.xs),
                       TextButton.icon(
-                        style: TextButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: OTSpacing.sm,
-                            vertical: OTSpacing.xxs,
-                          ),
-                        ),
                         onPressed: () {
                           final back = _jumpBackPdfPage!;
                           setState(() => _jumpBackPdfPage = null);

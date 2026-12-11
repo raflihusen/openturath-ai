@@ -761,12 +761,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               TextButton(
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: OTSpacing.xs,
-                  ),
-                ),
                 onPressed: (_sending || _verifying) ? null : _toggleAuthFlow,
                 child: Text(
                   _authFlow == _AuthFlow.signIn
