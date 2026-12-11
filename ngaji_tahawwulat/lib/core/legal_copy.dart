@@ -35,11 +35,11 @@ abstract final class LegalCopy {
   static const aboutAppTagline = 'Khazanah Kitab Fikih Tahawwulat Digital';
 
   static const aboutAppParagraph1 =
-      'Maktabah Fikih Tahawwulat menyajikan koleksi terpadu 44 kitab karya al-Habib Abu Bakr al-Adni bin Ali al-Masyhur beserta syarah, risalah, dan marsadnya dalam brankas digital terenkripsi. '
-      'Pembaca dapat menelusuri daftar isi terstruktur, melakukan pencarian frasa persis ala maktabah syamilah di seluruh kitab maupun per kitab, serta menyimpan penanda halaman dan catatan mutalaah.';
+      'Maktabah Fikih Tahawwulat menyajikan koleksi lengkap kitab-kitab karya al-Habib Abu Bakr al-Adni bin Ali al-Masyhur beserta syarah, risalah, dan marsadnya dalam satu aplikasi baca yang tenang dan rapi. '
+      'Pembaca dapat menelusuri daftar isi terstruktur, melakukan pencarian frasa persis di seluruh kitab maupun per kitab, serta menyimpan penanda halaman dan catatan bacaan pribadi.';
 
   static const aboutAppParagraph2 =
-      'Empat puluh tiga kitab tersedia gratis dan siap dibaca secara offline setelah terpasang, sementara kitab induk berbayar dilindungi lisensi perangkat dan enkripsi berkas. '
+      'Seluruh kitab dasar tersedia gratis dan siap dibaca secara offline setelah terpasang, sementara kitab edisi khusus berbayar dilindungi lisensi akun hingga di 3 perangkat. '
       'Rujukan ilmiah dalam kitab tetap perlu dipelajari bersama guru dan ulama yang berkompeten untuk memahami konteks, sanad keilmuan, serta penerapannya secara tepat.';
 
   // ── Bab 1: Ketentuan Layanan (Terms of Service) — 23 Pasal ────
@@ -83,7 +83,7 @@ abstract final class LegalCopy {
       id: 'terms_05',
       title: '5. Akses Gratis, Pembelian Eksklusif, dan Aktivasi',
       content:
-          'Sebanyak 43 kitab dalam katalog tersedia secara gratis tanpa biaya langganan, sedangkan kitab induk eksklusif seperti Syarh al-Usus wa al-Munthalaqat memerlukan pembelian satu kali atau aktivasi kode akses resmi.\n\n'
+          'Seluruh kitab dasar dalam katalog tersedia secara gratis tanpa biaya langganan, sedangkan kitab induk eksklusif seperti Syarh al-Usus wa al-Munthalaqat memerlukan pembelian satu kali atau aktivasi kode akses resmi.\n\n'
           'Tidak ada penagihan otomatis berulang (no auto-debit) pada pembelian kitab. Harga dan cakupan kitab ditampilkan secara transparan sebelum Anda melakukan pembayaran melalui Midtrans atau menukarkan kode akses.',
     ),
     LegalSection(

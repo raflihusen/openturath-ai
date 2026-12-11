@@ -190,7 +190,7 @@ class _MorphingGridListPainter extends CustomPainter {
     }
 
     // Baris 2: kotak kiri-bawah naik ke tengah & memanjang jadi bilah tengah
-    final r2Left = 0.5;
+    const r2Left = 0.5;
     final r2Top = ui.lerpDouble(h * 0.54, (h - 2.6) / 2, p)!;
     final r2W = ui.lerpDouble(w * 0.42, w - 1.0, p)!;
     final r2H = ui.lerpDouble(h * 0.42, 2.6, p)!;

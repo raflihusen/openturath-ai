@@ -56,7 +56,7 @@ void main() {
     expect(find.text('Daftar Sekarang'), findsOneWidget);
   });
 
-  testWidgets('BookCatalogScreen renders centered short titles & 4 filters without store promo pills',
+  testWidgets('BookCatalogScreen renders centered short titles, 4 filters & Grid/List toggle',
       (tester) async {
     await tester.pumpWidget(wrap(const BookCatalogScreen()));
     await tester.pumpAndSettle();
@@ -68,11 +68,16 @@ void main() {
     expect(find.text('Offline'), findsOneWidget);
     expect(find.text('Eksklusif'), findsOneWidget);
     expect(find.text('Terjemahan'), findsOneWidget);
-    expect(find.text('◆ EKSKLUSIF'), findsNothing);
+    expect(find.text('◆ EKSKLUSIF'), findsOneWidget);
     expect(find.text('EKSKLUSIF · ٣٩ درسًا'), findsNothing);
+    expect(find.text('Grid'), findsOneWidget);
+
+    await tester.tap(find.text('Grid'));
+    await tester.pumpAndSettle();
+    expect(find.text('Daftar'), findsOneWidget);
   });
 
-  testWidgets('BookDetailScreen shows OpenTurath AI stat strip, structured facts card, aligned titles & sample 30p',
+  testWidgets('BookDetailScreen shows OpenTurath AI stat strip, honest facts card, aligned titles & sample 30p',
       (tester) async {
     tester.view.physicalSize = const Size(1280, 860);
     tester.view.devicePixelRatio = 1.0;
@@ -89,11 +94,13 @@ void main() {
     final arTitleFinder = find.text('شرح الأسس والمنطلقات');
     expect(arTitleFinder, findsOneWidget);
     final arTitleWidget = tester.widget<Text>(arTitleFinder);
-    expect(arTitleWidget.textAlign, equals(TextAlign.left));
+    expect(arTitleWidget.textAlign, equals(TextAlign.start));
 
     expect(find.text('1207'), findsOneWidget);
     expect(find.text('Data Kitab & Cetakan'), findsOneWidget);
-    expect(find.text('Penerbit'), findsOneWidget);
+    expect(find.text('Pentahqiq'), findsOneWidget);
+    expect(find.text('رفلي حسين'), findsAtLeastNWidgets(1));
+    expect(find.text('مكتبة التراث المفتوح'), findsNothing);
     final verticalScroll = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(
       find.text('Sampel (30 Hal.)'),
@@ -695,14 +702,20 @@ void main() {
   });
 
   testWidgets(
-      'SubscriptionScreen shows polished Kitab Eksklusif copy without hardcoded schema/index counts',
+      'SubscriptionScreen separates Offline Books and Maktabah Pro Coming Soon cleanly',
       (tester) async {
     await tester.pumpWidget(wrap(const SubscriptionScreen()));
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('Kitab Eksklusif'), findsOneWidget);
+    expect(find.text('Kitab & Langganan'), findsOneWidget);
+    expect(find.text('Beli Kitab Offline'), findsOneWidget);
+    expect(find.text('Maktabah Pro · Segera'), findsOneWidget);
     expect(find.textContaining('11 skema'), findsNothing);
     expect(find.textContaining('5 indeks'), findsNothing);
+
+    await tester.tap(find.text('Maktabah Pro · Segera'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Tahqiq'), findsAtLeastNWidgets(1));
   });
 
   testWidgets(
