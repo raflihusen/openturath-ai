@@ -113,6 +113,11 @@
    - **Skrip Pengemas OTA (`ecosystem/openturath_maktabah/cli/publish_ota_books.py`):** Mengemas 12 kitab prosa inti baru (*Al-Khuruj min ad-Da'irah al-Hamra'*, *Ushul ad-Din al-Arba'ah*, *Tafsir Surat al-Kahfi*, *Lama'at*, *Ighatsah ash-Sharikh*, *Nubdzah an-Nubdzah*, *Nubdzah Ta'rifiyyah*, *Hamisyat*, *Ahlul Bait an-Nabawi*, *Taudhih al-Ma'alim*, *Fiqh ad-Da'wah al-Mu'ashirah*, dan *Siyahah Nafsiyyah*) menjadi kontainer `.otbook` v2 terenkripsi + sampul WebP + TOC + indeks FTS5 tanpa menambah ukuran bundel APK/DMG.
    - **Sinkronisasi VPS (`43.156.83.60`):** Mengunggah 12 kitab OTA baru + 4 kitab Fahrasah terbaru, membungkus CEK dengan `MAKTABAH_KEK_B64` produksi, mengimpor indeks ke `fts_vault.db`, dan memverifikasi live `/api/v1/maktabah/catalog` (**56 kitab aktif**) & `/books/usul_al_din/free-package` (`success: True`, `has_key: True`). Status `syarh_al_usus` (`price_idr = 1000`, `editor_ar = 'رفلي حسين'`, `publisher_ar = ''`) tetap terjaga utuh.
    - **Backup Harian Otomatis VPS:** Memasang `/usr/local/bin/backup-maktabah-db.sh` & `/etc/cron.d/openturath-maktabah-backup` (03:15 UTC setiap hari, hot-backup `sqlite3.backup()` terkompresi + salinan `.env` `chmod 600` di `/var/backups/openturath_maktabah/`, retensi 14 hari) dan memverifikasi arsip backup perdana.
+21. **Pembangunan Website Khusus Maktabah Fikih Tahawwulat (`ngaji_tahawwulat/website/`) (2026-12-12)**
+   - **Terisolasi Total dari OpenTurath AI:** Dibangun dari nol di `ngaji_tahawwulat/website/` tanpa menyentuh `website/redesign-v7/`, mewarisi DNA desain monokrom editorial OpenTurath dengan CSS berbasis token semantik (`tokens.css` + `main.css`, tanpa patch override, seluruh kontras terverifikasi WCAG AA+ `6.51:1` sampai `19.06:1` di mode Terang & Gelap Obsidian).
+   - **Pipeline Data Nyata (`scripts/sync_data.py` & `scripts/build.py`):** Menyinkronkan **56 kitab lengkap** (44 bawaan + 12 OTA dari VPS), **56 sampul `.webp` asli**, **56 berkas Fahrasah lazy-loaded**, **852 entri indeks pencarian Arab ternormalisasi/Latin**, 4 halaman bacaan gratis asli *Al-Usus wa al-Munthalaqat* (hal. 14–17), font `.woff2` self-hosted (Scheherazade New 191 KB & Cairo 188 KB), serta kartu Open Graph `og-share.png` (1200×630).
+   - **15 Halaman Statis (5 Halaman × 3 Bahasa `ID / EN / AR RTL`):** `index.html`, `katalog.html` (56 kitab + filter 6 seri asli + tombol bulat FLIP PowerPoint Morph Grid↔List + Laci Detail & Fahrasah lazy-load), `syarh-pro.html`, `unduh.html` (`releases.json`, salin SHA-256, modal panduan keamanan pasca-unduh per OS termasuk `xattr`), dan `legal.html` (sinkron dengan `legal_copy.dart` v2.0).
+   - **Verifikasi Browser:** Lolos uji klik menyeluruh di Desktop (`1366x900`), Mobile (`390x844`), Light/Dark Mode, serta `/ar/index.html` RTL (0 gambar 404, 0 em dash, mobile header rapi di dalam viewport).
 
 ---
 
@@ -128,6 +133,8 @@
   - `Maktabah_Tahawwulat_macOS.dmg` (`213M`, SHA-256: `c88df3fbd0983c473a8c610a2d51848e329bf60075680863d2be0f61ce35149c`)
   - `SHA256SUMS.txt`
 - **Aplikasi macOS Terpasang:** `/Applications/Maktabah Fikih Tahawwulat.app` sudah diperbarui (`268.8 MB`).
+- **Website Khusus Maktabah (`ngaji_tahawwulat/website/site/` — 2026-12-12):**
+  - 15 halaman statis (`id/`, `en/`, `ar/` × 5 halaman) siap deploy (subdomain menunggu keputusan pengguna), pratinjau lokal terverifikasi di browser (`0` broken image, `0` em dash, WCAG AA+ Light/Dark, mobile `390px` rapi).
 
 ---
 
