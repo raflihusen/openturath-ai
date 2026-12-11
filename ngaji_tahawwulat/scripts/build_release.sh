@@ -61,8 +61,8 @@ if [ "$SKIP_TESTS" -eq 0 ]; then
 fi
 
 if [ "$BUILD_APK" -eq 1 ]; then
-  echo "==> Membangun Android APK (Direct Release Website)"
-  flutter build apk --release --obfuscate --split-debug-info=build/symbols/android ${DART_DEFINES[@]+"${DART_DEFINES[@]}"}
+  echo "==> Membangun Android APK arm64-v8a (Direct Release Website)"
+  flutter build apk --release --target-platform android-arm64 --obfuscate --split-debug-info=build/symbols/android ${DART_DEFINES[@]+"${DART_DEFINES[@]}"}
   apk_src="$project_root/build/app/outputs/flutter-apk/app-release.apk"
   test -f "$apk_src"
   cp -f "$apk_src" "$dist_dir/Maktabah_Tahawwulat_Android.apk"

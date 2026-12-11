@@ -92,6 +92,9 @@
 16. **Penggantian Animasi Grid ↔ Daftar ke PowerPoint Morph (*Magic Move*) Sejati (`lib/widgets/centered_catalog_grid.dart`, 2026-12-11)**
    - **Per-Element Geometry Morph (`_CardGeometrySnapshot`, `_MorphItemSpec`, `_MorphCardShell`):** Mengganti animasi ledakan 3D menjadi PowerPoint Morph sejati (`620ms`, kurva `Cubic(0.32, 0.0, 0.14, 1.0)` dengan *stagger* halus `0..140ms`): bingkai kartu mengubah ukuran geometri aslinya (`Rect.lerp` tanpa distorsi/gepeng, garis tepi tetap `1px` tajam, elevasi lembut saat melayang), sampul `BookCoverFrame` diukur presisi lewat `MatrixUtils.transformRect` dan meluncur bebas dari `Rect` lama ke `Rect` baru dalam Z-order berpasangan tepat di atas bingkainya, teks melakukan *cross-morph* 2 tahap tanpa *re-wrap* di tengah jalan, serta *hold-frame* 1 frame sehingga bebas kedip (*0-frame flash*).
    - **Ikon Sakelar Morph Halus (`_MorphingGridListPainter`):** Menyelaraskan ikon 4 kotak ↔ 3 baris agar ikut melakukan morph tenang dan presisi (`460ms`, kurva `Cubic(0.32, 0.0, 0.14, 1.0)`) tanpa jitter/ledakan.
+17. **Penghapusan Pil "Milik Anda" & Paket APK Ringan `arm64-v8a` (2026-12-11)**
+   - **Kartu Kitab Eksklusif Milik Pengguna (`lib/widgets/centered_catalog_grid.dart`):** Menghapus pil `"Milik Anda · Siap Baca"` (Grid) dan `"Milik Anda"` (Daftar); kitab eksklusif yang sudah dimiliki kini tampil bersih seperti kitab lainnya (jumlah halaman/progres baca & chevron) sambil tetap mempertahankan pembedaan halus (bingkai aksen `1.6px`, permukaan `primaryContainer`, pita `◆ EKSKLUSIF`, dan tinta status lebih tegas).
+   - **Build APK Khusus Perangkat Modern (`scripts/build_release.sh`):** Menambahkan `--target-platform android-arm64` agar APK rilis hanya menyertakan biner native `arm64-v8a` (tanpa ABI lama `armeabi-v7a` / `x86_64`) sehingga ukuran berkas jauh lebih ringan.
 
 ---
 

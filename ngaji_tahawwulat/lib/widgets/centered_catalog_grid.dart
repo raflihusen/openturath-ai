@@ -1221,25 +1221,21 @@ class _EditorialBookListCardState extends State<_EditorialBookListCard> {
                   ),
                 ),
                 const SizedBox(width: OTSpacing.sm),
-                if (isExclusive)
+                if (isExclusive && !widget.isOwned)
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: OTSpacing.md,
                       vertical: OTSpacing.xs,
                     ),
                     decoration: BoxDecoration(
-                      color: widget.isOwned
-                          ? OTColors.surface(dark)
-                          : OTColors.accent(dark),
+                      color: OTColors.accent(dark),
                       borderRadius: OTRadius.chipBorder,
                       border: Border.all(color: OTColors.borderStrong(dark)),
                     ),
                     child: Text(
-                      widget.isOwned
-                          ? Loc.pick('Milik Anda', 'Owned', 'مملوك')
-                          : ProductPricing.formatLocalPrice(book.priceIdr),
+                      ProductPricing.formatLocalPrice(book.priceIdr),
                       style: OTTypography.captionMedium(
-                        color: widget.isOwned ? ink : OTColors.onAccent(dark),
+                        color: OTColors.onAccent(dark),
                       ),
                     ),
                   )
@@ -1249,7 +1245,7 @@ class _EditorialBookListCardState extends State<_EditorialBookListCard> {
                         ? Icons.chevron_left_rounded
                         : Icons.chevron_right_rounded,
                     size: 20,
-                    color: muted,
+                    color: isExclusive ? ink : muted,
                   ),
               ],
             ),
@@ -1440,36 +1436,28 @@ class _CenteredBookGridCardState extends State<_CenteredBookGridCard> {
                   style: OTTypography.cardTitle(color: ink),
                 ),
                 const SizedBox(height: OTSpacing.sm),
-                if (isExclusive)
+                if (isExclusive && !widget.isOwned)
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: OTSpacing.md,
                       vertical: OTSpacing.xs,
                     ),
                     decoration: BoxDecoration(
-                      color: widget.isOwned
-                          ? OTColors.surface(dark)
-                          : OTColors.accent(dark),
+                      color: OTColors.accent(dark),
                       borderRadius: OTRadius.chipBorder,
                       border: Border.all(color: OTColors.borderStrong(dark)),
                     ),
                     child: Text(
-                      widget.isOwned
-                          ? Loc.pick(
-                              'Milik Anda · Siap Baca',
-                              'Owned · Ready',
-                              'مملوك · جاهز',
-                            )
-                          : Loc.pick(
-                              '${ProductPricing.formatLocalPrice(book.priceIdr)} · ${book.pageCount} hal',
-                              '${ProductPricing.formatLocalPrice(book.priceIdr)} · ${book.pageCount} pp',
-                              '${ProductPricing.formatLocalPrice(book.priceIdr)} · ${toArabicIndicDigits(book.pageCount)} ص',
-                            ),
+                      Loc.pick(
+                        '${ProductPricing.formatLocalPrice(book.priceIdr)} · ${book.pageCount} hal',
+                        '${ProductPricing.formatLocalPrice(book.priceIdr)} · ${book.pageCount} pp',
+                        '${ProductPricing.formatLocalPrice(book.priceIdr)} · ${toArabicIndicDigits(book.pageCount)} ص',
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
                       style: OTTypography.captionMedium(
-                        color: widget.isOwned ? ink : OTColors.onAccent(dark),
+                        color: OTColors.onAccent(dark),
                       ),
                     ),
                   )
@@ -1488,7 +1476,7 @@ class _CenteredBookGridCardState extends State<_CenteredBookGridCard> {
                         Icon(
                           Icons.offline_pin_outlined,
                           size: 13,
-                          color: muted,
+                          color: isExclusive ? ink : muted,
                         ),
                         const SizedBox(width: OTSpacing.xs),
                       ],
@@ -1507,7 +1495,9 @@ class _CenteredBookGridCardState extends State<_CenteredBookGridCard> {
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
                           style: OTTypography.caption(
-                            color: widget.isCompleted ? ink : muted,
+                            color: (widget.isCompleted || isExclusive)
+                                ? ink
+                                : muted,
                           ),
                         ),
                       ),
