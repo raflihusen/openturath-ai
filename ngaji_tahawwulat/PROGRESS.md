@@ -106,8 +106,8 @@
   - `flutter analyze`: **No issues found!**
   - Seluruh unit & widget test (`design_token_guard_test`, `design_system_test`, `onboarding_screen_test`, `otbook_vault_and_security_test`, `scholar_workspace_test`, `legal_policy_test`, `ngaji_tahawwulat_screens_test`, dll.): **100% LULUS (0 gagal)**, termasuk 2 tes pra-ada yang kini sudah diselaraskan & hijau.
 - **Build Lokal Berhasil (Tersimpan di `ngaji_tahawwulat/dist/`):**
-  - `Maktabah_Tahawwulat_Android.apk` (`259M`, SHA-256: `a802a7366c09b448ed246e7cb51e1417ecc5ceb83f510893d81471507c63131a`)
-  - `Maktabah_Tahawwulat_macOS.dmg` (`213M`, SHA-256: `32821ed727e25dfaac865cebfbfd858958f225e40be9ec51faaf8925033cfa6b`)
+  - `Maktabah_Tahawwulat_Android.apk` (`220M`, `arm64-v8a`, SHA-256: `7462a46fbe0e86dc550bacdf1d531e49acbf5db94f6aa976294e1dfe2bc42963`)
+  - `Maktabah_Tahawwulat_macOS.dmg` (`213M`, SHA-256: `b75e628c0f264a5c6876382bf1f6af48341140b82f48c16966a2bd4a1c31bb63`)
   - `SHA256SUMS.txt`
 - **Aplikasi macOS Terpasang:** `/Applications/Maktabah Fikih Tahawwulat.app` sudah diperbarui (`268.8 MB`).
 
