@@ -60,6 +60,8 @@
 11. **Pembaruan Nuskah Final Revisi *Syarh al-Usus* (`Dec 10 20:43`) ke Lokal & VPS (2026-12-11)**
    - **Packaging Ulang (`pack_all_tahawwulat.py --book-id syarh_al_usus --force --overwrite-covers --register-db --sync-flutter`):** Mengemas ulang dari `/Users/apple/Downloads/Syarh_al-Usus_Darul_Minhaj_Final/شرح_الأسس_والمنطلقات_كامل_مع_الغلاف.pdf` (`Dec 10 20:43`), `شرح_الأسس_والمنطلقات_محقق.md` (`Dec 10 20:43`), dan `غلاف_أمامي_شرح_الأسس_والمنطلقات_300DPI.png` menjadi `syarh_al_usus_v2.otbook` (`22.109.868` bytes, SHA-256 `a15060ae99ee907b74b85decac32b2a0486b2e9ea990719b85676c75fb151763`, `1.207` hal, `1.109` TOC, `1.198` halaman terindeks FTS).
    - **Sinkronisasi VPS (`43.156.83.60`):** Mengunggah `syarh_al_usus_v2.*`, memperbarui `maktabah.db` (termasuk pembungkusan ulang `wrapped_cek_b64` dengan KEK produksi VPS dan menghapus cache `user_forensic_editions` lama), memperbarui `1.198` baris `pages_fts` di `fts_vault.db`, men-deploy perbaikan backend Batch 1 (`api.py`, `db.py`, `community_courses.py`), serta menyetel harga uji coba sementara `syarh_al_usus` ke `1000` IDR.
+12. **Pembaruan Sampul *Al-Iqlid* (`al_iqlid`, 2026-12-11)**
+   - Mengganti sampul `al_iqlid` dari gambar yang diunggah (`722×1024`, berlatar putih penuh dengan ilustrasi kunci antik) ke `ngaji_tahawwulat/assets/covers/al_iqlid.webp`, `ecosystem/openturath_maktabah/storage/books/al_iqlid/al_iqlid_v2_cover.webp`, dan VPS `/opt/openturath_maktabah/storage/books/al_iqlid/al_iqlid_v2_cover.webp`.
 
 ---
 
