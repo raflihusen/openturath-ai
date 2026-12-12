@@ -123,6 +123,10 @@
    - **Aksesibilitas WCAG 2.2 & RTL (`main.css`, `app.js`, `i18n_*.json`):** Menambahkan `scroll-padding-block-start: 92px` (WCAG 2.4.11), focus-trap native `inert` pada `<header>`/`<main>`/`<footer>` saat Laci Fahrasah atau Modal Panduan terbuka (WCAG 2.4.3), navigasi panah `ArrowLeft`/`ArrowRight`/`Home`/`End` sadar RTL + roving `tabindex` pada Tablist Pratinjau, lokalisasi 100% `aria-label` di ID/EN/AR, serta perbaikan spesifisitas CSS `html[dir="rtl"] .drawer.open` agar Laci Fahrasah tampil penuh di halaman Arab.
    - **UI Polish, Motion & Tipografi (`tokens.css`, `main.css`, `app.js`):** Membungkus 21 aturan `:hover` dalam `@media (hover: hover)`, menambahkan `overscroll-behavior: contain`, radius konsentris kartu kitab (`28px` luar / `12px` dalam desktop; `18px` / `6px` mobile), reflow bersih `320px` (`.hero-facts` & `.syarh-stats` jadi 2+1), supresi transisi 1 frame `.theme-switching` saat ganti tema, FLIP Morph `transformOrigin` sadar RTL + `will-change` dinamis, penyeragaman kata kerja `"Lihat Daftar Isi"`, `tabular-nums`, `text-wrap: pretty`, `::selection` monokrom, elipsis tipografis `…`, dan `@media (forced-colors: active)`.
    - **Verifikasi Browser Pasca-Perbaikan:** Lulus 100% di `id/unduh.html` (0 tautan `openturath-ai`, `<details class="verify-box">` aktif, `inert` aktif/lepas), `id/syarh-pro.html` (1 `<h1>` kontras tinggi dalam `.inv`), `id/index.html` `320×640` (0 horizontal overflow, grid 2+1, `ArrowRight` mengganti tab), dan `ar/katalog.html` (Laci Fahrasah RTL tampil `x:0, 520×900`, `inert` aktif lalu lepas saat `Escape`).
+23. **Video Promosi Vertikal `9:16` Maktabah Fikih Tahawwulat (`ngaji_tahawwulat/promo_video/`) (2026-12-12)**
+   - **Generator Deterministik (`build_promo.py`, `promo.html`, `render.py`):** Membangun komposisi video HTML deterministik berbasis `window.seek(t)` (`1080×1920`, 20 detik, 30 fps) dengan font `.woff2` ter-embed (*Google Sans Flex*, *Scheherazade New*, *Cairo*) dan 8 sampul kitab `.webp` asli dalam bahasa visual *Monochrome Editorial*.
+   - **Struktur 6 Adegan Aman TikTok/Reels/Shorts:** Pembukaan Lengkungan Mihrab & Logo (`56 Kitab. Satu Ruang Baca.`), Parade 5 Sampul Nyata + Statistik (`44`, `+12`, `6`), Simulasi 4 Tema Kertas Reader (*Putih · Krem · Sepia · Malam*), Pencarian `علامات الساعة` + *PowerPoint Morph* Kisi ↔ Daftar, Monolit Obsidian *Syarh al-Usus* (`1.207 hal · 1.109 Fahrasah · 778 catatan kaki · Rp 99.000`), dan Penutup 4 Platform (*Android arm64-v8a · macOS · Windows · Linux*).
+   - **Output Final Terverifikasi (`maktabah_promo_9x16.mp4`):** Dirender frame-demi-frame via Chromium + FFmpeg dengan musik instrumental hangat 96 BPM & SFX ter-sintesis (`OfflineAudioContext` -> AAC ternormalisasi `-16 LUFS`), dikodekan `H.264` terbatas `yuv420p` (`color_range=tv`, `faststart`, `3,87 MB`).
 
 ---
 
@@ -140,6 +144,8 @@
 - **Aplikasi macOS Terpasang:** `/Applications/Maktabah Fikih Tahawwulat.app` sudah diperbarui (`268.8 MB`).
 - **Website Khusus Maktabah (`ngaji_tahawwulat/website/site/` — 2026-12-12):**
   - 15 halaman statis (`id/`, `en/`, `ar/` × 5 halaman) siap deploy (subdomain menunggu keputusan pengguna), pratinjau lokal terverifikasi di browser (`0` broken image, `0` em dash, WCAG AA+ Light/Dark, mobile `390px` rapi).
+- **Video Promosi Maktabah (`ngaji_tahawwulat/promo_video/maktabah_promo_9x16.mp4` — 2026-12-12):**
+  - Video vertikal `9:16` (`1080×1920`, `20.0s`, `30 fps`, `H.264 yuv420p`, `AAC -16 LUFS`, `3,87 MB`) + pratinjau interaktif `promo.html` siap unggah ke TikTok, Instagram Reels, YouTube Shorts, dan Status WhatsApp.
 
 ---
 
