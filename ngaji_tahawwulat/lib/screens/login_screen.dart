@@ -992,7 +992,7 @@ class _MobileTahawwulatCard extends StatelessWidget {
 }
 
 /// Panggung animasi desktop: kanvas cakrawala 4 kuadran & kitab berbilah cahaya
-/// dalam kartu rounded-28 gelap minimalist dengan metrik pustaka di dasar.
+/// dalam kartu rounded-28 gelap minimalist dengan fitur unggulan di dasar.
 class _DesktopTahawwulatStage extends StatefulWidget {
   const _DesktopTahawwulatStage();
 
@@ -1002,27 +1002,6 @@ class _DesktopTahawwulatStage extends StatefulWidget {
 }
 
 class _DesktopTahawwulatStageState extends State<_DesktopTahawwulatStage> {
-  int _totalBooks = 44;
-  int _freeBooks = 43;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadMetrics();
-  }
-
-  Future<void> _loadMetrics() async {
-    try {
-      final snap = await MaktabahApiService.instance.loadCachedCatalog() ??
-          await MaktabahApiService.instance.loadBundledCatalog();
-      if (snap != null && snap.books.isNotEmpty && mounted) {
-        setState(() {
-          _totalBooks = snap.books.length;
-          _freeBooks = snap.books.where((b) => b.isFree).length;
-        });
-      }
-    } catch (_) {}
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -1092,28 +1071,47 @@ class _DesktopTahawwulatStageState extends State<_DesktopTahawwulatStage> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _StageMetric(
-                          value: '$_totalBooks',
-                          label: Loc.pick('Kitab', 'Books', 'كتابًا'),
-                          ink: ink,
-                          muted: muted,
-                        ),
-                        _StageMetric(
-                          value: '$_freeBooks',
-                          label: Loc.pick(
-                            'Bisa Offline',
-                            'Offline Ready',
-                            'متاح أوفلاين',
+                        _StageFeature(
+                          icon: Icons.wifi_off_rounded,
+                          title: Loc.pick(
+                            'Baca Offline Penuh',
+                            'Full Offline Reading',
+                            'قراءة كاملة دون اتصال',
+                          ),
+                          desc: Loc.pick(
+                            'Kitab inti tersimpan di perangkat Anda',
+                            'Core books stored on your device',
+                            'الكتب الأساسية محفوظة على جهازك',
                           ),
                           ink: ink,
                           muted: muted,
                         ),
-                        _StageMetric(
-                          value: '3',
-                          label: Loc.pick(
-                            'Bahasa',
-                            'Languages',
-                            'لغات',
+                        _StageFeature(
+                          icon: Icons.search_rounded,
+                          title: Loc.pick(
+                            'Pencarian Arab Presisi',
+                            'Precise Arabic Search',
+                            'بحث عربي دقيق',
+                          ),
+                          desc: Loc.pick(
+                            'Temukan frasa dalam teks Arab ternormalisasi',
+                            'Find phrases in normalized Arabic text',
+                            'ابحث عن العبارات في النص العربي المُطبَّع',
+                          ),
+                          ink: ink,
+                          muted: muted,
+                        ),
+                        _StageFeature(
+                          icon: Icons.bookmarks_outlined,
+                          title: Loc.pick(
+                            'Lembar Majelis',
+                            'Majelis Sheets',
+                            'أوراق المجلس',
+                          ),
+                          desc: Loc.pick(
+                            'Penanda, catatan & muraja’ah pribadi',
+                            'Personal bookmarks, notes & review',
+                            'إشارات مرجعية وملاحظات ومراجعة شخصية',
                           ),
                           ink: ink,
                           muted: muted,
@@ -1223,16 +1221,18 @@ class _OtpSixBoxField extends StatelessWidget {
   }
 }
 
-class _StageMetric extends StatelessWidget {
-  const _StageMetric({
-    required this.value,
-    required this.label,
+class _StageFeature extends StatelessWidget {
+  const _StageFeature({
+    required this.icon,
+    required this.title,
+    required this.desc,
     required this.ink,
     required this.muted,
   });
 
-  final String value;
-  final String label;
+  final IconData icon;
+  final String title;
+  final String desc;
   final Color ink;
   final Color muted;
 
@@ -1242,16 +1242,17 @@ class _StageMetric extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Icon(icon, size: 22, color: ink),
+          const SizedBox(height: OTSpacing.sm),
           Text(
-            value,
-            style: OTTypography.numeric(
-              OTTypography.screenTitle(color: ink),
-            ),
+            title,
+            style: OTTypography.cardTitle(color: ink),
           ),
           const SizedBox(height: OTSpacing.xxs),
           Text(
-            label,
+            desc,
             style: OTTypography.caption(color: muted),
+            maxLines: 3,
           ),
         ],
       ),

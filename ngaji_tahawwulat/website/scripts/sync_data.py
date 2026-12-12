@@ -139,10 +139,10 @@ def sync_catalog_and_covers() -> list[dict]:
         if publisher_ar in ("مكتبة التراث المفتوح", "OpenTurath"):
             publisher_ar = ""
 
-        # Public price on website: always official release price for syarh_al_usus (99000 / 149000)
+        # Public price on website: always official release price for syarh_al_usus (149000 / 249000)
         is_free = bool(b.get("is_free", True))
-        price_idr = 0 if is_free else 99000
-        regular_price_idr = 0 if is_free else 149000
+        price_idr = 0 if is_free else 149000
+        regular_price_idr = 0 if is_free else 249000
 
         book_rec = {
             "id": bid,

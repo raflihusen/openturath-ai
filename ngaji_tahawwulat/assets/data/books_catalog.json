@@ -28,8 +28,8 @@
       "has_reflow": false,
       "is_free": false,
       "is_owned": false,
-      "price_idr": 99000,
-      "regular_price_idr": 149000,
+      "price_idr": 149000,
+      "regular_price_idr": 249000,
       "price_usd": 9.0,
       "otbook_size": 22109868,
       "otbook_sha256": "a15060ae99ee907b74b85decac32b2a0486b2e9ea990719b85676c75fb151763",
@@ -1685,9 +1685,9 @@
       "remaining_book_ids": [
         "syarh_al_usus"
       ],
-      "price_idr": 99000,
-      "base_price_idr": 99000,
-      "regular_price_idr": 149000,
+      "price_idr": 149000,
+      "base_price_idr": 149000,
+      "regular_price_idr": 249000,
       "is_fully_owned": false
     }
   ],

@@ -109,8 +109,8 @@
       {"num": "1.109", "label": "Entri Fahrasah"},
       {"num": "778", "label": "Catatan kaki"}
     ],
-    "price_now": "Rp 99.000",
-    "price_was": "Rp 149.000",
+    "price_now": "Rp 149.000",
+    "price_was": "Rp 249.000",
     "price_tag": "Sekali bayar, akses permanen hingga 3 perangkat. Tanpa biaya bulanan.",
     "flow_title": "Cara memiliki Syarh al-Usus di dalam aplikasi:",
     "flow_steps": [
@@ -177,7 +177,7 @@
     "meta_access": "Ketersediaan",
     "access_bundled": "Gratis, langsung offline di aplikasi",
     "access_ota": "Gratis, diunduh satu klik di dalam aplikasi",
-    "access_paid": "Edisi eksklusif (beli sekali di aplikasi, Rp 99.000)"
+    "access_paid": "Edisi eksklusif (beli sekali di aplikasi, Rp 149.000)"
   },
   "download": {
     "kicker": "Rilis Langsung 4 Platform",
@@ -258,7 +258,7 @@
       },
       {
         "q": "Apakah membeli Syarh al-Usus bersifat langganan bulanan?",
-        "a": "Tidak. Syarh al-Usus wa al-Munthalaqat dibeli satu kali (Rp 99.000) tanpa perpanjangan otomatis. Setelah lunas melalui Midtrans di dalam aplikasi, akses permanen terikat ke akun email Anda dan dapat dipakai hingga di 3 perangkat sekaligus."
+        "a": "Tidak. Syarh al-Usus wa al-Munthalaqat dibeli satu kali (Rp 149.000) tanpa perpanjangan otomatis. Setelah lunas melalui Midtrans di dalam aplikasi, akses permanen terikat ke akun email Anda dan dapat dipakai hingga di 3 perangkat sekaligus."
       },
       {
         "q": "Apakah harus membuat akun untuk membaca kitab gratis?",

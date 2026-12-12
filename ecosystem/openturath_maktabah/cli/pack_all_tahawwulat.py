@@ -134,8 +134,8 @@ CATALOG_SPECS: list[BookSpec] = [
         title_id="Syarh al-Usus wa al-Munthalaqat",
         title_en="Explanation of al-Usus wa al-Munthalaqat",
         is_free=False,
-        price_idr=99000,
-        regular_price_idr=149000,
+        price_idr=149000,
+        regular_price_idr=249000,
         price_usd=9.0,
         sort_order=1,
         synopsis_ar="تسعةٌ وثلاثون درسًا علميًّا مستفيضًا في شرح كتاب «الأسس والمنطلقات» في فقه التحولات، مع ٧٧٨ حاشيةً محقّقةً و١١ مخططًا توضيحيًّا وخمسة فهارس علمية.",
@@ -1203,9 +1203,9 @@ def main() -> None:
                 "description_id": "Akses penuh ke kitab induk berbayar Syarh al-Usus wa al-Munthalaqat beserta koleksi 43 kitab matan, syarah, dan risalah Fikih Tahawwulat.",
                 "book_ids": all_ids,
                 "remaining_book_ids": paid_ids,
-                "price_idr": 99000,
-                "base_price_idr": 99000,
-                "regular_price_idr": 149000,
+                "price_idr": 149000,
+                "base_price_idr": 149000,
+                "regular_price_idr": 249000,
                 "is_fully_owned": False,
             }
             if args.register_db:

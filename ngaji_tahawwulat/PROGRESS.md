@@ -6,7 +6,7 @@
 ---
 
 ## 1. Ringkasan Eksekutif & Konteks Proyek
-- **Aplikasi:** Maktabah Fikih Tahawwulat (`ngaji_tahawwulat`) — pembaca kitab offline-first berisi **90 kitab live** (**44 kitab inti bawaan offline**: 43 gratis + 1 edisi eksklusif berbayar *Syarh al-Usus wa al-Munthalaqat*, ditambah **46 kitab OTA on-demand** di VPS sejak deploy 12 Desember 2026).
+- **Aplikasi:** Maktabah Fikih Tahawwulat (`ngaji_tahawwulat`) — pembaca kitab offline-first dengan **56 kitab terbit live** (**44 kitab inti bawaan offline**: 43 gratis + 1 edisi eksklusif berbayar *Syarh al-Usus wa al-Munthalaqat*, ditambah **12 kitab OTA Batch-1 on-demand** di VPS). Sebanyak **34 kitab OTA lain sudah ter-deploy namun sengaja `is_published=0`** untuk dimunculkan bertahap via `cli/reveal_ota_books.py` (total terdaftar 90).
 - **Model Bisnis & Rilis Aktif:** **Direct Release (Website)** menggunakan **Midtrans** untuk pembelian permanen *Syarh al-Usus* + aktivasi **Kode Akses**. **Semua fitur langganan (Pro/subscription) dan Google Play Billing telah dihapus secara menyeluruh.**
 - **Branch Git Aktif:** `feature/rekonstruksi-arsitektur-sederhana` (commit terbaru sebelum dokumen ini: `79258134`).
 - **Catatan Penting Remote Git:** Remote `origin` di `/Users/apple/Downloads/ramadhan` saat ini masih mengarah ke `git@github.com:raflihusen/openturath-ai.git`. Repo GitHub khusus untuk `ngaji_tahawwulat` **belum dibuat** (`gh` CLI di mesin lokal belum login).
@@ -142,19 +142,24 @@
     - **Build:** `scripts/build_release.sh --macos-only` (analyze + test + `flutter build macos --release --obfuscate --split-debug-info`) tuntas 100% — `.app` 268,9 MB, DMG `213M` SHA-256 `cc68589399c9b1d3e4022e6374d1fec941b9b41c827fd089c0b6bf4cce0cb8d8` tersimpan di `ngaji_tahawwulat/dist/` worktree `06c630` (+ `SHA256SUMS.txt`).
     - **Instalasi:** Ditto ke `/Applications/Maktabah Fikih Tahawwulat.app` (257 MB) dan terverifikasi berjalan dari sana. Tak ada unggahan/broadcast publik (build lokal sesuai Aturan #3).
     - **Catatan Disk:** Build pertama gagal karena disk hanya tersisa 559 MB; dibebaskan dengan menghapus folder intermediate lama di checkout utama (`~/Downloads/ramadhan/openturath_ai/build`, 8,2 GB, regenerabel) → 9,7 GB bebas, lalu build ulang sukses.
+27. **Sembunyikan 34 Kitab OTA untuk Reveal Bertahap, Harga Resmi Syarh Rp 149.000/249.000 & Fitur di Layar Login (2026-12-12)**
+    - **Staged Reveal:** Backup `maktabah.db.bak_before_hide_20261213_035200` → `is_published=0` untuk 34 kitab baru (16 pelengkap + 18 flagship; 12 Batch-1 tetap terbit) → katalog live kembali **56 kitab**, kitab tersembunyi 404 di katalog/TOC/search. Alat permanen baru `ecosystem/openturath_maktabah/cli/reveal_ota_books.py` (`--list` / `--next N` / `--show` / `--hide`) terpasang di repo & VPS untuk memunculkan satu-satu (urut `sort_order`, mulai `siyasat_al_dajal`).
+    - **Harga Syarh:** VPS + bundel `maktabah_tahawwulat_lengkap` + katalog bundled + fallback `maktabah_book.dart` + `sync_data.py` + `pack_all_tahawwulat.py` + `register_book.py` + copy i18n website diselaraskan ke **Rp 149.000** (harga coret **Rp 249.000**) — harga uji Rp 1.000 di VPS resmi ditutup. Website di-regenerate (15 halaman, snapshot 56 kitab, harga tampil benar).
+    - **Login:** Tiga kartu angka (`90 Kitab / 89 Bisa Offline / 3 Bahasa`, dihitung dari katalog) diganti tiga fitur aplikasi — *Baca Offline Penuh*, *Pencarian Arab Presisi*, *Lembar Majelis* (ID/EN/AR) — menghapus `_loadMetrics`/`_StageMetric`.
+    - **Build & Install:** `flutter analyze` 0 isu, **100 tes lulus**; DMG baru `214M` SHA-256 `1327458ed87b4bd1ca46d8958bac44e6e8deec87ecdd9f70285ff1b35ac01b2c`; terinstall & terverifikasi berjalan dari `/Applications`.
 
 ---
 
 ## 3. Status Terverifikasi Saat Ini
 - **Backend Python (`ecosystem/openturath_maktabah` — 2026-12-12):**
   - `uv run --with pytest pytest -v`: **21 passed** (0 failed).
-  - **VPS Produksi (`43.156.83.60`):** `db.py` & `api.py` terbaru aktif (`/api/v1/maktabah/health` OK, sampul OTA baru `HTTP 200` via GET), **90 kitab live** (44 bawaan + 46 OTA on-demand sejak 12 Desember 2026), cron backup harian otomatis aktif (`/etc/cron.d/openturath-maktabah-backup` → `/var/backups/openturath_maktabah/`), `syarh_al_usus` bersih (`publisher_ar = ""`, `editor_ar = "رفلي حسين"`, harga uji coba sementara tetap Rp 1.000 atas permintaan pengguna).
+  - **VPS Produksi (`43.156.83.60`):** `db.py` & `api.py` terbaru aktif (`/api/v1/maktabah/health` OK), **56 kitab terbit live** (44 bawaan + 12 OTA Batch-1) + **34 kitab OTA tersembunyi** (`is_published=0`, siap reveal bertahap), cron backup harian otomatis aktif (`/etc/cron.d/openturath-maktabah-backup` → `/var/backups/openturath_maktabah/`), `syarh_al_usus` bersih (`publisher_ar = ""`, `editor_ar = "رفلي حسين"`, harga resmi **Rp 149.000** coret **Rp 249.000** sejak 12 Desember 2026).
 - **Analisis Statis & Uji Flutter (`ngaji_tahawwulat` — 2026-12-12):**
   - `flutter analyze`: **No issues found!**
   - `test/otbook_vault_and_security_test.dart`: **24/24 PASS** (termasuk tes regresi deteksi file forensik antar-akun).
 - **Build Lokal Berhasil (Tersimpan di `ngaji_tahawwulat/dist/`):**
   - `Maktabah_Tahawwulat_Android.apk` (`220M`, `arm64-v8a`, SHA-256: `c1e6cd19b349d0838974e56503ee3f8ce22f7cd3fe9cac9f3311b417a546d0d0`)
-  - `Maktabah_Tahawwulat_macOS.dmg` (`213M`, SHA-256: `cc68589399c9b1d3e4022e6374d1fec941b9b41c827fd089c0b6bf4cce0cb8d8`, build 12 Desember 2026 dari worktree `06c630`)
+  - `Maktabah_Tahawwulat_macOS.dmg` (`214M`, SHA-256: `1327458ed87b4bd1ca46d8958bac44e6e8deec87ecdd9f70285ff1b35ac01b2c`, build 12 Desember 2026 dari worktree `06c630`)
   - `SHA256SUMS.txt`
 - **Aplikasi macOS Terpasang:** `/Applications/Maktabah Fikih Tahawwulat.app` sudah diperbarui & terverifikasi berjalan (`257 MB` via `du`, build 12 Desember 2026).
 - **Website Khusus Maktabah (`ngaji_tahawwulat/website/site/` — 2026-12-12):**

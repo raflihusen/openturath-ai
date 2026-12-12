@@ -109,8 +109,8 @@
       {"num": "1,109", "label": "Indexed chapters"},
       {"num": "778", "label": "Footnotes"}
     ],
-    "price_now": "IDR 99,000",
-    "price_was": "IDR 149,000",
+    "price_now": "IDR 149,000",
+    "price_was": "IDR 249,000",
     "price_tag": "One-time purchase, permanent access on up to 3 devices. No recurring billing.",
     "flow_title": "How to unlock Syarh al-Usus inside the app:",
     "flow_steps": [
@@ -177,7 +177,7 @@
     "meta_access": "Availability",
     "access_bundled": "Free, bundled offline in the app",
     "access_ota": "Free, one-tap download inside the app",
-    "access_paid": "Exclusive edition (one-time purchase in app, IDR 99,000)"
+    "access_paid": "Exclusive edition (one-time purchase in app, IDR 149,000)"
   },
   "download": {
     "kicker": "Direct Release · 4 Platforms",
@@ -258,7 +258,7 @@
       },
       {
         "q": "Is Syarh al-Usus a recurring subscription?",
-        "a": "No. Syarh al-Usus wa al-Munthalaqat is a one-time purchase (IDR 99,000) with no auto-renewal. Once paid via Midtrans in the app, permanent access attaches to your account for up to 3 devices."
+        "a": "No. Syarh al-Usus wa al-Munthalaqat is a one-time purchase (IDR 149,000) with no auto-renewal. Once paid via Midtrans in the app, permanent access attaches to your account for up to 3 devices."
       },
       {
         "q": "Do I need an account to read the free books?",

@@ -378,8 +378,8 @@ class MaktabahBook {
     hasReflow: false,
     isFree: false,
     isOwned: false,
-    priceIdr: 99000,
-    regularPriceIdr: 149000,
+    priceIdr: 149000,
+    regularPriceIdr: 249000,
     priceUsd: 9.0,
     otbookSize: 22109868,
     otbookSha256:
