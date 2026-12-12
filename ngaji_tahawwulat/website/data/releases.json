@@ -2,7 +2,6 @@
   "app_version": "1.0.0",
   "build_number": 1,
   "release_date": "2026-12-11",
-  "release_page_url": "https://github.com/raflihusen/openturath-ai/releases",
   "platforms": {
     "android": {
       "id": "android",
@@ -12,8 +11,8 @@
       "size_label": "220 MB",
       "min_os": "Android 8.0+",
       "sha256": "f3068bf91f01647e4cce6a88b2b0479914e54c168327677fc5fa6adb8ef9e881",
-      "status": "ready",
-      "download_url": "https://github.com/raflihusen/openturath-ai/releases/latest/download/Maktabah_Tahawwulat_Android.apk",
+      "status": "built_pending_url",
+      "download_url": "",
       "note_id": "Paket ramping arm64-v8a untuk ponsel modern. Sudah memuat 44 kitab lengkap siap baca 100% offline.",
       "note_en": "Lean arm64-v8a build for modern Android phones. Bundles 44 complete books ready for 100% offline reading.",
       "note_ar": "حزمة arm64-v8a خفيفة للهواتف الحديثة، تتضمن 44 كتابًا كاملاً جاهزًا للقراءة دون اتصال بالإنترنت."
@@ -26,8 +25,8 @@
       "size_label": "213 MB",
       "min_os": "macOS 12 Monterey+",
       "sha256": "c88df3fbd0983c473a8c610a2d51848e329bf60075680863d2be0f61ce35149c",
-      "status": "ready",
-      "download_url": "https://github.com/raflihusen/openturath-ai/releases/latest/download/Maktabah_Tahawwulat_macOS.dmg",
+      "status": "built_pending_url",
+      "download_url": "",
       "xattr_cmd": "xattr -cr \"/Applications/Maktabah Fikih Tahawwulat.app\"",
       "note_id": "Berkas DMG resmi. Sudah termasuk 44 kitab offline serta tampilan dua halaman RTL untuk layar lebar.",
       "note_en": "Official DMG package with 44 bundled offline books and native two-page RTL spread for wide displays.",
@@ -42,10 +41,10 @@
       "min_os": "Windows 10 / 11 (64-bit)",
       "sha256": "",
       "status": "pipeline",
-      "download_url": "https://github.com/raflihusen/openturath-ai/releases",
-      "note_id": "Dibangun melalui alur rilis resmi Windows x64. Tersedia sebagai pemasang EXE maupun arsip portabel ZIP.",
-      "note_en": "Built via the official Windows x64 release pipeline. Available as a Setup EXE or Portable ZIP archive.",
-      "note_ar": "تُبنى عبر مسار الإصدار الرسمي لنظام ويندوز 64 بت، بصيغة مثبّت EXE أو ملف محمول ZIP."
+      "download_url": "",
+      "note_id": "Disiapkan melalui alur rilis resmi Windows x64 sebagai pemasang EXE maupun arsip portabel ZIP.",
+      "note_en": "Prepared via the official Windows x64 release pipeline as a Setup EXE or Portable ZIP archive.",
+      "note_ar": "تُجهّز عبر مسار الإصدار الرسمي لنظام ويندوز 64 بت بصيغة مثبّت EXE أو ملف محمول ZIP."
     },
     "linux": {
       "id": "linux",
@@ -56,10 +55,10 @@
       "min_os": "Ubuntu 22.04+ / Debian / Distro x64",
       "sha256": "",
       "status": "pipeline",
-      "download_url": "https://github.com/raflihusen/openturath-ai/releases",
-      "note_id": "Dibangun melalui alur rilis resmi Linux x86_64 dalam format .deb, AppImage, dan arsip tar.gz.",
-      "note_en": "Built via the official Linux x86_64 release pipeline in .deb, AppImage, and tar.gz formats.",
-      "note_ar": "تُبنى عبر مسار الإصدار الرسمي لنظام لينكس 64 بت بصيغ .deb وAppImage وtar.gz."
+      "download_url": "",
+      "note_id": "Disiapkan melalui alur rilis resmi Linux x86_64 dalam format .deb, AppImage, dan arsip tar.gz.",
+      "note_en": "Prepared via the official Linux x86_64 release pipeline in .deb, AppImage, and tar.gz formats.",
+      "note_ar": "تُجهّز عبر مسار الإصدار الرسمي لنظام لينكس 64 بت بصيغ .deb وAppImage وtar.gz."
     }
   }
 }

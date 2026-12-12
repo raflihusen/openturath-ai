@@ -1,11 +1,11 @@
 /* ==========================================================================
-   Maktabah Fikih Tahawwulat — Interactive Client Engine (Zero Dependencies)
-   - Theme toggle & mobile sheet
-   - OS auto-detection & post-download security guide modal
-   - Live 4-paper & 1/2-page RTL Reader (authentic Al-Usus pages)
-   - Live Arabic-normalized & Latin search across 56 books + Fahrasah
-   - 56-book filter + Viewport-Filtered FLIP PowerPoint Morph (Grid <-> List)
-   - Lazy-loaded Book Detail & Fahrasah Slide-Over Drawer
+   Maktabah Fikih Tahawwulat — Interactive Client Engine (Audited & Refined)
+   - Zero-smear Light/Dark switch
+   - Native inert focus-trap for Drawer & Modal (WCAG 2.4.3)
+   - ARIA APG keyboard arrow navigation on Tablist (RTL-aware)
+   - Live 4-paper & 1/2-page RTL Reader + Normalized Arabic/Latin Search
+   - 56-book filter + RTL-aware Viewport-Filtered FLIP Morph (dynamic will-change)
+   - Lazy-loaded Book Detail & Fahrasah Drawer + Install Guide Modal
    ========================================================================== */
 (() => {
   "use strict";
@@ -14,11 +14,9 @@
   const reducedMotion = () =>
     window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Read embedded i18n dictionary
   const i18nEl = document.getElementById("maktabah-i18n");
   const T = i18nEl ? JSON.parse(i18nEl.textContent || "{}") : {};
 
-  // Arabic normalization matching the Maktabah Flutter & FastAPI engine
   const AR_DIACRITICS = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
   function normalizeText(str) {
     if (!str) return "";
@@ -43,14 +41,21 @@
   }
 
   // --------------------------------------------------------------------------
-  // 1. Light / Dark Theme Persistence
+  // 1. Light / Dark Theme Switch (Zero Transition Smear)
   // --------------------------------------------------------------------------
   const THEME_KEY = "maktabah_theme_v1";
-  function applyTheme(mode) {
+  function applyTheme(mode, suppressTransitions) {
+    if (suppressTransitions) {
+      root.classList.add("theme-switching");
+    }
     if (mode === "dark") {
       root.setAttribute("data-theme", "dark");
     } else {
       root.removeAttribute("data-theme");
+    }
+    if (suppressTransitions) {
+      void root.offsetWidth;
+      requestAnimationFrame(() => root.classList.remove("theme-switching"));
     }
   }
 
@@ -63,15 +68,15 @@
   })();
 
   if (savedTheme) {
-    applyTheme(savedTheme);
+    applyTheme(savedTheme, true);
   } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
-    applyTheme("dark");
+    applyTheme("dark", true);
   }
 
   document.querySelectorAll("[data-theme-toggle]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      applyTheme(next);
+      applyTheme(next, true);
       try {
         localStorage.setItem(THEME_KEY, next);
       } catch (_) {}
@@ -171,8 +176,7 @@
     } catch (_) {
       const ta = document.createElement("textarea");
       ta.value = str;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
+      ta.className = "sr-only";
       document.body.appendChild(ta);
       ta.select();
       document.execCommand("copy");
@@ -196,8 +200,15 @@
   });
 
   // --------------------------------------------------------------------------
-  // 5. Shared Overlay Manager (Book Fahrasah Drawer + Install Guide Modal)
+  // 5. Shared Overlay Manager with Native inert Focus Trap (WCAG 2.4.3)
   // --------------------------------------------------------------------------
+  const bgRegions = [
+    document.querySelector(".site-header"),
+    document.getElementById("mobile-sheet"),
+    document.getElementById("main-content"),
+    document.querySelector(".site-footer"),
+  ].filter(Boolean);
+
   const backdrop = document.querySelector("[data-backdrop]");
   const drawer = document.querySelector("[data-drawer]");
   const drawerTitle = document.getElementById("drawer-title");
@@ -207,6 +218,18 @@
   const guideBody = document.querySelector("[data-guide-body]");
 
   let lastTrigger = null;
+
+  function setBackgroundInert(isInert) {
+    bgRegions.forEach((el) => {
+      if ("inert" in el) {
+        el.inert = isInert;
+      } else if (isInert) {
+        el.setAttribute("aria-hidden", "true");
+      } else {
+        el.removeAttribute("aria-hidden");
+      }
+    });
+  }
 
   function closeAllOverlays() {
     if (backdrop) backdrop.classList.remove("open");
@@ -222,6 +245,7 @@
         if (!guideModal.classList.contains("open")) guideModal.hidden = true;
       }, 180);
     }
+    setBackgroundInert(false);
     document.body.style.overflow = "";
     if (lastTrigger && typeof lastTrigger.focus === "function") {
       lastTrigger.focus();
@@ -241,13 +265,13 @@
     }
   });
 
-  // Post-Download & Install Guide Modal
   function openGuideModal(platformId, triggerEl) {
     if (!guideModal || !guideTitle || !guideBody) return;
     const guides = (T.download && T.download.guides) || {};
     const info = guides[platformId] || guides.android;
     if (!info) return;
 
+    setSheetOpen(false);
     lastTrigger = triggerEl || document.activeElement;
     guideTitle.textContent = info.title;
     const stepsHtml = (info.steps || []).map((s) => `<li>${escapeHtml(s)}</li>`).join("");
@@ -255,9 +279,10 @@
       ? `<div class="cmd-box"><code class="ltr">${escapeHtml(info.cmd)}</code><button type="button" class="copy-mini" data-copy="${escapeHtml(info.cmd)}" data-copied-label="${escapeHtml(T.download.copied)}">${escapeHtml(T.download.modal_copy_cmd)}</button></div>`
       : "";
 
-    guideBody.innerHTML = `<p style="color:var(--muted);font-size:0.94rem">${escapeHtml(T.download.modal_subtitle)}</p>
+    guideBody.innerHTML = `<p class="muted-sm">${escapeHtml(T.download.modal_subtitle)}</p>
       <ol class="modal-steps">${stepsHtml}</ol>${cmdHtml}`;
 
+    setBackgroundInert(true);
     if (backdrop) backdrop.classList.add("open");
     guideModal.hidden = false;
     document.body.style.overflow = "hidden";
@@ -328,11 +353,13 @@
 
   async function openBookDrawer(bookId, triggerEl) {
     if (!drawer || !drawerTitle || !drawerBody) return;
+    setSheetOpen(false);
     lastTrigger = triggerEl || document.activeElement;
 
-    drawerTitle.textContent = "...";
+    drawerTitle.textContent = "…";
     drawerBody.innerHTML = `<div class="state-box"><strong>${escapeHtml(T.catalog.drawer_loading)}</strong></div>`;
 
+    setBackgroundInert(true);
     if (backdrop) backdrop.classList.add("open");
     drawer.hidden = false;
     document.body.style.overflow = "hidden";
@@ -356,7 +383,6 @@
           ? T.catalog.access_bundled
           : T.catalog.access_ota;
 
-      // Honest metadata: only render fields that actually exist!
       const metaRows = [];
       if (b.author_ar || b.author_id) {
         metaRows.push(`<div><dt>${escapeHtml(T.catalog.meta_author)}</dt><dd>${escapeHtml(T.lang === "ar" ? b.author_ar : b.author_id || b.author_ar)}</dd></div>`);
@@ -371,32 +397,32 @@
       if (b.pages) {
         metaRows.push(`<div><dt>${escapeHtml(T.catalog.meta_pages)}</dt><dd>${b.pages} ${escapeHtml(T.catalog.pages_unit)}</dd></div>`);
       }
-      metaRows.push(`<div style="grid-column:1/-1"><dt>${escapeHtml(T.catalog.meta_access)}</dt><dd>${escapeHtml(accessLbl)}</dd></div>`);
+      metaRows.push(`<div class="meta-span-full"><dt>${escapeHtml(T.catalog.meta_access)}</dt><dd>${escapeHtml(accessLbl)}</dd></div>`);
 
       const synopsis = T.lang === "ar" ? b.synopsis_ar : b.synopsis_id;
-      const synHtml = synopsis ? `<p style="font-size:0.93rem;color:var(--ink-2)">${escapeHtml(synopsis)}</p>` : "";
+      const synHtml = synopsis ? `<p class="drawer-synopsis">${escapeHtml(synopsis)}</p>` : "";
 
       drawerBody.innerHTML = `
         <div class="drawer-book-hero">
           <div class="drawer-cover">
             <img src="${escapeHtml(b.cover)}" alt="${escapeHtml(b.short_ar)}" width="${b.cover_w}" height="${b.cover_h}">
           </div>
-          <div style="min-width:0;flex:1">
-            ${T.lang !== "ar" ? `<p style="font-weight:600;color:var(--ink);margin-block-end:6px">${escapeHtml(latTitle)}</p>` : ""}
+          <div class="drawer-info-col">
+            ${T.lang !== "ar" ? `<p class="drawer-lat-title">${escapeHtml(latTitle)}</p>` : ""}
             ${synHtml}
-            <div style="margin-block-start:12px">
+            <div class="drawer-cta-wrap">
               <a class="btn btn-primary btn-sm" href="unduh.html">${escapeHtml(T.catalog.drawer_cta_download)}</a>
             </div>
           </div>
         </div>
         <dl class="drawer-meta-grid">${metaRows.join("")}</dl>
         <div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-block-end:10px">
-            <h3 style="font-size:1.02rem">${escapeHtml(T.catalog.drawer_toc_heading)}</h3>
-            <span style="font-size:0.82rem;color:var(--muted)" data-drawer-toc-count></span>
+          <div class="drawer-toc-bar">
+            <h3 class="drawer-toc-title">${escapeHtml(T.catalog.drawer_toc_heading)}</h3>
+            <span class="muted-sm" data-drawer-toc-count></span>
           </div>
           <label class="sr-only" for="drawer-toc-filter">${escapeHtml(T.catalog.drawer_toc_search_label)}</label>
-          <input id="drawer-toc-filter" class="search-input" type="search" style="min-height:42px;margin-block-end:12px" placeholder="${escapeHtml(T.catalog.drawer_toc_placeholder)}">
+          <input id="drawer-toc-filter" class="search-input drawer-toc-input" type="search" placeholder="${escapeHtml(T.catalog.drawer_toc_placeholder)}">
           <div data-drawer-toc-host><div class="state-box"><strong>${escapeHtml(T.catalog.drawer_loading)}</strong></div></div>
         </div>`;
 
@@ -430,27 +456,47 @@
   });
 
   // --------------------------------------------------------------------------
-  // 7. Interactive Lab: Tabs + 4-Paper RTL Reader + Real Cross-Book Search
+  // 7. Interactive Lab: ARIA APG Tablist + 4-Paper Reader + Real Search
   // --------------------------------------------------------------------------
   const lab = document.querySelector("[data-lab]");
   if (lab) {
-    const tabs = lab.querySelectorAll('[role="tab"]');
+    const tabs = Array.from(lab.querySelectorAll('[role="tab"]'));
     const panels = lab.querySelectorAll('[role="tabpanel"]');
 
-    tabs.forEach((tab) => {
-      tab.addEventListener("click", () => {
-        tabs.forEach((tBtn) => tBtn.setAttribute("aria-selected", tBtn === tab ? "true" : "false"));
-        const targetId = tab.getAttribute("aria-controls");
-        panels.forEach((p) => {
-          p.hidden = p.id !== targetId;
-        });
-        if (targetId === "panel-search") {
-          ensureDemoSearchReady();
+    function activateTab(tab, moveFocus) {
+      tabs.forEach((tBtn) => {
+        const selected = tBtn === tab;
+        tBtn.setAttribute("aria-selected", selected ? "true" : "false");
+        tBtn.tabIndex = selected ? 0 : -1;
+      });
+      const targetId = tab.getAttribute("aria-controls");
+      panels.forEach((p) => {
+        p.hidden = p.id !== targetId;
+      });
+      if (moveFocus) tab.focus();
+      if (targetId === "panel-search") {
+        ensureDemoSearchReady();
+      }
+    }
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener("click", () => activateTab(tab, false));
+      tab.addEventListener("keydown", (e) => {
+        const isRtl = root.dir === "rtl";
+        const nextKey = isRtl ? "ArrowLeft" : "ArrowRight";
+        const prevKey = isRtl ? "ArrowRight" : "ArrowLeft";
+        let targetIdx = null;
+        if (e.key === nextKey) targetIdx = (index + 1) % tabs.length;
+        else if (e.key === prevKey) targetIdx = (index - 1 + tabs.length) % tabs.length;
+        else if (e.key === "Home") targetIdx = 0;
+        else if (e.key === "End") targetIdx = tabs.length - 1;
+        if (targetIdx !== null) {
+          e.preventDefault();
+          activateTab(tabs[targetIdx], true);
         }
       });
     });
 
-    // Reader 4-paper & 1/2-page state
     const readerPanel = document.getElementById("panel-reader");
     const spreadHost = lab.querySelector("[data-reader-spread]");
     const chapterEl = lab.querySelector("[data-reader-chapter]");
@@ -663,7 +709,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 8. Full 56-Book Catalog + Viewport-Filtered FLIP PowerPoint Morph
+  // 8. Full 56-Book Catalog + RTL-Aware Viewport-Filtered FLIP Morph
   // --------------------------------------------------------------------------
   const catRoot = document.querySelector("[data-catalog-root]");
   const grid = document.querySelector("[data-books-grid]");
@@ -704,13 +750,12 @@
       if (emptyBox) emptyBox.hidden = shown > 0;
     }
 
-    // Viewport-Filtered FLIP Morph (PowerPoint Magic Move feel at 60fps)
     function toggleMorphView() {
       if (!morphBtn) return;
       const toList = !grid.classList.contains("is-list");
       const vh = window.innerHeight || 900;
+      const isRtl = root.dir === "rtl";
 
-      // Capture FIRST rects only for visible cards near the viewport
       const animCards = [];
       const firstRects = new Map();
       if (!reducedMotion()) {
@@ -735,17 +780,17 @@
 
       if (!animCards.length) return;
 
-      // INVERT & PLAY via GPU transform only
       animCards.slice(0, 18).forEach((card, idx) => {
         const first = firstRects.get(card);
         const last = card.getBoundingClientRect();
-        const dx = first.left - last.left;
+        const dx = isRtl ? first.right - last.right : first.left - last.left;
         const dy = first.top - last.top;
         const sx = first.width / (last.width || 1);
         const sy = first.height / (last.height || 1);
 
+        card.style.willChange = "transform";
         card.style.transition = "none";
-        card.style.transformOrigin = "top left";
+        card.style.transformOrigin = isRtl ? "top right" : "top left";
         card.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
 
         requestAnimationFrame(() => {
@@ -753,12 +798,13 @@
           card.style.transition = `transform 440ms cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms`;
           card.style.transform = "translate3d(0, 0, 0) scale(1, 1)";
           const cleanup = () => {
+            card.style.willChange = "";
             card.style.transition = "";
             card.style.transform = "";
             card.style.transformOrigin = "";
           };
           card.addEventListener("transitionend", cleanup, { once: true });
-          setTimeout(cleanup, 620);
+          setTimeout(cleanup, 640);
         });
       });
     }

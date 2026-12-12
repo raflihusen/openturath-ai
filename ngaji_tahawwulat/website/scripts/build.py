@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Modular Static Site Generator for Maktabah Fikih Tahawwulat.
 Builds 5 focused pages x 3 languages (ID / EN / AR RTL) into website/site/.
-Zero inline JS (CSP-clean), zero em dashes, full WCAG AA+ monochrome editorial.
+Zero inline JS, zero inline CSS style attributes (strict CSP), zero em dashes.
 """
 
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 from pathlib import Path
@@ -24,7 +25,6 @@ PAGES = (
     ("legal.html", "legal"),
 )
 
-# Inline minimal monochrome SVG icons (purposeful, crisp stroke)
 ICONS = {
     "download": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M4.5 19.5h15"/></svg>',
     "sun_moon": '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
@@ -137,13 +137,13 @@ def render_download_cards(t: dict, releases: dict) -> str:
     for pid in ("android", "macos", "windows", "linux"):
         p = releases["platforms"][pid]
         note = p.get(f"note_{lang}") or p["note_id"]
-        is_ready = p["status"] == "ready"
-        sha = p.get("sha256", "")
+        status = p.get("status", "pipeline")
+        url = (p.get("download_url") or "").strip()
+        sha = (p.get("sha256") or "").strip()
 
-        sha_html = ""
         if sha:
             sha_html = f"""<div class="sha-row">
-  <span class="sha-code" title="{esc(sha)}">{esc(dl['sha_label'])}: {esc(sha[:18])}...{esc(sha[-8:])}</span>
+  <span class="sha-code" title="{esc(sha)}">{esc(dl['sha_label'])}: {esc(sha[:18])}…{esc(sha[-8:])}</span>
   <button type="button" class="copy-mini" data-copy="{esc(sha)}" data-copied-label="{esc(dl['copied'])}">{esc(dl['copy_sha'])}</button>
 </div>"""
         else:
@@ -151,9 +151,23 @@ def render_download_cards(t: dict, releases: dict) -> str:
   <span class="sha-code">{esc(dl['status_pipeline'])}</span>
 </div>"""
 
-        btn_text = f"{dl['btn_download_now']} {p['name']} ({p['size_label']})" if is_ready else f"{dl['btn_release_page']} ({p['name']})"
-        btn_cls = "btn btn-primary" if is_ready else "btn btn-outline"
-        dl_attr = ' data-post-dl-guide="' + pid + '"'
+        if status == "ready" and url:
+            primary_action = (
+                f'<a class="btn btn-primary" href="{esc(url)}" target="_blank" rel="noopener" '
+                f'data-post-dl-guide="{pid}">{ICONS["download"]}<span>{esc(dl["btn_download_now"])} {esc(p["name"])} ({esc(p["size_label"])})</span></a>'
+                f'<button type="button" class="btn btn-tonal btn-sm" data-open-guide="{pid}">{esc(dl["btn_install_guide"])}</button>'
+            )
+            status_note = ""
+        elif status == "built_pending_url":
+            primary_action = (
+                f'<button type="button" class="btn btn-primary" data-open-guide="{pid}">{ICONS["download"]}<span>{esc(dl["btn_install_guide"])} · {esc(p["name"])}</span></button>'
+            )
+            status_note = f'<p class="muted-sm">{esc(dl["status_built_ready"])}</p>'
+        else:
+            primary_action = (
+                f'<button type="button" class="btn btn-outline" data-open-guide="{pid}"><span>{esc(dl["btn_install_guide"])} · {esc(p["name"])}</span></button>'
+            )
+            status_note = f'<p class="muted-sm">{esc(dl["btn_pipeline_soon"])}</p>'
 
         cards.append(f"""<article class="plat-card rv" data-platform="{pid}">
   <div class="plat-head">
@@ -161,7 +175,7 @@ def render_download_cards(t: dict, releases: dict) -> str:
       <div class="plat-icon">{ICONS[pid]}</div>
       <div>
         <h3>{esc(p['name'])}</h3>
-        <span style="font-size:0.84rem;color:var(--muted)">{esc(p['arch'])}</span>
+        <span class="muted-sm">{esc(p['arch'])}</span>
       </div>
     </div>
     <span class="plat-rec-badge">{esc(dl['rec_badge'])}</span>
@@ -174,21 +188,23 @@ def render_download_cards(t: dict, releases: dict) -> str:
     <div><dt>{esc(dl['spec_arch'])}</dt><dd>{esc(p['arch'].split(' ')[0])}</dd></div>
   </dl>
   {sha_html}
-  <div class="plat-actions">
-    <a class="{btn_cls}" href="{esc(p['download_url'])}" target="_blank" rel="noopener"{dl_attr}>{ICONS['download']}<span>{esc(btn_text)}</span></a>
-    <button type="button" class="btn btn-tonal btn-sm" data-open-guide="{pid}">{esc(dl['btn_install_guide'])}</button>
-  </div>
+  {status_note}
+  <div class="plat-actions">{primary_action}</div>
 </article>""")
 
     return '<div class="plat-grid">' + "\n".join(cards) + "</div>"
 
 
-def render_syarh_and_pro_block(t: dict, books_by_id: dict) -> str:
+def render_syarh_and_pro_block(t: dict, books_by_id: dict, standalone: bool = False) -> str:
     s = t["syarh"]
     syarh_book = books_by_id.get("syarh_al_usus", {})
     cov_src = esc(syarh_book.get("cover", "../assets/covers/syarh_al_usus.webp"))
     cov_w = syarh_book.get("cover_w", 420)
     cov_h = syarh_book.get("cover_h", 600)
+    img_attr = ' fetchpriority="high"' if standalone else ' loading="lazy" decoding="async"'
+    title_tag = "h1" if standalone else "h2"
+    pro_tag = "h2" if standalone else "h3"
+    card_tag = "h3" if standalone else "h4"
 
     stats_html = "".join(
         f'<div class="syarh-stat"><strong>{esc(st["num"])}</strong><span>{esc(st["label"])}</span></div>'
@@ -204,14 +220,14 @@ def render_syarh_and_pro_block(t: dict, books_by_id: dict) -> str:
       <div class="syarh-grid">
         <div class="syarh-cover-panel">
           <div class="syarh-book-frame">
-            <img src="{cov_src}" alt="{esc(s['h2'])}" width="{cov_w}" height="{cov_h}" loading="lazy" decoding="async">
+            <img src="{cov_src}" alt="{esc(s['h2'])}" width="{cov_w}" height="{cov_h}"{img_attr}>
           </div>
           <button type="button" class="btn btn-inv-outline btn-sm" data-book-id="syarh_al_usus">{esc(s['cta_toc'])}</button>
         </div>
         <div>
           <span class="kicker">{esc(s['kicker'])}</span>
-          <h2>{esc(s['h2'])}</h2>
-          <p style="margin-block-start:14px;font-size:1.04rem">{esc(s['lede'])}</p>
+          <{title_tag}>{esc(s['h2'])}</{title_tag}>
+          <p class="syarh-lede">{esc(s['lede'])}</p>
           <div class="syarh-stats">{stats_html}</div>
           <div class="price-block">
             <span class="price-now">{esc(s['price_now'])}</span>
@@ -231,23 +247,23 @@ def render_syarh_and_pro_block(t: dict, books_by_id: dict) -> str:
       <hr class="pro-divider">
 
       <div class="pro-head">
-        <div style="max-width:60ch">
+        <div class="pro-head-copy">
           <span class="kicker">{esc(s['pro_kicker'])}</span>
-          <h3 style="font-size:clamp(1.4rem,2.4vw,2rem)">{esc(s['pro_h3'])}</h3>
-          <p style="margin-block-start:10px">{esc(s['pro_lede'])}</p>
+          <{pro_tag} class="pro-head-title">{esc(s['pro_h3'])}</{pro_tag}>
+          <p class="pro-head-lede">{esc(s['pro_lede'])}</p>
         </div>
         <span class="status-label">{esc(s['pro_badge'])}</span>
       </div>
 
       <div class="compare-grid">
         <div class="compare-card">
-          <h4>{esc(s['orig_title'])}</h4>
-          <p style="font-size:0.86rem;color:var(--inv-muted)">{esc(s['orig_sub'])}</p>
+          <{card_tag}>{esc(s['orig_title'])}</{card_tag}>
+          <p class="inv-muted-sm">{esc(s['orig_sub'])}</p>
           <ul class="compare-list">{orig_li}</ul>
         </div>
         <div class="compare-card featured">
-          <h4>{esc(s['tahqiq_title'])}</h4>
-          <p style="font-size:0.86rem;color:var(--inv-muted)">{esc(s['tahqiq_sub'])}</p>
+          <{card_tag}>{esc(s['tahqiq_title'])}</{card_tag}>
+          <p class="inv-muted-sm">{esc(s['tahqiq_sub'])}</p>
           <ul class="compare-list">{tahqiq_li}</ul>
         </div>
       </div>
@@ -262,6 +278,7 @@ def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -
     lab = t["lab"]
     pth = t["path"]
     faq = t["faq"]
+    aria = t["aria"]
 
     b_usus = books_by_id.get("al_usus_wal_munthalaqat", books[0])
     b_syarh = books_by_id.get("syarh_al_usus", books[1])
@@ -297,7 +314,6 @@ def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -
   </div>
 </article>""")
 
-    # Curated 8-book preview strip on Home linking to full 56-book catalog
     preview_ids = [
         "syarh_al_usus", "al_usus_wal_munthalaqat", "dawair_al_iadah", "al_iqlid",
         "al_watsiqah", "al_abniyah_al_fikriyah", "al_marsad_an_nabawi_1", "usul_al_din",
@@ -362,8 +378,8 @@ def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -
     <div class="lab-shell rv" data-lab>
       <div class="lab-tabs">
         <div class="tablist" role="tablist" aria-label="{esc(lab['kicker'])}">
-          <button type="button" class="tab-btn" role="tab" id="tab-reader" aria-controls="panel-reader" aria-selected="true">{esc(lab['tab_reader'])}</button>
-          <button type="button" class="tab-btn" role="tab" id="tab-search" aria-controls="panel-search" aria-selected="false">{esc(lab['tab_search'])}</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-reader" aria-controls="panel-reader" aria-selected="true" tabindex="0">{esc(lab['tab_reader'])}</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-search" aria-controls="panel-search" aria-selected="false" tabindex="-1">{esc(lab['tab_search'])}</button>
         </div>
         <button type="button" class="text-btn" data-book-id="al_usus_wal_munthalaqat">{esc(lab['open_toc'])}</button>
       </div>
@@ -375,13 +391,13 @@ def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -
             <span data-reader-chapter>القراءة الشرعية للتاريخ</span>
           </div>
           <div class="reader-controls">
-            <div class="paper-swatches" role="group" aria-label="Tema Kertas">
+            <div class="paper-swatches" role="group" aria-label="{esc(aria['paper_group'])}">
               <button type="button" class="swatch-btn" data-set-paper="white" aria-pressed="false"><span class="swatch-dot white" aria-hidden="true"></span><span>{esc(lab['paper_white'])}</span></button>
               <button type="button" class="swatch-btn" data-set-paper="cream" aria-pressed="true"><span class="swatch-dot cream" aria-hidden="true"></span><span>{esc(lab['paper_cream'])}</span></button>
               <button type="button" class="swatch-btn" data-set-paper="sepia" aria-pressed="false"><span class="swatch-dot sepia" aria-hidden="true"></span><span>{esc(lab['paper_sepia'])}</span></button>
               <button type="button" class="swatch-btn" data-set-paper="night" aria-pressed="false"><span class="swatch-dot night" aria-hidden="true"></span><span>{esc(lab['paper_night'])}</span></button>
             </div>
-            <div class="spread-toggle" role="group" aria-label="Mode Halaman">
+            <div class="spread-toggle" role="group" aria-label="{esc(aria['spread_group'])}">
               <button type="button" class="spread-btn" data-set-spread="1" aria-pressed="false">{esc(lab['single_page'])}</button>
               <button type="button" class="spread-btn" data-set-spread="2" aria-pressed="true">{esc(lab['double_page'])}</button>
             </div>
@@ -409,7 +425,7 @@ def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -
             </div>
           </div>
           <div class="chip-row">{chips_html}</div>
-          <p class="search-status" data-demo-status aria-live="polite">{esc(lab['search_hint'])}</p>
+          <p class="search-status" data-demo-status role="status" aria-live="polite">{esc(lab['search_hint'])}</p>
           <div class="search-results" data-demo-results></div>
         </div>
       </div>
@@ -431,7 +447,7 @@ def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -
   </div>
 </section>
 
-{render_syarh_and_pro_block(t, books_by_id)}
+{render_syarh_and_pro_block(t, books_by_id, standalone=False)}
 
 <section class="sec">
   <div class="wrap">
@@ -456,7 +472,7 @@ def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -
     </div>
     <div class="offline-explain rv">
       <div>
-        <strong style="display:block;margin-block-end:4px">{esc(t['download']['why_220_title'])}</strong>
+        <strong class="explain-title">{esc(t['download']['why_220_title'])}</strong>
         <p>{esc(t['download']['why_220_body'])}</p>
       </div>
       <a class="btn btn-outline btn-sm" href="unduh.html">{esc(t['download']['btn_install_guide'])}</a>
@@ -470,7 +486,7 @@ def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -
     <div class="rv">
       <span class="kicker">{esc(faq['kicker'])}</span>
       <h2>{esc(faq['h2'])}</h2>
-      <p style="margin-block-start:12px;color:var(--muted)">{esc(faq['lede'])}</p>
+      <p class="faq-lede">{esc(faq['lede'])}</p>
     </div>
     <div class="faq-list rv">{faq_items}</div>
   </div>
@@ -481,8 +497,8 @@ def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -
 def render_catalog_page(t: dict, books: list[dict]) -> str:
     lang = t["lang"]
     c = t["catalog"]
+    aria = t["aria"]
 
-    # Collect unique real series preserving order
     series_map: dict[str, tuple[str, int]] = {}
     for b in books:
         sid = b.get("series_id", "general")
@@ -520,7 +536,7 @@ def render_catalog_page(t: dict, books: list[dict]) -> str:
           </div>
         </div>
         <div class="view-toggle-group">
-          <span class="catalog-count" data-cat-count aria-live="polite">{esc(c['count_tpl'].format(shown=len(books), total=len(books)))}</span>
+          <span class="catalog-count" data-cat-count role="status" aria-live="polite">{esc(c['count_tpl'].format(shown=len(books), total=len(books)))}</span>
           <button type="button" class="morph-toggle" data-morph-toggle aria-pressed="false" aria-label="{esc(c['toggle_to_list'])}" data-label-list="{esc(c['toggle_to_list'])}" data-label-grid="{esc(c['toggle_to_grid'])}">
             <span data-icon-list>{ICONS['list']}</span>
             <span data-icon-grid hidden>{ICONS['grid']}</span>
@@ -528,19 +544,19 @@ def render_catalog_page(t: dict, books: list[dict]) -> str:
         </div>
       </div>
 
-      <div class="chip-row" role="group" aria-label="Filter Ketersediaan">
+      <div class="chip-row" role="group" aria-label="{esc(aria['scope_filter'])}">
         <button type="button" class="chip" data-filter-scope="all" aria-pressed="true">{esc(c['scope_all'])}</button>
         <button type="button" class="chip" data-filter-scope="offline" aria-pressed="false">{esc(c['scope_offline'])}</button>
         <button type="button" class="chip" data-filter-scope="ota" aria-pressed="false">{esc(c['scope_ota'])}</button>
         <button type="button" class="chip" data-filter-scope="exclusive" aria-pressed="false">{esc(c['scope_exclusive'])}</button>
       </div>
 
-      <div class="chip-row" role="group" aria-label="Filter Seri">{"".join(series_chips)}</div>
+      <div class="chip-row" role="group" aria-label="{esc(aria['series_filter'])}">{"".join(series_chips)}</div>
     </div>
 
     <div class="books-grid" data-books-grid>{cards_html}</div>
 
-    <div class="state-box" data-cat-empty hidden style="margin-block-start:20px">
+    <div class="state-box cat-empty-box" data-cat-empty hidden>
       <strong>{esc(c['empty_title'])}</strong>
       <p>{esc(c['empty_body'])}</p>
       <button type="button" class="btn btn-outline btn-sm" data-cat-reset>{esc(c['reset_filters'])}</button>
@@ -551,19 +567,7 @@ def render_catalog_page(t: dict, books: list[dict]) -> str:
 
 
 def render_syarh_page(t: dict, books_by_id: dict) -> str:
-    s = t["syarh"]
-    return f"""
-<section class="sec-tight">
-  <div class="wrap">
-    <div class="sec-head" style="margin-block-end:12px">
-      <span class="kicker">{esc(s['kicker'])}</span>
-      <h1>{esc(s['h2'])}</h1>
-      <p>{esc(s['lede'])}</p>
-    </div>
-  </div>
-</section>
-{render_syarh_and_pro_block(t, books_by_id)}
-"""
+    return render_syarh_and_pro_block(t, books_by_id, standalone=True)
 
 
 def render_download_page(t: dict, releases: dict) -> str:
@@ -579,12 +583,27 @@ def render_download_page(t: dict, releases: dict) -> str:
 
     <div class="offline-explain">
       <div>
-        <strong style="display:block;margin-block-end:4px">{esc(dl['why_220_title'])}</strong>
+        <strong class="explain-title">{esc(dl['why_220_title'])}</strong>
         <p>{esc(dl['why_220_body'])}</p>
       </div>
     </div>
 
     {render_download_cards(t, releases)}
+
+    <details class="verify-box">
+      <summary><span>{esc(dl['verify_title'])}</span><span class="faq-plus" aria-hidden="true">+</span></summary>
+      <div class="verify-cmds">
+        <p class="muted-sm">{esc(dl['verify_body'])}</p>
+        <div class="cmd-box">
+          <code class="ltr">{esc(dl['verify_mac_linux'])}</code>
+          <button type="button" class="copy-mini" data-copy="{esc(dl['verify_mac_linux'])}" data-copied-label="{esc(dl['copied'])}">{esc(dl['copy_sha'])}</button>
+        </div>
+        <div class="cmd-box">
+          <code class="ltr">{esc(dl['verify_windows'])}</code>
+          <button type="button" class="copy-mini" data-copy="{esc(dl['verify_windows'])}" data-copied-label="{esc(dl['copied'])}">{esc(dl['copy_sha'])}</button>
+        </div>
+      </div>
+    </details>
   </div>
 </section>
 """
@@ -593,6 +612,7 @@ def render_download_page(t: dict, releases: dict) -> str:
 def render_legal_page(t: dict) -> str:
     leg = t["legal"]
     faq = t["faq"]
+    aria = t["aria"]
     toc_links = "".join(f'<a href="#{esc(sec["id"])}">{esc(sec["nav"])}</a>' for sec in leg["sections"])
     toc_links += f'<a href="#faq-legal">{esc(faq["kicker"])}</a>'
 
@@ -623,20 +643,20 @@ def render_legal_page(t: dict) -> str:
       <p>{esc(leg['lede'])}</p>
     </div>
 
-    <div class="offline-explain" style="margin-block-end:36px">
+    <div class="offline-explain legal-contact-box">
       <div>
-        <strong style="display:block;margin-block-end:4px">{esc(leg['contact_title'])}</strong>
+        <strong class="explain-title">{esc(leg['contact_title'])}</strong>
         <p>{esc(leg['contact_body'])}</p>
-        <p style="margin-block-start:6px;font-size:0.86rem;color:var(--muted)">{esc(leg['contact_hours'])}</p>
+        <p class="explain-meta">{esc(leg['contact_hours'])}</p>
       </div>
       <a class="btn btn-primary btn-sm" href="mailto:support@openturath.id"><bdi class="ltr">support@openturath.id</bdi></a>
     </div>
 
     <div class="legal-layout">
-      <nav class="legal-toc" aria-label="Navigasi Dokumen">{toc_links}</nav>
+      <nav class="legal-toc" aria-label="{esc(aria['legal_nav'])}">{toc_links}</nav>
       <div class="legal-article">
         {"".join(sections_html)}
-        <section class="legal-section" id="faq-legal" style="border-bottom:0">
+        <section class="legal-section legal-section-last" id="faq-legal">
           <h2>{esc(faq['h2'])}</h2>
           <div class="faq-list">{faq_items}</div>
         </section>
@@ -647,9 +667,17 @@ def render_legal_page(t: dict) -> str:
 """
 
 
+def asset_ver(rel_path: str) -> str:
+    p = ASSETS_DIR / rel_path
+    if not p.exists():
+        return "1"
+    return hashlib.sha256(p.read_bytes()).hexdigest()[:8]
+
+
 def render_shell(t: dict, page_file: str, page_key: str, body_html: str) -> str:
     lang = t["lang"]
     direction = t["dir"]
+    aria = t["aria"]
     page_title = t["site_name"] if page_key == "home" else f"{t['nav'][page_key]} · {t['site_name']}"
 
     nav_items = []
@@ -665,14 +693,13 @@ def render_shell(t: dict, page_file: str, page_key: str, body_html: str) -> str:
     for lc in LANGS:
         cur = ' aria-current="true"' if lc == lang else ""
         lang_links.append(f'<a href="../{lc}/{page_file}" hreflang="{lc}"{cur}>{lang_labels[lc]}</a>')
-    lang_switcher_html = f'<div class="lang-switch" role="navigation" aria-label="Language">{"".join(lang_links)}</div>'
+    lang_switcher_html = f'<div class="lang-switch" role="navigation" aria-label="{esc(aria["lang_nav"])}">{"".join(lang_links)}</div>'
 
     hreflang_tags = "\n  ".join(
         f'<link rel="alternate" hreflang="{lc}" href="../{lc}/{page_file}">'
         for lc in LANGS
     )
 
-    # Compact UI dictionary serialized into data attribute / JSON script (non-executable data block)
     client_i18n = {
         "lang": lang,
         "dir": direction,
@@ -730,7 +757,6 @@ def render_shell(t: dict, page_file: str, page_key: str, body_html: str) -> str:
         }
         json_ld = f'\n  <script type="application/ld+json">{json.dumps(ld_obj, ensure_ascii=False)}</script>'
 
-    nav_aria = {"id": "Navigasi utama", "en": "Main navigation", "ar": "التنقل الرئيسي"}[lang]
     return f"""<!doctype html>
 <html lang="{lang}" dir="{direction}">
 <head>
@@ -745,9 +771,9 @@ def render_shell(t: dict, page_file: str, page_key: str, body_html: str) -> str:
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="../assets/img/logo.svg">
   {hreflang_tags}
-  <link rel="stylesheet" href="../assets/css/fonts.css">
-  <link rel="stylesheet" href="../assets/css/tokens.css">
-  <link rel="stylesheet" href="../assets/css/main.css">{json_ld}
+  <link rel="stylesheet" href="../assets/css/fonts.css?v={asset_ver('css/fonts.css')}">
+  <link rel="stylesheet" href="../assets/css/tokens.css?v={asset_ver('css/tokens.css')}">
+  <link rel="stylesheet" href="../assets/css/main.css?v={asset_ver('css/main.css')}">{json_ld}
 </head>
 <body>
   <a class="skip-link" href="#main-content">{esc(t['skip_to_content'])}</a>
@@ -758,7 +784,7 @@ def render_shell(t: dict, page_file: str, page_key: str, body_html: str) -> str:
       <span class="brand-name">{esc(t['short_brand'])}</span>
     </a>
 
-    <nav aria-label="{esc(nav_aria)}">
+    <nav aria-label="{esc(aria['main_nav'])}">
       <ul class="nav-links">{"".join(nav_items)}</ul>
     </nav>
 
@@ -788,7 +814,7 @@ def render_shell(t: dict, page_file: str, page_key: str, body_html: str) -> str:
     <div class="wrap">
       <div class="footer-grid">
         <div class="footer-brand">
-          <a class="brand" href="index.html" style="padding-inline-end:0">
+          <a class="brand brand-flush" href="index.html">
             <span class="brand-mark">{LOGO_SVG}</span>
             <span class="brand-name">{esc(t['site_name'])}</span>
           </a>
@@ -819,14 +845,13 @@ def render_shell(t: dict, page_file: str, page_key: str, body_html: str) -> str:
     </div>
   </footer>
 
-  <!-- Shared Backdrop, Slide-Over Book & Fahrasah Drawer, and Post-Download Security Modal -->
   <div class="backdrop" data-backdrop></div>
 
   <aside class="drawer" data-drawer role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
     <div class="drawer-head">
       <div>
-        <span class="kicker" style="margin-block-end:4px">{esc(t['catalog']['drawer_kicker'])}</span>
-        <h2 id="drawer-title" class="ar" style="font-size:1.55rem;line-height:1.35"></h2>
+        <span class="kicker kicker-tight">{esc(t['catalog']['drawer_kicker'])}</span>
+        <h2 id="drawer-title" class="ar drawer-heading"></h2>
       </div>
       <button type="button" class="icon-btn" data-close-overlays aria-label="{esc(t['close_label'])}">{ICONS['close']}</button>
     </div>
@@ -837,8 +862,8 @@ def render_shell(t: dict, page_file: str, page_key: str, body_html: str) -> str:
     <div class="modal-card">
       <div class="modal-head">
         <div>
-          <span class="kicker" style="margin-block-end:4px">{esc(t['download']['modal_title_prefix'])}</span>
-          <h2 id="guide-modal-title" style="font-size:1.45rem"></h2>
+          <span class="kicker kicker-tight">{esc(t['download']['modal_title_prefix'])}</span>
+          <h2 id="guide-modal-title" class="modal-heading"></h2>
         </div>
         <button type="button" class="icon-btn" data-close-overlays aria-label="{esc(t['close_label'])}">{ICONS['close']}</button>
       </div>
@@ -847,7 +872,7 @@ def render_shell(t: dict, page_file: str, page_key: str, body_html: str) -> str:
   </div>
 
   <script id="maktabah-i18n" type="application/json">{i18n_json}</script>
-  <script src="../assets/js/app.js" defer></script>
+  <script src="../assets/js/app.js?v={asset_ver('js/app.js')}" defer></script>
 </body>
 </html>
 """
@@ -865,16 +890,16 @@ def write_root_entry_and_seo() -> None:
   <link rel="stylesheet" href="assets/css/tokens.css">
   <link rel="stylesheet" href="assets/css/main.css">
 </head>
-<body style="display:grid;place-items:center;padding:24px;text-align:center">
-  <div>
-    <h1 style="font-size:1.8rem;margin-block-end:12px">Maktabah Fikih Tahawwulat</h1>
-    <p style="margin-block-end:20px;color:var(--muted)">Pilih bahasa untuk masuk ke halaman utama.</p>
-    <div class="cta-row" style="justify-content:center">
+<body class="sec">
+  <main class="wrap">
+    <h1>Maktabah Fikih Tahawwulat</h1>
+    <p class="faq-lede">Pilih bahasa untuk masuk ke halaman utama.</p>
+    <div class="cta-row cat-empty-box">
       <a class="btn btn-primary" href="id/index.html">Bahasa Indonesia</a>
       <a class="btn btn-outline" href="en/index.html">English</a>
       <a class="btn btn-outline ar-ui" href="ar/index.html">العربية</a>
     </div>
-  </div>
+  </main>
 </body>
 </html>
 """
@@ -911,14 +936,15 @@ def main() -> None:
 
         for fname, key in PAGES:
             html_out = render_shell(t, fname, key, builders[key]())
-            # Hard-gate R-02 verification: ensure zero em dashes leaked into rendered UI copy
             if "—" in html_out:
                 raise ValueError(f"Em dash found in rendered {lc}/{fname}!")
+            if " style=" in html_out:
+                raise ValueError(f"Inline style attribute found in rendered {lc}/{fname}!")
             (out_dir / fname).write_text(html_out, encoding="utf-8")
             total_pages += 1
 
     write_root_entry_and_seo()
-    print(f"[build] Generated {total_pages} pages across ID/EN/AR + root index, fonts.css, sitemap.xml.")
+    print(f"[build] Generated {total_pages} strict-CSP pages across ID/EN/AR (0 inline styles, 0 em dashes).")
 
 
 if __name__ == "__main__":

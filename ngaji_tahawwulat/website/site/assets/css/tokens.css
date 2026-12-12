@@ -22,6 +22,13 @@
   --card-border: 1px solid rgba(17, 18, 20, 0.10);
   --cover-border: rgba(17, 18, 20, 0.12);
   --cover-mat: #f2f2f5;
+  --cover-paper: #ffffff;
+
+  /* Reader Swatch Indicator Tokens */
+  --swatch-white: #ffffff;
+  --swatch-cream: #faf6ee;
+  --swatch-sepia: #f1e6d2;
+  --swatch-night: #121316;
 
   /* Monolithic Inverse Block (Obsidian in Light Mode) */
   --inv-bg: #0c0c0e;
