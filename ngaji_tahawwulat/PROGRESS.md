@@ -6,7 +6,7 @@
 ---
 
 ## 1. Ringkasan Eksekutif & Konteks Proyek
-- **Aplikasi:** Maktabah Fikih Tahawwulat (`ngaji_tahawwulat`) — pembaca kitab offline-first berisi **56 kitab live** (**44 kitab inti bawaan offline**: 43 gratis + 1 edisi eksklusif berbayar *Syarh al-Usus wa al-Munthalaqat*, ditambah **12 kitab tambahan OTA on-demand** di VPS).
+- **Aplikasi:** Maktabah Fikih Tahawwulat (`ngaji_tahawwulat`) — pembaca kitab offline-first berisi **90 kitab live** (**44 kitab inti bawaan offline**: 43 gratis + 1 edisi eksklusif berbayar *Syarh al-Usus wa al-Munthalaqat*, ditambah **46 kitab OTA on-demand** di VPS sejak deploy 12 Desember 2026).
 - **Model Bisnis & Rilis Aktif:** **Direct Release (Website)** menggunakan **Midtrans** untuk pembelian permanen *Syarh al-Usus* + aktivasi **Kode Akses**. **Semua fitur langganan (Pro/subscription) dan Google Play Billing telah dihapus secara menyeluruh.**
 - **Branch Git Aktif:** `feature/rekonstruksi-arsitektur-sederhana` (commit terbaru sebelum dokumen ini: `79258134`).
 - **Catatan Penting Remote Git:** Remote `origin` di `/Users/apple/Downloads/ramadhan` saat ini masih mengarah ke `git@github.com:raflihusen/openturath-ai.git`. Repo GitHub khusus untuk `ngaji_tahawwulat` **belum dibuat** (`gh` CLI di mesin lokal belum login).
@@ -133,13 +133,18 @@
    - **Auto-Heal & Tombol `Unduh Ulang Kitab` (`secure_book_reader_screen.dart`):** Jika berkas berbayar di disk tidak cocok dengan `license.otbookSha256` saat membuka Reader, aplikasi langsung melakukan auto-sync (`downloadAndActivateBook`). Bila gagal/offline, galat kini menampilkan tombol aktif **`Unduh Ulang Kitab`** (`_redownloadNonBundledBookAndOpen`) + tombol sekunder `Kembali`, menghilangkan jalan buntu tombol `Kembali`.
    - **Perbaikan 12 Sampul Kitab OTA 403 di VPS (`ecosystem/openturath_maktabah/app/api.py`):** Memperbaiki pemisah query `cover_url` (`?v=` → `&v=` saat URL sudah mengandung `?`) serta membersihkan query trailing di `serve_public_file()` agar klien lama maupun baru menerima `HTTP 200` untuk semua 12 sampul OTA. Di-deploy ke VPS (`43.156.83.60`) dan diverifikasi live `HTTP 200`.
    - **Tes Regresi & Build Ulang:** `flutter analyze` (0 isu), `otbook_vault_and_security_test.dart` (**24/24 PASS**), backend `pytest` (**21/21 PASS**). Build ulang macOS App (`/Applications/Maktabah Fikih Tahawwulat.app`), DMG (`214M`), dan Android `arm64-v8a` APK (`220M`) selesai dengan sinkronisasi `SHA256SUMS.txt` & website `releases.json`.
+25. **Deploy & Aktivasi 46 Kitab OTA Baru ke VPS Produksi (2026-12-12)**
+    - **Isi Batch:** 46 kitab (12 Batch-1 + 16 pelengkap Fikih Tahawwulat + 18 *flagship*), total `.otbook` **109,21 MB**, dari korpus Word terverifikasi; 9 seri di katalog live: `dakwah_tarbiyah` 30, `tarikh_marsad` 12, `ushul_tahawwulat` 11, `ummahat_tahawwulat` 10, `syarah_manzumah` 10, `tarajim_alam` 6, `adzkar_awrad` 5, `tafsir_tahawwuli` 4, `diwan_syair` 2.
+    - **Proses:** Backup `maktabah.db` + `fts_vault.db` (`*.bak_20261213_015211` di VPS) → rsync `cli/import_ota_books.py` + manifest + 46 folder ke `43.156.83.60:/opt/openturath_maktabah` (via IP langsung; domain di balik Cloudflare tidak melayani port 22) → verifikasi 46/46 paket utuh + SHA cocok di VPS → impor dengan env production (via `dotenv`; `load_settings()` hanya membaca `os.getenv`) → **46/46 terimpor, 5.775 halaman FTS terindeks, total 90 kitab published** → seluruh file `cek_b64` mentah (manifest batch + `*_ota_meta.json`) dihapus dari disk VPS → service restart & `active`.
+    - **Verifikasi Live:** `GET /api/v1/maktabah/catalog` = **90 kitab**; sampul baru HTTP 200 `image/webp` (via GET; HEAD pada endpoint ini membalas 405); `GET /books/jani_alqitaf/toc` mengembalikan Fahrasah; `free-package` kitab baru mengembalikan URL unduhan bertanda tangan. `MAKTABAH_ENV=production` terkonfirmasi di VPS.
+    - **UI Flutter:** Filter katalog berbasis tipe (bukan daftar seri ter-hardcode) dan `series_id`/`series_title_id` diparse dinamis dari `/catalog` — seri baru langsung tampil tanpa perubahan kode klien; APK yang ada sekarang menampilkan 90 kitab setelah sinkronisasi katalog (46 kitab OTA tetap on-demand, tidak masuk bundel).
 
 ---
 
 ## 3. Status Terverifikasi Saat Ini
 - **Backend Python (`ecosystem/openturath_maktabah` — 2026-12-12):**
   - `uv run --with pytest pytest -v`: **21 passed** (0 failed).
-  - **VPS Produksi (`43.156.83.60`):** `db.py` & `api.py` terbaru aktif (`/api/v1/maktabah/health` OK, seluruh 12 sampul OTA `HTTP 200`), **56 kitab live** (44 bawaan + 12 OTA on-demand), cron backup harian otomatis aktif (`/etc/cron.d/openturath-maktabah-backup` → `/var/backups/openturath_maktabah/`), `syarh_al_usus` bersih (`publisher_ar = ""`, `editor_ar = "رفلي حسين"`, harga uji coba sementara tetap Rp 1.000 atas permintaan pengguna).
+  - **VPS Produksi (`43.156.83.60`):** `db.py` & `api.py` terbaru aktif (`/api/v1/maktabah/health` OK, sampul OTA baru `HTTP 200` via GET), **90 kitab live** (44 bawaan + 46 OTA on-demand sejak 12 Desember 2026), cron backup harian otomatis aktif (`/etc/cron.d/openturath-maktabah-backup` → `/var/backups/openturath_maktabah/`), `syarh_al_usus` bersih (`publisher_ar = ""`, `editor_ar = "رفلي حسين"`, harga uji coba sementara tetap Rp 1.000 atas permintaan pengguna).
 - **Analisis Statis & Uji Flutter (`ngaji_tahawwulat` — 2026-12-12):**
   - `flutter analyze`: **No issues found!**
   - `test/otbook_vault_and_security_test.dart`: **24/24 PASS** (termasuk tes regresi deteksi file forensik antar-akun).
