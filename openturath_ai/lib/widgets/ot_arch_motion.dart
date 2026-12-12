@@ -164,15 +164,29 @@ class _OTSplashIntroState extends State<OTSplashIntro>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      // Potret cutout utuh seperti kartu popout Khazanah Ulama:
+                      // contain rata bawah tanpa bingkai kotak, tepi bawah melebur.
                       Opacity(
                         opacity: faceFade,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(OTRadius.dialog),
+                        child: ShaderMask(
+                          shaderCallback: (bounds) => const LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            stops: [0.0, 0.89, 1.0],
+                            colors: [
+                              Colors.white,
+                              Colors.white,
+                              Colors.transparent,
+                            ],
+                          ).createShader(bounds),
+                          blendMode: BlendMode.dstIn,
                           child: Image.asset(
                             'assets/images/scholars/hasyim_asyari.png',
-                            width: 144,
-                            height: 144,
-                            fit: BoxFit.cover,
+                            width: 190,
+                            height: 200,
+                            fit: BoxFit.contain,
+                            alignment: Alignment.bottomCenter,
+                            filterQuality: FilterQuality.high,
                             excludeFromSemantics: true,
                           ),
                         ),
@@ -183,7 +197,8 @@ class _OTSplashIntroState extends State<OTSplashIntro>
                         child: Transform.translate(
                           offset: Offset(0, (1 - fade) * 8),
                           child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: canvasW),
+                            constraints:
+                                const BoxConstraints(maxWidth: canvasW),
                             child: Text(
                               _hasyimianSplashText,
                               textAlign: TextAlign.center,
