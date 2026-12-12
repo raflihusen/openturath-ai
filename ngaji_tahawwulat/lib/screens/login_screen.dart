@@ -441,17 +441,26 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
 
-    const desktopTopBar = Padding(
-      padding: EdgeInsets.fromLTRB(
+    final desktopTopBar = Padding(
+      padding: const EdgeInsets.fromLTRB(
         OTSpacing.xl,
         OTSpacing.base,
         OTSpacing.xl,
         0,
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          LanguageSwitcher(),
+          OpenTurathMark(size: 38, color: primary),
+          const SizedBox(width: OTSpacing.sm),
+          Expanded(
+            child: Text(
+              AppCopy.appName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: OTTypography.brandLogo(color: primary),
+            ),
+          ),
+          const LanguageSwitcher(),
         ],
       ),
     );
@@ -486,7 +495,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                                 const SizedBox(height: OTSpacing.lg),
                               ],
-                              _buildForm(dark, includeBrandHeader: false),
+                              _buildForm(dark),
                             ],
                           ),
                         ),
@@ -514,10 +523,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             padding: const EdgeInsets.all(OTSpacing.xxl),
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 380),
-                              child: _buildForm(
-                                dark,
-                                includeBrandHeader: true,
-                              ),
+                              child: _buildForm(dark),
                             ),
                           ),
                         ),
@@ -533,7 +539,7 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _buildForm(bool dark, {required bool includeBrandHeader}) {
+  Widget _buildForm(bool dark) {
     final primary = OTColors.textPrimary(dark);
     final secondary = OTColors.textSecondary(dark);
 
@@ -541,23 +547,6 @@ class _LoginScreenState extends State<LoginScreen> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (includeBrandHeader) ...[
-          Row(
-            children: [
-              OpenTurathMark(size: 40, color: OTColors.accent(dark)),
-              const SizedBox(width: OTSpacing.sm),
-              Expanded(
-                child: Text(
-                  AppCopy.appName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: OTTypography.brandLogo(color: primary),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: OTSpacing.xl),
-        ],
         OTReveal(
           delayMs: OTMotion.loginHeadlineMs,
           child: Text(
@@ -992,23 +981,14 @@ class _MobileTahawwulatCard extends StatelessWidget {
 }
 
 /// Panggung animasi desktop: kanvas cakrawala 4 kuadran & kitab berbilah cahaya
-/// dalam kartu rounded-28 gelap minimalist dengan fitur unggulan di dasar.
-class _DesktopTahawwulatStage extends StatefulWidget {
+/// dalam kartu rounded-28 gelap minimalist dengan headline di dasar.
+class _DesktopTahawwulatStage extends StatelessWidget {
   const _DesktopTahawwulatStage();
-
-  @override
-  State<_DesktopTahawwulatStage> createState() =>
-      _DesktopTahawwulatStageState();
-}
-
-class _DesktopTahawwulatStageState extends State<_DesktopTahawwulatStage> {
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     const ink = OTColors.onHero;
-    final muted = ink.withValues(alpha: 0.70);
-    final line = ink.withValues(alpha: 0.14);
 
     return Padding(
       padding: const EdgeInsets.all(OTSpacing.md),
@@ -1064,61 +1044,6 @@ class _DesktopTahawwulatStageState extends State<_DesktopTahawwulatStage> {
                     ),
                   ),
                   const SizedBox(height: OTSpacing.xl),
-                  Divider(height: 1, color: line),
-                  const SizedBox(height: OTSpacing.base),
-                  OTReveal(
-                    index: 2,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _StageFeature(
-                          icon: Icons.wifi_off_rounded,
-                          title: Loc.pick(
-                            'Baca Offline Penuh',
-                            'Full Offline Reading',
-                            'قراءة كاملة دون اتصال',
-                          ),
-                          desc: Loc.pick(
-                            'Kitab inti tersimpan di perangkat Anda',
-                            'Core books stored on your device',
-                            'الكتب الأساسية محفوظة على جهازك',
-                          ),
-                          ink: ink,
-                          muted: muted,
-                        ),
-                        _StageFeature(
-                          icon: Icons.search_rounded,
-                          title: Loc.pick(
-                            'Pencarian Arab Presisi',
-                            'Precise Arabic Search',
-                            'بحث عربي دقيق',
-                          ),
-                          desc: Loc.pick(
-                            'Temukan frasa dalam teks Arab ternormalisasi',
-                            'Find phrases in normalized Arabic text',
-                            'ابحث عن العبارات في النص العربي المُطبَّع',
-                          ),
-                          ink: ink,
-                          muted: muted,
-                        ),
-                        _StageFeature(
-                          icon: Icons.bookmarks_outlined,
-                          title: Loc.pick(
-                            'Lembar Majelis',
-                            'Majelis Sheets',
-                            'أوراق المجلس',
-                          ),
-                          desc: Loc.pick(
-                            'Penanda, catatan & muraja’ah pribadi',
-                            'Personal bookmarks, notes & review',
-                            'إشارات مرجعية وملاحظات ومراجعة شخصية',
-                          ),
-                          ink: ink,
-                          muted: muted,
-                        ),
-                      ],
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -1221,41 +1146,3 @@ class _OtpSixBoxField extends StatelessWidget {
   }
 }
 
-class _StageFeature extends StatelessWidget {
-  const _StageFeature({
-    required this.icon,
-    required this.title,
-    required this.desc,
-    required this.ink,
-    required this.muted,
-  });
-
-  final IconData icon;
-  final String title;
-  final String desc;
-  final Color ink;
-  final Color muted;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 22, color: ink),
-          const SizedBox(height: OTSpacing.sm),
-          Text(
-            title,
-            style: OTTypography.cardTitle(color: ink),
-          ),
-          const SizedBox(height: OTSpacing.xxs),
-          Text(
-            desc,
-            style: OTTypography.caption(color: muted),
-            maxLines: 3,
-          ),
-        ],
-      ),
-    );
-  }
-}

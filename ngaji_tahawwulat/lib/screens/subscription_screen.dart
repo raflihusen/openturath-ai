@@ -20,6 +20,11 @@ import '../widgets/redeem_code_sheet.dart';
 
 enum _StoreSection { offlineBooks, proComingSoon }
 
+/// Maktabah Pro disembunyikan sementara (12 Desember 2026) — tab, kartu
+/// pratinjau, dan seksi Segera Hadir tidak ditampilkan. Aktifkan lagi dengan
+/// `--dart-define=SHOW_MAKTABAH_PRO=true` bila sudah siap diluncurkan.
+const bool _showMaktabahPro = bool.fromEnvironment('SHOW_MAKTABAH_PRO');
+
 /// Etalase Maktabah Fikih Tahawwulat — memisahkan secara tegas antara:
 /// 1) Pembelian Kitab Offline Permanen (tersedia sekarang via Midtrans / Kode Akses)
 /// 2) Langganan Maktabah Pro (Segera Hadir / Coming Soon) dengan sorotan Edisi Tahqiq.
@@ -193,6 +198,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               padding: const EdgeInsets.all(OTSpacing.xl),
               children: [
                 // ── Pemisah Tegas: Beli Kitab Offline vs Langganan Pro (Segera Hadir) ──
+                if (_showMaktabahPro) ...[
                 Center(
                   child: BookstoreSegmentedTabs<_StoreSection>(
                     selected: _section,
@@ -218,6 +224,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   ),
                 ),
                 const SizedBox(height: OTSpacing.xl),
+                ],
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 280),
                   switchInCurve: Curves.easeOutCubic,
@@ -327,13 +334,15 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                                   ),
                                 const SizedBox(height: OTSpacing.lg),
                                 // Pratinjau singkat menuju tab Maktabah Pro (Segera Hadir)
-                                _ProTeaserBannerCard(
-                                  dark: dark,
-                                  onExplorePro: () => setState(
-                                    () => _section = _StoreSection.proComingSoon,
+                                if (_showMaktabahPro) ...[
+                                  _ProTeaserBannerCard(
+                                    dark: dark,
+                                    onExplorePro: () => setState(
+                                      () => _section = _StoreSection.proComingSoon,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: OTSpacing.lg),
+                                  const SizedBox(height: OTSpacing.lg),
+                                ],
                                 Container(
                                   padding: const EdgeInsets.all(OTSpacing.lg),
                                   decoration: BoxDecoration(

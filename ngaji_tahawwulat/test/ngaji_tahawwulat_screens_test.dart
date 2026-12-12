@@ -704,20 +704,17 @@ void main() {
   });
 
   testWidgets(
-      'SubscriptionScreen separates Offline Books and Maktabah Pro Coming Soon cleanly',
+      'SubscriptionScreen hides Maktabah Pro (flag off) and shows offline books cleanly',
       (tester) async {
     await tester.pumpWidget(wrap(const SubscriptionScreen()));
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('Kitab & Langganan'), findsOneWidget);
-    expect(find.text('Beli Kitab Offline'), findsOneWidget);
-    expect(find.text('Maktabah Pro · Segera'), findsOneWidget);
+    expect(find.text('Beli Kitab Offline'), findsNothing);
+    expect(find.text('Maktabah Pro · Segera'), findsNothing);
+    expect(find.textContaining('Edisi Tahqqiq Mendalam'), findsNothing);
     expect(find.textContaining('11 skema'), findsNothing);
     expect(find.textContaining('5 indeks'), findsNothing);
-
-    await tester.tap(find.text('Maktabah Pro · Segera'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Tahqiq'), findsAtLeastNWidgets(1));
   });
 
   testWidgets(
