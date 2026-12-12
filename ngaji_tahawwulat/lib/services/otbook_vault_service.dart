@@ -170,6 +170,59 @@ class OtbookVaultService {
     return isBundledFreeBookAvailable(book);
   }
 
+  /// Cocokkan integritas berkas `.otbook` lokal terhadap [expectedSha256]
+  /// (memakai stempel `.meta` untuk cek cepat O(1), fallback hash SHA-256 penuh).
+  Future<bool> matchesExpectedSha(File file, String expectedSha256) async {
+    final cleanSha = expectedSha256.trim().toLowerCase();
+    if (cleanSha.isEmpty) return false;
+    if (!await file.exists() || await file.length() <= 64) return false;
+
+    final len = await file.length();
+    final metaFile = File('${file.path}.meta');
+    if (await metaFile.exists()) {
+      try {
+        final mtime = file.lastModifiedSync().millisecondsSinceEpoch;
+        final expectedStamp = '$len:$mtime:$cleanSha';
+        if ((await metaFile.readAsString()).trim() == expectedStamp) {
+          return true;
+        }
+      } catch (_) {}
+    }
+
+    final actualHash = (await _computeFileSha256(file)).toLowerCase();
+    if (actualHash == cleanSha) {
+      await _writeVerifiedMeta(file, cleanSha);
+      return true;
+    }
+    return false;
+  }
+
+  /// Verifikasi ketat kesiapan offline:
+  /// - Kitab gratis bundel selalu siap (auto-heal dari aset).
+  /// - Kitab berbayar WAJIB cocok dengan SHA-256 edisi forensik pada lisensi akun aktif
+  ///   agar file milik akun lama di perangkat yang sama tidak dianggap "sudah diunduh".
+  /// - Kitab gratis OTA dicocokkan dengan SHA-256 katalog/unduhan.
+  Future<bool> hasVerifiedLocalBook(
+    MaktabahBook book, {
+    String? expectedSha256,
+  }) async {
+    if (isBundledFreeBookAvailable(book)) return true;
+    final file = await getOtbookFile(book.bookId, book.bookVersion);
+    if (!await file.exists() || await file.length() <= 64) return false;
+
+    final licSha = (expectedSha256 ?? '').trim().toLowerCase();
+    if (!book.isFree) {
+      if (licSha.isEmpty) return false;
+      return matchesExpectedSha(file, licSha);
+    }
+
+    final targetSha = licSha.isNotEmpty
+        ? licSha
+        : book.otbookSha256.trim().toLowerCase();
+    if (targetSha.isEmpty) return true;
+    return matchesExpectedSha(file, targetSha);
+  }
+
   /// Pastikan file `.otbook` siap di vault lokal; bila kitab gratis terikat dalam aset,
   /// verifikasi ukuran & SHA-256 terhadap edisi terbaru lalu salin secara atomik
   /// (auto-heal berkas usang/korup) tanpa pernah menulis PDF/Word mentah ke disk.
@@ -337,8 +390,7 @@ class OtbookVaultService {
 
     final target = await getOtbookFile(bookId, bookVersion);
     if (await target.exists() && cleanExpectedSha.isNotEmpty) {
-      final existingHash = await _computeFileSha256(target);
-      if (existingHash.toLowerCase() == cleanExpectedSha) {
+      if (await matchesExpectedSha(target, cleanExpectedSha)) {
         return target;
       }
     }
@@ -368,7 +420,9 @@ class OtbookVaultService {
           final partHash = await _computeFileSha256(partFile);
           if (partHash.toLowerCase() == cleanExpectedSha) {
             if (await target.exists()) await target.delete();
-            return partFile.rename(target.path);
+            final out = await partFile.rename(target.path);
+            await _writeVerifiedMeta(out, cleanExpectedSha);
+            return out;
           }
         }
         if (await partFile.exists()) {
@@ -423,7 +477,11 @@ class OtbookVaultService {
     if (await target.exists()) {
       await target.delete();
     }
-    return partFile.rename(target.path);
+    final out = await partFile.rename(target.path);
+    if (cleanExpectedSha.isNotEmpty) {
+      await _writeVerifiedMeta(out, cleanExpectedSha);
+    }
+    return out;
   }
 
   /// Unduh PDF sampel 30 halaman (tidak terenkripsi).

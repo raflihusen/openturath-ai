@@ -77,6 +77,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
   bool _showLoaderCurtain = true;
   String? _errorMessage;
   bool _errorIsLicense = false;
+  bool _errorNeedsRedownload = false;
   DateTime? _lastCanvasTapAt;
   bool _chromeBeforeFirstTap = true;
   bool _chromeVisible = true;
@@ -372,13 +373,61 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
           });
         }
         _errorIsLicense = false;
-        final cek = check.cekBytes!;
+        _errorNeedsRedownload = false;
+        var cek = check.cekBytes!;
         // Watermark dimatikan bagi pembeli sah & kitab gratis
         _watermarkLabel = '';
 
         var otbFile = await _vault.ensureBookAvailable(widget.book);
+        final isBundledFree = _vault.isBundledFreeBookAvailable(widget.book);
+        final expectedSha = !isBundledFree
+            ? (!widget.book.isFree
+                ? (check.license?.otbookSha256 ?? '')
+                : widget.book.otbookSha256)
+            : '';
+
+        // Auto-heal edisi forensik/OTA: jika berkas di disk belum ada atau milik akun/versi lain,
+        // langsung unduh ulang salinan yang cocok dengan lisensi akun aktif.
+        final needsSyncDownload = !isBundledFree &&
+            (!await otbFile.exists() ||
+                (expectedSha.isNotEmpty &&
+                    !await _vault.matchesExpectedSha(otbFile, expectedSha)));
+        if (needsSyncDownload) {
+          OtbookCrypto.zeroFill(cek);
+          try {
+            await MaktabahApiService.instance.downloadAndActivateBook(
+              book: widget.book,
+              vault: _vault,
+            );
+            final refreshed = await _licenseService.resolveBookLicense(
+              book: widget.book,
+              activeUserEmail:
+                  MaktabahApiService.instance.currentUserNotifier.value?.email,
+            );
+            if (!refreshed.isValid || refreshed.cekBytes == null) {
+              _errorIsLicense = true;
+              throw StateError(
+                Loc.pick(
+                  'Lisensi kitab perlu diverifikasi ulang.',
+                  'Book license needs verification.',
+                  'يلزم إعادة التحقق من ترخيص الكتاب.',
+                ),
+              );
+            }
+            cek = refreshed.cekBytes!;
+            otbFile = await _vault.getOtbookFile(
+              widget.book.bookId,
+              widget.book.bookVersion,
+            );
+          } catch (_) {
+            _errorNeedsRedownload = true;
+            rethrow;
+          }
+        }
+
         if (!await otbFile.exists()) {
           OtbookCrypto.zeroFill(cek);
+          _errorNeedsRedownload = !isBundledFree;
           throw StateError(
             Loc.pick(
               'Berkas kitab belum tersimpan di perangkat ini.',
@@ -423,6 +472,7 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
             }
           } else {
             OtbookCrypto.zeroFill(cek);
+            _errorNeedsRedownload = true;
             rethrow;
           }
         } finally {
@@ -482,18 +532,24 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
             raw.contains('Lisensi') ||
             raw.contains('license') ||
             raw.contains('الترخيص');
-        final friendly = (raw.contains('SecretBox') ||
-                raw.contains('InvalidTag') ||
-                raw.contains('FormatException'))
+        final isIntegrityErr = raw.contains('SecretBox') ||
+            raw.contains('InvalidTag') ||
+            raw.contains('FormatException') ||
+            raw.contains('SHA-256');
+        final needsRedownload = _errorNeedsRedownload ||
+            (!_vault.isBundledFreeBookAvailable(widget.book) &&
+                (isIntegrityErr || raw.contains('belum tersimpan')));
+        final friendly = isIntegrityErr
             ? Loc.pick(
                 'Salinan kitab di perangkat ini tidak utuh atau perlu diperbarui. Tekan tombol di bawah untuk mengunduh ulang.',
                 'The local copy of this book appears incomplete. Tap below to re-download it.',
-                'الملف المشفّر في الخزنة تالف أو غير متطابق؛ اضغط أدناه للإصلاح.',
+                'الملف المشفّر في الخزنة تالف أو غير متطابق؛ اضغط أدناه لإعادة التنزيل.',
               )
             : raw;
         setState(() {
           _prefs = loadedPrefs;
           _errorIsLicense = isLicenseErr;
+          _errorNeedsRedownload = needsRedownload && !isLicenseErr;
           _errorMessage = friendly;
           _loading = false;
           _showLoaderCurtain = false;
@@ -507,11 +563,40 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
       _loading = true;
       _showLoaderCurtain = true;
       _errorIsLicense = false;
+      _errorNeedsRedownload = false;
       _errorMessage = null;
     });
     try {
       await _vault.repairLocalBook(widget.book);
     } catch (_) {}
+    await _initReader();
+  }
+
+  Future<void> _redownloadNonBundledBookAndOpen() async {
+    setState(() {
+      _loading = true;
+      _showLoaderCurtain = true;
+      _errorIsLicense = false;
+      _errorNeedsRedownload = false;
+      _errorMessage = null;
+    });
+    try {
+      await _vault.deleteLocalBookFiles(widget.book.bookId);
+      await MaktabahApiService.instance.downloadAndActivateBook(
+        book: widget.book,
+        vault: _vault,
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _errorNeedsRedownload = true;
+          _errorMessage = MaktabahApiService.formatError(e);
+          _loading = false;
+          _showLoaderCurtain = false;
+        });
+      }
+      return;
+    }
     await _initReader();
   }
 
@@ -1406,15 +1491,24 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
                                     'Reactivate License',
                                     'إعادة تفعيل الترخيص',
                                   )
-                                : Loc.pick('Kembali', 'Back', 'رجوع'),
+                                : _errorNeedsRedownload
+                                    ? Loc.pick(
+                                        'Unduh Ulang Kitab',
+                                        'Redownload Book',
+                                        'إعادة تنزيل الكتاب',
+                                      )
+                                    : Loc.pick('Kembali', 'Back', 'رجوع'),
                     onAction: _vault.isBundledFreeBookAvailable(widget.book)
                         ? _repairAndRetryOpen
                         : _errorIsLicense
                             ? _reactivateLicenseAndOpen
-                            : () => Navigator.of(context).pop(),
+                            : _errorNeedsRedownload
+                                ? _redownloadNonBundledBookAndOpen
+                                : () => Navigator.of(context).pop(),
                   ),
                   if (_vault.isBundledFreeBookAvailable(widget.book) ||
-                      _errorIsLicense) ...[
+                      _errorIsLicense ||
+                      _errorNeedsRedownload) ...[
                     const SizedBox(height: OTSpacing.sm),
                     TextButton(
                       onPressed: () => Navigator.of(context).pop(),

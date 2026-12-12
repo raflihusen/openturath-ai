@@ -127,19 +127,25 @@
    - **Generator Deterministik (`build_promo.py`, `promo.html`, `render.py`):** Membangun komposisi video HTML deterministik berbasis `window.seek(t)` (`1080×1920`, 20 detik, 30 fps) dengan font `.woff2` ter-embed (*Google Sans Flex*, *Scheherazade New*, *Cairo*) dan 8 sampul kitab `.webp` asli dalam bahasa visual *Monochrome Editorial*.
    - **Struktur 6 Adegan Aman TikTok/Reels/Shorts:** Pembukaan Lengkungan Mihrab & Logo (`56 Kitab. Satu Ruang Baca.`), Parade 5 Sampul Nyata + Statistik (`44`, `+12`, `6`), Simulasi 4 Tema Kertas Reader (*Putih · Krem · Sepia · Malam*), Pencarian `علامات الساعة` + *PowerPoint Morph* Kisi ↔ Daftar, Monolit Obsidian *Syarh al-Usus* (`1.207 hal · 1.109 Fahrasah · 778 catatan kaki · Rp 99.000`), dan Penutup 4 Platform (*Android arm64-v8a · macOS · Windows · Linux*).
    - **Output Final Terverifikasi (`maktabah_promo_9x16.mp4`):** Dirender frame-demi-frame via Chromium + FFmpeg dengan musik instrumental hangat 96 BPM & SFX ter-sintesis (`OfflineAudioContext` -> AAC ternormalisasi `-16 LUFS`), dikodekan `H.264` terbatas `yuv420p` (`color_range=tv`, `faststart`, `3,87 MB`).
+24. **Perbaikan P0 Fatal Tabrakan File Forensik Antar-Akun, Dead-End UI Reader & Sampul OTA 403 (2026-12-12)**
+   - **Verifikasi Hash Forensik di Vault (`otbook_vault_service.dart`, `book_detail_screen.dart`):** Menambahkan `matchesExpectedSha()` (O(1) via `.meta` + fallback SHA-256 penuh) dan `hasVerifiedLocalBook(book, expectedSha256: storedLic?.otbookSha256)`. Kitab berbayar di disk milik akun lama (`chenhuha135`) tidak lagi dianggap sudah diunduh oleh akun pembeli baru (`rafli300500`), sehingga edisi forensik akun aktif otomatis diunduh bersih.
+   - **Pembersihan Brankas Berbayar Saat Logout (`maktabah_api_service.dart`):** `logout()` dan `deleteAccount()` kini menghapus berkas `.otbook` kitab berbayar (`syarh_al_usus` & kitab non-bundel) dari `vault/` sambil mempertahankan kitab gratis.
+   - **Auto-Heal & Tombol `Unduh Ulang Kitab` (`secure_book_reader_screen.dart`):** Jika berkas berbayar di disk tidak cocok dengan `license.otbookSha256` saat membuka Reader, aplikasi langsung melakukan auto-sync (`downloadAndActivateBook`). Bila gagal/offline, galat kini menampilkan tombol aktif **`Unduh Ulang Kitab`** (`_redownloadNonBundledBookAndOpen`) + tombol sekunder `Kembali`, menghilangkan jalan buntu tombol `Kembali`.
+   - **Perbaikan 12 Sampul Kitab OTA 403 di VPS (`ecosystem/openturath_maktabah/app/api.py`):** Memperbaiki pemisah query `cover_url` (`?v=` → `&v=` saat URL sudah mengandung `?`) serta membersihkan query trailing di `serve_public_file()` agar klien lama maupun baru menerima `HTTP 200` untuk semua 12 sampul OTA. Di-deploy ke VPS (`43.156.83.60`) dan diverifikasi live `HTTP 200`.
+   - **Tes Regresi & Build Ulang:** `flutter analyze` (0 isu), `otbook_vault_and_security_test.dart` (**24/24 PASS**), backend `pytest` (**21/21 PASS**). Build ulang macOS App (`/Applications/Maktabah Fikih Tahawwulat.app`), DMG (`214M`), dan Android `arm64-v8a` APK (`220M`) selesai dengan sinkronisasi `SHA256SUMS.txt` & website `releases.json`.
 
 ---
 
 ## 3. Status Terverifikasi Saat Ini
-- **Backend Python (`ecosystem/openturath_maktabah` — 2026-12-11):**
-  - `uv run --with pytest pytest -v`: **20 passed** (0 failed).
-  - **VPS Produksi (`43.156.83.60`):** `db.py` & `api.py` terbaru aktif (`/api/v1/maktabah/health` OK), **56 kitab live** (44 bawaan + 12 OTA on-demand), cron backup harian otomatis aktif (`/etc/cron.d/openturath-maktabah-backup` → `/var/backups/openturath_maktabah/`), `syarh_al_usus` bersih (`publisher_ar = ""`, `editor_ar = "رفلي حسين"`, harga uji coba sementara tetap Rp 1.000 atas permintaan pengguna).
-- **Analisis Statis & Uji Flutter (`ngaji_tahawwulat` — 2026-12-11):**
+- **Backend Python (`ecosystem/openturath_maktabah` — 2026-12-12):**
+  - `uv run --with pytest pytest -v`: **21 passed** (0 failed).
+  - **VPS Produksi (`43.156.83.60`):** `db.py` & `api.py` terbaru aktif (`/api/v1/maktabah/health` OK, seluruh 12 sampul OTA `HTTP 200`), **56 kitab live** (44 bawaan + 12 OTA on-demand), cron backup harian otomatis aktif (`/etc/cron.d/openturath-maktabah-backup` → `/var/backups/openturath_maktabah/`), `syarh_al_usus` bersih (`publisher_ar = ""`, `editor_ar = "رفلي حسين"`, harga uji coba sementara tetap Rp 1.000 atas permintaan pengguna).
+- **Analisis Statis & Uji Flutter (`ngaji_tahawwulat` — 2026-12-12):**
   - `flutter analyze`: **No issues found!**
-  - Seluruh unit & widget test (`design_token_guard_test`, `design_system_test`, `onboarding_screen_test`, `otbook_vault_and_security_test`, `scholar_workspace_test`, `legal_policy_test`, `ngaji_tahawwulat_screens_test`, dll.): **100% LULUS (0 gagal)**, termasuk 2 tes pra-ada yang kini sudah diselaraskan & hijau.
+  - `test/otbook_vault_and_security_test.dart`: **24/24 PASS** (termasuk tes regresi deteksi file forensik antar-akun).
 - **Build Lokal Berhasil (Tersimpan di `ngaji_tahawwulat/dist/`):**
-  - `Maktabah_Tahawwulat_Android.apk` (`220M`, `arm64-v8a`, SHA-256: `f3068bf91f01647e4cce6a88b2b0479914e54c168327677fc5fa6adb8ef9e881`)
-  - `Maktabah_Tahawwulat_macOS.dmg` (`213M`, SHA-256: `c88df3fbd0983c473a8c610a2d51848e329bf60075680863d2be0f61ce35149c`)
+  - `Maktabah_Tahawwulat_Android.apk` (`220M`, `arm64-v8a`, SHA-256: `c1e6cd19b349d0838974e56503ee3f8ce22f7cd3fe9cac9f3311b417a546d0d0`)
+  - `Maktabah_Tahawwulat_macOS.dmg` (`214M`, SHA-256: `15fc219986f0585b3f4215bcc4939a2fa4023971e8f41bd0e578a7d1c50ab722`)
   - `SHA256SUMS.txt`
 - **Aplikasi macOS Terpasang:** `/Applications/Maktabah Fikih Tahawwulat.app` sudah diperbarui (`268.8 MB`).
 - **Website Khusus Maktabah (`ngaji_tahawwulat/website/site/` — 2026-12-12):**

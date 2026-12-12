@@ -1089,6 +1089,51 @@ void main() {
       );
       expect(staleRes.status, LicenseValidationStatus.missing);
     });
+
+    test(
+        'OtbookVaultService.hasVerifiedLocalBook rejects another buyer forensic .otbook on disk when SHA differs from active license',
+        () async {
+      final tmpDir = await Directory.systemTemp.createTemp('otvault_forensic_');
+      addTearDown(() async {
+        if (await tmpDir.exists()) await tmpDir.delete(recursive: true);
+      });
+      final vault = OtbookVaultService(vaultDirOverride: tmpDir);
+      const paidBook = MaktabahBook(
+        bookId: 'syarh_al_usus',
+        bookVersion: 2,
+        titleAr: 'شرح الأسس والمنطلقات',
+        titleId: 'Syarh al-Usus',
+        authorAr: 'الحبيب أبو بكر',
+        pageCount: 1207,
+        isFree: false,
+        otbookSha256: 'master_catalog_sha',
+      );
+
+      // Tulis berkas forensik akun A di vault lokal
+      final f = await vault.getOtbookFile('syarh_al_usus', 2);
+      final buyerABytes = Uint8List.fromList(List<int>.generate(256, (i) => i));
+      await f.writeAsBytes(buyerABytes, flush: true);
+      final buyerASha = crypto_hash.sha256.convert(buyerABytes).toString();
+
+      // Cocok untuk akun A
+      expect(
+        await vault.hasVerifiedLocalBook(paidBook, expectedSha256: buyerASha),
+        isTrue,
+      );
+      // Harus FALSE bila lisensi aktif milik akun B (SHA forensik berbeda)
+      expect(
+        await vault.hasVerifiedLocalBook(
+          paidBook,
+          expectedSha256: '53723fb83ae6d938b9a122f1ac18509be7a23093f44acda1cec78899146b9cdb',
+        ),
+        isFalse,
+      );
+      // Harus FALSE bila lisensi akun aktif belum ada (memaksa alur download/verifikasi)
+      expect(
+        await vault.hasVerifiedLocalBook(paidBook, expectedSha256: null),
+        isFalse,
+      );
+    });
   });
 }
 

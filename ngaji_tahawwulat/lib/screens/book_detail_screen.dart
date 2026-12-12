@@ -145,7 +145,21 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
       try {
         user = await MaktabahApiService.instance.restoreCachedUser();
       } catch (_) {}
-      if (mounted && await _vault.hasBookReadyOffline(_book)) {
+      final licSvc = OfflineLicenseService();
+      StoredBookLicense? preLic;
+      if (!_book.isFree) {
+        try {
+          preLic = await licSvc.getStoredLicense(
+            _book.bookId,
+            activeUserEmail: user?.email,
+          );
+        } catch (_) {}
+      }
+      if (mounted &&
+          await _vault.hasVerifiedLocalBook(
+            _book,
+            expectedSha256: preLic?.otbookSha256,
+          )) {
         setState(() {
           _isVip = user?.isVip == true;
           _isDownloaded = true;
@@ -158,7 +172,17 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
       );
       var hasFile = false;
       try {
-        hasFile = await _vault.hasBookReadyOffline(updated);
+        StoredBookLicense? updatedLic = preLic;
+        if (!updated.isFree && updatedLic == null) {
+          updatedLic = await licSvc.getStoredLicense(
+            updated.bookId,
+            activeUserEmail: user?.email,
+          );
+        }
+        hasFile = await _vault.hasVerifiedLocalBook(
+          updated,
+          expectedSha256: updatedLic?.otbookSha256,
+        );
       } catch (_) {}
       BookReadingProgress? prog =
           ReadingProgressService.progressForSync(updated.bookId);

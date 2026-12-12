@@ -640,7 +640,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "otbook_sha256": r["otbook_sha256"],
                     "sample_url": storage.build_public_url(r["sample_object_key"]) if r["sample_object_key"] else "",
                     "cover_url": (
-                        f"{storage.build_public_url(r['cover_object_key'])}?v={int(r['book_version'])}"
+                        f"{storage.build_public_url(r['cover_object_key'])}"
+                        f"{'&' if '?' in storage.build_public_url(r['cover_object_key']) else '?'}v={int(r['book_version'])}"
                         if r["cover_object_key"]
                         else ""
                     ),
@@ -1398,7 +1399,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/api/v1/maktabah/files/public")
     def serve_public_file(key: str = Query(...)) -> FileResponse:
-        clean_key = key.strip()
+        # Kompatibel juga dengan klien lama yang sempat menerima `?key=xxx.webp?v=2`
+        clean_key = key.strip().split("?", 1)[0].strip()
         lower = clean_key.lower()
         allowed_public = (
             lower.endswith("_sample.pdf")

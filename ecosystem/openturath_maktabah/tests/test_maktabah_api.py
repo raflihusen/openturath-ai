@@ -1280,5 +1280,53 @@ def test_midtrans_webhook_secondary_signer_key_and_active_reconcile(tmp_path: Pa
     assert "pay_book" in st.json()["owned_book_ids"]
 
 
+def test_catalog_cover_url_query_separator_and_legacy_public_file_compat(tmp_path: Path) -> None:
+    settings = _make_settings(tmp_path)
+    app = create_app(settings)
+    client = TestClient(app)
+
+    cov_path = settings.books_storage_dir / "usul_cov" / "usul_cov_v2_cover.webp"
+    cov_path.parent.mkdir(parents=True, exist_ok=True)
+    cov_path.write_bytes(b"RIFF\x24\x00\x00\x00WEBPVP8 " + b"\x00" * 32)
+
+    res_add = client.post(
+        "/api/v1/maktabah/admin/books",
+        headers={"X-Admin-Token": settings.admin_token},
+        json={
+            "book_id": "usul_cov",
+            "book_version": 2,
+            "series_id": "ushul_tahawwulat",
+            "title_ar": "أصول الدين",
+            "title_id": "Ushul ad-Din",
+            "author_ar": "المؤلف",
+            "page_count": 100,
+            "is_free": True,
+            "is_published": True,
+            "otbook_object_key": "usul_cov/usul_cov_v2.otbook",
+            "otbook_size": 1024,
+            "otbook_sha256": "a" * 64,
+            "sample_object_key": "",
+            "cover_object_key": "usul_cov/usul_cov_v2_cover.webp",
+            "cek_b64": b64u_encode(b"\x01" * 32),
+        },
+    )
+    assert res_add.status_code == 200, res_add.text
+
+    cat = client.get("/api/v1/maktabah/catalog").json()
+    bk = [b for b in cat["books"] if b["book_id"] == "usul_cov"][0]
+    cov_url = bk["cover_url"]
+    assert cov_url.count("?") == 1, f"Malformed double query in cover_url: {cov_url}"
+    assert "&v=2" in cov_url
+
+    # Both new &v=2 URL and legacy cached ?v=2 URL must serve 200 OK
+    rel_new = cov_url.replace("http://testserver", "")
+    assert client.get(rel_new).status_code == 200
+    assert (
+        client.get("/api/v1/maktabah/files/public?key=usul_cov/usul_cov_v2_cover.webp?v=2").status_code
+        == 200
+    )
+
+
+
 
 

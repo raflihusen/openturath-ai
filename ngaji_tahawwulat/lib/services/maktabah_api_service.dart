@@ -268,6 +268,17 @@ class MaktabahApiService {
         await licSvc.deleteLicense(id, activeUserEmail: activeEmail);
       }
     }
+    // Bersihkan salinan .otbook edisi forensik berbayar agar tidak menabrak
+    // akun lain yang masuk di perangkat yang sama.
+    try {
+      final vault = OtbookVaultService();
+      await vault.deleteLocalBookFiles('syarh_al_usus');
+      for (final id in ownedIds) {
+        if (!BundledFreeBookKeys.hasBundledAsset(id)) {
+          await vault.deleteLocalBookFiles(id);
+        }
+      }
+    } catch (_) {}
   }
 
   Future<void> deleteAccount() async {
@@ -285,6 +296,15 @@ class MaktabahApiService {
         await licSvc.deleteLicense(id, activeUserEmail: activeEmail);
       }
     }
+    try {
+      final vault = OtbookVaultService();
+      await vault.deleteLocalBookFiles('syarh_al_usus');
+      for (final id in ownedIds) {
+        if (!BundledFreeBookKeys.hasBundledAsset(id)) {
+          await vault.deleteLocalBookFiles(id);
+        }
+      }
+    } catch (_) {}
     await _clearLocalAuthTokens();
   }
 
