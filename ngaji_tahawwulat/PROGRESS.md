@@ -138,6 +138,10 @@
     - **Proses:** Backup `maktabah.db` + `fts_vault.db` (`*.bak_20261213_015211` di VPS) → rsync `cli/import_ota_books.py` + manifest + 46 folder ke `43.156.83.60:/opt/openturath_maktabah` (via IP langsung; domain di balik Cloudflare tidak melayani port 22) → verifikasi 46/46 paket utuh + SHA cocok di VPS → impor dengan env production (via `dotenv`; `load_settings()` hanya membaca `os.getenv`) → **46/46 terimpor, 5.775 halaman FTS terindeks, total 90 kitab published** → seluruh file `cek_b64` mentah (manifest batch + `*_ota_meta.json`) dihapus dari disk VPS → service restart & `active`.
     - **Verifikasi Live:** `GET /api/v1/maktabah/catalog` = **90 kitab**; sampul baru HTTP 200 `image/webp` (via GET; HEAD pada endpoint ini membalas 405); `GET /books/jani_alqitaf/toc` mengembalikan Fahrasah; `free-package` kitab baru mengembalikan URL unduhan bertanda tangan. `MAKTABAH_ENV=production` terkonfirmasi di VPS.
     - **UI Flutter:** Filter katalog berbasis tipe (bukan daftar seri ter-hardcode) dan `series_id`/`series_title_id` diparse dinamis dari `/catalog` — seri baru langsung tampil tanpa perubahan kode klien; APK yang ada sekarang menampilkan 90 kitab setelah sinkronisasi katalog (46 kitab OTA tetap on-demand, tidak masuk bundel).
+26. **Build Rilis macOS & Instalasi ke `/Applications` (2026-12-12)**
+    - **Build:** `scripts/build_release.sh --macos-only` (analyze + test + `flutter build macos --release --obfuscate --split-debug-info`) tuntas 100% — `.app` 268,9 MB, DMG `213M` SHA-256 `cc68589399c9b1d3e4022e6374d1fec941b9b41c827fd089c0b6bf4cce0cb8d8` tersimpan di `ngaji_tahawwulat/dist/` worktree `06c630` (+ `SHA256SUMS.txt`).
+    - **Instalasi:** Ditto ke `/Applications/Maktabah Fikih Tahawwulat.app` (257 MB) dan terverifikasi berjalan dari sana. Tak ada unggahan/broadcast publik (build lokal sesuai Aturan #3).
+    - **Catatan Disk:** Build pertama gagal karena disk hanya tersisa 559 MB; dibebaskan dengan menghapus folder intermediate lama di checkout utama (`~/Downloads/ramadhan/openturath_ai/build`, 8,2 GB, regenerabel) → 9,7 GB bebas, lalu build ulang sukses.
 
 ---
 
@@ -150,9 +154,9 @@
   - `test/otbook_vault_and_security_test.dart`: **24/24 PASS** (termasuk tes regresi deteksi file forensik antar-akun).
 - **Build Lokal Berhasil (Tersimpan di `ngaji_tahawwulat/dist/`):**
   - `Maktabah_Tahawwulat_Android.apk` (`220M`, `arm64-v8a`, SHA-256: `c1e6cd19b349d0838974e56503ee3f8ce22f7cd3fe9cac9f3311b417a546d0d0`)
-  - `Maktabah_Tahawwulat_macOS.dmg` (`214M`, SHA-256: `15fc219986f0585b3f4215bcc4939a2fa4023971e8f41bd0e578a7d1c50ab722`)
+  - `Maktabah_Tahawwulat_macOS.dmg` (`213M`, SHA-256: `cc68589399c9b1d3e4022e6374d1fec941b9b41c827fd089c0b6bf4cce0cb8d8`, build 12 Desember 2026 dari worktree `06c630`)
   - `SHA256SUMS.txt`
-- **Aplikasi macOS Terpasang:** `/Applications/Maktabah Fikih Tahawwulat.app` sudah diperbarui (`268.8 MB`).
+- **Aplikasi macOS Terpasang:** `/Applications/Maktabah Fikih Tahawwulat.app` sudah diperbarui & terverifikasi berjalan (`257 MB` via `du`, build 12 Desember 2026).
 - **Website Khusus Maktabah (`ngaji_tahawwulat/website/site/` — 2026-12-12):**
   - 15 halaman statis (`id/`, `en/`, `ar/` × 5 halaman) siap deploy (subdomain menunggu keputusan pengguna), pratinjau lokal terverifikasi di browser (`0` broken image, `0` em dash, WCAG AA+ Light/Dark, mobile `390px` rapi).
 - **Video Promosi Maktabah (`ngaji_tahawwulat/promo_video/maktabah_promo_9x16.mp4` — 2026-12-12):**
