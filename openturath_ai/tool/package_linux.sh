@@ -11,7 +11,7 @@ for required in \
   "lib/libflutter_linux_gtk.so" \
   "lib/libapp.so" \
   "data/icudtl.dat" \
-  "data/com.openturath.ai.png" \
+  "data/id.openturath.hasyimian.png" \
   "data/flutter_assets"; do
   if [ ! -e "$bundle_dir/$required" ]; then
     echo "Missing Linux bundle component: $bundle_dir/$required" >&2
@@ -41,7 +41,7 @@ echo "==> 2/3 Building portable tar.gz"
 tar_stage="$(mktemp -d "$out_dir/tar-stage.XXXXXX")"
 trap 'rm -rf "$tar_stage" "${deb_stage:-}" "${appdir_stage:-}"' EXIT
 cp -a "$bundle_dir" "$tar_stage/OpenTurath_AI"
-cp "$tools_dir/com.openturath.ai.desktop" "$tar_stage/OpenTurath_AI/"
+cp "$tools_dir/id.openturath.hasyimian.desktop" "$tar_stage/OpenTurath_AI/"
 cat > "$tar_stage/OpenTurath_AI/run.sh" << 'EOF'
 #!/bin/sh
 set -eu
@@ -78,16 +78,16 @@ exec /opt/openturath-ai/openturath_ai "$@"
 EOF
 chmod 0755 "$deb_stage/usr/bin/openturath-ai"
 
-install -m 0644 "$tools_dir/com.openturath.ai.desktop" "$deb_stage/usr/share/applications/com.openturath.ai.desktop"
-install -m 0644 "$tools_dir/com.openturath.ai.metainfo.xml" "$deb_stage/usr/share/metainfo/com.openturath.ai.metainfo.xml"
-install -m 0644 "$bundle_dir/data/com.openturath.ai.png" "$deb_stage/usr/share/icons/hicolor/512x512/apps/com.openturath.ai.png"
-install -m 0644 "$tools_dir/com.openturath.ai.apparmor" "$deb_stage/etc/apparmor.d/com.openturath.ai"
+install -m 0644 "$tools_dir/id.openturath.hasyimian.desktop" "$deb_stage/usr/share/applications/id.openturath.hasyimian.desktop"
+install -m 0644 "$tools_dir/id.openturath.hasyimian.metainfo.xml" "$deb_stage/usr/share/metainfo/id.openturath.hasyimian.metainfo.xml"
+install -m 0644 "$bundle_dir/data/id.openturath.hasyimian.png" "$deb_stage/usr/share/icons/hicolor/512x512/apps/id.openturath.hasyimian.png"
+install -m 0644 "$tools_dir/id.openturath.hasyimian.apparmor" "$deb_stage/etc/apparmor.d/id.openturath.hasyimian"
 
 if command -v desktop-file-validate >/dev/null 2>&1; then
-  desktop-file-validate "$deb_stage/usr/share/applications/com.openturath.ai.desktop"
+  desktop-file-validate "$deb_stage/usr/share/applications/id.openturath.hasyimian.desktop"
 fi
 if command -v appstreamcli >/dev/null 2>&1; then
-  appstreamcli validate --no-net "$deb_stage/usr/share/metainfo/com.openturath.ai.metainfo.xml"
+  appstreamcli validate --no-net "$deb_stage/usr/share/metainfo/id.openturath.hasyimian.metainfo.xml"
 fi
 
 installed_kb="$(du -sk "$deb_stage/opt/openturath-ai" | awk '{print $1}')"
@@ -106,15 +106,15 @@ Description: OpenTurath AI - AI for Islamic Scholarship
 EOF
 
 cat > "$deb_stage/DEBIAN/conffiles" << 'EOF'
-/etc/apparmor.d/com.openturath.ai
+/etc/apparmor.d/id.openturath.hasyimian
 EOF
 
 cat > "$deb_stage/DEBIAN/postinst" << 'EOF'
 #!/bin/sh
 set -e
 if [ "$1" = "configure" ]; then
-  if command -v apparmor_parser >/dev/null 2>&1 && [ -e /sys/kernel/security/apparmor/profiles ] && [ -f /etc/apparmor.d/com.openturath.ai ]; then
-    apparmor_parser -r -T -W /etc/apparmor.d/com.openturath.ai || true
+  if command -v apparmor_parser >/dev/null 2>&1 && [ -e /sys/kernel/security/apparmor/profiles ] && [ -f /etc/apparmor.d/id.openturath.hasyimian ]; then
+    apparmor_parser -r -T -W /etc/apparmor.d/id.openturath.hasyimian || true
   fi
   if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database -q /usr/share/applications || true
@@ -148,17 +148,17 @@ if command -v appimagetool >/dev/null 2>&1 || [ -n "${APPIMAGETOOL:-}" ]; then
   mkdir -p "$appdir_stage/usr/bin" "$appdir_stage/usr/share/icons/hicolor/512x512/apps"
   cp -a "$bundle_dir/." "$appdir_stage/usr/bin/"
   chmod 0755 "$appdir_stage/usr/bin/openturath_ai"
-  cp "$tools_dir/com.openturath.ai.desktop" "$appdir_stage/com.openturath.ai.desktop"
-  sed -i 's|^Exec=.*|Exec=openturath_ai %U|' "$appdir_stage/com.openturath.ai.desktop"
-  cp "$bundle_dir/data/com.openturath.ai.png" "$appdir_stage/com.openturath.ai.png"
-  cp "$bundle_dir/data/com.openturath.ai.png" "$appdir_stage/usr/share/icons/hicolor/512x512/apps/com.openturath.ai.png"
+  cp "$tools_dir/id.openturath.hasyimian.desktop" "$appdir_stage/id.openturath.hasyimian.desktop"
+  sed -i 's|^Exec=.*|Exec=openturath_ai %U|' "$appdir_stage/id.openturath.hasyimian.desktop"
+  cp "$bundle_dir/data/id.openturath.hasyimian.png" "$appdir_stage/id.openturath.hasyimian.png"
+  cp "$bundle_dir/data/id.openturath.hasyimian.png" "$appdir_stage/usr/share/icons/hicolor/512x512/apps/id.openturath.hasyimian.png"
   cat > "$appdir_stage/AppRun" << 'EOF'
 #!/bin/sh
 set -eu
 HERE="$(dirname "$(readlink -f "$0")")"
 if [ -r /proc/sys/kernel/apparmor_restrict_unprivileged_userns ] && \
    [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)" = "1" ] && \
-   [ ! -f /etc/apparmor.d/com.openturath.ai ]; then
+   [ ! -f /etc/apparmor.d/id.openturath.hasyimian ]; then
   msg="Ubuntu membatasi sandbox AppImage. Pasang paket resmi .deb dari openturath.id/unduh untuk keamanan penuh."
   echo "$msg" >&2
   if command -v zenity >/dev/null 2>&1; then

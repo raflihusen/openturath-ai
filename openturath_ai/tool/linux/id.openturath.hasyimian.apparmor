@@ -2,8 +2,8 @@
 abi <abi/4.0>,
 include <tunables/global>
 
-profile com.openturath.ai /opt/openturath-ai/openturath_ai flags=(unconfined) {
+profile id.openturath.hasyimian /opt/openturath-ai/openturath_ai flags=(unconfined) {
   userns,
 
-  include if exists <local/com.openturath.ai>
+  include if exists <local/id.openturath.hasyimian>
 }

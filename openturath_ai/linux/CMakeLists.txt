@@ -7,7 +7,7 @@ project(runner LANGUAGES CXX)
 set(BINARY_NAME "openturath_ai")
 # The unique GTK application identifier for this application. See:
 # https://wiki.gnome.org/HowDoI/ChooseApplicationID
-set(APPLICATION_ID "com.openturath.ai")
+set(APPLICATION_ID "id.openturath.hasyimian")
 
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.
@@ -106,7 +106,7 @@ foreach(bundled_library ${PLUGIN_BUNDLED_LIBRARIES})
     COMPONENT Runtime)
 endforeach(bundled_library)
 
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/runner/resources/com.openturath.ai.png"
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/runner/resources/id.openturath.hasyimian.png"
   DESTINATION "${INSTALL_BUNDLE_DATA_DIR}" COMPONENT Runtime)
 
 # Copy the native assets provided by the build.dart from all packages.

@@ -132,7 +132,7 @@ static void apply_window_icon(GtkWindow* window) {
   exe_path[len] = '\0';
   g_autofree gchar* exe_dir = g_path_get_dirname(exe_path);
   g_autofree gchar* icon_path =
-      g_build_filename(exe_dir, "data", "com.openturath.ai.png", nullptr);
+      g_build_filename(exe_dir, "data", "id.openturath.hasyimian.png", nullptr);
   if (g_file_test(icon_path, G_FILE_TEST_IS_REGULAR)) {
     g_autoptr(GError) err = nullptr;
     gtk_window_set_icon_from_file(window, icon_path, &err);
@@ -224,7 +224,7 @@ static void my_application_activate(GApplication* application) {
   g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
   self->updater_channel = fl_method_channel_new(
       fl_engine_get_binary_messenger(fl_view_get_engine(view)),
-      "com.openturath.ai/updater", FL_METHOD_CODEC(codec));
+      "id.openturath.hasyimian/updater", FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(
       self->updater_channel, updater_method_call_cb, self, nullptr);
 
@@ -292,7 +292,7 @@ static void my_application_init(MyApplication* self) {
 
 MyApplication* my_application_new() {
   // Set the program name to the application ID so desktop environments match
-  // the running window to com.openturath.ai.desktop.
+  // the running window to id.openturath.hasyimian.desktop.
   g_set_prgname(APPLICATION_ID);
 
 #if GLIB_CHECK_VERSION(2, 74, 0)

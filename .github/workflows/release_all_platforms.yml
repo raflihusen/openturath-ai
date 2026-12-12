@@ -103,7 +103,7 @@ jobs:
           $ErrorActionPreference = 'Continue'
           cd openturath_ai
           $log = Join-Path $env:RUNNER_TEMP 'windows-build.log'
-          flutter build windows --release 2>&1 | Tee-Object -FilePath $log
+          flutter build windows --release --obfuscate --split-debug-info=build/debug-info/windows 2>&1 | Tee-Object -FilePath $log
           $code = $LASTEXITCODE
           if ($code -ne 0) {
             Write-Host '=== WINDOWS BUILD ERROR SUMMARY ===' -ForegroundColor Red
@@ -256,7 +256,7 @@ jobs:
       - name: Build Linux Release
         run: |
           cd openturath_ai
-          flutter build linux --release
+          flutter build linux --release --obfuscate --split-debug-info=build/debug-info/linux
 
       - name: Install appimagetool
         run: |
@@ -284,8 +284,8 @@ jobs:
           export DEBIAN_FRONTEND=noninteractive
           apt-get install -y "./openturath_ai/build/linux/packages/OpenTurath_AI_Linux_amd64.deb"
           test -x /opt/openturath-ai/openturath_ai
-          test -f /etc/apparmor.d/com.openturath.ai
-          test -f /usr/share/applications/com.openturath.ai.desktop
+          test -f /etc/apparmor.d/id.openturath.hasyimian
+          test -f /usr/share/applications/id.openturath.hasyimian.desktop
 
       - name: Upload Linux Packages Artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -316,8 +316,8 @@ jobs:
           sudo apt-get update
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y ./deb-check/OpenTurath_AI_Linux_amd64.deb
           test -x /opt/openturath-ai/openturath_ai
-          test -f /etc/apparmor.d/com.openturath.ai
-          test -f /usr/share/applications/com.openturath.ai.desktop
+          test -f /etc/apparmor.d/id.openturath.hasyimian
+          test -f /usr/share/applications/id.openturath.hasyimian.desktop
 
   # ════════════════════════════════════════════════════════════════
   # 3. GITHUB RELEASE DRAFT (Tags v* -> Windows + Linux; local APK/DMG merged later)

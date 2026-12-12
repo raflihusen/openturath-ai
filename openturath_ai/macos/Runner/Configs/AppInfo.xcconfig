@@ -8,7 +8,7 @@
 PRODUCT_NAME = OpenTurath AI
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.openturath.ai
+PRODUCT_BUNDLE_IDENTIFIER = id.openturath.hasyimian
 
 // Team from the installed valid Apple Development certificate (public subject).
 DEVELOPMENT_TEAM = TG4G5DYSFG

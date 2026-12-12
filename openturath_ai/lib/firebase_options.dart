@@ -49,7 +49,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '255541559800',
     projectId: 'open-turath',
     storageBucket: 'open-turath.firebasestorage.app',
-    iosBundleId: 'com.openturath.ai',
+    iosBundleId: 'id.openturath.hasyimian',
   );
 
   static const FirebaseOptions web = FirebaseOptions(
@@ -67,7 +67,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '255541559800',
     projectId: 'open-turath',
     storageBucket: 'open-turath.firebasestorage.app',
-    iosBundleId: 'com.openturath.ai',
+    iosBundleId: 'id.openturath.hasyimian',
     iosClientId:
         '255541559800-fen41rigfp5o3fsntiieaien3v915ptd.apps.googleusercontent.com',
   );

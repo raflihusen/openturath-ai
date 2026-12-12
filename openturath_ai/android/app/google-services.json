@@ -61,7 +61,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:255541559800:android:503d489eac3b009fd2960d",
         "android_client_info": {
-          "package_name": "com.openturath.ai"
+          "package_name": "id.openturath.hasyimian"
         }
       },
       "oauth_client": [
@@ -69,7 +69,7 @@
           "client_id": "255541559800-0fvjklft7t5i8peu8heelis6cbqp2vva.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "com.openturath.ai",
+            "package_name": "id.openturath.hasyimian",
             "certificate_hash": "cb7f1a9f1bb0e75aab44fa6ed3458fbdf3136a09"
           }
         },
@@ -81,7 +81,7 @@
           "client_id": "255541559800-tf3ruq83o5tg7pvn376fk3j45gsjssd7.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "com.openturath.ai",
+            "package_name": "id.openturath.hasyimian",
             "certificate_hash": "130eb43e337db3b85564250b9183f3acaf96e6e4"
           }
         }
