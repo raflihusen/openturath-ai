@@ -75,6 +75,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _loadReferralProfile() async {
+    if (AppConfig.isTebuirengEdition) return;
     if (_loadingReferral) return;
     setState(() => _loadingReferral = true);
     _referralTick.value++;
@@ -537,40 +538,43 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         context,
                         onOpenSubscription: () => _openSubscription(userModel),
                       ),
-                      onViewAccess: membership.isOpen &&
+                      onViewAccess: !AppConfig.isTebuirengEdition &&
+                              membership.isOpen &&
                               membership.agentIds.isNotEmpty
                           ? () => _showAccessPortfolio(userModel, membership)
                           : null,
                     )),
 
-                    const SizedBox(height: 16),
+                    if (!AppConfig.isTebuirengEdition) ...[
+                      const SizedBox(height: 16),
 
-                    OTReveal(
-                      child: ReferralSpotlightCard(
-                        profile: _referralProfile,
-                        isLoading: _loadingReferral,
-                        isDark: isDark,
-                        onTap: () {
-                          if (_referralProfile == null && !_loadingReferral) {
-                            _loadReferralProfile();
-                          }
-                          showReferralDetailModal(
-                            context: context,
-                            isDark: isDark,
-                            referralTick: _referralTick,
-                            getProfile: () => _referralProfile,
-                            isLoading: () => _loadingReferral,
-                            onRetryLoad: _loadReferralProfile,
-                            onRenameCode: (dialogCtx, profile) =>
-                                _showRenameReferralDialog(
-                                    dialogCtx, profile, isDark),
-                            holderName: displayName,
-                            roleBadge:
-                                membership.isOpen ? membership.badge : 'Member',
-                          );
-                        },
+                      OTReveal(
+                        child: ReferralSpotlightCard(
+                          profile: _referralProfile,
+                          isLoading: _loadingReferral,
+                          isDark: isDark,
+                          onTap: () {
+                            if (_referralProfile == null && !_loadingReferral) {
+                              _loadReferralProfile();
+                            }
+                            showReferralDetailModal(
+                              context: context,
+                              isDark: isDark,
+                              referralTick: _referralTick,
+                              getProfile: () => _referralProfile,
+                              isLoading: () => _loadingReferral,
+                              onRetryLoad: _loadReferralProfile,
+                              onRenameCode: (dialogCtx, profile) =>
+                                  _showRenameReferralDialog(
+                                      dialogCtx, profile, isDark),
+                              holderName: displayName,
+                              roleBadge:
+                                  membership.isOpen ? membership.badge : 'Member',
+                            );
+                          },
+                        ),
                       ),
-                    ),
+                    ],
 
                     const SizedBox(height: 18),
 
@@ -1291,7 +1295,7 @@ class _MembershipPass extends StatelessWidget {
                       textDirection: TextDirection.ltr,
                       style: OTTypography.caption(color: muted)),
               ])),
-          if (summary.isOpen) ...[
+          if (!AppConfig.isTebuirengEdition && summary.isOpen) ...[
             const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -1306,51 +1310,53 @@ class _MembershipPass extends StatelessWidget {
             ),
           ],
         ]),
-        const SizedBox(height: 16),
-        Divider(height: 1, color: OTColors.borderSubtle(isDark)),
-        const SizedBox(height: 16),
-        InkWell(
-          key: const ValueKey('access-list-row'),
-          onTap: onViewAccess,
-          borderRadius: OTRadius.xsBorder,
-          child: Semantics(
-            button: onViewAccess != null,
-            label: onViewAccess != null ? Loc.tr('viewAccessList') : null,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child:
-                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(
-                    summary.isOpen
-                        ? Icons.check_circle_outline_rounded
-                        : Icons.lock_outline_rounded,
-                    size: 20,
-                    color: muted),
-                const SizedBox(width: 10),
-                Expanded(
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                      Text(summary.accessLabel,
-                          style: OTTypography.captionMedium(color: ink)),
-                      if (expiry != null) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                            unlimited
-                                ? expiry
-                                : '${AppCopy.validUntil} $expiry',
-                            style: OTTypography.caption(color: muted)),
-                      ],
-                    ])),
-                if (onViewAccess != null) ...[
-                  const SizedBox(width: 8),
-                  Icon(Icons.chevron_right_rounded, size: 22, color: muted),
-                ],
-              ]),
+        if (!AppConfig.isTebuirengEdition) ...[
+          const SizedBox(height: 16),
+          Divider(height: 1, color: OTColors.borderSubtle(isDark)),
+          const SizedBox(height: 16),
+          InkWell(
+            key: const ValueKey('access-list-row'),
+            onTap: onViewAccess,
+            borderRadius: OTRadius.xsBorder,
+            child: Semantics(
+              button: onViewAccess != null,
+              label: onViewAccess != null ? Loc.tr('viewAccessList') : null,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child:
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(
+                      summary.isOpen
+                          ? Icons.check_circle_outline_rounded
+                          : Icons.lock_outline_rounded,
+                      size: 20,
+                      color: muted),
+                  const SizedBox(width: 10),
+                  Expanded(
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                        Text(summary.accessLabel,
+                            style: OTTypography.captionMedium(color: ink)),
+                        if (expiry != null) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                              unlimited
+                                  ? expiry
+                                  : '${AppCopy.validUntil} $expiry',
+                              style: OTTypography.caption(color: muted)),
+                        ],
+                      ])),
+                  if (onViewAccess != null) ...[
+                    const SizedBox(width: 8),
+                    Icon(Icons.chevron_right_rounded, size: 22, color: muted),
+                  ],
+                ]),
+              ),
             ),
           ),
-        ),
-        ...[
+        ],
+        if (!AppConfig.isTebuirengEdition) ...[
           const SizedBox(height: 16),
           Divider(height: 1, color: OTColors.borderSubtle(isDark)),
           const SizedBox(height: 16),

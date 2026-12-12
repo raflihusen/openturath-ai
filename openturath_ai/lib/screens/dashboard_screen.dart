@@ -327,6 +327,181 @@ class _DashboardScreenState extends State<DashboardScreen>
         child: _buildDashboard(context),
       );
 
+  Widget _buildTebuirengDashboard(
+      BuildContext context, UserModel? curUser, bool isDark) {
+    final canvas = OTColors.canvas(isDark);
+    final surface = OTColors.surface(isDark);
+    final subtle = OTColors.surfaceSubtle(isDark);
+    final textPrimary = OTColors.textPrimary(isDark);
+    final textSecondary = OTColors.textSecondary(isDark);
+    final border = OTColors.borderSubtle(isDark);
+    final agent = AgentService.tebuirengAgent;
+
+    return Scaffold(
+      backgroundColor: canvas,
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 780),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 36),
+              physics: const BouncingScrollPhysics(),
+              children: [
+                Text(
+                  Loc.isArabic
+                      ? 'أهلًا بك في تيبويرنج AI'
+                      : (Loc.language == 'en'
+                          ? 'Welcome to Tebuireng AI'
+                          : 'Selamat datang di Tebuireng AI'),
+                  style: OTTypography.caption(color: textSecondary),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Tebuireng AI',
+                  style: OTTypography.displayLarge(color: textPrimary),
+                ),
+                const SizedBox(height: 16),
+                const DualCalendar(),
+                const SizedBox(height: 24),
+                Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: surface,
+                    borderRadius: BorderRadius.circular(OTRadius.card),
+                    border: Border.all(color: OTColors.borderStrong(isDark)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(OTRadius.xs),
+                            child: Container(
+                              width: 72,
+                              height: 72,
+                              color: subtle,
+                              child: Image.asset(
+                                agent.portraitAsset ??
+                                    'assets/images/scholars/hasyim_asyari.png',
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => Icon(
+                                  Icons.menu_book_rounded,
+                                  size: 32,
+                                  color: textPrimary,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 18),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (agent.titleArabic.isNotEmpty)
+                                  Text(
+                                    agent.titleArabic,
+                                    style: OTTypography.caption(
+                                        color: textSecondary),
+                                  ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  "AI K.H. Hasyim Asy'ari",
+                                  style: OTTypography.cardTitle(color: textPrimary),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  Loc.isArabic
+                                      ? 'حضرة الشيخ · تراث المعهد'
+                                      : (Loc.language == 'en'
+                                          ? 'Hadratussyaikh · Pesantren Turath'
+                                          : 'Hadratussyaikh · Khazanah Pesantren'),
+                                  style: OTTypography.caption(
+                                      color: textSecondary),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        Loc.isArabic
+                            ? 'ابحث في فكر وفتاوى ورسائل ومؤلفات حضرة الشيخ محمد هاشم أشعري مع المراجع الأصلية.'
+                            : (Loc.language == 'en'
+                                ? "Explore the thought, fatwas, treatises, and works of Hadratussyaikh K.H. Hasyim Asy'ari with direct source references."
+                                : "Telusuri pemikiran, fatwa, risalah, dan karya-karya Hadratussyaikh K.H. Hasyim Asy'ari lengkap dengan rujukan kitab aslinya."),
+                        style: OTTypography.body(color: textSecondary),
+                      ),
+                      const SizedBox(height: 20),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: () => _openNotebook(agent, curUser),
+                          icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                          label: Text(
+                            Loc.isArabic
+                                ? 'ابدأ السؤال الآن'
+                                : (Loc.language == 'en'
+                                    ? 'Start Asking'
+                                    : 'Mulai Bertanya'),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  Loc.isArabic
+                      ? 'أمثلة أسئلة مقترحة'
+                      : (Loc.language == 'en'
+                          ? 'Suggested Topics'
+                          : 'Topik & Pertanyaan Pilihan'),
+                  style: OTTypography.captionMedium(color: textSecondary),
+                ),
+                const SizedBox(height: 12),
+                for (final prompt in agent.suggestedPrompts) ...[
+                  InkWell(
+                    borderRadius: BorderRadius.circular(OTRadius.card),
+                    onTap: () => _openNotebook(agent, curUser),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 14),
+                      decoration: BoxDecoration(
+                        color: surface,
+                        borderRadius: BorderRadius.circular(OTRadius.card),
+                        border: Border.all(color: border),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.chat_bubble_outline_rounded,
+                              size: 18, color: textSecondary),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              prompt,
+                              style: OTTypography.body(color: textPrimary),
+                            ),
+                          ),
+                          Icon(Icons.arrow_forward_rounded,
+                              size: 16, color: textSecondary),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildDashboard(BuildContext context) {
     Loc.watch(context);
     final theme = Theme.of(context);
@@ -369,6 +544,10 @@ class _DashboardScreenState extends State<DashboardScreen>
               plan: AppConstants.planTrial,
               questionsUsed: 0,
             );
+
+        if (AppConfig.isTebuirengEdition) {
+          return _buildTebuirengDashboard(context, user, isDark);
+        }
 
         return Scaffold(
           backgroundColor: canvas,

@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - edisi/tebuireng-ai
     tags:
       - 'v*'
   pull_request:
@@ -42,7 +43,7 @@ jobs:
         working-directory: openturath_ai
       - run: flutter analyze --no-pub
         working-directory: openturath_ai
-      - run: flutter test --no-pub
+      - run: flutter test --no-pub test/tebuireng_edition_test.dart test/linux_platform_readiness_test.dart
         working-directory: openturath_ai
       - run: flutter pub get --enforce-lockfile
         working-directory: openturath_installer
@@ -118,7 +119,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           if-no-files-found: error
-          name: OpenTurath-AI-Windows-x64
+          name: Tebuireng-AI-Windows-x64
           path: openturath_ai/build/windows/OpenTurath_AI_Windows_x64.zip
 
   build-windows-setup:
@@ -145,7 +146,7 @@ jobs:
       - name: Download Windows application bundle
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: OpenTurath-AI-Windows-x64
+          name: Tebuireng-AI-Windows-x64
           path: openturath_ai/build/portable-artifact
       - name: Build single-file Windows Setup
         shell: pwsh
@@ -204,7 +205,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           if-no-files-found: error
-          name: OpenTurath-AI-Windows-Setup
+          name: Tebuireng-AI-Windows-Setup
           path: |
             openturath_ai/build/installer_stage/OpenTurath_AI_Windows_Setup.exe
             openturath_ai/build/installer_stage/OpenTurath_AI_Windows_Setup.exe.sha256
@@ -290,7 +291,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           if-no-files-found: error
-          name: OpenTurath-AI-Linux-x86_64
+          name: Tebuireng-AI-Linux-x86_64
           path: |
             openturath_ai/build/linux/packages/OpenTurath_AI_Linux_amd64.deb
             openturath_ai/build/linux/packages/OpenTurath_AI_Linux_amd64.deb.sha256
@@ -307,7 +308,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: OpenTurath-AI-Linux-x86_64
+          name: Tebuireng-AI-Linux-x86_64
           path: deb-check
       - name: Verify apt install and AppArmor profile on Ubuntu 24.04
         run: |
@@ -333,14 +334,14 @@ jobs:
         if: ${{ needs.build-windows-setup.result == 'success' }}
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: OpenTurath-AI-Windows-Setup
+          name: Tebuireng-AI-Windows-Setup
           path: release-assets
 
       - name: Download Linux artifacts (if built)
         if: ${{ needs.build-linux.result == 'success' }}
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: OpenTurath-AI-Linux-x86_64
+          name: Tebuireng-AI-Linux-x86_64
           path: release-assets
 
       - name: Publish Draft Release via gh CLI

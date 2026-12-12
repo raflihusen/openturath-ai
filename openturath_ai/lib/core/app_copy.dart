@@ -1,8 +1,10 @@
+import 'app_config.dart';
 import 'localization.dart';
 
 /// Naskah antarmuka ID, EN dan AR. Resolusi mengikuti bahasa yang aktif.
 abstract final class AppCopy {
-  static String get appName => Loc.tr('appName');
+  static String get appName =>
+      AppConfig.isTebuirengEdition ? AppConfig.appName : Loc.tr('appName');
   static String get appTagline => Loc.tr('appTagline');
   static String get defaultFieldDesc => Loc.tr('defaultFieldDesc');
   static String get aboutTitle => Loc.tr('aboutTitle');

@@ -12,6 +12,8 @@ import 'bookmark_screen.dart';
 import 'profile_screen.dart';
 import '../widgets/openturath_brand.dart';
 import '../core/app_snackbar.dart';
+import '../core/app_config.dart';
+import '../services/agent_service.dart';
 import '../services/agent_session_manager.dart';
 import '../services/auth_service.dart';
 import '../widgets/agent_multi_tab_room.dart';
@@ -101,6 +103,14 @@ class _MainShellScreenState extends State<MainShellScreen>
 
   void _onTabSelected(int index, {String? fieldId, CorpusKind? kind}) {
     if (!mounted) return;
+    if (AppConfig.isTebuirengEdition && index == 1) {
+      AppSnackBar.clear(context);
+      AgentSessionManager.instance.openAgent(
+        AgentService.tebuirengAgent,
+        user: AuthService().cachedCurrentUser,
+      );
+      return;
+    }
     AppSnackBar.clear(context);
     if (_pageController.hasClients && _currentIndex != index) {
       // Lompat lalu pudarkan: halaman tidak meluncur melewati tab di antaranya.
@@ -222,7 +232,10 @@ class _MainShellScreenState extends State<MainShellScreen>
                                       size: 40, color: accent))),
                           if (expandedSidebar) ...[
                             const SizedBox(width: 10),
-                            Text('OpenTurath',
+                            Text(
+                                AppConfig.isTebuirengEdition
+                                    ? AppConfig.appName
+                                    : 'OpenTurath',
                                 style: Theme.of(context).textTheme.titleMedium),
                           ],
                         ]),

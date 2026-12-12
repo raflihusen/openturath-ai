@@ -204,6 +204,10 @@ class UserModel {
     final mappedKey =
         entitlementKeys[agentId] ?? entitlementKeys[rawLower] ?? rawLower;
 
+    if (AppConfig.isTebuirengEdition) {
+      return rawLower == 'hasyim_asyari' || mappedKey == 'hasyim_asyari';
+    }
+
     // Agen privat kode-khusus (mis. hasyim_asyari) TIDAK PERNAH mewarisi
     // bundel all_ai / all_specialists / Edisi Guru / VIP umum.
     if (privateExclusiveAgentIds.contains(rawLower) ||

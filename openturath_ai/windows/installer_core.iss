@@ -1,18 +1,18 @@
 ; Mesin pemasangan OpenTurath AI. Dijalankan senyap oleh layar pemasang
 ; (openturath_installer); pengguna tidak melihat wizard ini.
-#define MyAppName "OpenTurath AI"
+#define MyAppName "Tebuireng AI"
 #ifndef MyAppVersion
 #define MyAppVersion "0.0.0"
 #endif
 #ifndef PayloadRoot
 #define PayloadRoot "..\..\OpenTurath_AI_Windows"
 #endif
-#define MyAppPublisher "OpenTurath AI"
+#define MyAppPublisher "Tebuireng AI"
 #define MyAppURL "https://openturath.id"
 #define MyAppExeName "openturath_ai.exe"
 
 [Setup]
-AppId={{62908AC4-7835-4E7B-89E2-2E198516F71A}
+AppId={{8F3B12E0-9B44-4E81-A72C-7D4C1E33B901}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}

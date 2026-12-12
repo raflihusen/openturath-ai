@@ -16,11 +16,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // Single-instance guard: prevent multiple running instances from locking
   // the user profile, WebView2 UDF, or colliding during background OTA updates.
   HANDLE instance_mutex = ::CreateMutexW(
-      nullptr, TRUE, L"Local\\OpenTurathAI_SingleInstance_Mutex");
+      nullptr, TRUE, L"Local\\TebuirengAI_SingleInstance_Mutex");
   if (instance_mutex != nullptr &&
       ::GetLastError() == ERROR_ALREADY_EXISTS) {
     HWND existing =
-        ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"OpenTurath AI");
+        ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"Tebuireng AI");
     if (existing != nullptr) {
       if (::IsIconic(existing)) {
         ::ShowWindow(existing, SW_RESTORE);
@@ -45,7 +45,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(920, 920);
-  if (!window.Create(L"OpenTurath AI", origin, size)) {
+  if (!window.Create(L"Tebuireng AI", origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

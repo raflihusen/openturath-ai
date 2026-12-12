@@ -8,6 +8,12 @@ class AppConfig {
   static const bool isGuruEdition =
       String.fromEnvironment('APP_EDITION') == 'guru';
 
+  /// Edisi khusus Pondok Tebuireng: hanya AI K.H. Hasyim Asy'ari, bebas langganan.
+  static const bool isTebuirengEdition = true;
+
+  static const String appName =
+      isTebuirengEdition ? 'Tebuireng AI' : 'OpenTurath AI';
+
   static final ValueNotifier<ThemeMode> themeNotifier =
       ValueNotifier(ThemeMode.system);
   static final ValueNotifier<String> localeNotifier =
