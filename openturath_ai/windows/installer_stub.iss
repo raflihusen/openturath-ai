@@ -1,8 +1,8 @@
 ; Pembungkus satu berkas (OpenTurath_AI_Windows_Setup.exe). Tidak menampilkan
 ; wizard: mengekstrak layar pemasang Flutter dan mesin pemasang ke folder
 ; sementara, menjalankan layar pemasang, lalu keluar saat layar itu ditutup.
-#define MyAppName "Tebuireng AI"
-#define MyAppPublisher "Tebuireng AI"
+#define MyAppName "Hasyimian"
+#define MyAppPublisher "Hasyimian"
 #define MyAppURL "https://openturath.id"
 #ifndef MyAppVersion
 #define MyAppVersion "2.0.0"

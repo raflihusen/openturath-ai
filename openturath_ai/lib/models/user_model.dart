@@ -204,7 +204,7 @@ class UserModel {
     final mappedKey =
         entitlementKeys[agentId] ?? entitlementKeys[rawLower] ?? rawLower;
 
-    if (AppConfig.isTebuirengEdition) {
+    if (AppConfig.isHasyimianEdition) {
       return rawLower == 'hasyim_asyari' || mappedKey == 'hasyim_asyari';
     }
 

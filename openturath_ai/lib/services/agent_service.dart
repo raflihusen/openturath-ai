@@ -144,10 +144,10 @@ class AgentService {
     }).toList();
   }
 
-  static const String tebuirengNotebookUrl =
+  static const String hasyimianNotebookUrl =
       'https://notebooklm.google.com/notebook/449141e2-a66f-4251-a350-e4904ef0d63d';
 
-  static final AgentModel tebuirengAgent = AgentModel(
+  static final AgentModel hasyimianAgent = AgentModel(
     id: 'hasyim_asyari',
     title: "K.H. Hasyim Asy'ari",
     titleArabic: 'الشيخ محمد هاشم أشعري',
@@ -161,7 +161,7 @@ class AgentService {
     fieldId: 'hasyim_asyari',
     kind: CorpusKind.scholar,
     isPrivateExclusive: false,
-    badgeLabel: 'TEBUIRENG',
+    badgeLabel: 'HASYIMIAN',
     portraitAsset: 'assets/images/scholars/hasyim_asyari.png',
     suggestedPrompts: const [
       "Apa pokok pemikiran K.H. Hasyim Asy'ari dalam Adabul 'Alim wal Muta'allim?",
@@ -172,8 +172,8 @@ class AgentService {
 
   /// Sinkronisasi instan daftar agen dengan status aktif/rilis saat ini
   static List<AgentModel> getActiveAgentsSync() {
-    if (AppConfig.isTebuirengEdition) {
-      return <AgentModel>[tebuirengAgent];
+    if (AppConfig.isHasyimianEdition) {
+      return <AgentModel>[hasyimianAgent];
     }
     final activeIds = _cachedActiveIds ?? defaultLaunchActiveIds;
     final standard = _applyActiveStatus(AgentModel.defaultAgents, activeIds);
@@ -190,8 +190,8 @@ class AgentService {
     bool forceRefresh = false,
     FirebaseFirestore? firestore,
   }) async {
-    if (AppConfig.isTebuirengEdition) {
-      return <AgentModel>[tebuirengAgent];
+    if (AppConfig.isHasyimianEdition) {
+      return <AgentModel>[hasyimianAgent];
     }
     final now = DateTime.now();
     final shouldFetch = forceRefresh ||
@@ -758,13 +758,13 @@ class AgentService {
     bool forceRefresh = false,
     void Function(String freshUrl)? onBackgroundRefresh,
   ]) async {
-    if (AppConfig.isTebuirengEdition) {
+    if (AppConfig.isHasyimianEdition) {
       if (agentId.trim().toLowerCase() == 'hasyim_asyari') {
-        return tebuirengNotebookUrl;
+        return hasyimianNotebookUrl;
       }
       throw const AgentAccessException(
           'permission-denied',
-          'Edisi Tebuireng AI hanya menyediakan AI K.H. Hasyim Asy\'ari.');
+          'Edisi Hasyimian hanya menyediakan AI K.H. Hasyim Asy\'ari.');
     }
     if (virtualBundleAgentIds.contains(agentId.trim().toLowerCase())) {
       throw const AgentAccessException(

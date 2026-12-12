@@ -327,7 +327,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         child: _buildDashboard(context),
       );
 
-  Widget _buildTebuirengDashboard(
+  Widget _buildHasyimianDashboard(
       BuildContext context, UserModel? curUser, bool isDark) {
     final canvas = OTColors.canvas(isDark);
     final surface = OTColors.surface(isDark);
@@ -335,7 +335,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     final textPrimary = OTColors.textPrimary(isDark);
     final textSecondary = OTColors.textSecondary(isDark);
     final border = OTColors.borderSubtle(isDark);
-    final agent = AgentService.tebuirengAgent;
+    final agent = AgentService.hasyimianAgent;
 
     return Scaffold(
       backgroundColor: canvas,
@@ -350,15 +350,15 @@ class _DashboardScreenState extends State<DashboardScreen>
               children: [
                 Text(
                   Loc.isArabic
-                      ? 'أهلًا بك في تيبويرنج AI'
+                      ? 'أهلًا بك في هاشميان'
                       : (Loc.language == 'en'
-                          ? 'Welcome to Tebuireng AI'
-                          : 'Selamat datang di Tebuireng AI'),
+                          ? 'Welcome to Hasyimian'
+                          : 'Selamat datang di Hasyimian'),
                   style: OTTypography.caption(color: textSecondary),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Tebuireng AI',
+                  'Hasyimian',
                   style: OTTypography.displayLarge(color: textPrimary),
                 ),
                 const SizedBox(height: 16),
@@ -545,8 +545,8 @@ class _DashboardScreenState extends State<DashboardScreen>
               questionsUsed: 0,
             );
 
-        if (AppConfig.isTebuirengEdition) {
-          return _buildTebuirengDashboard(context, user, isDark);
+        if (AppConfig.isHasyimianEdition) {
+          return _buildHasyimianDashboard(context, user, isDark);
         }
 
         return Scaffold(

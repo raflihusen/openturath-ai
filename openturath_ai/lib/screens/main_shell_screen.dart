@@ -103,10 +103,10 @@ class _MainShellScreenState extends State<MainShellScreen>
 
   void _onTabSelected(int index, {String? fieldId, CorpusKind? kind}) {
     if (!mounted) return;
-    if (AppConfig.isTebuirengEdition && index == 1) {
+    if (AppConfig.isHasyimianEdition && index == 1) {
       AppSnackBar.clear(context);
       AgentSessionManager.instance.openAgent(
-        AgentService.tebuirengAgent,
+        AgentService.hasyimianAgent,
         user: AuthService().cachedCurrentUser,
       );
       return;
@@ -233,7 +233,7 @@ class _MainShellScreenState extends State<MainShellScreen>
                           if (expandedSidebar) ...[
                             const SizedBox(width: 10),
                             Text(
-                                AppConfig.isTebuirengEdition
+                                AppConfig.isHasyimianEdition
                                     ? AppConfig.appName
                                     : 'OpenTurath',
                                 style: Theme.of(context).textTheme.titleMedium),

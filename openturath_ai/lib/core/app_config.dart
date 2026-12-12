@@ -8,11 +8,12 @@ class AppConfig {
   static const bool isGuruEdition =
       String.fromEnvironment('APP_EDITION') == 'guru';
 
-  /// Edisi khusus Pondok Tebuireng: hanya AI K.H. Hasyim Asy'ari, bebas langganan.
-  static const bool isTebuirengEdition = true;
+  /// Edisi khusus Hasyimian: hanya AI Turats Hadratussyaikh KH. M. Hasyim
+  /// Asy'ari, bebas langganan.
+  static const bool isHasyimianEdition = true;
 
   static const String appName =
-      isTebuirengEdition ? 'Tebuireng AI' : 'OpenTurath AI';
+      isHasyimianEdition ? 'Hasyimian' : 'OpenTurath AI';
 
   static final ValueNotifier<ThemeMode> themeNotifier =
       ValueNotifier(ThemeMode.system);

@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../core/design/ot_motion.dart';
 import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
+import '../core/app_config.dart';
 import '../core/localization.dart';
 import '../core/design/ot_typography.dart';
 import 'openturath_brand.dart';
@@ -43,6 +44,8 @@ Path _segment(Path path, double from, double to) {
 /// Pembuka aplikasi: lengkung logo digambar, terisi, kubah naik, dua halaman terbuka, lalu wordmark
 /// ditulis huruf demi huruf dan semboyan menyusul. Diputar sekali; ketuk atau
 /// [skip] melompat ke bingkai akhir. Gerak dikurangi: langsung bingkai akhir.
+/// Edisi Hasyimian: tanpa logo/wordmark OpenTurath — potret wajah KH. M.
+/// Hasyim Asy'ari (seperti di kartunya) di atas teks identitasnya.
 class OTSplashIntro extends StatefulWidget {
   const OTSplashIntro({super.key, required this.ink, this.skip});
 
@@ -95,6 +98,9 @@ class _OTSplashIntroState extends State<OTSplashIntro>
     super.dispose();
   }
 
+  static const String _hasyimianSplashText =
+      "AI Turats Hadratussyaikh KH. M. Hasyim Asy'ari";
+
   static const _markH = 92.0;
   static const _vbW = 616.0,
       _vbH = 674.0,
@@ -145,6 +151,52 @@ class _OTSplashIntroState extends State<OTSplashIntro>
         const canvasW = markW * 2.9, canvasH = _markH;
         final shortest = MediaQuery.sizeOf(context).shortestSide;
         final scale = (shortest / 390).clamp(0.85, 1.15);
+        if (AppConfig.isHasyimianEdition) {
+          final fade = _phase(ms, OTMotion.splashWordStartMs,
+              OTMotion.splashRuleEndMs, OTMotion.curve);
+          final faceFade = _phase(ms, OTMotion.splashDrawStartMs,
+              OTMotion.splashFillEndMs, OTMotion.curve);
+          return Semantics(
+              label: _hasyimianSplashText,
+              container: true,
+              child: Transform.scale(
+                  scale: scale,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Opacity(
+                        opacity: faceFade,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(OTRadius.dialog),
+                          child: Image.asset(
+                            'assets/images/scholars/hasyim_asyari.png',
+                            width: 144,
+                            height: 144,
+                            fit: BoxFit.cover,
+                            excludeFromSemantics: true,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: OTSpacing.lg),
+                      Opacity(
+                        opacity: fade,
+                        child: Transform.translate(
+                          offset: Offset(0, (1 - fade) * 8),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: canvasW),
+                            child: Text(
+                              _hasyimianSplashText,
+                              textAlign: TextAlign.center,
+                              style: OTTypography.brandLogo(color: ink)
+                                  .copyWith(
+                                      fontSize: OTFontSize.s26, height: 1.35),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  )));
+        }
         return Semantics(
             label: '${Loc.tr('appName')}. ${Loc.tr('splashTagline')}',
             container: true,

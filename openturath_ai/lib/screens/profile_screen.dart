@@ -75,7 +75,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _loadReferralProfile() async {
-    if (AppConfig.isTebuirengEdition) return;
+    if (AppConfig.isHasyimianEdition) return;
     if (_loadingReferral) return;
     setState(() => _loadingReferral = true);
     _referralTick.value++;
@@ -538,14 +538,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         context,
                         onOpenSubscription: () => _openSubscription(userModel),
                       ),
-                      onViewAccess: !AppConfig.isTebuirengEdition &&
+                      onViewAccess: !AppConfig.isHasyimianEdition &&
                               membership.isOpen &&
                               membership.agentIds.isNotEmpty
                           ? () => _showAccessPortfolio(userModel, membership)
                           : null,
                     )),
 
-                    if (!AppConfig.isTebuirengEdition) ...[
+                    if (!AppConfig.isHasyimianEdition) ...[
                       const SizedBox(height: 16),
 
                       OTReveal(
@@ -1295,7 +1295,7 @@ class _MembershipPass extends StatelessWidget {
                       textDirection: TextDirection.ltr,
                       style: OTTypography.caption(color: muted)),
               ])),
-          if (!AppConfig.isTebuirengEdition && summary.isOpen) ...[
+          if (!AppConfig.isHasyimianEdition && summary.isOpen) ...[
             const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -1310,7 +1310,7 @@ class _MembershipPass extends StatelessWidget {
             ),
           ],
         ]),
-        if (!AppConfig.isTebuirengEdition) ...[
+        if (!AppConfig.isHasyimianEdition) ...[
           const SizedBox(height: 16),
           Divider(height: 1, color: OTColors.borderSubtle(isDark)),
           const SizedBox(height: 16),
@@ -1356,7 +1356,7 @@ class _MembershipPass extends StatelessWidget {
             ),
           ),
         ],
-        if (!AppConfig.isTebuirengEdition) ...[
+        if (!AppConfig.isHasyimianEdition) ...[
           const SizedBox(height: 16),
           Divider(height: 1, color: OTColors.borderSubtle(isDark)),
           const SizedBox(height: 16),

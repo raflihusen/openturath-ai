@@ -1,7 +1,7 @@
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=OpenTurath AI
+Name=Hasyimian
 GenericName=Islamic Classical Texts AI
 Comment=AI for Islamic Scholarship
 Exec=/usr/bin/openturath-ai %U

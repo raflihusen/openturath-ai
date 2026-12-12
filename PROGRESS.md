@@ -7,7 +7,7 @@
 ---
 
 ## 0. Ringkasan Status Terkini (Snapshot 10 Desember 2026 — BACA INI DULU)
-- **Versi & Branch Aktif:** `feature/rekonstruksi-arsitektur-sederhana`.
+- **Versi & Branch Aktif:** `edisi/tebuireng-ai` (edisi Hasyimian; commit sebelum rename: `f27dba9e`).
 - **Arsitektur Produksi:** **100% VPS Mandiri (`https://maktabah.openturath.id`) + Direct Release (APK Android / DMG macOS / EXE Windows)** tanpa Google Play Store. Otoritas akun (`/api/user-status`), harga (`/api/v1/catalog/offers`), daftar agen aktif (`/api/v1/config/agents`), penugasan URL notebook (`/api/getAgentUrl`), webhook Midtrans, dan sharing/reaper 24 Master Notebook (milik `hus180402@gmail.com`) berada di VPS.
 - **Harga Produksi Resmi:**
   - **Fikih Tahawwulat** (5 AI): `Rp 299.000` (1 bln) · `Rp 1.499.000` (6 bln) · `Rp 1.999.000` (12 bln)
@@ -15,7 +15,13 @@
   - **1 AI Satuan** (per bidang): `Rp 49.000` (1 bln) · `Rp 249.000` (6 bln) · `Rp 499.000` (12 bln)
 
 ### Task Aktif Saat Ini
-1. **Redesign Kartu, Penyatuan Input Voucher & Referral, & Live-Preview Share Kartu PNG Referral (SELESAI — 10 Desember 2026):**
+1. **Rename Edisi Tebuireng AI → Hasyimian, Splash Wajah KH. Hasyim Asy'ari & Ikon Aplikasi Wajah (SELESAI — 12 Desember 2026, branch `edisi/tebuireng-ai`):**
+   - **Nama aplikasi `Hasyimian`** di semua tampilan (`AppConfig.appName`/`AppCopy.appName`): beranda edisi (ID/EN/AR), judul jendela & installer Windows, judul jendela Linux + `Name=` desktop/metainfo, label Android, `CFBundleDisplayName` iOS/macOS, dan artifact CI `Hasyimian-*`. Identifier internal ikut diganti (`isHasyimianEdition`, `hasyimianAgent`, `hasyimianNotebookUrl`, `_buildHasyimianDashboard`, file `test/hasyimian_edition_test.dart`); branch git tetap `edisi/tebuireng-ai` dan satu-satunya sisa kata "tebuireng" di tree adalah nama branch itu sendiri.
+   - **Loading awal (splash) edisi ini tanpa logo OpenTurath** (`lib/widgets/ot_arch_motion.dart`, `OTSplashIntro`): lengkung logo, wordmark, dan semboyan OpenTurath tidak digambar; yang tampil adalah potret wajah `assets/images/scholars/hasyim_asyari.png` (144×144, radius dialog, memudar masuk pada fase draw→fill) di atas teks **"AI Turats Hadratussyaikh KH. M. Hasyim Asy'ari"** (memudar pada fase word→rule). Splash edisi standar tidak berubah bila flag edisi mati.
+   - **Ikon aplikasi = wajah KH. Hasyim Asy'ari** dari potret yang sama dengan kartu AI-nya (crop persegi tengah-atas 74,0–574,500 → master 1024): macOS & iOS appiconset lengkap, Android legacy + adaptive foreground (wajah 66% zona aman di atas latar hitam `#000000`; vektor foreground lengkung lama dihapus), Windows `.ico` multi-size (16/32/48/256), dan ikon Linux 512.
+   - **Verifikasi:** `test/hasyimian_edition_test.dart` 4/4 lulus (termasuk tes widget splash: teks identitas + potret tampil, teks `OpenTurath` tidak ada), `test/splash_startup_test.dart` 5/5 lulus, `flutter analyze` 0 issues.
+
+2. **Redesign Kartu, Penyatuan Input Voucher & Referral, & Live-Preview Share Kartu PNG Referral (SELESAI — 10 Desember 2026):**
    - **Token Desain Obsidian (`openturath_ai/lib/core/design/ot_colors.dart`):** Menambahkan palet monokrom obsidian terstandarisasi (`obsidianCanvas`, `obsidianCard`, `obsidianGlass`, `obsidianGlassElevated`, `obsidianInk`, `obsidianMuted`, `obsidianSubtle`, `obsidianBorder`, `obsidianRim`) tanpa warna oranye/emas/neon.
    - **Widget Referral Baru (`openturath_ai/lib/widgets/referral_widgets.dart` & `lib/screens/profile_screen.dart`):**
      - **Kartu Pengaturan (`ReferralSpotlightCard`):** Kartu obsidian sudut melengkung lebar dengan **logo asli `OpenTurathMark`**, pola geometris Rub el Hizb halus, top specular rim light, chip kode, dan tombol panah bulat.
@@ -32,7 +38,7 @@
    - **Pengujian (`test/profile_referral_and_subscription_ui_test.dart`):** Diperbarui untuk menguji penyembunyian `0/12`, penyatuan modal voucher & referral di `SubscriptionScreen`, modal `Contoh Nyata`, live-preview `Bagikan`, dan `buildInviteMessage`.
    - **Mekanisme Backend:** Tetap utuh berbasis **ekstra hari akses** dengan batas rolling 365 hari `REFERRAL_MAX_ROLLING_365D = 12` (tanpa memotong tagihan Midtrans).
 
-2. **Rencana Rilis Linux & GitHub Actions (Agenda Berikutnya):**
+3. **Rencana Rilis Linux & GitHub Actions (Agenda Berikutnya):**
    - GitHub Actions hanya untuk **Windows + Linux** (macOS DMG & Android APK tetap dibuild lokal di Mac).
    - Format utama Ubuntu 22.04/24.04 adalah **`.deb` + repo APT bertanda tangan** (AppImage + FUSE bentrok dengan sandbox userns Ubuntu 24.04).
    - Wajib melewati **Gate Fase 0** terlebih dahulu (uji login Google di CEF / WebKitGTK / WPE / Companion, 2FA, passkey, keyboard Arab, 5 tab di RAM 4 GB, dan verifikasi `clearSession()`).

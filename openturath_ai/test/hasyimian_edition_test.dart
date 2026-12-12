@@ -6,12 +6,13 @@ import 'package:openturath_ai/models/user_model.dart';
 import 'package:openturath_ai/screens/dashboard_screen.dart';
 import 'package:openturath_ai/services/agent_service.dart';
 import 'package:openturath_ai/services/auth_service.dart';
+import 'package:openturath_ai/widgets/ot_arch_motion.dart';
 
 void main() {
-  test('Tebuireng AI edition identity and single-agent catalog', () async {
-    expect(AppConfig.isTebuirengEdition, isTrue);
-    expect(AppConfig.appName, 'Tebuireng AI');
-    expect(AppCopy.appName, 'Tebuireng AI');
+  test('Hasyimian edition identity and single-agent catalog', () async {
+    expect(AppConfig.isHasyimianEdition, isTrue);
+    expect(AppConfig.appName, 'Hasyimian');
+    expect(AppCopy.appName, 'Hasyimian');
 
     final agents = AgentService.getActiveAgentsSync();
     expect(agents.length, 1);
@@ -29,12 +30,11 @@ void main() {
     );
   });
 
-  test('UserModel grants open access only to hasyim_asyari in Tebuireng AI',
-      () {
+  test('UserModel grants open access only to hasyim_asyari in Hasyimian', () {
     final user = UserModel(
       uid: 'u1',
-      name: 'Santri Tebuireng',
-      email: 'santri@tebuireng.ac.id',
+      name: 'Santri Hasyimian',
+      email: 'santri@hasyimian.id',
       photoUrl: '',
       plan: 'trial',
       questionsUsed: 0,
@@ -44,13 +44,13 @@ void main() {
     expect(user.isAgentSubscriptionActive('fiqh_tahawwulat'), isFalse);
   });
 
-  testWidgets('Tebuireng AI Beranda shows K.H. Hasyim Asy\'ari without paywall',
+  testWidgets('Hasyimian Beranda shows K.H. Hasyim Asy\'ari without paywall',
       (tester) async {
     final prev = AuthService.previewUser;
     AuthService.previewUser = UserModel(
       uid: 'u1',
-      name: 'Santri Tebuireng',
-      email: 'santri@tebuireng.ac.id',
+      name: 'Santri Hasyimian',
+      email: 'santri@hasyimian.id',
       photoUrl: '',
       plan: 'trial',
       questionsUsed: 0,
@@ -62,7 +62,7 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 200));
-      expect(find.text('Tebuireng AI'), findsOneWidget);
+      expect(find.text('Hasyimian'), findsOneWidget);
       expect(find.text("AI K.H. Hasyim Asy'ari"), findsOneWidget);
       expect(find.text('Mulai Bertanya'), findsOneWidget);
       expect(find.text('Langganan'), findsNothing);
@@ -70,5 +70,33 @@ void main() {
     } finally {
       AuthService.previewUser = prev;
     }
+  });
+
+  testWidgets(
+      'Hasyimian splash shows KH. Hasyim Asy\'ari portrait and '
+      'identity text without OpenTurath logo', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: OTSplashIntro(ink: Colors.black),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 3));
+    expect(
+      find.text("AI Turats Hadratussyaikh KH. M. Hasyim Asy'ari"),
+      findsOneWidget,
+    );
+    expect(find.text('OpenTurath'), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName.contains('hasyim_asyari'),
+      ),
+      findsOneWidget,
+    );
+    await tester.pump(const Duration(seconds: 1));
   });
 }
