@@ -1586,6 +1586,7 @@ html[dir="rtl"] .search-input {
 }
 
 .inv .copy-mini {
+  background: var(--inv-surface);
   border-color: var(--inv-line-strong);
   color: var(--inv-ink);
 }
@@ -1598,6 +1599,64 @@ html[dir="rtl"] .search-input {
 .inv .btn-outline {
   color: var(--inv-ink);
   border-color: var(--inv-line-strong);
+}
+
+/* OpenTurath-Style Centered Download Band on Home */
+.dl-band {
+  text-align: center;
+  padding-block: clamp(44px, 6.5vw, 88px);
+}
+
+.dl-band h2 {
+  max-width: 18ch;
+  margin-inline: auto;
+}
+
+.dl-band-lede {
+  margin: 14px auto 0;
+  max-width: 52ch;
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--inv-ink-2);
+}
+
+.pchips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-block-start: 28px;
+}
+
+.pchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--inv-line);
+  background: var(--inv-surface);
+  color: var(--inv-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pchip svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.dl-band-cta {
+  margin-block-start: 28px;
+  display: flex;
+  justify-content: center;
 }
 
 /* Quiet Editorial Syarh Strip Below Download */

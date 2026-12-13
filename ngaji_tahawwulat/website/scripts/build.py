@@ -359,7 +359,7 @@ def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -
       <h1 class="hero-enter" data-step="0">{esc(h['h1'])}</h1>
       <p class="hero-lede hero-enter" data-step="1">{esc(h['lede'])}</p>
       <div class="cta-row hero-enter" data-step="2">
-        <a class="btn btn-primary" href="#unduh" data-os-hero-cta>{ICONS['download']}<span data-os-hero-label>{esc(h['cta_primary_default'])}</span></a>
+        <a class="btn btn-primary" href="unduh.html" data-os-hero-cta>{ICONS['download']}<span data-os-hero-label>{esc(h['cta_primary_default'])}</span></a>
         <a class="btn btn-outline" href="#tampilan">{esc(h['cta_secondary'])}</a>
       </div>
     </div>
@@ -412,15 +412,19 @@ def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -
 
 <section class="sec" id="unduh" data-parallax-sec>
   <div class="inv-wrap">
-    <div class="inv rv">
-      <div class="sec-head-split">
-        <div class="rv">
-          <span class="kicker">{esc(t['download']['kicker'])}</span>
-          <h2>{esc(t['download']['home_band_title'])}</h2>
-        </div>
-        <p class="rv">{esc(t['download']['home_band_body'])}</p>
+    <div class="inv dl-band rv">
+      <span class="kicker rv">{esc(t['download']['kicker'])}</span>
+      <h2 class="rv">{esc(t['download']['home_band_title'])}</h2>
+      <p class="dl-band-lede rv">{esc(t['download']['home_band_body'])}</p>
+      <div class="pchips rv" aria-hidden="true">
+        <span class="pchip">{ICONS['android']}<span>Android</span></span>
+        <span class="pchip">{ICONS['macos']}<span>macOS</span></span>
+        <span class="pchip">{ICONS['windows']}<span>Windows</span></span>
+        <span class="pchip">{ICONS['linux']}<span>Linux</span></span>
       </div>
-      {render_download_cards(t, releases)}
+      <div class="dl-band-cta rv">
+        <a class="btn btn-inv" href="unduh.html">{ICONS['download']}<span>{esc(t['download']['home_band_cta'])}</span></a>
+      </div>
     </div>
   </div>
 </section>
