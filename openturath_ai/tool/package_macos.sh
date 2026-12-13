@@ -12,15 +12,8 @@ while IFS= read -r -d '' binary; do
   fi
 done < <(find "$app/Contents" -type f -print0)
 plutil -lint "$app/Contents/Info.plist"
-stage="$(mktemp -d "$products/dmg-stage.XXXXXX")"
-trap 'rm -rf "$stage"' EXIT
-ditto "$app" "$stage/OpenTurath AI.app"
-ln -s /Applications "$stage/Applications"
-hdiutil create -volname 'OpenTurath AI' -srcfolder "$stage" -ov -format UDZO "$products/OpenTurath_AI_macOS.dmg"
-(cd "$products" && shasum -a 256 OpenTurath_AI_macOS.dmg > OpenTurath_AI_macOS.dmg.sha256)
-# Packaging is local. Developer ID signing/notarization must precede public distribution.
-# Distribusi publik (OPENTURATH_PUBLIC_DIST=1) wajib Developer ID + notarisasi
-# yang lolos Gatekeeper; paket lokal ad-hoc tidak boleh dipublikasikan.
+# Distribusi publik (OPENTURATH_PUBLIC_DIST=1) wajib Developer ID + Gatekeeper + notarisasi
+# SEBELUM DMG dibuat agar paket lokal ad-hoc tidak pernah dikemas sebagai rilis publik.
 if [ "${OPENTURATH_PUBLIC_DIST:-0}" = "1" ]; then
   if ! codesign -dv "$app" 2>&1 | grep -q 'Authority=Developer ID Application'; then
     echo "Distribusi publik ditolak: aplikasi tidak ditandatangani Developer ID Application." >&2; exit 1
@@ -28,3 +21,9 @@ if [ "${OPENTURATH_PUBLIC_DIST:-0}" = "1" ]; then
   spctl --assess --type execute -v "$app" || { echo "Distribusi publik ditolak: Gatekeeper menolak aplikasi." >&2; exit 1; }
   xcrun stapler validate "$app" || { echo "Distribusi publik ditolak: tiket notarisasi belum distaple." >&2; exit 1; }
 fi
+stage="$(mktemp -d "$products/dmg-stage.XXXXXX")"
+trap 'rm -rf "$stage"' EXIT
+ditto "$app" "$stage/OpenTurath AI.app"
+ln -s /Applications "$stage/Applications"
+hdiutil create -volname 'OpenTurath AI' -srcfolder "$stage" -ov -format UDZO "$products/OpenTurath_AI_macOS.dmg"
+(cd "$products" && shasum -a 256 OpenTurath_AI_macOS.dmg > OpenTurath_AI_macOS.dmg.sha256)
