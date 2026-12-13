@@ -95,9 +95,9 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
   void _exportAllMarkdown() {
     final md = _progressService.exportBookNotesMarkdown(
       bookTitle: Loc.pick(
-        'Semua Kitab Maktabah Fikih Tahawwulat',
+        'Semua Kitab Maktabah Tahawwulat',
         'All Maktabah Fiqh al-Tahawwulat Books',
-        'جميع كتب مكتبة فقه التحولات',
+        'جميع كتب مكتبة التحولات',
       ),
       bookmarks: _bookmarks,
       notes: _notes,

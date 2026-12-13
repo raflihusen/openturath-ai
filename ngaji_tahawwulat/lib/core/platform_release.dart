@@ -96,7 +96,7 @@ class PlatformRelease {
       url: uri,
       notes: (release['notes'] ?? release['release_notes']) is String
           ? (release['notes'] ?? release['release_notes']) as String
-          : 'Pembaruan Maktabah Fikih Tahawwulat',
+          : 'Pembaruan Maktabah Tahawwulat',
       sha256: hash is String && RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(hash)
           ? hash
           : null,

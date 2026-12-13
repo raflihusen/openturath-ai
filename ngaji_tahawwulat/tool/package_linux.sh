@@ -101,7 +101,7 @@ Installed-Size: $installed_kb
 Maintainer: OpenTurath <support@openturath.id>
 Homepage: https://maktabah.openturath.id
 Depends: libgtk-3-0t64 | libgtk-3-0, libwebkit2gtk-4.1-0 | libwebkit2gtk-4.0-37, libsqlite3-0, libnss3, libxkbcommon0, xdg-utils
-Description: Maktabah Fikih Tahawwulat - Digital Islamic Library
+Description: Maktabah Tahawwulat - Digital Islamic Library
  Koleksi kitab Fikih Tahawwulat offline-first dengan pencarian presisi, daftar isi Arab, dan pembaca PDF nyaman.
 EOF
 

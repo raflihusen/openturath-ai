@@ -25,7 +25,7 @@ class QuoteCardDialog extends StatefulWidget {
     super.key,
     required this.quoteText,
     required this.sourceTitle,
-    this.authorName = 'Maktabah Fikih Tahawwulat',
+    this.authorName = 'Maktabah Tahawwulat',
     this.subtitle = '',
   });
 
@@ -38,7 +38,7 @@ class QuoteCardDialog extends StatefulWidget {
     BuildContext context, {
     required String quoteText,
     required String sourceTitle,
-    String authorName = 'Maktabah Fikih Tahawwulat',
+    String authorName = 'Maktabah Tahawwulat',
     String subtitle = '',
   }) {
     return showDialog<void>(

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Buat ulang ikon aplikasi dari logo resmi Maktabah Fikih Tahawwulat (SVG simetris)."""
+"""Buat ulang ikon aplikasi dari logo resmi Maktabah Tahawwulat (SVG simetris)."""
 import glob
 import os
 import re

@@ -331,9 +331,9 @@ class _SecureBookReaderScreenState extends State<SecureBookReaderScreen>
         _toc = toc;
         _watermarkLabel = _shouldShowWatermark
             ? Loc.pick(
-                'Sampel Gratis · Maktabah Fikih Tahawwulat',
-                'Free Sample · Maktabah Fikih Tahawwulat',
-                'عينة مجانية · مكتبة فقه التحولات',
+                'Sampel Gratis · Maktabah Tahawwulat',
+                'Free Sample · Maktabah Tahawwulat',
+                'عينة مجانية · مكتبة التحولات',
               )
             : '';
       } else {

@@ -20,7 +20,7 @@ import '../widgets/redeem_code_sheet.dart';
 
 enum _StoreSection { offlineBooks, proComingSoon }
 
-/// Etalase Maktabah Fikih Tahawwulat — memisahkan secara tegas antara:
+/// Etalase Maktabah Tahawwulat — memisahkan secara tegas antara:
 /// 1) Pembelian Kitab Offline Permanen (tersedia sekarang via Midtrans / Kode Akses)
 /// 2) Langganan Maktabah Pro (Segera Hadir / Coming Soon) dengan sorotan Edisi Tahqiq.
 class SubscriptionScreen extends StatefulWidget {
@@ -755,9 +755,9 @@ class _ProTeaserBannerCard extends StatelessWidget {
                 const SizedBox(height: OTSpacing.xxs),
                 Text(
                   Loc.pick(
-                    'Setiap kitab dilengkapi pilihan Versi Asli Penulis & Edisi Tahqiq Maktabah Fikih Tahawwulat yang merevisi salah cetak dan memperdalam catatan kaki.',
+                    'Setiap kitab dilengkapi pilihan Versi Asli Penulis & Edisi Tahqiq Maktabah Tahawwulat yang merevisi salah cetak dan memperdalam catatan kaki.',
                     'Every volume will include both the Author Original Edition and the Maktabah Deep Tahqiq Edition with verified revisions and footnotes.',
-                    'يتضمّن كل كتاب النسخة الأصلية للمؤلف إلى جانب طبعة مكتبة فقه التحولات المحقّقة مع تصويب الأخطاء وتخريج الأحاديث.',
+                    'يتضمّن كل كتاب النسخة الأصلية للمؤلف إلى جانب طبعة مكتبة التحولات المحقّقة مع تصويب الأخطاء وتخريج الأحاديث.',
                   ),
                   style: OTTypography.caption(color: secondary),
                 ),
@@ -800,9 +800,9 @@ class _MaktabahProComingSoonSection extends StatelessWidget {
           'طبعتان لكل كتاب (الأصلية والمحقّقة)',
         ),
         desc: Loc.pick(
-          'Bandingkan naskah cetakan asli penulis dengan Edisi Tahqiq Maktabah Fikih Tahawwulat yang ditahqiq mendalam per ibarah, memperbaiki salah cetak edisi lama, merapikan harakat & rasm ayat, serta dilengkapi takhrij hadis.',
+          'Bandingkan naskah cetakan asli penulis dengan Edisi Tahqiq Maktabah Tahawwulat yang ditahqiq mendalam per ibarah, memperbaiki salah cetak edisi lama, merapikan harakat & rasm ayat, serta dilengkapi takhrij hadis.',
           'Compare the author original print with the Maktabah Deep Tahqiq Edition—carefully verified phrase by phrase with print corrections, standardized vocalization, Quranic script checks, and hadith takhrij.',
-          'قارن بين الطبعة الأصلية للمؤلف وطبعة مكتبة فقه التحولات المحقّقة عبارةً بعبارة، مع تصويب أخطاء الطبعات السابقة وضبط الآيات وتخريج الأحاديث.',
+          'قارن بين الطبعة الأصلية للمؤلف وطبعة مكتبة التحولات المحقّقة عبارةً بعبارة، مع تصويب أخطاء الطبعات السابقة وضبط الآيات وتخريج الأحاديث.',
         ),
       ),
       (

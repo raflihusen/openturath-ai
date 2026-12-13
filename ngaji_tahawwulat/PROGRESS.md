@@ -191,6 +191,11 @@
    - **VPS & Caddy (`43.156.83.60`):** Menyinkronkan `ngaji_tahawwulat/website/site/` ke `/var/www/mft-openturath/`, menambahkan blok virtual host `http://mft.openturath.id, https://mft.openturath.id` (`tls internal`, `encode zstd gzip`, header keamanan `X-Content-Type-Options`/`X-Frame-Options`/`Referrer-Policy`, cache terpisah aset vs HTML/CSS/JS) di `/etc/caddy/Caddyfile`, memvalidasi konfigurasi (`caddy validate`), dan memuat ulang Caddy (`systemctl reload caddy`).
    - **Verifikasi Live HTTPS:** Seluruh rute publik (`/`, `/id/{index,katalog,syarh,unduh,legal}.html`, `/en/index.html`, `/ar/index.html`, `/assets/screenshots/app_reader.webp`, `/assets/data/catalog.json`) terverifikasi **`HTTP 200`**.
 
+34. **Penyeragaman Nama Resmi Aplikasi ke `Maktabah Tahawwulat` / `مكتبة التحولات` (2026-12-13)**
+   - **Flutter, Native OS & Skrip Rilis (40 berkas):** Mengubah seluruh *display name* dari `Maktabah Fikih Tahawwulat` → **`Maktabah Tahawwulat`** dan `مكتبة فقه التحولات` → **`مكتبة التحولات`** pada `ngaji_tahawwulat/lib/`, `android/app/src/main/AndroidManifest.xml`, `ios/Runner/Info.plist`, `macos/Runner/` (`AppInfo.xcconfig`, `MainFlutterWindow.swift`), `windows/` (`main.cpp`, `Runner.rc`, `installer_*.iss`), `linux/` (`my_application.cc`, `tool/linux/*`), `tool/package_*`, `scripts/build_release.sh`, `.github/workflows/release_maktabah_all.yml`, serta `test/ngaji_tahawwulat_screens_test.dart` sambil tetap mempertahankan ID paket internal `id.openturath.ngajitahawwulat`.
+   - **Backend & Website (9 berkas):** Memperbarui `ecosystem/openturath_maktabah/app/` (`api.py`, `config.py`, `mailer.py`, `midtrans.py`, `test_maktabah_api.py`), `ngaji_tahawwulat/website/` (`i18n_{id,en,ar}.json`, `releases.json`, `build.py`, `sync_data.py`, `og-share.png`), membangun ulang 15 halaman strict CSP, dan men-deploy ulang ke **`https://mft.openturath.id`** (`<title>Maktabah Tahawwulat</title>` live).
+   - **Verifikasi:** `flutter test test/ngaji_tahawwulat_screens_test.dart` (**28/28 PASS**), backend `pytest` (**22/22 PASS**), serta `flutter analyze` hanya menyisakan 1 lint `unnecessary_import` pra-eksisting di `tls_pinning.dart` (0 error). Catatan: biner `dist/` belum di-build ulang pasca-rename (`PRODUCT_NAME` / `android:label`).
+
 ---
 
 ## 3. Status Terverifikasi Saat Ini

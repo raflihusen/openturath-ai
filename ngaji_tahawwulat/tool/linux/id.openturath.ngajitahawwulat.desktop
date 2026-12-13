@@ -1,7 +1,7 @@
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=Maktabah Fikih Tahawwulat
+Name=Maktabah Tahawwulat
 GenericName=Digital Islamic Library
 Comment=Maktabah Digital Fikih Tahawwulat Offline-First
 Exec=/usr/bin/ngaji-tahawwulat %U

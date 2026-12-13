@@ -1,6 +1,6 @@
-; Mesin pemasangan Maktabah Fikih Tahawwulat. Dijalankan senyap oleh layar pemasang
+; Mesin pemasangan Maktabah Tahawwulat. Dijalankan senyap oleh layar pemasang
 ; (openturath_installer); pengguna tidak melihat wizard ini.
-#define MyAppName "Maktabah Fikih Tahawwulat"
+#define MyAppName "Maktabah Tahawwulat"
 #ifndef MyAppVersion
 #define MyAppVersion "1.0.0"
 #endif

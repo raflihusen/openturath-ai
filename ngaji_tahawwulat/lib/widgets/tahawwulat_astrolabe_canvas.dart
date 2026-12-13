@@ -8,7 +8,7 @@ import '../core/design/ot_colors.dart';
 
 typedef TahawwulatAstrolabeCanvas = TahawwulatPuzzleCodexCanvas;
 
-/// Panggung Motion Graphic Editorial untuk halaman Masuk Maktabah Fikih Tahawwulat:
+/// Panggung Motion Graphic Editorial untuk halaman Masuk Maktabah Tahawwulat:
 /// Sepenuhnya otonom tanpa melacak gerakan kursor — menampilkan arsitektur gerbang
 /// pustaka (mihrab & rak kodeks berlapis), medan titik konsentris tenang, lambang
 /// 3 jilid simetris dengan gerak napas halus, serta sapuan cahaya terarah.

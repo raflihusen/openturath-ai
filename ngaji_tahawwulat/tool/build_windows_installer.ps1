@@ -31,7 +31,7 @@ function Invoke-OptionalCodeSign {
     if (-not $signtool) { $signtool = (Get-Command signtool.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source) }
     if (-not $signtool) { throw 'OT_WIN_CERT_SHA1 is set but signtool.exe was not found.' }
     Write-Host "  [Sign] signtool SHA-256 + RFC 3161 -> $FilePath" -ForegroundColor DarkCyan
-    & $signtool sign /sha1 $certSha1 /fd sha256 /tr $timestampUrl /td sha256 /d 'Maktabah Fikih Tahawwulat' /du 'https://maktabah.openturath.id' $FilePath
+    & $signtool sign /sha1 $certSha1 /fd sha256 /tr $timestampUrl /td sha256 /d 'Maktabah Tahawwulat' /du 'https://maktabah.openturath.id' $FilePath
     if ($LASTEXITCODE -ne 0) { throw "signtool failed ($LASTEXITCODE) for $FilePath" }
     & $signtool verify /pa $FilePath
     if ($LASTEXITCODE -ne 0) { throw "signtool verify failed ($LASTEXITCODE) for $FilePath" }

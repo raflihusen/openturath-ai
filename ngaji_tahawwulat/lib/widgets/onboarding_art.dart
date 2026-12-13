@@ -84,7 +84,7 @@ class _OnboardingTimelineState extends State<OnboardingTimeline>
 }
 
 /// ───────────────────────────────────────────────────────────────────────────
-/// BAB 1 (Interaktif): Panggung Koleksi 44 Kitab Maktabah Fikih Tahawwulat
+/// BAB 1 (Interaktif): Panggung Koleksi 44 Kitab Maktabah Tahawwulat
 /// ───────────────────────────────────────────────────────────────────────────
 class OnboardingMaktabahCollectionArt extends StatefulWidget {
   const OnboardingMaktabahCollectionArt({super.key, required this.dark});

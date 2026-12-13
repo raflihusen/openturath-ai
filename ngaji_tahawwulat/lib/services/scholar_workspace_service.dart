@@ -95,7 +95,7 @@ class DossierFolder {
   String exportWhatsApp() {
     final buf = StringBuffer()
       ..writeln('*LEMBAR MAJELIS: $title*')
-      ..writeln('Maktabah Fikih Tahawwulat · OpenTurath AI')
+      ..writeln('Maktabah Tahawwulat · OpenTurath AI')
       ..writeln('');
     final bibliography = <String>{};
     for (var i = 0; i < entries.length; i++) {
@@ -125,7 +125,7 @@ class DossierFolder {
     final buf = StringBuffer()
       ..writeln('# Lembar Majelis: $title')
       ..writeln('')
-      ..writeln('Sumber: Maktabah Fikih Tahawwulat · OpenTurath AI')
+      ..writeln('Sumber: Maktabah Tahawwulat · OpenTurath AI')
       ..writeln('');
     final bibliography = <String>{};
     for (var i = 0; i < entries.length; i++) {
@@ -241,7 +241,7 @@ class CitationCopyService {
     final cleanQuote = quoteText.trim();
     final chap = chapterTitle.trim().isNotEmpty ? ' · $chapterTitle' : '';
     final page = printedPage != null ? ' · Hal. $printedPage' : '';
-    return '«$cleanQuote»\n\n— ${book.titleId} (${book.authorId.isNotEmpty ? book.authorId : book.authorAr})$chap$page\nMaktabah Fikih Tahawwulat';
+    return '«$cleanQuote»\n\n— ${book.titleId} (${book.authorId.isNotEmpty ? book.authorId : book.authorAr})$chap$page\nMaktabah Tahawwulat';
   }
 
   static int _countWords(String text) {

@@ -129,7 +129,7 @@ async def create_checkout_session(
                 "id": item_id[:48],
                 "price": int(amount_idr),
                 "quantity": 1,
-                "name": f"Maktabah Fikih Tahawwulat: {item_title}"[:50],
+                "name": f"Maktabah Tahawwulat: {item_title}"[:50],
             }
         ],
         "customer_details": {

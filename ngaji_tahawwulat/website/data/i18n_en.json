@@ -1,7 +1,7 @@
 {
   "lang": "en",
   "dir": "ltr",
-  "site_name": "Maktabah Fikih Tahawwulat",
+  "site_name": "Maktabah Tahawwulat",
   "short_brand": "Maktabah Tahawwulat",
   "tagline": "The Fiqh al-Tahawwulat library in one quiet offline reader.",
   "meta_desc": "Read and search Fiqh al-Tahawwulat works by al-Habib Abu Bakr al-Adni ibn Ali al-Masyhur. Ready offline without ads, built for Android, macOS, Windows, and Linux.",
@@ -49,7 +49,7 @@
     "price_tag": "One-time in-app purchase for up to 3 devices, no recurring billing.",
     "flow_title": "How to unlock Syarh al-Usus:",
     "flow_steps": [
-      "Install Maktabah Fikih Tahawwulat on your device.",
+      "Install Maktabah Tahawwulat on your device.",
       "Sign in with your email and open Syarh al-Usus inside the app.",
       "Complete the one-time payment (QRIS, Virtual Account, or Bank Transfer) to download the full edition immediately."
     ],
@@ -136,11 +136,11 @@
       "macos": {
         "title": "macOS",
         "steps": [
-          "Open the DMG file and drag Maktabah Fikih Tahawwulat into Applications.",
+          "Open the DMG file and drag Maktabah Tahawwulat into Applications.",
           "If macOS Gatekeeper blocks the first launch, run the command below once in Terminal.",
           "Launch the app from Applications."
         ],
-        "cmd": "xattr -cr \"/Applications/Maktabah Fikih Tahawwulat.app\""
+        "cmd": "xattr -cr \"/Applications/Maktabah Tahawwulat.app\""
       },
       "windows": {
         "title": "Windows 10 / 11",
@@ -172,7 +172,7 @@
       },
       {
         "q": "How is this different from OpenTurath AI?",
-        "a": "Maktabah Fikih Tahawwulat is a pure offline digital library with zero AI, focused on reading original texts, Fahrasah, and exact phrase search. OpenTurath AI is a separate Q&A application."
+        "a": "Maktabah Tahawwulat is a pure offline digital library with zero AI, focused on reading original texts, Fahrasah, and exact phrase search. OpenTurath AI is a separate Q&A application."
       },
       {
         "q": "Do I need an account to read free books?",
@@ -195,7 +195,7 @@
         "clauses": [
           {
             "h": "1. Operator and Scope",
-            "p": "Maktabah Fikih Tahawwulat is operated by Pengelola OpenTurath in Indonesia (support@openturath.id). These terms cover account use, book downloads, search, note sync, and offline licensing."
+            "p": "Maktabah Tahawwulat is operated by Pengelola OpenTurath in Indonesia (support@openturath.id). These terms cover account use, book downloads, search, note sync, and offline licensing."
           },
           {
             "h": "2. Account Security",
@@ -264,7 +264,7 @@
     "col_support": "Support & Ecosystem",
     "link_openturath": "OpenTurath Ecosystem (openturath.id)",
     "link_instagram": "Instagram @openturath.id",
-    "copy": "© Maktabah Fikih Tahawwulat · OpenTurath"
+    "copy": "© Maktabah Tahawwulat · OpenTurath"
   },
   "showcase": {
     "kicker": "Inside The App",

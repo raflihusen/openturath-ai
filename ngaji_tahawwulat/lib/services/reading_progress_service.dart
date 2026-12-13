@@ -633,7 +633,7 @@ class ReadingProgressService {
     final buf = StringBuffer()
       ..writeln('# Catatan Mutalaah: $bookTitle')
       ..writeln()
-      ..writeln('Diekspor dari Maktabah Fikih Tahawwulat.')
+      ..writeln('Diekspor dari Maktabah Tahawwulat.')
       ..writeln();
 
     if (highlights.isNotEmpty) {

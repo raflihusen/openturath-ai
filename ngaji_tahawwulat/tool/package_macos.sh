@@ -2,22 +2,22 @@
 set -euo pipefail
 project_root="$(cd "$(dirname "$0")/.." && pwd)"
 products="$project_root/build/macos/Build/Products/Release"
-app="$products/Maktabah Fikih Tahawwulat.app"
+app="$products/Maktabah Tahawwulat.app"
 test -d "$app"
 
 # Verifikasi arsitektur Mach-O pada biner utama (arm64 dan/atau x86_64).
-main_bin="$app/Contents/MacOS/Maktabah Fikih Tahawwulat"
+main_bin="$app/Contents/MacOS/Maktabah Tahawwulat"
 test -x "$main_bin"
 lipo -info "$main_bin" >/dev/null
 plutil -lint "$app/Contents/Info.plist"
 
 stage="$(mktemp -d "$products/dmg-stage.XXXXXX")"
 trap 'rm -rf "$stage"' EXIT
-ditto "$app" "$stage/Maktabah Fikih Tahawwulat.app"
+ditto "$app" "$stage/Maktabah Tahawwulat.app"
 ln -s /Applications "$stage/Applications"
 
 dmg_path="$products/Maktabah_Tahawwulat_macOS.dmg"
-hdiutil create -volname 'Maktabah Fikih Tahawwulat' -srcfolder "$stage" -ov -format UDZO "$dmg_path"
+hdiutil create -volname 'Maktabah Tahawwulat' -srcfolder "$stage" -ov -format UDZO "$dmg_path"
 (cd "$products" && shasum -a 256 Maktabah_Tahawwulat_macOS.dmg > Maktabah_Tahawwulat_macOS.dmg.sha256)
 
 # Distribusi publik (OPENTURATH_PUBLIC_DIST=1) wajib Developer ID + notarisasi Gatekeeper.

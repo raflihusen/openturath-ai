@@ -22,25 +22,25 @@ def _otp_bodies(code: str, lang: str = "id") -> tuple[str, str, str]:
     if norm_lang.startswith("ar"):
         html_lang = "ar"
         html_dir = ' dir="rtl"'
-        subject = "رمز الدخول إلى مكتبة فقه التحولات"
+        subject = "رمز الدخول إلى مكتبة التحولات"
         heading = "رمز التحقق للدخول"
         intro = (
             "السلام عليكم ورحمة الله. أدخل الرمز المكوّن من ٦ أرقام التالي في تطبيق "
-            '<strong style="color:#111214;">مكتبة فقه التحولات</strong> لمتابعة الدخول إلى حسابك.'
+            '<strong style="color:#111214;">مكتبة التحولات</strong> لمتابعة الدخول إلى حسابك.'
         )
         validity = "صالح لمدة ١٥ دقيقة &middot; للاستخدام مرة واحدة"
         security_note = (
             "حفاظًا على أمان خزينة كتبك وتراخيص أجهزتك، لا تشارك هذا الرمز مع أي شخص. "
             "إذا لم تطلب هذا الرمز، يمكنك تجاهل هذه الرسالة."
         )
-        footer_brand = "مكتبة فقه التحولات &middot; التراث الرقمي للحبيب أبي بكر العدني"
+        footer_brand = "مكتبة التحولات &middot; التراث الرقمي للحبيب أبي بكر العدني"
         text_body = (
             "السلام عليكم ورحمة الله،\n\n"
-            "إليك رمز التحقق المكوّن من 6 أرقام للدخول إلى مكتبة فقه التحولات:\n\n"
+            "إليك رمز التحقق المكوّن من 6 أرقام للدخول إلى مكتبة التحولات:\n\n"
             f"    {code}\n\n"
             "الرمز صالح لمدة 15 دقيقة وللاستخدام مرة واحدة فقط.\n"
             "لا تشارك هذا الرمز مع أي شخص. إذا لم تطلبه، فتجاهل هذه الرسالة.\n\n"
-            "مكتبة فقه التحولات · https://maktabah.openturath.id\n"
+            "مكتبة التحولات · https://maktabah.openturath.id\n"
         )
     elif norm_lang.startswith("en"):
         html_lang = "en"
@@ -49,45 +49,45 @@ def _otp_bodies(code: str, lang: str = "id") -> tuple[str, str, str]:
         heading = "Sign-in Verification Code"
         intro = (
             "Assalamu'alaikum warahmatullah. Enter the 6-digit code below in the "
-            '<strong style="color:#111214;">Maktabah Fikih Tahawwulat</strong> app to continue signing in.'
+            '<strong style="color:#111214;">Maktabah Tahawwulat</strong> app to continue signing in.'
         )
         validity = "Valid for 15 minutes &middot; One-time use"
         security_note = (
             "To protect your book vault and device licenses, never share this code with anyone. "
             "If you did not request this code, you can safely ignore this email."
         )
-        footer_brand = "Maktabah Fikih Tahawwulat &middot; Digital Library of Al-Habib Abu Bakr al-'Adni"
+        footer_brand = "Maktabah Tahawwulat &middot; Digital Library of Al-Habib Abu Bakr al-'Adni"
         text_body = (
             "Assalamu'alaikum warahmatullah,\n\n"
-            "Here is your 6-digit verification code to sign in to Maktabah Fikih Tahawwulat:\n\n"
+            "Here is your 6-digit verification code to sign in to Maktabah Tahawwulat:\n\n"
             f"    {code}\n\n"
             "This code expires in 15 minutes and can only be used once.\n"
             "Never share this code with anyone. If you did not request it, simply ignore this email.\n\n"
-            "Maktabah Fikih Tahawwulat · https://maktabah.openturath.id\n"
+            "Maktabah Tahawwulat · https://maktabah.openturath.id\n"
         )
     else:
         html_lang = "id"
         html_dir = ""
-        subject = "Kode Masuk Maktabah Fikih Tahawwulat"
+        subject = "Kode Masuk Maktabah Tahawwulat"
         heading = "Kode Verifikasi Masuk"
         intro = (
             "Assalamu'alaikum warahmatullah. Masukkan 6 digit kode berikut pada aplikasi "
-            '<strong style="color:#111214;">Maktabah Fikih Tahawwulat</strong> untuk melanjutkan akses akun Anda.'
+            '<strong style="color:#111214;">Maktabah Tahawwulat</strong> untuk melanjutkan akses akun Anda.'
         )
         validity = "Berlaku selama 15 menit &middot; Sekali pakai"
         security_note = (
             "Demi keamanan brankas kitab dan lisensi perangkat Anda, jangan pernah membagikan kode ini "
             "kepada siapa pun. Jika Anda tidak meminta kode ini, Anda dapat mengabaikan pesan ini."
         )
-        footer_brand = "Maktabah Fikih Tahawwulat &middot; Khazanah Digital Karya Al-Habib Abu Bakr al-'Adni"
+        footer_brand = "Maktabah Tahawwulat &middot; Khazanah Digital Karya Al-Habib Abu Bakr al-'Adni"
         text_body = (
             "Assalamu'alaikum warahmatullah,\n\n"
-            "Berikut kode verifikasi 6 digit Anda untuk masuk ke Maktabah Fikih Tahawwulat:\n\n"
+            "Berikut kode verifikasi 6 digit Anda untuk masuk ke Maktabah Tahawwulat:\n\n"
             f"    {code}\n\n"
             "Kode berlaku selama 15 menit dan hanya untuk sekali pakai.\n"
             "Jangan pernah membagikan kode ini kepada siapa pun. Bila Anda tidak merasa\n"
             "meminta kode masuk, abaikan email ini dengan tenang.\n\n"
-            "Maktabah Fikih Tahawwulat · https://maktabah.openturath.id\n"
+            "Maktabah Tahawwulat · https://maktabah.openturath.id\n"
         )
 
     emblem_url = "https://maktabah.openturath.id/api/v1/maktabah/files/public?key=brand/emblem_email.png"
@@ -106,7 +106,7 @@ def _otp_bodies(code: str, lang: str = "id") -> tuple[str, str, str]:
         'border:1px solid #E5E3DC;border-radius:16px;overflow:hidden;">'
         '<tr><td style="height:4px;background-color:#111214;font-size:0;line-height:0;">&nbsp;</td></tr>'
         '<tr><td align="center" style="padding:36px 32px 16px 32px;">'
-        f'<img src="{emblem_url}" width="56" height="56" alt="Maktabah Fikih Tahawwulat" '
+        f'<img src="{emblem_url}" width="56" height="56" alt="Maktabah Tahawwulat" '
         'style="display:block;width:56px;height:56px;border-radius:14px;border:1px solid #E5E3DC;" />'
         '<p style="margin:16px 0 0 0;font-size:11px;font-weight:600;letter-spacing:2.2px;'
         'text-transform:uppercase;color:#6E6A63;">MAKTABAH FIKIH TAHAWWULAT</p>'

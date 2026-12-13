@@ -1,5 +1,5 @@
 /// LegalCopy: Sumber data kanonik syarat, kebijakan privasi, pembayaran, dan etika mutalaah
-/// untuk aplikasi Maktabah Fikih Tahawwulat (VPS mandiri maktabah.openturath.id).
+/// untuk aplikasi Maktabah Tahawwulat (VPS mandiri maktabah.openturath.id).
 /// Mematuhi prinsip editorial "The Quiet Scholar" (tanpa tanda seru, jujur, dan bersahaja).
 library;
 
@@ -31,11 +31,11 @@ abstract final class LegalCopy {
   static const refundSla = '7 (tujuh) hari kerja';
 
   // ── Tentang Aplikasi ──────────────────────────────────────────
-  static const aboutAppTitle = 'Tentang Maktabah Fikih Tahawwulat';
+  static const aboutAppTitle = 'Tentang Maktabah Tahawwulat';
   static const aboutAppTagline = 'Khazanah Kitab Fikih Tahawwulat Digital';
 
   static const aboutAppParagraph1 =
-      'Maktabah Fikih Tahawwulat menyajikan koleksi lengkap kitab-kitab karya al-Habib Abu Bakr al-Adni bin Ali al-Masyhur beserta syarah, risalah, dan marsadnya dalam satu aplikasi baca yang tenang dan rapi. '
+      'Maktabah Tahawwulat menyajikan koleksi lengkap kitab-kitab karya al-Habib Abu Bakr al-Adni bin Ali al-Masyhur beserta syarah, risalah, dan marsadnya dalam satu aplikasi baca yang tenang dan rapi. '
       'Pembaca dapat menelusuri daftar isi terstruktur, melakukan pencarian frasa persis di seluruh kitab maupun per kitab, serta menyimpan penanda halaman dan catatan bacaan pribadi.';
 
   static const aboutAppParagraph2 =
@@ -50,7 +50,7 @@ abstract final class LegalCopy {
       id: 'terms_01',
       title: '1. Pengelola dan Cakupan Ketentuan',
       content:
-          'Maktabah Fikih Tahawwulat dikelola oleh $managerName yang berkedudukan di $managerAddress, selanjutnya disebut "kami", sedangkan pengguna disebut "Anda". '
+          'Maktabah Tahawwulat dikelola oleh $managerName yang berkedudukan di $managerAddress, selanjutnya disebut "kami", sedangkan pengguna disebut "Anda". '
           'Saluran layanan resmi tersedia melalui $contactSupportEmail.\n\n'
           'Ketentuan ini mengatur pembuatan dan pengelolaan akun, pengunduhan kitab gratis maupun berbayar, pencarian teks, sinkronisasi penanda dan catatan mutalaah, serta lisensi baca offline pada perangkat Anda.',
     ),
@@ -104,7 +104,7 @@ abstract final class LegalCopy {
       id: 'terms_08',
       title: '8. Hak Kekayaan Intelektual dan Edisi Forensik',
       content:
-          'Seluruh hak cipta naskah, tata letak edisi digital, indeks pencarian, kode aplikasi, serta merek Maktabah Fikih Tahawwulat tetap dimiliki oleh pengelola dan pemegang hak terkait.\n\n'
+          'Seluruh hak cipta naskah, tata letak edisi digital, indeks pencarian, kode aplikasi, serta merek Maktabah Tahawwulat tetap dimiliki oleh pengelola dan pemegang hak terkait.\n\n'
           'Untuk melindungi amanah kitab berbayar, berkas kitab eksklusif yang diunduh terikat secara kriptografis pada akun pembeli dan dilengkapi penanda edisi forensik per-pembeli.',
     ),
     LegalSection(
@@ -214,7 +214,7 @@ abstract final class LegalCopy {
       id: 'privacy_01',
       title: '1. Ruang Lingkup Kebijakan Privasi',
       content:
-          'Kebijakan Privasi ini menjelaskan data apa saja yang dikumpulkan, disimpan di perangkat maupun server maktabah.openturath.id, serta cara Anda mengontrol dan menghapus data Anda dalam Maktabah Fikih Tahawwulat.',
+          'Kebijakan Privasi ini menjelaskan data apa saja yang dikumpulkan, disimpan di perangkat maupun server maktabah.openturath.id, serta cara Anda mengontrol dan menghapus data Anda dalam Maktabah Tahawwulat.',
     ),
     LegalSection(
       id: 'privacy_02',
@@ -247,7 +247,7 @@ abstract final class LegalCopy {
       id: 'privacy_06',
       title: '6. Tidak Ada Pelacakan Iklan atau Penjualan Data',
       content:
-          'Maktabah Fikih Tahawwulat tidak memuat SDK periklanan, tidak melakukan profiling perilaku lintas aplikasi, dan tidak pernah menjual atau menyewakan data pengguna kepada pihak mana pun.',
+          'Maktabah Tahawwulat tidak memuat SDK periklanan, tidak melakukan profiling perilaku lintas aplikasi, dan tidak pernah menjual atau menyewakan data pengguna kepada pihak mana pun.',
     ),
     LegalSection(
       id: 'privacy_07',
@@ -321,7 +321,7 @@ abstract final class LegalCopy {
       id: 'privacy_18',
       title: '18. Pernyataan Persetujuan',
       content:
-          'Dengan masuk atau menggunakan layanan akun dan sinkronisasi Maktabah Fikih Tahawwulat, Anda menyatakan telah membaca dan memahami Kebijakan Privasi ini.',
+          'Dengan masuk atau menggunakan layanan akun dan sinkronisasi Maktabah Tahawwulat, Anda menyatakan telah membaca dan memahami Kebijakan Privasi ini.',
     ),
   ];
 
@@ -333,7 +333,7 @@ abstract final class LegalCopy {
       id: 'refund_01',
       title: '1. Model Pembelian Satu Kali',
       content:
-          'Maktabah Fikih Tahawwulat menyediakan seluruh koleksi kitab matan, risalah, dan marsad secara gratis sepenuhnya tanpa biaya. Pembelian hanya berlaku untuk kitab induk eksklusif berbayar (seperti Syarh al-Usus wa al-Munthalaqat).',
+          'Maktabah Tahawwulat menyediakan seluruh koleksi kitab matan, risalah, dan marsad secara gratis sepenuhnya tanpa biaya. Pembelian hanya berlaku untuk kitab induk eksklusif berbayar (seperti Syarh al-Usus wa al-Munthalaqat).',
     ),
     LegalSection(
       id: 'refund_02',
@@ -415,7 +415,7 @@ abstract final class LegalCopy {
       id: 'guideline_02',
       title: 'Adab 1 · Niat tulus mempelajari manhaj nubuwwah',
       content:
-          'Niatkan membaca kitab-kitab Maktabah Fikih Tahawwulat untuk memahami rukun keempat dalam manhaj tarbiyah Islamiyah (Islam, Iman, Ihsan, dan Fikih Tahawwulat) demi mendekatkan diri kepada Allah dan meneladani Rasulullah.',
+          'Niatkan membaca kitab-kitab Maktabah Tahawwulat untuk memahami rukun keempat dalam manhaj tarbiyah Islamiyah (Islam, Iman, Ihsan, dan Fikih Tahawwulat) demi mendekatkan diri kepada Allah dan meneladani Rasulullah.',
     ),
     LegalSection(
       id: 'guideline_03',
@@ -451,7 +451,7 @@ abstract final class LegalCopy {
       id: 'guideline_08',
       title: 'Adab 7 · Memanfaatkan pencarian frasa persis secara teliti',
       content:
-          'Pencarian di Maktabah Fikih Tahawwulat menerapkan pencocokan frasa persis seperti Maktabah Syamilah tanpa manipulasi sinonim otomatis. Jika kata tidak ditemukan, coba ubah susunan frasa atau periksa variasi ejaan hamzah dan alif.',
+          'Pencarian di Maktabah Tahawwulat menerapkan pencocokan frasa persis seperti Maktabah Syamilah tanpa manipulasi sinonim otomatis. Jika kata tidak ditemukan, coba ubah susunan frasa atau periksa variasi ejaan hamzah dan alif.',
     ),
     LegalSection(
       id: 'guideline_09',
@@ -481,7 +481,7 @@ abstract final class LegalCopy {
       id: 'contact_01',
       title: '1. Layanan Bantuan dan Pengaduan',
       content:
-          'Tim Pengelola Maktabah Fikih Tahawwulat siap membantu kendala masuk akun, aktivasi kode akses, verifikasi pembayaran Midtrans, manajemen perangkat, serta laporan perbaikan indeks kitab.',
+          'Tim Pengelola Maktabah Tahawwulat siap membantu kendala masuk akun, aktivasi kode akses, verifikasi pembayaran Midtrans, manajemen perangkat, serta laporan perbaikan indeks kitab.',
     ),
     LegalSection(
       id: 'contact_02',
@@ -503,7 +503,7 @@ abstract final class LegalCopy {
 
   // ── Teks Konfirmasi Penghapusan Akun Kanonik ──────────────────
   static const deleteAccountConfirmationBody =
-      'Akun Maktabah Fikih Tahawwulat akan dihapus secara permanen beserta sesi, ikatan perangkat, lisensi lokal, dan sinkronisasi catatan mutalaah Anda. '
+      'Akun Maktabah Tahawwulat akan dihapus secara permanen beserta sesi, ikatan perangkat, lisensi lokal, dan sinkronisasi catatan mutalaah Anda. '
       'Data transaksi akuntansi yang diwajibkan hukum tetap dijaga sesuai Kebijakan Privasi. '
       'Ekspor catatan penting sebelum melanjutkan.';
 

@@ -1,4 +1,4 @@
-name: Release Maktabah Fikih Tahawwulat (APK, DMG, Linux, Windows)
+name: Release Maktabah Tahawwulat (APK, DMG, Linux, Windows)
 
 on:
   workflow_dispatch:

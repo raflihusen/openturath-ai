@@ -43,7 +43,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Maktabah Fikih Tahawwulat'), findsOneWidget);
+    expect(find.text('Maktabah Tahawwulat'), findsOneWidget);
     expect(find.text('Masuk'), findsAtLeastNWidgets(1));
     expect(find.text('Buat akun'), findsOneWidget);
     expect(find.text('Jelajahi tanpa akun'), findsOneWidget);

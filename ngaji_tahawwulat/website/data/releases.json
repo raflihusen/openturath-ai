@@ -27,7 +27,7 @@
       "sha256": "15fc219986f0585b3f4215bcc4939a2fa4023971e8f41bd0e578a7d1c50ab722",
       "status": "built_pending_url",
       "download_url": "",
-      "xattr_cmd": "xattr -cr \"/Applications/Maktabah Fikih Tahawwulat.app\"",
+      "xattr_cmd": "xattr -cr \"/Applications/Maktabah Tahawwulat.app\"",
       "note_id": "Berkas DMG resmi. Sudah termasuk bundel kitab offline serta tampilan dua halaman RTL untuk layar lebar.",
       "note_en": "Official DMG package with the complete offline book bundle and native two-page RTL spread for wide displays.",
       "note_ar": "حزمة DMG رسمية تضم الكتب الكاملة دون اتصال مع عرض الصفحتين المتقابلتين من اليمين إلى اليسار للشاشات الواسعة."

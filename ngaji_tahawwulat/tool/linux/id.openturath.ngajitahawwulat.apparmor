@@ -1,4 +1,4 @@
-# AppArmor profile for Maktabah Fikih Tahawwulat on Ubuntu 24.04+
+# AppArmor profile for Maktabah Tahawwulat on Ubuntu 24.04+
 abi <abi/4.0>,
 include <tunables/global>
 

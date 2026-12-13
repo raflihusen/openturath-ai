@@ -23,14 +23,14 @@ foreach ($name in $downloads.Keys) {
   }
 }
 @'
-Maktabah Fikih Tahawwulat — Windows x64
+Maktabah Tahawwulat — Windows x64
 
 1. Ekstrak seluruh isi ZIP ke folder yang dapat ditulisi. Pertahankan folder data dan semua berkas DLL.
 2. Pasang prerequisites/vc_redist.x64.exe jika Microsoft Visual C++ Runtime belum tersedia.
 3. Pasang prerequisites/MicrosoftEdgeWebview2Setup.exe jika WebView2 Runtime belum tersedia.
 4. Jalankan ngaji_tahawwulat.exe.
 
-Paket rilis langsung website Maktabah Fikih Tahawwulat (https://maktabah.openturath.id).
+Paket rilis langsung website Maktabah Tahawwulat (https://maktabah.openturath.id).
 '@ | Set-Content (Join-Path $bundle 'README-Windows.txt') -Encoding utf8
 $files = Get-ChildItem $bundle -Recurse -File
 $files | ForEach-Object {

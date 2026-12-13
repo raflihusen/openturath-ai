@@ -310,13 +310,20 @@ def test_end_to_end_api_auth_redeem_device_limit_and_license(tmp_path: Path) -> 
 
 
 def test_checkout_midtrans_idempotency_and_zero_amount_rejection(tmp_path: Path) -> None:
-    settings = _make_settings(tmp_path)
+    import dataclasses
+    import hashlib
+
+    wh_key = "test-midtrans-webhook-key-secret"
+    settings = dataclasses.replace(_make_settings(tmp_path), midtrans_webhook_keys=(wh_key,))
     pdf_path = tmp_path / "src2.pdf"
     _make_sample_pdf(pdf_path, pages=32)
     manifest = package_book(pdf_path=pdf_path, out_dir=settings.books_storage_dir / "kitab2", book_id="kitab2")
 
     app = create_app(settings)
     client = TestClient(app)
+
+    def _sign(oid: str, sc: str, amt: str) -> str:
+        return hashlib.sha512(f"{oid}{sc}{amt}{wh_key}".encode("utf-8")).hexdigest()
 
     client.post(
         "/api/v1/maktabah/admin/books",
@@ -350,17 +357,24 @@ def test_checkout_midtrans_idempotency_and_zero_amount_rejection(tmp_path: Path)
     mid_order_id = co.json()["midtrans_order_id"]
     assert mid_order_id.startswith("OTB-")
 
+    # Tolak signature tidak valid
+    bad_sig_wh = client.post(
+        "/api/v1/maktabah/midtrans/webhook",
+        json={"order_id": mid_order_id, "status_code": "200", "gross_amount": "50000.00", "signature_key": "bad", "transaction_status": "settlement", "transaction_id": "tx-bad"},
+    )
+    assert bad_sig_wh.status_code == 403
+
     # Tolak amount <= 0
     zero_wh = client.post(
         "/api/v1/maktabah/midtrans/webhook",
-        json={"order_id": mid_order_id, "status_code": "200", "gross_amount": "0", "transaction_status": "settlement", "transaction_id": "tx-zero"},
+        json={"order_id": mid_order_id, "status_code": "200", "gross_amount": "0", "signature_key": _sign(mid_order_id, "200", "0"), "transaction_status": "settlement", "transaction_id": "tx-zero"},
     )
     assert zero_wh.status_code == 400
 
     # Settlement sah
     ok_wh = client.post(
         "/api/v1/maktabah/midtrans/webhook",
-        json={"order_id": mid_order_id, "status_code": "200", "gross_amount": "50000.00", "transaction_status": "settlement", "transaction_id": "tx-valid-1"},
+        json={"order_id": mid_order_id, "status_code": "200", "gross_amount": "50000.00", "signature_key": _sign(mid_order_id, "200", "50000.00"), "transaction_status": "settlement", "transaction_id": "tx-valid-1"},
     )
     assert ok_wh.status_code == 200
     assert ok_wh.json()["status"] == "paid"
@@ -368,7 +382,7 @@ def test_checkout_midtrans_idempotency_and_zero_amount_rejection(tmp_path: Path)
     # Webhook duplikat -> idempoten
     dup_wh = client.post(
         "/api/v1/maktabah/midtrans/webhook",
-        json={"order_id": mid_order_id, "status_code": "200", "gross_amount": "50000.00", "transaction_status": "settlement", "transaction_id": "tx-valid-1"},
+        json={"order_id": mid_order_id, "status_code": "200", "gross_amount": "50000.00", "signature_key": _sign(mid_order_id, "200", "50000.00"), "transaction_status": "settlement", "transaction_id": "tx-valid-1"},
     )
     assert dup_wh.status_code == 200
     assert dup_wh.json()["status"] == "already_paid"
@@ -449,7 +463,7 @@ def test_vip_admin_panel_ota_audio_and_bundles(tmp_path: Path) -> None:
     assert client.get("/api/v1/maktabah/config/update").json()["latest_version"] == "1.0.0"
     assert client.get("/api/v1/maktabah/admin/dashboard", headers={"X-Admin-Token": settings.admin_token}).status_code == 200
     assert "user_email,book_id" in client.get("/api/v1/maktabah/admin/preorders.csv", headers={"X-Admin-Token": settings.admin_token}).text
-    assert "Maktabah Fikih Tahawwulat" in client.get("/api/v1/maktabah/admin/panel").text
+    assert "Maktabah Tahawwulat" in client.get("/api/v1/maktabah/admin/panel").text
 
 
 def test_mailer_smtp_and_resend_paths(monkeypatch, tmp_path: Path) -> None:
@@ -1325,6 +1339,60 @@ def test_catalog_cover_url_query_separator_and_legacy_public_file_compat(tmp_pat
         client.get("/api/v1/maktabah/files/public?key=usul_cov/usul_cov_v2_cover.webp?v=2").status_code
         == 200
     )
+
+
+def test_audit_p0_p1_security_hardening(tmp_path: Path) -> None:
+    import os
+    from app.config import load_settings
+
+    # 1. P0-2: Invalid MAKTABAH_ENV must fail-closed
+    prev_env = os.environ.get("MAKTABAH_ENV")
+    try:
+        os.environ["MAKTABAH_ENV"] = "prod_typo"
+        try:
+            load_settings()
+            raise AssertionError("load_settings() seharusnya menolak MAKTABAH_ENV tidak valid")
+        except RuntimeError as exc:
+            assert "MAKTABAH_ENV tidak valid" in str(exc)
+    finally:
+        if prev_env is None:
+            os.environ.pop("MAKTABAH_ENV", None)
+        else:
+            os.environ["MAKTABAH_ENV"] = prev_env
+
+    # 2. P1-13: Unsigned Midtrans webhook rejected in development when keys are empty
+    settings = _make_settings(tmp_path)
+    app = create_app(settings)
+    client = TestClient(app)
+    wh = client.post(
+        "/api/v1/maktabah/midtrans/webhook",
+        json={"order_id": "OTB-1", "status_code": "200", "gross_amount": "50000.00", "transaction_status": "settlement"},
+    )
+    assert wh.status_code == 503
+
+    # 3. P1-1: Deleted account token must not resurrect user in /search or /community/posts
+    otp = client.post("/api/v1/maktabah/auth/request-otp", json={"email": "hapus@example.com"}).json()["dev_otp"]
+    tok = client.post("/api/v1/maktabah/auth/verify-otp", json={"email": "hapus@example.com", "code": otp}).json()["token"]
+    hdr = {"Authorization": f"Bearer {tok}"}
+    assert client.delete("/api/v1/maktabah/me", headers=hdr).status_code == 200
+    assert app.state.db.get_user("hapus@example.com") is None
+    assert client.post("/api/v1/maktabah/search", headers=hdr, json={"query": "fiqh"}).status_code == 200
+    assert app.state.db.get_user("hapus@example.com") is None
+    assert client.get("/api/v1/maktabah/community/posts", headers=hdr).status_code == 200
+    assert app.state.db.get_user("hapus@example.com") is None
+
+    # 4. P1-13: Global per-account login throttle triggers across attempts
+    hit_429 = False
+    for i in range(18):
+        r = client.post(
+            "/api/v1/maktabah/auth/login-password",
+            json={"email": "korban@example.com", "password": "salah123"},
+            headers={"X-Real-IP": f"198.51.100.{i + 1}"},
+        )
+        if r.status_code == 429:
+            hit_429 = True
+            break
+    assert hit_429, "Per-account throttle (acct:email) harus memicu 429"
 
 
 

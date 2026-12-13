@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../localization.dart';
 
-/// Font bundel resmi Maktabah Fikih Tahawwulat:
+/// Font bundel resmi Maktabah Tahawwulat:
 /// - Antarmuka & Teks Indonesia/Inggris: `GoogleSans`
 /// - Seluruh Teks Arab & Kutipan Kitab: `IBMPlexSansArabic`
 abstract final class NativeFonts {

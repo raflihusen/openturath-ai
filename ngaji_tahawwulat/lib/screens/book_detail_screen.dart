@@ -956,8 +956,8 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
         const SizedBox(height: OTSpacing.md),
         Text(
           Loc.pick(
-            'Data kitab diambil dari katalog resmi Maktabah Fikih Tahawwulat dan naskah sumber tercetaknya.',
-            'Catalog details follow the official Maktabah Fikih Tahawwulat edition.',
+            'Data kitab diambil dari katalog resmi Maktabah Tahawwulat dan naskah sumber tercetaknya.',
+            'Catalog details follow the official Maktabah Tahawwulat edition.',
             'بيانات الطبعة منقولة من بطاقة الكتاب المعتمدة في مكتبة فقه التحوّلات.',
           ),
           style: OTTypography.caption(color: secondary),

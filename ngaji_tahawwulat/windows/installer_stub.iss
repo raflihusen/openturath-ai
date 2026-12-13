@@ -1,7 +1,7 @@
 ; Pembungkus satu berkas (Maktabah_Tahawwulat_Windows_Setup.exe). Tidak menampilkan
 ; wizard: mengekstrak layar pemasang Flutter dan mesin pemasang ke folder
 ; sementara, menjalankan layar pemasang, lalu keluar saat layar itu ditutup.
-#define MyAppName "Maktabah Fikih Tahawwulat"
+#define MyAppName "Maktabah Tahawwulat"
 #define MyAppPublisher "OpenTurath"
 #define MyAppURL "https://maktabah.openturath.id"
 #ifndef MyAppVersion

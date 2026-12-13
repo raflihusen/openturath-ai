@@ -23,7 +23,7 @@ import '../widgets/update_ready_banner.dart';
 import 'main_shell_screen.dart';
 import 'secure_book_reader_screen.dart';
 
-/// Beranda Resmi Maktabah Fikih Tahawwulat:
+/// Beranda Resmi Maktabah Tahawwulat:
 /// - Sambutan personal & pintasan pencarian Syamilah
 /// - Kartu "Lanjut Baca" instan & Kalender ganda Hijriah/Masehi bersudut mulus
 /// - Spanduk korsel 3D pop-out parallax "Sorotan Maktabah"
@@ -1411,8 +1411,8 @@ class _HomeEditorialFooter extends StatelessWidget {
             children: [
               Text(
                 Loc.pick(
-                  'OpenTurath · Maktabah Fikih Tahawwulat',
-                  'OpenTurath · Maktabah Fikih Tahawwulat',
+                  'OpenTurath · Maktabah Tahawwulat',
+                  'OpenTurath · Maktabah Tahawwulat',
                   'أوبن تراث · مكتبة فقه التحوّلات',
                 ),
                 style: OTTypography.caption(color: secondary),

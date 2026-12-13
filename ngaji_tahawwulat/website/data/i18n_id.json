@@ -1,7 +1,7 @@
 {
   "lang": "id",
   "dir": "ltr",
-  "site_name": "Maktabah Fikih Tahawwulat",
+  "site_name": "Maktabah Tahawwulat",
   "short_brand": "Maktabah Tahawwulat",
   "tagline": "Khazanah kitab Fikih Tahawwulat dalam satu aplikasi baca offline yang tenang.",
   "meta_desc": "Aplikasi baca dan pencarian kitab-kitab Fikih Tahawwulat karya al-Habib Abu Bakr al-Adni bin Ali al-Masyhur. Siap dibaca tanpa internet, tersedia untuk Android, macOS, Windows, dan Linux.",
@@ -49,7 +49,7 @@
     "price_tag": "Pembelian satu kali di dalam aplikasi untuk hingga 3 perangkat, tanpa biaya bulanan.",
     "flow_title": "Cara mengaktifkan Syarh al-Usus:",
     "flow_steps": [
-      "Pasang Maktabah Fikih Tahawwulat di perangkat Anda.",
+      "Pasang Maktabah Tahawwulat di perangkat Anda.",
       "Masuk dengan email lalu buka halaman Syarh al-Usus di dalam aplikasi.",
       "Selesaikan pembayaran satu kali (QRIS, Virtual Account, atau Transfer Bank) untuk langsung mengunduh naskah lengkapnya."
     ],
@@ -136,11 +136,11 @@
       "macos": {
         "title": "macOS",
         "steps": [
-          "Buka berkas DMG lalu seret Maktabah Fikih Tahawwulat ke folder Applications.",
+          "Buka berkas DMG lalu seret Maktabah Tahawwulat ke folder Applications.",
           "Jika macOS menahan pembukaan pertama, buka Terminal lalu jalankan perintah di bawah ini sekali saja.",
           "Buka aplikasi dari folder Applications."
         ],
-        "cmd": "xattr -cr \"/Applications/Maktabah Fikih Tahawwulat.app\""
+        "cmd": "xattr -cr \"/Applications/Maktabah Tahawwulat.app\""
       },
       "windows": {
         "title": "Windows 10 / 11",
@@ -171,8 +171,8 @@
         "a": "Ya. Kitab-kitab inti sudah tertanam di dalam aplikasi sehingga langsung bisa dibaca dan dicari tanpa internet. Kitab tambahan yang terbit belakangan cukup diunduh sekali di dalam aplikasi agar tersimpan offline."
       },
       {
-        "q": "Apa bedanya Maktabah Fikih Tahawwulat dengan OpenTurath AI?",
-        "a": "Maktabah Fikih Tahawwulat adalah aplikasi perpustakaan kitab digital murni tanpa AI, berfokus pada membaca naskah asli, Fahrasah, dan pencarian teks persis. OpenTurath AI adalah aplikasi terpisah untuk tanya-jawab ilmiah."
+        "q": "Apa bedanya Maktabah Tahawwulat dengan OpenTurath AI?",
+        "a": "Maktabah Tahawwulat adalah aplikasi perpustakaan kitab digital murni tanpa AI, berfokus pada membaca naskah asli, Fahrasah, dan pencarian teks persis. OpenTurath AI adalah aplikasi terpisah untuk tanya-jawab ilmiah."
       },
       {
         "q": "Apakah wajib membuat akun untuk membaca kitab gratis?",
@@ -195,7 +195,7 @@
         "clauses": [
           {
             "h": "1. Pengelola dan Ruang Lingkup",
-            "p": "Maktabah Fikih Tahawwulat dikelola oleh Pengelola OpenTurath di Indonesia melalui saluran resmi support@openturath.id. Ketentuan ini mengatur penggunaan akun, pengunduhan kitab, pencarian teks, sinkronisasi catatan, serta lisensi baca offline."
+            "p": "Maktabah Tahawwulat dikelola oleh Pengelola OpenTurath di Indonesia melalui saluran resmi support@openturath.id. Ketentuan ini mengatur penggunaan akun, pengunduhan kitab, pencarian teks, sinkronisasi catatan, serta lisensi baca offline."
           },
           {
             "h": "2. Akun dan Keamanan",
@@ -264,7 +264,7 @@
     "col_support": "Bantuan & Ekosistem",
     "link_openturath": "Ekosistem OpenTurath (openturath.id)",
     "link_instagram": "Instagram @openturath.id",
-    "copy": "© Maktabah Fikih Tahawwulat · OpenTurath"
+    "copy": "© Maktabah Tahawwulat · OpenTurath"
   },
   "showcase": {
     "kicker": "Tampilan Aplikasi",

@@ -1,6 +1,6 @@
 import 'localization.dart';
 
-/// Teks pengenalan Maktabah Fikih Tahawwulat dalam tiga bahasa (ID, EN, AR).
+/// Teks pengenalan Maktabah Tahawwulat dalam tiga bahasa (ID, EN, AR).
 abstract final class OnboardingCopy {
   static String get next => Loc.pick('Lanjut', 'Next', 'التالي');
   static String get start => Loc.pick('Mulai', 'Get Started', 'ابدأ الآن');
@@ -12,9 +12,9 @@ abstract final class OnboardingCopy {
         'التعريف بالتطبيق',
       );
   static String get replaySubtitle => Loc.pick(
-        'Lihat sekilas fitur utama Maktabah Fikih Tahawwulat',
-        'Explore the main features of Maktabah Fikih Tahawwulat',
-        'تعرّف على أبرز مزايا مكتبة فقه التحولات',
+        'Lihat sekilas fitur utama Maktabah Tahawwulat',
+        'Explore the main features of Maktabah Tahawwulat',
+        'تعرّف على أبرز مزايا مكتبة التحولات',
       );
 
   static String get p1Kicker => Loc.pick(

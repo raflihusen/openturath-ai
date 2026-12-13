@@ -1,9 +1,9 @@
-/// Faithful English translations of the canonical legal sections for Maktabah Fikih Tahawwulat.
+/// Faithful English translations of the canonical legal sections for Maktabah Tahawwulat.
 const legalEnglish = <String, List<(String, String)>>{
   'terms': [
     (
       '1. Operator and scope',
-      '''Maktabah Fikih Tahawwulat is operated by Pengelola OpenTurath in Indonesia (“we”). Application users are referred to as “you”. Official support is available at support@openturath.id.
+      '''Maktabah Tahawwulat is operated by Pengelola OpenTurath in Indonesia (“we”). Application users are referred to as “you”. Official support is available at support@openturath.id.
 
 These terms govern account registration, downloading free and paid books, phrase search, syncing bookmarks and reading notes, and device-bound offline reading licenses.'''
     ),
@@ -45,7 +45,7 @@ You may not bulk-extract book streams, attempt to crack .otbook encryption, tamp
     ),
     (
       '8. Intellectual Property and Forensic Editions',
-      '''All copyrights in manuscripts, digital edition layouts, search indexes, application source code, and the Maktabah Fikih Tahawwulat name remain owned by the operator and rights holders.
+      '''All copyrights in manuscripts, digital edition layouts, search indexes, application source code, and the Maktabah Tahawwulat name remain owned by the operator and rights holders.
 
 Downloaded paid editions are cryptographically bound to the buyer account and carry a per-buyer invisible forensic identifier.'''
     ),
@@ -127,7 +127,7 @@ Already downloaded books remain readable offline throughout your active 45-day l
   'privacy': [
     (
       '1. Scope of this Privacy Policy',
-      '''This Privacy Policy explains what data Maktabah Fikih Tahawwulat collects, stores locally and on maktabah.openturath.id, and how you can inspect or erase your account data.'''
+      '''This Privacy Policy explains what data Maktabah Tahawwulat collects, stores locally and on maktabah.openturath.id, and how you can inspect or erase your account data.'''
     ),
     (
       '2. Identity and Authentication Data',
@@ -153,7 +153,7 @@ On Android, automatic cloud backup of sensitive preferences and vaults is disabl
     ),
     (
       '6. No Advertising Trackers or Data Sales',
-      '''Maktabah Fikih Tahawwulat contains no ad SDKs, performs no cross-app behavioral profiling, and never sells or rents user information.'''
+      '''Maktabah Tahawwulat contains no ad SDKs, performs no cross-app behavioral profiling, and never sells or rents user information.'''
     ),
     (
       '7. Payment Processing (Midtrans)',
@@ -264,7 +264,7 @@ Deleting your account revokes tokens, clears devices, licenses, and reading sync
     ),
     (
       'Adab 1 · Sincere Intention in Studying Prophetic Methodology',
-      '''Read Maktabah Fikih Tahawwulat sincerely to understand the fourth pillar of Islamic educational methodology alongside Islam, Iman, and Ihsan.'''
+      '''Read Maktabah Tahawwulat sincerely to understand the fourth pillar of Islamic educational methodology alongside Islam, Iman, and Ihsan.'''
     ),
     (
       'Adab 2 · Follow Scholarly Progression and Chains',
@@ -288,7 +288,7 @@ Deleting your account revokes tokens, clears devices, licenses, and reading sync
     ),
     (
       'Adab 7 · Use Exact Phrase Search Carefully',
-      '''Search in Maktabah Fikih Tahawwulat uses strict Syamilah-style exact phrase matching without silent synonym expansion. Try shorter phrases or alternate hamza/alif spellings when needed.'''
+      '''Search in Maktabah Tahawwulat uses strict Syamilah-style exact phrase matching without silent synonym expansion. Try shorter phrases or alternate hamza/alif spellings when needed.'''
     ),
     (
       'Adab 8 · Report Corrections Courteously',

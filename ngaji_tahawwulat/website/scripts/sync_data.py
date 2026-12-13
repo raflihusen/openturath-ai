@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Syncs all 56 books, real WebP covers, lazy TOCs, authentic free Reader excerpts,
 lightweight Arabic/Latin search index, self-hosted fonts, and OG share card
-for the Maktabah Fikih Tahawwulat standalone website.
+for the Maktabah Tahawwulat standalone website.
 """
 
 from __future__ import annotations

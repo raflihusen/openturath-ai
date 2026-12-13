@@ -636,8 +636,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         title: Text(
           Loc.pick(
-            'Tentang Maktabah Fikih Tahawwulat',
-            'About Maktabah Fikih Tahawwulat',
+            'Tentang Maktabah Tahawwulat',
+            'About Maktabah Tahawwulat',
             'حول مكتبة فقه التحوّلات',
           ),
           style: OTTypography.screenTitle(color: primary),
@@ -650,15 +650,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${Loc.pick('Versi', 'Version', 'الإصدار')} $_version · Maktabah Fikih Tahawwulat',
+                  '${Loc.pick('Versi', 'Version', 'الإصدار')} $_version · Maktabah Tahawwulat',
                   style: OTTypography.captionMedium(color: secondary),
                 ),
                 const SizedBox(height: OTSpacing.md),
                 Text(
                   Loc.pick(
-                    'Maktabah Fikih Tahawwulat menghimpun $_totalBooksCount kitab lengkap dengan pencarian kata yang cepat, daftar isi yang rapi, markah halaman, dan catatan bacaan pribadi.',
+                    'Maktabah Tahawwulat menghimpun $_totalBooksCount kitab lengkap dengan pencarian kata yang cepat, daftar isi yang rapi, markah halaman, dan catatan bacaan pribadi.',
                     'Maktabah Fiqh al-Tahawwulat brings together $_totalBooksCount books with fast search, structured tables of contents, bookmarks, and personal study notes.',
-                    'تضم مكتبة فقه التحولات $_totalBooksCount كتابًا مع بحث نصّي سريع وفهارس مرتّبة وعلامات مرجعية وملاحظات شخصية للقراءة.',
+                    'تضم مكتبة التحولات $_totalBooksCount كتابًا مع بحث نصّي سريع وفهارس مرتّبة وعلامات مرجعية وملاحظات شخصية للقراءة.',
                   ),
                   style: OTTypography.body(color: primary),
                 ),
@@ -1194,8 +1194,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         dark: dark,
                         icon: Icons.info_outline_rounded,
                         title: Loc.pick(
-                          'Tentang Maktabah Fikih Tahawwulat',
-                          'About Maktabah Fikih Tahawwulat',
+                          'Tentang Maktabah Tahawwulat',
+                          'About Maktabah Tahawwulat',
                           'حول مكتبة فقه التحوّلات',
                         ),
                         subtitle: Loc.pick(

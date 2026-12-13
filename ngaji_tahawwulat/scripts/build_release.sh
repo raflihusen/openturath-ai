@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pembuat paket rilis lokal Maktabah Fikih Tahawwulat (APK, DMG, Linux).
+# Pembuat paket rilis lokal Maktabah Tahawwulat (APK, DMG, Linux).
 # Berjalan lokal sepenuhnya sesuai aturan build: TIDAK mengunggah biner
 # atau menyiarkan pembaruan publik secara otomatis.
 set -euo pipefail
