@@ -1,6 +1,9 @@
 name: Release Maktabah Fikih Tahawwulat (APK, DMG, Linux, Windows)
 
 on:
+  push:
+    branches:
+      - feature/maktabah-staged-reveal-20261213
   workflow_dispatch:
     inputs:
       build_android:
@@ -62,11 +65,14 @@ jobs:
           channel: 'stable'
           cache: true
       - name: Restore Android Release Keystore (from secrets)
-        if: ${{ secrets.MAKTABAH_KEYSTORE_BASE64 != '' }}
         env:
           KEYSTORE_B64: ${{ secrets.MAKTABAH_KEYSTORE_BASE64 }}
           KEY_PROPS: ${{ secrets.MAKTABAH_KEY_PROPERTIES }}
         run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "MAKTABAH_KEYSTORE_BASE64 kosong — build Android tanpa signing keystore dari secrets."
+            exit 0
+          fi
           echo "$KEYSTORE_B64" | base64 -d > ngaji_tahawwulat/android/release-keystore.jks
           printf "%s\n" "$KEY_PROPS" > ngaji_tahawwulat/android/key.properties
       - name: Build Android APK
