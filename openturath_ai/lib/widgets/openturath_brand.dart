@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import '../core/app_config.dart';
 import '../core/app_copy.dart';
 import '../core/design/ot_colors.dart';
 import '../core/design/ot_typography.dart';
@@ -12,6 +13,22 @@ class OpenTurathMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final resolvedColor = color ?? OTColors.textPrimary(dark);
+    if (AppConfig.isHasyimianEdition) {
+      return Semantics(
+        label: AppConfig.appName,
+        image: true,
+        child: Image.asset(
+          'assets/images/hasyimian_logo.png',
+          width: size,
+          height: size,
+          fit: BoxFit.contain,
+          color: resolvedColor,
+          filterQuality: FilterQuality.high,
+          excludeFromSemantics: true,
+        ),
+      );
+    }
     return Semantics(
         label: Loc.tr('appName'),
         image: true,
@@ -20,8 +37,7 @@ class OpenTurathMark extends StatelessWidget {
             height: size,
             fit: BoxFit.contain,
             excludeFromSemantics: true,
-            colorFilter: ColorFilter.mode(
-                color ?? OTColors.textPrimary(dark), BlendMode.srcIn)));
+            colorFilter: ColorFilter.mode(resolvedColor, BlendMode.srcIn)));
   }
 }
 
@@ -48,7 +64,7 @@ class OpenTurathBrand extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
             // Latin wordmark is a brand asset, independent of interface direction.
-            Text('OpenTurath',
+            Text(AppConfig.isHasyimianEdition ? AppConfig.appName : 'OpenTurath',
                 textDirection: TextDirection.ltr,
                 style: OTTypography.brandLogo(color: OTColors.textPrimary(dark))
                     .copyWith(

@@ -131,6 +131,18 @@ class _MainShellScreenState extends State<MainShellScreen>
           )
         : null;
 
+    if (AppConfig.isHasyimianEdition) {
+      final pages = <Widget>[
+        DashboardScreen(searchFocusNode: _dashboardSearchFocus),
+        const BookmarkScreen(),
+        const ProfileScreen(),
+      ];
+      return [
+        for (var i = 0; i < pages.length; i++)
+          OTActiveFade(active: i == _currentIndex, child: pages[i]),
+      ];
+    }
+
     final pages = <Widget>[
       DashboardScreen(searchFocusNode: _dashboardSearchFocus),
       SpecialistListScreen(
@@ -161,8 +173,17 @@ class _MainShellScreenState extends State<MainShellScreen>
             if (mounted) _dashboardSearchFocus.requestFocus();
           });
         },
-        onNewTab: () => _showPage(1),
-        onSettings: () => _showPage(3),
+        onNewTab: () {
+          if (AppConfig.isHasyimianEdition) {
+            AgentSessionManager.instance.openAgent(
+              AgentService.hasyimianAgent,
+              user: AuthService().cachedCurrentUser,
+            );
+            return;
+          }
+          _showPage(1);
+        },
+        onSettings: () => _showPage(AppConfig.isHasyimianEdition ? 2 : 3),
         onCloseTab: () {
           final manager = AgentSessionManager.instance;
           if (manager.isOpen) manager.closeTab(manager.activeIndex);
@@ -250,11 +271,12 @@ class _MainShellScreenState extends State<MainShellScreen>
                           selectedIcon: const Icon(Icons.home_rounded),
                           label: Text(Loc.tr('navHome')),
                         ),
-                        NavigationRailDestination(
-                          icon: const Icon(Icons.auto_awesome_outlined),
-                          selectedIcon: const Icon(Icons.auto_awesome_rounded),
-                          label: Text(Loc.tr('navStudies')),
-                        ),
+                        if (!AppConfig.isHasyimianEdition)
+                          NavigationRailDestination(
+                            icon: const Icon(Icons.auto_awesome_outlined),
+                            selectedIcon: const Icon(Icons.auto_awesome_rounded),
+                            label: Text(Loc.tr('navStudies')),
+                          ),
                         NavigationRailDestination(
                           icon: const Icon(Icons.edit_note_outlined),
                           selectedIcon: const Icon(Icons.edit_note_rounded),
@@ -292,11 +314,12 @@ class _MainShellScreenState extends State<MainShellScreen>
                   selectedIcon: const Icon(Icons.home_rounded),
                   label: Loc.tr('navHome'),
                 ),
-                NavigationDestination(
-                  icon: const Icon(Icons.auto_awesome_outlined),
-                  selectedIcon: const Icon(Icons.auto_awesome_rounded),
-                  label: Loc.tr('navStudies'),
-                ),
+                if (!AppConfig.isHasyimianEdition)
+                  NavigationDestination(
+                    icon: const Icon(Icons.auto_awesome_outlined),
+                    selectedIcon: const Icon(Icons.auto_awesome_rounded),
+                    label: Loc.tr('navStudies'),
+                  ),
                 NavigationDestination(
                   icon: const Icon(Icons.edit_note_outlined),
                   selectedIcon: const Icon(Icons.edit_note_rounded),

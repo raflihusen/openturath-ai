@@ -233,10 +233,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       AppSnackBar.success(
         context,
         Loc.isArabic
-            ? 'تم السماح لـ OpenTurath AI في جدار حماية Windows بنجاح.'
+            ? 'تم السماح لـ ${AppConfig.appName} في جدار حماية Windows بنجاح.'
             : (Loc.language == 'en'
-                ? 'OpenTurath AI is now allowed in Windows Defender Firewall.'
-                : 'OpenTurath AI berhasil diizinkan di Windows Defender Firewall.'),
+                ? '${AppConfig.appName} is now allowed in Windows Defender Firewall.'
+                : '${AppConfig.appName} berhasil diizinkan di Windows Defender Firewall.'),
       );
     } else if (!res.cancelled) {
       AppSnackBar.error(
@@ -816,17 +816,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               border,
                             ),
                           ),
-                          Divider(height: 1, color: border),
-                          _SettingsTile(
-                            leading: const OpenTurathMark(size: 22),
-                            icon: Icons.info_outline_rounded,
-                            title: Loc.tr('logoPhilosophyRow'),
-                            subtitle: Loc.tr('logoPhilosophyRowSub'),
-                            trailing: Icon(Icons.chevron_right_rounded,
-                                color: textSecondary, size: 20),
-                            onTap: () => _showLogoPhilosophy(context,
-                                textPrimary, textSecondary, surface, border),
-                          ),
+                          if (!AppConfig.isHasyimianEdition) ...[
+                            Divider(height: 1, color: border),
+                            _SettingsTile(
+                              leading: const OpenTurathMark(size: 22),
+                              icon: Icons.info_outline_rounded,
+                              title: Loc.tr('logoPhilosophyRow'),
+                              subtitle: Loc.tr('logoPhilosophyRowSub'),
+                              trailing: Icon(Icons.chevron_right_rounded,
+                                  color: textSecondary, size: 20),
+                              onTap: () => _showLogoPhilosophy(context,
+                                  textPrimary, textSecondary, surface, border),
+                            ),
+                          ],
                           Divider(height: 1, color: border),
                           _AccountActionRow(
                             icon: Icons.logout_rounded,

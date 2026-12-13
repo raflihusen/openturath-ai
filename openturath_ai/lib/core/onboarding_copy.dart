@@ -1,3 +1,4 @@
+import 'app_config.dart';
 import 'localization.dart';
 
 /// Teks pengenalan aplikasi (onboarding) dalam tiga bahasa. Sengaja berdiri
@@ -27,10 +28,15 @@ class OnboardingCopy {
       'AI untuk penuntut ilmu, bersumber dari kitab.',
       'AI for students of knowledge, grounded in the books.',
       'ذكاء اصطناعي لطلبة العلم، مستند إلى الكتب.');
-  static String get p1Body => _l(
-      'Anda bertanya. OpenTurath menjelaskan, lalu menunjukkan teks aslinya dari kitab.',
-      'You ask. OpenTurath explains, then shows you the original text from the books.',
-      'تسأل، فيشرح لك OpenTurath، ثم يعرض عليك النص الأصلي من الكتب.');
+  static String get p1Body => AppConfig.isHasyimianEdition
+      ? _l(
+          'Anda bertanya. Hasyimian menjelaskan, lalu menunjukkan teks aslinya dari karya K.H. Hasyim Asy\'ari.',
+          'You ask. Hasyimian explains, then shows you the original text from the books.',
+          'تسأل، فيشرح لك هاشميان، ثم يعرض عليك النص الأصلي من الكتب.')
+      : _l(
+          'Anda bertanya. OpenTurath menjelaskan, lalu menunjukkan teks aslinya dari kitab.',
+          'You ask. OpenTurath explains, then shows you the original text from the books.',
+          'تسأل، فيشرح لك OpenTurath، ثم يعرض عليك النص الأصلي من الكتب.');
 
   // ── Slide 2 ──
   static String get p2Title => _l(
@@ -39,7 +45,8 @@ class OnboardingCopy {
       'ما الفرق بينه وبين الذكاء الاصطناعي العام؟');
   static String get p2Left =>
       _l('AI umum', 'General AI', 'الذكاء الاصطناعي العام');
-  static String get p2Right => 'OpenTurath';
+  static String get p2Right =>
+      AppConfig.isHasyimianEdition ? 'Hasyimian' : 'OpenTurath';
   static List<(String, String)> get p2Rows => [
         (
           _l('Ulama dan mazhab tercampur', 'Scholars and schools get mixed',
@@ -79,8 +86,10 @@ class OnboardingCopy {
         _l('Tafsir', 'Tafsir', 'التفسير'),
         _l('Akidah', 'Creed', 'العقيدة'),
       ];
-  static String get p3Exclusive => _l('Eksklusif di OpenTurath',
-      'Exclusive to OpenTurath', 'حصري في OpenTurath');
+  static String get p3Exclusive => AppConfig.isHasyimianEdition
+      ? _l('Eksklusif di Hasyimian', 'Exclusive to Hasyimian', 'حصري في هاشميان')
+      : _l('Eksklusif di OpenTurath',
+          'Exclusive to OpenTurath', 'حصري في OpenTurath');
 
   // ── Slide 4 ──
   static String get p4Title => _l('Tanyakan, lalu periksa sumbernya.',
@@ -89,10 +98,15 @@ class OnboardingCopy {
       'Pilih bidang, ajukan pertanyaan, lalu bandingkan jawabannya dengan ibarah yang ditampilkan.',
       'Pick a field, ask a question, then compare the answer with the passage shown.',
       'اختر العلم، واطرح سؤالك، ثم قارن الجواب بالعبارة المعروضة.');
-  static String get p4Note => _l(
-      'OpenTurath adalah bahan belajar, bukan fatwa. Untuk urusan amalan, tanyakan kepada guru Anda.',
-      'OpenTurath is a study aid, not a fatwa. For matters of practice, ask your teacher.',
-      'OpenTurath مادة للدراسة وليس فتوى. وفي أمور العمل اسأل معلّمك.');
+  static String get p4Note => AppConfig.isHasyimianEdition
+      ? _l(
+          'Hasyimian adalah bahan belajar, bukan fatwa. Untuk urusan amalan, tanyakan kepada guru Anda.',
+          'Hasyimian is a study aid, not a fatwa. For matters of practice, ask your teacher.',
+          'هاشميان مادة للدراسة وليس فتوى. وفي أمور العمل اسأل معلّمك.')
+      : _l(
+          'OpenTurath adalah bahan belajar, bukan fatwa. Untuk urusan amalan, tanyakan kepada guru Anda.',
+          'OpenTurath is a study aid, not a fatwa. For matters of practice, ask your teacher.',
+          'OpenTurath مادة للدراسة وليس فتوى. وفي أمور العمل اسأل معلّمك.');
   static String get p4Question => _l('Apa saja rukun iman?',
       'What are the pillars of Iman?', 'ما أركان الإيمان؟');
   static String get p4Explain => _l('Penjelasan', 'Explanation', 'الشرح');

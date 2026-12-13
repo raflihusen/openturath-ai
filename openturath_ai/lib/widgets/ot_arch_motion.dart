@@ -152,64 +152,65 @@ class _OTSplashIntroState extends State<OTSplashIntro>
         final shortest = MediaQuery.sizeOf(context).shortestSide;
         final scale = (shortest / 390).clamp(0.85, 1.15);
         if (AppConfig.isHasyimianEdition) {
-          final fade = _phase(ms, OTMotion.splashWordStartMs,
-              OTMotion.splashRuleEndMs, OTMotion.curve);
-          final faceFade = _phase(ms, OTMotion.splashDrawStartMs,
+          final logoFade = _phase(ms, OTMotion.splashDrawStartMs,
               OTMotion.splashFillEndMs, OTMotion.curve);
+          final textFade = _phase(ms, OTMotion.splashWordStartMs,
+              OTMotion.splashRuleEndMs, OTMotion.curve);
+          final logoScale = 0.94 + 0.06 * logoFade;
           return Semantics(
-              label: _hasyimianSplashText,
+              label: '${AppConfig.appName}. $_hasyimianSplashText',
               container: true,
               child: Transform.scale(
                   scale: scale,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Potret cutout utuh seperti kartu popout Khazanah Ulama:
-                      // contain rata bawah tanpa bingkai kotak, tepi bawah melebur.
-                      Opacity(
-                        opacity: faceFade,
-                        child: ShaderMask(
-                          shaderCallback: (bounds) => const LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            stops: [0.0, 0.89, 1.0],
-                            colors: [
-                              Colors.white,
-                              Colors.white,
-                              Colors.transparent,
-                            ],
-                          ).createShader(bounds),
-                          blendMode: BlendMode.dstIn,
-                          child: Image.asset(
-                            'assets/images/scholars/hasyim_asyari.png',
-                            width: 190,
-                            height: 200,
-                            fit: BoxFit.contain,
-                            alignment: Alignment.bottomCenter,
-                            filterQuality: FilterQuality.high,
-                            excludeFromSemantics: true,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: OTSpacing.lg),
-                      Opacity(
-                        opacity: fade,
-                        child: Transform.translate(
-                          offset: Offset(0, (1 - fade) * 8),
-                          child: ConstrainedBox(
-                            constraints:
-                                const BoxConstraints(maxWidth: canvasW),
-                            child: Text(
-                              _hasyimianSplashText,
-                              textAlign: TextAlign.center,
-                              style: OTTypography.brandLogo(color: ink)
-                                  .copyWith(
-                                      fontSize: OTFontSize.s26, height: 1.35),
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: OTSpacing.xl),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Opacity(
+                          opacity: logoFade,
+                          child: Transform.scale(
+                            scale: logoScale,
+                            child: Image.asset(
+                              'assets/images/hasyimian_logo.png',
+                              width: 176,
+                              height: 176,
+                              fit: BoxFit.contain,
+                              color: ink,
+                              filterQuality: FilterQuality.high,
+                              excludeFromSemantics: true,
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: OTSpacing.lg),
+                        Opacity(
+                          opacity: textFade,
+                          child: Transform.translate(
+                            offset: Offset(0, (1 - textFade) * 8),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  AppConfig.appName,
+                                  textAlign: TextAlign.center,
+                                  style: OTTypography.brandLogo(color: ink)
+                                      .copyWith(fontSize: OTFontSize.s26),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  _hasyimianSplashText,
+                                  textAlign: TextAlign.center,
+                                  style: OTTypography.caption(
+                                    color: ink.withValues(alpha: 0.72),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   )));
         }
         return Semantics(

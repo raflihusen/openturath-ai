@@ -64,7 +64,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('Hasyimian'), findsOneWidget);
       expect(find.text("AI K.H. Hasyim Asy'ari"), findsOneWidget);
-      expect(find.text('Mulai Bertanya'), findsOneWidget);
+      expect(find.text('Tanya Sekarang'), findsOneWidget);
       expect(find.text('Langganan'), findsNothing);
       await tester.pump(const Duration(seconds: 16));
     } finally {
@@ -73,7 +73,7 @@ void main() {
   });
 
   testWidgets(
-      'Hasyimian splash shows KH. Hasyim Asy\'ari portrait and '
+      'Hasyimian splash shows calligraphy logo and '
       'identity text without OpenTurath logo', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
@@ -83,6 +83,7 @@ void main() {
       ),
     );
     await tester.pump(const Duration(seconds: 3));
+    expect(find.text('Hasyimian'), findsOneWidget);
     expect(
       find.text("AI Turats Hadratussyaikh KH. M. Hasyim Asy'ari"),
       findsOneWidget,
@@ -93,7 +94,9 @@ void main() {
         (widget) =>
             widget is Image &&
             widget.image is AssetImage &&
-            (widget.image as AssetImage).assetName.contains('hasyim_asyari'),
+            (widget.image as AssetImage)
+                .assetName
+                .contains('hasyimian_logo.png'),
       ),
       findsOneWidget,
     );

@@ -9,6 +9,7 @@ import '../core/localized_legal.dart';
 import '../core/adab_icons.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../core/design/native_design.dart';
 import '../core/scholarly_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -331,7 +332,6 @@ class _DashboardScreenState extends State<DashboardScreen>
       BuildContext context, UserModel? curUser, bool isDark) {
     final canvas = OTColors.canvas(isDark);
     final surface = OTColors.surface(isDark);
-    final subtle = OTColors.surfaceSubtle(isDark);
     final textPrimary = OTColors.textPrimary(isDark);
     final textSecondary = OTColors.textSecondary(isDark);
     final border = OTColors.borderSubtle(isDark);
@@ -363,95 +363,11 @@ class _DashboardScreenState extends State<DashboardScreen>
                 ),
                 const SizedBox(height: 16),
                 const DualCalendar(),
-                const SizedBox(height: 24),
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: surface,
-                    borderRadius: BorderRadius.circular(OTRadius.card),
-                    border: Border.all(color: OTColors.borderStrong(isDark)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(OTRadius.xs),
-                            child: Container(
-                              width: 72,
-                              height: 72,
-                              color: subtle,
-                              child: Image.asset(
-                                agent.portraitAsset ??
-                                    'assets/images/scholars/hasyim_asyari.png',
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => Icon(
-                                  Icons.menu_book_rounded,
-                                  size: 32,
-                                  color: textPrimary,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 18),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (agent.titleArabic.isNotEmpty)
-                                  Text(
-                                    agent.titleArabic,
-                                    style: OTTypography.caption(
-                                        color: textSecondary),
-                                  ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  "AI K.H. Hasyim Asy'ari",
-                                  style: OTTypography.cardTitle(color: textPrimary),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  Loc.isArabic
-                                      ? 'حضرة الشيخ · تراث المعهد'
-                                      : (Loc.language == 'en'
-                                          ? 'Hadratussyaikh · Pesantren Turath'
-                                          : 'Hadratussyaikh · Khazanah Pesantren'),
-                                  style: OTTypography.caption(
-                                      color: textSecondary),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        Loc.isArabic
-                            ? 'ابحث في فكر وفتاوى ورسائل ومؤلفات حضرة الشيخ محمد هاشم أشعري مع المراجع الأصلية.'
-                            : (Loc.language == 'en'
-                                ? "Explore the thought, fatwas, treatises, and works of Hadratussyaikh K.H. Hasyim Asy'ari with direct source references."
-                                : "Telusuri pemikiran, fatwa, risalah, dan karya-karya Hadratussyaikh K.H. Hasyim Asy'ari lengkap dengan rujukan kitab aslinya."),
-                        style: OTTypography.body(color: textSecondary),
-                      ),
-                      const SizedBox(height: 20),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton.icon(
-                          onPressed: () => _openNotebook(agent, curUser),
-                          icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-                          label: Text(
-                            Loc.isArabic
-                                ? 'ابدأ السؤال الآن'
-                                : (Loc.language == 'en'
-                                    ? 'Start Asking'
-                                    : 'Mulai Bertanya'),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                const SizedBox(height: 16),
+                ScholarPopoutCard(
+                  agent: agent,
+                  isFree: true,
+                  onOpen: () => _openNotebook(agent, curUser),
                 ),
                 const SizedBox(height: 24),
                 Text(
@@ -466,7 +382,18 @@ class _DashboardScreenState extends State<DashboardScreen>
                 for (final prompt in agent.suggestedPrompts) ...[
                   InkWell(
                     borderRadius: BorderRadius.circular(OTRadius.card),
-                    onTap: () => _openNotebook(agent, curUser),
+                    onTap: () {
+                      Clipboard.setData(ClipboardData(text: prompt));
+                      AppSnackBar.show(
+                        context,
+                        message: Loc.isArabic
+                            ? 'تم نسخ السؤال — الصقه في المحادثة'
+                            : (Loc.language == 'en'
+                                ? 'Question copied — paste it in the chat'
+                                : 'Pertanyaan disalin — tempel di ruang obrolan'),
+                      );
+                      _openNotebook(agent, curUser);
+                    },
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 14),

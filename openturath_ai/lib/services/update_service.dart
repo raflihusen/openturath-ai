@@ -313,6 +313,9 @@ class UpdateService extends ChangeNotifier {
   }
 
   Future<void> checkForUpdatesSilently() async {
+    if (AppConfig.isHasyimianEdition && _manifestLoader == null) {
+      return;
+    }
     if ((kIsWeb && _platformOverride == null) ||
         (!_desktop && platform != TargetPlatform.android) ||
         _isChecking ||
