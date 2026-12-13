@@ -149,6 +149,16 @@
    - **FAQ (`i18n_{id,en,ar}.json`):** Menghapus pertanyaan *"Apakah ada biaya langganan bulanan?"* (beserta versi EN/AR) sehingga FAQ kini menyisakan 3 butir inti.
    - **Verifikasi:** 15 halaman dibangun ulang (`build.py`) dan terverifikasi hanya 1 item nav header + 3 item FAQ di seluruh 3 bahasa.
 
+28. **Audit `antislop-pixel` (`thisisask.com`), Penghapusan Nav Beranda, & Showcase 4 Screenshot Asli Aplikasi (2026-12-13)**
+   - **Audit `antislop-pixel` (`capture.py` + `spec.py` + `render.py`):** Mengekstrak token desain terukur dari `https://www.thisisask.com/` (`1440×7739`) vs Maktabah sebelumnya (`1440×3483`), mengidentifikasi nav kapsul tunggal `Beranda`, absennya tangkapan layar aplikasi asli, kartu kembar generik `01/02/03`, serta penggunaan radius pill `9999px` berlebihan (`26x` -> turun ke `1x` lewat `--r-btn: 10px` & `--r-header: 14px`).
+   - **Pembersihan Header (`build.py`, `main.css`):** Menghapus seluruh `<nav>` dan tautan `Beranda` dari header atas serta mobile sheet (header kini bersih berisi merek, pemilih bahasa, tombol tema, dan CTA Unduh; `.mobile-sheet` disembunyikan otomatis di `>= 921px`).
+   - **Aset Screenshot Nyata (`assets/screenshots/*.webp`):** Memotong presisi 4 screenshot macOS asli (`934×749` px) menjadi `app_reader.webp`, `app_search.webp`, `app_home.webp`, dan `app_library.webp`.
+   - **Tata Letak Hero & Showcase Asimetris (`build.py`, `main.css`, `tokens.css`, `i18n_{id,en,ar}.json`):**
+     - **Hero:** Judul dan deskripsi/CTA asimetris 2 kolom di atas panggung lebar **Ruang Baca Desktop** (`app_reader.webp` + bar konteks `Hal. 86`, `margin: 0` flush, `fetchpriority="high"`).
+     - **Showcase `#tampilan`:** Mengganti `.pillars-grid` dengan 2 baris grid asimetris bergantian (`1.35fr / 1fr` lalu `1fr / 1.35fr`) berisi `app_search.webp`, `app_home.webp`, panggung klik 3 sampul inti (drawer Fahrasah nyata), dan `app_library.webp`.
+     - **Kontras Dark Mode:** Memperbaiki warna `.syarh-home-note` ke `var(--inv-muted)` agar tetap terbaca kontras di mode gelap maupun terang.
+   - **Verifikasi:** `build.py` (15 halaman strict CSP, `0` em dash, `0` angka kaku), `antislop-pixel` `render.py` (`1440×900`, `390×844`, dan `ar` RTL seluruhnya `zoom check: clean`), serta klik-uji browser localhost (`0` console error, `0` failed requests, toggle Dark/Light, drawer Fahrasah 1.109 bab, FAQ accordion, mobile menu sheet).
+
 ---
 
 ## 3. Status Terverifikasi Saat Ini
@@ -164,7 +174,7 @@
   - `SHA256SUMS.txt`
 - **Aplikasi macOS Terpasang:** `/Applications/Maktabah Fikih Tahawwulat.app` sudah diperbarui (`268.8 MB`).
 - **Website Khusus Maktabah (`ngaji_tahawwulat/website/site/` — 2026-12-13):**
-  - 15 halaman statis (`id/`, `en/`, `ar/` × 5 halaman) siap deploy (subdomain menunggu keputusan pengguna): bebas gimik pembaca/pencarian di Beranda, bebas angka kitab kaku (`56`/`44`/`12`) di narasi/nav/FAQ, Beranda ringkas (Hero + 3 Pilar Editorial + sorotan *Syarh al-Usus* + pita Unduh + FAQ 4 butir), terverifikasi di browser lokal (`0` console errors, `0` failed requests, Fahrasah drawer & RTL Arab lancar).
+  - 15 halaman statis (`id/`, `en/`, `ar/` × 5 halaman) siap deploy (subdomain menunggu keputusan pengguna): header bersih tanpa nav `Beranda`, Hero asimetris dengan panggung `app_reader.webp` (`Ruang Baca Desktop`), showcase asimetris 4 tangkapan layar asli macOS (`app_search.webp`, `app_home.webp`, 3 sampul Fahrasah, `app_library.webp`), sorotan *Syarh al-Usus* adaptif Light/Dark, pita Unduh, dan FAQ 3 butir; terverifikasi `antislop-pixel` `zoom check: clean` (desktop/mobile/RTL) serta klik-uji browser (`0` console errors, `0` overflow).
 - **Video Promosi Maktabah (`ngaji_tahawwulat/promo_video/maktabah_promo_9x16.mp4` — 2026-12-12):**
   - Video vertikal `9:16` (`1080×1920`, `20.0s`, `30 fps`, `H.264 yuv420p`, `AAC -16 LUFS`, `3,87 MB`) + pratinjau interaktif `promo.html` siap unggah ke TikTok, Instagram Reels, YouTube Shorts, dan Status WhatsApp.
 

@@ -54,18 +54,20 @@
   --font-naskh: "OT Naskh", "Amiri", "Traditional Arabic", Georgia, serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
-  /* Deliberate Radius Scale (Not everything is a pill) */
-  --r-sm: 10px;
-  --r-md: 18px;
-  --r-lg: 28px;
-  --r-xl: 44px;
+  /* Deliberate Radius Scale (Architectural corners, zero pill bloat) */
+  --r-btn: 10px;
+  --r-header: 14px;
+  --r-sm: 8px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 28px;
   --r-pill: 9999px;
 
-  /* Selective Elevation (Dose-capped: Header, Physical Books, Modals only) */
-  --shadow-header: 0 8px 28px rgba(17, 18, 20, 0.08), 0 1px 2px rgba(17, 18, 20, 0.05);
-  --shadow-book: 0 14px 30px rgba(17, 18, 20, 0.14), 0 2px 6px rgba(17, 18, 20, 0.08);
-  --shadow-book-lg: 0 24px 52px rgba(17, 18, 20, 0.22), 0 4px 12px rgba(17, 18, 20, 0.10);
-  --shadow-modal: 0 28px 80px rgba(0, 0, 0, 0.28);
+  /* Selective Elevation (Crisp hairlines primary; restrained shadow only on header, books, modals) */
+  --shadow-header: 0 6px 20px rgba(17, 18, 20, 0.06), 0 1px 2px rgba(17, 18, 20, 0.04);
+  --shadow-book: 0 12px 26px rgba(17, 18, 20, 0.14), 0 2px 6px rgba(17, 18, 20, 0.07);
+  --shadow-book-lg: 0 20px 44px rgba(17, 18, 20, 0.20), 0 4px 10px rgba(17, 18, 20, 0.09);
+  --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.26);
 
   /* Container & Vertical Rhythm */
   --max-w: 1240px;

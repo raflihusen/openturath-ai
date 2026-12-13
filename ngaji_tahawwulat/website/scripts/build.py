@@ -284,21 +284,12 @@ def render_syarh_and_pro_block(t: dict, books_by_id: dict, standalone: bool = Fa
 
 def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -> str:
     h = t["hero"]
-    pil = t["pillars"]
+    sc = t["showcase"]
     faq = t["faq"]
 
     b_usus = books_by_id.get("al_usus_wal_munthalaqat", books[0])
     b_syarh = books_by_id.get("syarh_al_usus", books[1])
     b_iqlid = books_by_id.get("al_iqlid", books[2])
-
-    pillars_html = "".join(
-        f"""<article class="pillar-card rv">
-        <span class="pillar-num">{esc(item['num'])}</span>
-        <h3>{esc(item['title'])}</h3>
-        <p>{esc(item['body'])}</p>
-      </article>"""
-        for item in pil["items"]
-    )
 
     faq_items = "".join(
         f"""<details class="faq-item">
@@ -310,46 +301,101 @@ def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -
 
     return f"""
 <section class="hero">
-  <div class="wrap hero-grid">
-    <div class="hero-copy">
+  <div class="wrap">
+    <div class="hero-intro">
       <h1>{esc(h['h1'])}</h1>
-      <p class="hero-lede">{esc(h['lede'])}</p>
-      <div class="cta-row">
-        <a class="btn btn-primary" href="unduh.html" data-os-hero-cta>{ICONS['download']}<span data-os-hero-label>{esc(h['cta_primary_default'])}</span></a>
-        <a class="btn btn-outline" href="katalog.html">{esc(h['cta_secondary'])}</a>
+      <div class="hero-aside">
+        <p class="hero-lede">{esc(h['lede'])}</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="unduh.html" data-os-hero-cta>{ICONS['download']}<span data-os-hero-label>{esc(h['cta_primary_default'])}</span></a>
+          <a class="btn btn-outline" href="katalog.html">{esc(h['cta_secondary'])}</a>
+        </div>
       </div>
     </div>
 
-    <div class="book-stage">
-      <div class="stage-arch" aria-hidden="true"></div>
-      <div class="stage-trio">
-        <button type="button" class="stage-book side-start" data-book-id="{esc(b_usus['id'])}" aria-label="{esc(b_usus['short_ar'])}">
-          <span class="book-frame">
-            <img src="{esc(b_usus['cover'])}" alt="{esc(b_usus['short_ar'])}" width="{b_usus['cover_w']}" height="{b_usus['cover_h']}" decoding="async">
-          </span>
-        </button>
-        <button type="button" class="stage-book center" data-book-id="{esc(b_syarh['id'])}" aria-label="{esc(b_syarh['short_ar'])}">
-          <span class="book-frame">
-            <img src="{esc(b_syarh['cover'])}" alt="{esc(b_syarh['short_ar'])}" width="{b_syarh['cover_w']}" height="{b_syarh['cover_h']}" fetchpriority="high">
-          </span>
-        </button>
-        <button type="button" class="stage-book side-end" data-book-id="{esc(b_iqlid['id'])}" aria-label="{esc(b_iqlid['short_ar'])}">
-          <span class="book-frame">
-            <img src="{esc(b_iqlid['cover'])}" alt="{esc(b_iqlid['short_ar'])}" width="{b_iqlid['cover_w']}" height="{b_iqlid['cover_h']}" decoding="async">
-          </span>
-        </button>
+    <figure class="hero-stage">
+      <div class="stage-bar">
+        <span class="stage-bar-label"><span class="stage-bar-dot" aria-hidden="true"></span><span>{esc(h['stage_label'])}</span></span>
+        <span class="stage-bar-meta">{esc(h['stage_meta'])}</span>
       </div>
-    </div>
+      <div class="app-frame">
+        <img src="../assets/screenshots/app_reader.webp" alt="{esc(h['stage_label'])}" width="934" height="749" fetchpriority="high">
+      </div>
+    </figure>
   </div>
 </section>
 
-<section class="sec sec-soft" id="keunggulan">
+<section class="sec sec-soft" id="tampilan">
   <div class="wrap">
-    <div class="sec-head rv">
-      <span class="kicker">{esc(pil['kicker'])}</span>
-      <h2>{esc(pil['h2'])}</h2>
+    <div class="sec-head-split rv">
+      <div>
+        <span class="kicker">{esc(sc['kicker'])}</span>
+        <h2>{esc(sc['h2'])}</h2>
+      </div>
+      <p>{esc(sc['lede'])}</p>
     </div>
-    <div class="pillars-grid">{pillars_html}</div>
+
+    <div class="showcase-stack">
+      <div class="showcase-row">
+        <article class="shot-card rv">
+          <div class="shot-visual">
+            <img src="../assets/screenshots/app_search.webp" alt="{esc(sc['search']['title'])}" width="934" height="749" loading="lazy" decoding="async">
+          </div>
+          <div class="shot-copy">
+            <h3>{esc(sc['search']['title'])}</h3>
+            <p>{esc(sc['search']['body'])}</p>
+          </div>
+        </article>
+
+        <article class="shot-card rv">
+          <div class="shot-visual">
+            <img src="../assets/screenshots/app_home.webp" alt="{esc(sc['home']['title'])}" width="934" height="749" loading="lazy" decoding="async">
+          </div>
+          <div class="shot-copy">
+            <h3>{esc(sc['home']['title'])}</h3>
+            <p>{esc(sc['home']['body'])}</p>
+          </div>
+        </article>
+      </div>
+
+      <div class="showcase-row is-flipped">
+        <article class="shot-card rv">
+          <div class="shot-visual shot-books-visual">
+            <div class="stage-trio">
+              <button type="button" class="stage-book side-start" data-book-id="{esc(b_usus['id'])}" aria-label="{esc(b_usus['short_ar'])}">
+                <span class="book-frame">
+                  <img src="{esc(b_usus['cover'])}" alt="{esc(b_usus['short_ar'])}" width="{b_usus['cover_w']}" height="{b_usus['cover_h']}" loading="lazy" decoding="async">
+                </span>
+              </button>
+              <button type="button" class="stage-book center" data-book-id="{esc(b_syarh['id'])}" aria-label="{esc(b_syarh['short_ar'])}">
+                <span class="book-frame">
+                  <img src="{esc(b_syarh['cover'])}" alt="{esc(b_syarh['short_ar'])}" width="{b_syarh['cover_w']}" height="{b_syarh['cover_h']}" loading="lazy" decoding="async">
+                </span>
+              </button>
+              <button type="button" class="stage-book side-end" data-book-id="{esc(b_iqlid['id'])}" aria-label="{esc(b_iqlid['short_ar'])}">
+                <span class="book-frame">
+                  <img src="{esc(b_iqlid['cover'])}" alt="{esc(b_iqlid['short_ar'])}" width="{b_iqlid['cover_w']}" height="{b_iqlid['cover_h']}" loading="lazy" decoding="async">
+                </span>
+              </button>
+            </div>
+          </div>
+          <div class="shot-copy">
+            <h3>{esc(sc['trio']['title'])}</h3>
+            <p>{esc(sc['trio']['body'])}</p>
+          </div>
+        </article>
+
+        <article class="shot-card rv">
+          <div class="shot-visual">
+            <img src="../assets/screenshots/app_library.webp" alt="{esc(sc['library']['title'])}" width="934" height="749" loading="lazy" decoding="async">
+          </div>
+          <div class="shot-copy">
+            <h3>{esc(sc['library']['title'])}</h3>
+            <p>{esc(sc['library']['body'])}</p>
+          </div>
+        </article>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -552,14 +598,6 @@ def render_shell(t: dict, page_file: str, page_key: str, body_html: str) -> str:
     aria = t["aria"]
     page_title = t["site_name"] if page_key == "home" else f"{t['nav'][page_key]} · {t['site_name']}"
 
-    nav_items = []
-    sheet_items = []
-    for fname, key in (("index.html", "home"),):
-        cur = ' aria-current="page"' if fname == page_file else ""
-        lbl = esc(t["nav"][key])
-        nav_items.append(f'<li><a href="{fname}"{cur}>{lbl}</a></li>')
-        sheet_items.append(f'<a class="sheet-link" href="{fname}"{cur}>{lbl}</a>')
-
     lang_labels = {"id": "ID", "en": "EN", "ar": "عربي"}
     lang_links = []
     for lc in LANGS:
@@ -650,10 +688,6 @@ def render_shell(t: dict, page_file: str, page_key: str, body_html: str) -> str:
       <span class="brand-name">{esc(t['short_brand'])}</span>
     </a>
 
-    <nav aria-label="{esc(aria['main_nav'])}">
-      <ul class="nav-links">{"".join(nav_items)}</ul>
-    </nav>
-
     <div class="header-actions">
       <div class="header-lang">{lang_switcher_html}</div>
       <button type="button" class="icon-btn" data-theme-toggle aria-label="{esc(t['theme_toggle_label'])}">{ICONS['sun_moon']}</button>
@@ -665,7 +699,6 @@ def render_shell(t: dict, page_file: str, page_key: str, body_html: str) -> str:
   </header>
 
   <div class="mobile-sheet" id="mobile-sheet" hidden>
-    {"".join(sheet_items)}
     <div class="mobile-sheet-row">
       {lang_switcher_html}
       <a class="btn btn-primary btn-sm" href="unduh.html">{ICONS['download']}<span>{esc(t['nav']['download'])}</span></a>
@@ -687,12 +720,12 @@ def render_shell(t: dict, page_file: str, page_key: str, body_html: str) -> str:
           <p>{esc(t['footer']['desc'])}</p>
         </div>
 
-        <div class="footer-col">
+        <nav class="footer-col" aria-label="{esc(t['footer']['col_pages'])}">
           <h4>{esc(t['footer']['col_pages'])}</h4>
           <ul>
             {"".join(f'<li><a href="{fname}">{esc(t["nav"][key])}</a></li>' for fname, key in PAGES)}
           </ul>
-        </div>
+        </nav>
 
         <div class="footer-col">
           <h4>{esc(t['footer']['col_support'])}</h4>

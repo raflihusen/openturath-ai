@@ -20,28 +20,9 @@
     "h1": "Khazanah Fikih Tahawwulat dalam satu ruang baca.",
     "lede": "Baca naskah Arab dengan Fahrasah terstruktur dan telusuri frasa lintas kitab tanpa internet. Kitab dasar tersedia langsung setelah terpasang, dan kitab baru dapat diunduh kapan saja dari dalam aplikasi.",
     "cta_primary_default": "Unduh Aplikasi",
-    "cta_secondary": "Lihat Katalog"
-  },
-  "pillars": {
-    "kicker": "Mengapa Maktabah Ini",
-    "h2": "Dibuat khusus untuk membaca dan menelaah kitab dengan tenang.",
-    "items": [
-      {
-        "num": "01",
-        "title": "Siap dibaca tanpa internet",
-        "body": "Seluruh kitab inti tersimpan rapi di perangkat Anda sejak pemasangan pertama. Baca dan telaah kapan saja tanpa bergantung pada jaringan atau terganggu iklan."
-      },
-      {
-        "num": "02",
-        "title": "Fahrasah dan pencarian lintas kitab",
-        "body": "Berpindah antar-bab melalui daftar isi yang terstruktur dan temukan potongan ibarah Arab secara persis beserta nama kitab dan nomor halamannya."
-      },
-      {
-        "num": "03",
-        "title": "Kitab dasar gratis, tanpa langganan",
-        "body": "Koleksi kitab dasar dan kitab tambahan baru dapat diakses gratis tanpa biaya bulanan. Edisi khusus Syarh al-Usus tersedia opsional dengan pembelian satu kali."
-      }
-    ]
+    "cta_secondary": "Lihat Katalog",
+    "stage_label": "Ruang Baca Desktop",
+    "stage_meta": "Cari dalam kitab · Daftar isi · Hal. 86"
   },
   "syarh": {
     "kicker": "Edisi Khusus",
@@ -302,5 +283,26 @@
     "link_openturath": "Ekosistem OpenTurath (openturath.id)",
     "link_instagram": "Instagram @openturath.id",
     "copy": "© Maktabah Fikih Tahawwulat · OpenTurath"
+  },
+  "showcase": {
+    "kicker": "Tampilan Aplikasi",
+    "h2": "Membaca dan meneliti kitab langsung di layar.",
+    "lede": "Setiap antarmuka menjaga naskah Arab, daftar isi, dan hasil pencarian tetap jernih tanpa gangguan.",
+    "search": {
+      "title": "Pencarian lintas kitab beserta cuplikannya",
+      "body": "Telusuri istilah atau frasa Arab di seluruh koleksi offline, lengkap dengan kalimat yang disorot, nama bab, dan nomor halaman."
+    },
+    "home": {
+      "title": "Beranda harian dan kalender terpadu",
+      "body": "Lanjutkan mutalaah dari halaman terakhir secara otomatis, berdampingan dengan kalender Hijriah dan Masehi tanpa iklan atau akun wajib."
+    },
+    "trio": {
+      "title": "Pratinjau daftar isi dan metadata naskah",
+      "body": "Ketuk salah satu sampul kitab inti untuk melihat susunan bab Fahrasah dan keterangan edisinya langsung dari halaman ini."
+    },
+    "library": {
+      "title": "Rak kitab terstruktur, siap offline",
+      "body": "Jelajahi koleksi kitab menurut judul Arab, transliterasi Latin, jumlah halaman, serta pembaruan kitab baru langsung dari dalam aplikasi."
+    }
   }
 }

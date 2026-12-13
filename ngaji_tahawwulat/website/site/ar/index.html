@@ -15,8 +15,8 @@
   <link rel="alternate" hreflang="en" href="../en/index.html">
   <link rel="alternate" hreflang="ar" href="../ar/index.html">
   <link rel="stylesheet" href="../assets/css/fonts.css?v=0a058d3b">
-  <link rel="stylesheet" href="../assets/css/tokens.css?v=06e39f5b">
-  <link rel="stylesheet" href="../assets/css/main.css?v=0b6de073">
+  <link rel="stylesheet" href="../assets/css/tokens.css?v=f32232ab">
+  <link rel="stylesheet" href="../assets/css/main.css?v=e54b7728">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "مكتبة فقه التحولات", "operatingSystem": "Android, macOS, Windows, Linux", "applicationCategory": "ReferenceApplication", "description": "تطبيق لقراءة والبحث في مؤلفات فقه التحولات للحبيب أبي بكر العدني بن علي المشهور دون إنترنت، متاح لأنظمة أندرويد وماك وويندوز ولينكس.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "IDR"}}</script>
 </head>
 <body>
@@ -34,10 +34,6 @@
       <span class="brand-name">مكتبة التحولات</span>
     </a>
 
-    <nav aria-label="التنقل الرئيسي">
-      <ul class="nav-links"><li><a href="index.html" aria-current="page">الرئيسية</a></li></ul>
-    </nav>
-
     <div class="header-actions">
       <div class="header-lang"><div class="lang-switch" role="navigation" aria-label="تبديل اللغة"><a href="../id/index.html" hreflang="id">ID</a><a href="../en/index.html" hreflang="en">EN</a><a href="../ar/index.html" hreflang="ar" aria-current="true">عربي</a></div></div>
       <button type="button" class="icon-btn" data-theme-toggle aria-label="تبديل الوضع النهاري والليلي"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
@@ -49,7 +45,6 @@
   </header>
 
   <div class="mobile-sheet" id="mobile-sheet" hidden>
-    <a class="sheet-link" href="index.html" aria-current="page">الرئيسية</a>
     <div class="mobile-sheet-row">
       <div class="lang-switch" role="navigation" aria-label="تبديل اللغة"><a href="../id/index.html" hreflang="id">ID</a><a href="../en/index.html" hreflang="en">EN</a><a href="../ar/index.html" hreflang="ar" aria-current="true">عربي</a></div>
       <a class="btn btn-primary btn-sm" href="unduh.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M4.5 19.5h15"/></svg><span>التحميل</span></a>
@@ -59,58 +54,101 @@
   <main id="main-content">
     
 <section class="hero">
-  <div class="wrap hero-grid">
-    <div class="hero-copy">
+  <div class="wrap">
+    <div class="hero-intro">
       <h1>خزانة فقه التحولات في قاعة مطالعة هادئة.</h1>
-      <p class="hero-lede">اقرأ النصوص العربية بفهارسها المفصّلة وابحث عن العبارات في سائر الكتب دون اتصال بالإنترنت. الكتب الأساسية متاحة فور التثبيت، وما يصدر من كتب جديدة يُنزَّل مباشرة من داخل التطبيق.</p>
-      <div class="cta-row">
-        <a class="btn btn-primary" href="unduh.html" data-os-hero-cta><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M4.5 19.5h15"/></svg><span data-os-hero-label>تحميل التطبيق</span></a>
-        <a class="btn btn-outline" href="katalog.html">تصفح الكتب</a>
+      <div class="hero-aside">
+        <p class="hero-lede">اقرأ النصوص العربية بفهارسها المفصّلة وابحث عن العبارات في سائر الكتب دون اتصال بالإنترنت. الكتب الأساسية متاحة فور التثبيت، وما يصدر من كتب جديدة يُنزَّل مباشرة من داخل التطبيق.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="unduh.html" data-os-hero-cta><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M4.5 19.5h15"/></svg><span data-os-hero-label>تحميل التطبيق</span></a>
+          <a class="btn btn-outline" href="katalog.html">تصفح الكتب</a>
+        </div>
       </div>
     </div>
 
-    <div class="book-stage">
-      <div class="stage-arch" aria-hidden="true"></div>
-      <div class="stage-trio">
-        <button type="button" class="stage-book side-start" data-book-id="al_usus_wal_munthalaqat" aria-label="الأسس والمنطلقات في تحليل غوامض المرحلة والمستجدات">
-          <span class="book-frame">
-            <img src="../assets/covers/al_usus_wal_munthalaqat.webp" alt="الأسس والمنطلقات في تحليل غوامض المرحلة والمستجدات" width="560" height="800" decoding="async">
-          </span>
-        </button>
-        <button type="button" class="stage-book center" data-book-id="syarh_al_usus" aria-label="شرح الأسس والمنطلقات">
-          <span class="book-frame">
-            <img src="../assets/covers/syarh_al_usus.webp" alt="شرح الأسس والمنطلقات" width="560" height="791" fetchpriority="high">
-          </span>
-        </button>
-        <button type="button" class="stage-book side-end" data-book-id="al_iqlid" aria-label="الإقليد في فتح أبواب العلوم الخمسة المرتبطة بفقه التحولات">
-          <span class="book-frame">
-            <img src="../assets/covers/al_iqlid.webp" alt="الإقليد في فتح أبواب العلوم الخمسة المرتبطة بفقه التحولات" width="722" height="1024" decoding="async">
-          </span>
-        </button>
+    <figure class="hero-stage">
+      <div class="stage-bar">
+        <span class="stage-bar-label"><span class="stage-bar-dot" aria-hidden="true"></span><span>قاعة المطالعة</span></span>
+        <span class="stage-bar-meta">بحث داخل الكتاب · الفهرس · ص 86</span>
       </div>
-    </div>
+      <div class="app-frame">
+        <img src="../assets/screenshots/app_reader.webp" alt="قاعة المطالعة" width="934" height="749" fetchpriority="high">
+      </div>
+    </figure>
   </div>
 </section>
 
-<section class="sec sec-soft" id="keunggulan">
+<section class="sec sec-soft" id="tampilan">
   <div class="wrap">
-    <div class="sec-head rv">
-      <span class="kicker">لماذا هذه المكتبة</span>
-      <h2>صُمِّمت للمطالعة الهادئة والبحث العلمي الدقيق.</h2>
+    <div class="sec-head-split rv">
+      <div>
+        <span class="kicker">من داخل التطبيق</span>
+        <h2>تجربة مطالعة وبحث واضحة على شاشات الحاسوب والهاتف.</h2>
+      </div>
+      <p>كل واجهة مصممة لإبراز النص العربي والفهارس ونتائج البحث بوضوح تام دون أي تشتيت.</p>
     </div>
-    <div class="pillars-grid"><article class="pillar-card rv">
-        <span class="pillar-num">01</span>
-        <h3>جاهزة دون اتصال بالإنترنت</h3>
-        <p>الكتب الأساسية محفوظة في جهازك منذ التثبيت الأول، لتقرأ وتراجع في أي وقت دون حاجة إلى شبكة ودون أي إعلانات.</p>
-      </article><article class="pillar-card rv">
-        <span class="pillar-num">02</span>
-        <h3>فهرسة دقيقة وبحث شامل</h3>
-        <p>تنقّل بين الأبواب عبر فهارس منظّمة، وابحث عن العبارات العربية المطابقة في سائر الكتب مع اسم الكتاب ورقم الصفحة.</p>
-      </article><article class="pillar-card rv">
-        <span class="pillar-num">03</span>
-        <h3>الكتب الأساسية مجانية بلا اشتراك</h3>
-        <p>سائر الكتب الأساسية والإضافات المجانية متاحة دون رسوم شهرية، مع إتاحة طبعة شرح الأسس والمنطلقات الحصرية باقتناء لمرة واحدة.</p>
-      </article></div>
+
+    <div class="showcase-stack">
+      <div class="showcase-row">
+        <article class="shot-card rv">
+          <div class="shot-visual">
+            <img src="../assets/screenshots/app_search.webp" alt="بحث شامل في المتون مع سياق العبارة" width="934" height="749" loading="lazy" decoding="async">
+          </div>
+          <div class="shot-copy">
+            <h3>بحث شامل في المتون مع سياق العبارة</h3>
+            <p>ابحث عن أي عبارة عربية في الكتب المحفوظة لتظهر لك المواضع مظلّلة مع اسم الباب ورقم الصفحة.</p>
+          </div>
+        </article>
+
+        <article class="shot-card rv">
+          <div class="shot-visual">
+            <img src="../assets/screenshots/app_home.webp" alt="شاشة البداية والتقويم الهجري" width="934" height="749" loading="lazy" decoding="async">
+          </div>
+          <div class="shot-copy">
+            <h3>شاشة البداية والتقويم الهجري</h3>
+            <p>واصل القراءة من آخر صفحة توقفت عندها مباشرة، إلى جانب التقويم الهجري والميلادي دون إعلانات أو حساب إلزامي.</p>
+          </div>
+        </article>
+      </div>
+
+      <div class="showcase-row is-flipped">
+        <article class="shot-card rv">
+          <div class="shot-visual shot-books-visual">
+            <div class="stage-trio">
+              <button type="button" class="stage-book side-start" data-book-id="al_usus_wal_munthalaqat" aria-label="الأسس والمنطلقات في تحليل غوامض المرحلة والمستجدات">
+                <span class="book-frame">
+                  <img src="../assets/covers/al_usus_wal_munthalaqat.webp" alt="الأسس والمنطلقات في تحليل غوامض المرحلة والمستجدات" width="560" height="800" loading="lazy" decoding="async">
+                </span>
+              </button>
+              <button type="button" class="stage-book center" data-book-id="syarh_al_usus" aria-label="شرح الأسس والمنطلقات">
+                <span class="book-frame">
+                  <img src="../assets/covers/syarh_al_usus.webp" alt="شرح الأسس والمنطلقات" width="560" height="791" loading="lazy" decoding="async">
+                </span>
+              </button>
+              <button type="button" class="stage-book side-end" data-book-id="al_iqlid" aria-label="الإقليد في فتح أبواب العلوم الخمسة المرتبطة بفقه التحولات">
+                <span class="book-frame">
+                  <img src="../assets/covers/al_iqlid.webp" alt="الإقليد في فتح أبواب العلوم الخمسة المرتبطة بفقه التحولات" width="722" height="1024" loading="lazy" decoding="async">
+                </span>
+              </button>
+            </div>
+          </div>
+          <div class="shot-copy">
+            <h3>معاينة الفهارس وبيانات الطبعات</h3>
+            <p>اختر أحد الأغلفة الأساسية لاستعراض فهرس أبوابه الكامل وبيانات طبعته مباشرة من هذه الصفحة.</p>
+          </div>
+        </article>
+
+        <article class="shot-card rv">
+          <div class="shot-visual">
+            <img src="../assets/screenshots/app_library.webp" alt="رف المكتبة المنظّم دون اتصال" width="934" height="749" loading="lazy" decoding="async">
+          </div>
+          <div class="shot-copy">
+            <h3>رف المكتبة المنظّم دون اتصال</h3>
+            <p>تصفح الكتب بالعنوان العربي واللاتيني وعدد الصفحات مع إمكانية تنزيل الإصدارات الجديدة مباشرة من التطبيق.</p>
+          </div>
+        </article>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -190,12 +228,12 @@
           <p>تطبيق مكتبة رقمية مستقل لقراءة والبحث في مؤلفات فقه التحولات دون اتصال. جزء من منظومة OpenTurath.</p>
         </div>
 
-        <div class="footer-col">
+        <nav class="footer-col" aria-label="الصفحات">
           <h4>الصفحات</h4>
           <ul>
             <li><a href="index.html">الرئيسية</a></li><li><a href="katalog.html">الكتب</a></li><li><a href="syarh-pro.html">الشرح والنسخة الاحترافية</a></li><li><a href="unduh.html">التحميل</a></li><li><a href="legal.html">المساعدة والسياسات</a></li>
           </ul>
-        </div>
+        </nav>
 
         <div class="footer-col">
           <h4>الدعم والمنظومة</h4>

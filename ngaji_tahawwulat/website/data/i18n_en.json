@@ -20,28 +20,9 @@
     "h1": "The Fiqh al-Tahawwulat library in one quiet reader.",
     "lede": "Read Arabic editions with structured tables of contents and search exact phrases across books offline. Core books are ready immediately on install, and new titles can be downloaded anytime inside the app.",
     "cta_primary_default": "Download App",
-    "cta_secondary": "Browse Catalog"
-  },
-  "pillars": {
-    "kicker": "Why This Library",
-    "h2": "Built specifically for focused reading and study.",
-    "items": [
-      {
-        "num": "01",
-        "title": "Ready offline from day one",
-        "body": "Core books live directly on your device from the moment you install. Read and study anywhere without relying on an internet connection or seeing ads."
-      },
-      {
-        "num": "02",
-        "title": "Structured contents & cross-book search",
-        "body": "Jump straight to any chapter through clean Fahrasah indexes and find exact Arabic phrases down to the book and page number."
-      },
-      {
-        "num": "03",
-        "title": "Free core books, zero subscriptions",
-        "body": "All core titles and future free releases remain free with no monthly fees. The exclusive Syarh al-Usus commentary is available as an optional one-time purchase."
-      }
-    ]
+    "cta_secondary": "Browse Catalog",
+    "stage_label": "Desktop Reader",
+    "stage_meta": "In-book search · Contents · p. 86"
   },
   "syarh": {
     "kicker": "Exclusive Edition",
@@ -302,5 +283,26 @@
     "link_openturath": "OpenTurath Ecosystem (openturath.id)",
     "link_instagram": "Instagram @openturath.id",
     "copy": "© Maktabah Fikih Tahawwulat · OpenTurath"
+  },
+  "showcase": {
+    "kicker": "Inside The App",
+    "h2": "Built for focused Arabic reading and lookup.",
+    "lede": "Every screen keeps the Arabic text, structured contents, and cross-book search clear and distraction-free.",
+    "search": {
+      "title": "Cross-book search with highlighted context",
+      "body": "Find exact Arabic phrases across your offline library, complete with highlighted excerpts, chapter titles, and source page numbers."
+    },
+    "home": {
+      "title": "Daily study desk and Hijri calendar",
+      "body": "Pick up right where you left off beside the Hijri and Gregorian date, with zero ads and no mandatory sign-in."
+    },
+    "trio": {
+      "title": "Real chapter indexes and print metadata",
+      "body": "Select any core cover to inspect its Fahrasah table of contents and bibliographic record directly from this page."
+    },
+    "library": {
+      "title": "Organized kitab shelf, ready offline",
+      "body": "Browse titles by Arabic heading, Latin transliteration, and page count, with on-demand downloads whenever new books are published."
+    }
   }
 }
