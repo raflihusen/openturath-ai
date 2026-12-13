@@ -20,7 +20,7 @@ LANGS = ("id", "en", "ar")
 PAGES = (
     ("index.html", "home"),
     ("katalog.html", "catalog"),
-    ("syarh-pro.html", "syarh"),
+    ("syarh.html", "syarh"),
     ("unduh.html", "download"),
     ("legal.html", "legal"),
 )
@@ -195,7 +195,18 @@ def render_download_cards(t: dict, releases: dict) -> str:
     return '<div class="plat-grid">' + "\n".join(cards) + "</div>"
 
 
-def render_syarh_and_pro_block(t: dict, books_by_id: dict, standalone: bool = False) -> str:
+def _format_idr_for_lang(amount: int, lang: str) -> str:
+    if amount <= 0:
+        return ""
+    if lang == "id":
+        return "Rp " + f"{amount:,}".replace(",", ".")
+    if lang == "en":
+        return f"IDR {amount:,}"
+    return f"{amount:,} روبية"
+
+
+def render_syarh_block(t: dict, books_by_id: dict, standalone: bool = False) -> str:
+    lang = t["lang"]
     s = t["syarh"]
     syarh_book = books_by_id.get("syarh_al_usus", {})
     cov_src = esc(syarh_book.get("cover", "../assets/covers/syarh_al_usus.webp"))
@@ -203,59 +214,40 @@ def render_syarh_and_pro_block(t: dict, books_by_id: dict, standalone: bool = Fa
     cov_h = syarh_book.get("cover_h", 600)
     img_attr = ' fetchpriority="high"' if standalone else ' loading="lazy" decoding="async"'
     title_tag = "h1" if standalone else "h2"
-    pro_tag = "h2" if standalone else "h3"
-    card_tag = "h3" if standalone else "h4"
+
+    price_now_val = int(syarh_book.get("price_idr") or 0)
+    price_was_val = int(syarh_book.get("regular_price_idr") or 0)
+    price_now_str = _format_idr_for_lang(price_now_val, lang) if price_now_val >= 10000 else s["price_now"]
+    price_was_str = (
+        _format_idr_for_lang(price_was_val, lang)
+        if price_was_val > price_now_val and price_now_val >= 10000
+        else (s["price_was"] if s.get("price_was") and s.get("price_was") != price_now_str else "")
+    )
+    price_was_html = f'<span class="price-was">{esc(price_was_str)}</span>' if price_was_str else ""
 
     stats_html = "".join(
         f'<div class="syarh-stat"><strong>{esc(st["num"])}</strong><span>{esc(st["label"])}</span></div>'
         for st in s["stats"]
     )
     steps_html = "".join(f"<li>{esc(step)}</li>" for step in s["flow_steps"])
-    orig_li = "".join(f"<li>{esc(i)}</li>" for i in s["orig_items"])
-    tahqiq_li = "".join(f"<li>{esc(i)}</li>" for i in s["tahqiq_items"])
 
     detail_block = ""
-    pro_section = ""
     if standalone:
         detail_block = f"""
           <div class="syarh-stats">{stats_html}</div>
           <div class="price-block">
-            <span class="price-now">{esc(s['price_now'])}</span>
-            <span class="price-was">{esc(s['price_was'])}</span>
+            <span class="price-now">{esc(price_now_str)}</span>
+            {price_was_html}
             <span class="price-tag">{esc(s['price_tag'])}</span>
           </div>
           <div class="buy-flow">
             <div class="buy-flow-title">{esc(s['flow_title'])}</div>
             <ol>{steps_html}</ol>
           </div>"""
-        pro_section = f"""
-      <hr class="pro-divider">
-
-      <div class="pro-head">
-        <div class="pro-head-copy">
-          <span class="kicker">{esc(s['pro_kicker'])}</span>
-          <{pro_tag} class="pro-head-title">{esc(s['pro_h3'])}</{pro_tag}>
-          <p class="pro-head-lede">{esc(s['pro_lede'])}</p>
-        </div>
-        <span class="status-label">{esc(s['pro_badge'])}</span>
-      </div>
-
-      <div class="compare-grid">
-        <div class="compare-card">
-          <{card_tag}>{esc(s['orig_title'])}</{card_tag}>
-          <p class="inv-muted-sm">{esc(s['orig_sub'])}</p>
-          <ul class="compare-list">{orig_li}</ul>
-        </div>
-        <div class="compare-card featured">
-          <{card_tag}>{esc(s['tahqiq_title'])}</{card_tag}>
-          <p class="inv-muted-sm">{esc(s['tahqiq_sub'])}</p>
-          <ul class="compare-list">{tahqiq_li}</ul>
-        </div>
-      </div>"""
     else:
         detail_block = f'<p class="syarh-home-note">{esc(s["home_note"])}</p>'
 
-    secondary_cta = "" if standalone else f'<a class="btn btn-inv-outline" href="syarh-pro.html">{esc(s["cta_more"])}</a>'
+    secondary_cta = "" if standalone else f'<a class="btn btn-inv-outline" href="syarh.html">{esc(s["cta_more"])}</a>'
 
     return f"""<section class="sec" data-parallax-sec>
   <div class="inv-wrap">
@@ -276,7 +268,7 @@ def render_syarh_and_pro_block(t: dict, books_by_id: dict, standalone: bool = Fa
             {secondary_cta}
           </div>
         </div>
-      </div>{pro_section}
+      </div>
     </div>
   </div>
 </section>"""
@@ -386,7 +378,7 @@ def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -
   </div>
 </section>
 
-{render_syarh_and_pro_block(t, books_by_id, standalone=False)}
+{render_syarh_block(t, books_by_id, standalone=False)}
 
 <section class="sec sec-soft" id="unduh">
   <div class="wrap">
@@ -487,7 +479,7 @@ def render_catalog_page(t: dict, books: list[dict]) -> str:
 
 
 def render_syarh_page(t: dict, books_by_id: dict) -> str:
-    return render_syarh_and_pro_block(t, books_by_id, standalone=True)
+    return render_syarh_block(t, books_by_id, standalone=True)
 
 
 def render_download_page(t: dict, releases: dict) -> str:

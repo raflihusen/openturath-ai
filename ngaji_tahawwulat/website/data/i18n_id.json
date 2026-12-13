@@ -29,7 +29,7 @@
     "h2": "Syarh al-Usus wa al-Munthalaqat.",
     "lede": "Naskah syarah lengkap atas kitab induk Al-Usus wa al-Munthalaqat untuk mutalaah pribadi maupun rujukan majelis. Dibeli sekali di dalam aplikasi untuk akses permanen hingga 3 perangkat.",
     "home_note": "Seluruh kitab dasar tetap gratis dan dapat dibaca tanpa batas.",
-    "cta_more": "Tentang Syarh & Maktabah Pro",
+    "cta_more": "Detail Syarh al-Usus",
     "stats": [
       {
         "num": "1.207",
@@ -44,8 +44,8 @@
         "label": "Catatan kaki"
       }
     ],
-    "price_now": "Rp 99.000",
-    "price_was": "Rp 149.000",
+    "price_now": "Rp 149.000",
+    "price_was": "Rp 249.000",
     "price_tag": "Pembelian satu kali di dalam aplikasi untuk hingga 3 perangkat, tanpa biaya bulanan.",
     "flow_title": "Cara mengaktifkan Syarh al-Usus:",
     "flow_steps": [
@@ -54,25 +54,7 @@
       "Selesaikan pembayaran satu kali (QRIS, Virtual Account, atau Transfer Bank) untuk langsung mengunduh naskah lengkapnya."
     ],
     "cta_download": "Unduh Aplikasi",
-    "cta_toc": "Lihat Daftar Isi",
-    "pro_kicker": "Pengembangan Berikutnya",
-    "pro_badge": "Maktabah Pro · Segera Hadir",
-    "pro_h3": "Dua naskah dalam satu kitab: cetakan asli dan edisi tahqiq.",
-    "pro_lede": "Banyak cetakan lama masih menyisakan salah ketik atau rujukan hadis yang belum ditakhrij. Maktabah Pro disiapkan untuk menghadirkan edisi tahqiq secara bertahap di samping cetakan asli.",
-    "orig_title": "Cetakan Asli Penulis",
-    "orig_sub": "Tersedia gratis di seluruh kitab dasar",
-    "orig_items": [
-      "Menjaga teks sesuai cetakan asli sebagai pembanding.",
-      "Daftar isi terstruktur untuk berpindah bab secara cepat.",
-      "Siap baca offline di berbagai tema kertas dan tata letak RTL."
-    ],
-    "tahqiq_title": "Edisi Tahqiq Maktabah (Pro)",
-    "tahqiq_sub": "Segera hadir, sedang dalam pengerjaan bertahap",
-    "tahqiq_items": [
-      "Perbaikan salah ketik dan peninjauan ibarah terhadap naskah rujukan.",
-      "Tahqiq dan takhrij hadis beserta catatan pembanding yang terverifikasi.",
-      "Pencarian penuh lintas kitab dan sinkronisasi catatan mutalaah."
-    ]
+    "cta_toc": "Lihat Daftar Isi"
   },
   "catalog": {
     "kicker": "Khazanah Kitab",
@@ -272,7 +254,7 @@
   "nav": {
     "home": "Beranda",
     "catalog": "Katalog",
-    "syarh": "Syarh & Pro",
+    "syarh": "Syarh al-Usus",
     "download": "Unduh",
     "legal": "Bantuan & Legal"
   },

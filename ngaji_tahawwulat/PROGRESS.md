@@ -180,12 +180,19 @@
    - Mengembalikan proporsi sudut lengkung konsentris agar tidak kaku/kotak dan selaras dengan antarmuka aplikasi (`--r-btn: 9999px`, `--r-header: 9999px`, `--r-sm: 12px`, `--r-md: 20px`, `--r-lg: 28px`, `--r-xl: 42px`).
    - Memperbarui `.lang-switch`, `.lang-switch a`, `.shot-visual` (`var(--r-md)`), dan `.shot-visual img` (`var(--r-sm)`) agar kartu galeri, header, tombol CTA, dan blok *Syarh al-Usus* melengkung konsentris mulus pada desktop maupun mobile (`render_mobile.png`: `zoom check: clean`).
 
+32. **Sinkronisasi Katalog & Harga Live VPS + Penghapusan Total Sisa "Maktabah Pro" di Website (2026-12-13)**
+   - **Sinkronisasi VPS (`sync_data.py`, `catalog_snapshot.json`, `catalog.json`, `search_index.json`):** Menjalankan `sync_catalog_and_covers()` langsung dari `https://maktabah.openturath.id/api/v1/maktabah/catalog` sehingga katalog website kini sinkron dengan kondisi live VPS (**44 kitab aktif**, *Syarh al-Usus* `price_idr: 149000` / `regular_price_idr: 249000`, `778` entri indeks cari).
+   - **Penghapusan Total "Maktabah Pro" (`build.py`, `i18n_{id,en,ar}.json`):**
+     - Mengganti rute `syarh-pro.html` → `syarh.html` (menghapus `site/*/syarh-pro.html`), menghapus blok *Pengembangan Berikutnya / Maktabah Pro · Segera Hadir* dan tabel perbandingannya, mengubah label navigasi/footer `Syarh & Pro` → `Syarh al-Usus`, dan tombol `"Tentang Syarh & Maktabah Pro"` → `"Detail Syarh al-Usus"`.
+     - Membaca harga *Syarh al-Usus* (`Rp 149.000`, coret `Rp 249.000`) langsung dari `books_by_id["syarh_al_usus"]` di `build.py` serta memperbarui `i18n_{id,en,ar}.json`.
+   - **Verifikasi:** `build.py` membangun ulang 15 halaman (`0` `Maktabah Pro`, `0` `syarh-pro`, `0` harga lama `99.000`, `0` em dash, `0` inline style), serta `render.py` pada `id/syarh.html` dan `id/katalog.html` (`zoom check: clean`).
+
 ---
 
 ## 3. Status Terverifikasi Saat Ini
 - **Backend Python (`ecosystem/openturath_maktabah` — 2026-12-12):**
   - `uv run --with pytest pytest -v`: **21 passed** (0 failed).
-  - **VPS Produksi (`43.156.83.60`):** `db.py` & `api.py` terbaru aktif (`/api/v1/maktabah/health` OK, seluruh 12 sampul OTA `HTTP 200`), **56 kitab live** (44 bawaan + 12 OTA on-demand), cron backup harian otomatis aktif (`/etc/cron.d/openturath-maktabah-backup` → `/var/backups/openturath_maktabah/`), `syarh_al_usus` bersih (`publisher_ar = ""`, `editor_ar = "رفلي حسين"`, harga uji coba sementara tetap Rp 1.000 atas permintaan pengguna).
+  - **VPS Produksi (`43.156.83.60`):** `db.py` & `api.py` aktif (`https://maktabah.openturath.id/api/v1/maktabah/catalog` live), **44 kitab aktif** (`is_published = 1`: 43 gratis + 1 *Syarh al-Usus* berbayar, sementara 46 entri lainnya berstatus `is_published = 0`), cron backup harian otomatis aktif (`/etc/cron.d/openturath-maktabah-backup` → `/var/backups/openturath_maktabah/`), `syarh_al_usus` bersih (`publisher_ar = ""`, `editor_ar = "رفلي حسين"`, harga rilis live **Rp 149.000** / harga normal **Rp 249.000**).
 - **Analisis Statis & Uji Flutter (`ngaji_tahawwulat` — 2026-12-12):**
   - `flutter analyze`: **No issues found!**
   - `test/otbook_vault_and_security_test.dart`: **24/24 PASS** (termasuk tes regresi deteksi file forensik antar-akun).
@@ -195,7 +202,7 @@
   - `SHA256SUMS.txt`
 - **Aplikasi macOS Terpasang:** `/Applications/Maktabah Fikih Tahawwulat.app` sudah diperbarui (`268.8 MB`).
 - **Website Khusus Maktabah (`ngaji_tahawwulat/website/site/` — 2026-12-13):**
-  - 15 halaman statis (`id/`, `en/`, `ar/` × 5 halaman) siap deploy (subdomain menunggu keputusan pengguna): header bersih tanpa nav `Beranda`, Hero klasik 3 kitab dengan paralaks scroll `--hero-p`, 3 Pilar Editorial (`01/02/03`), galeri 2×2 tangkapan layar asli **WebP Lossless** (`app_reader`, `app_search`, `app_home`, `app_library`) beranimasi sekuensial + kedalaman `--sec-p`, bilah `.scroll-progress` atas, sorotan *Syarh al-Usus* adaptif Light/Dark, pita Unduh, FAQ 3 butir, serta penutup footer bertahap; terverifikasi browser ID, AR RTL, dan mobile `390px` (`27/27` `.rv.in`, `0` error, `0` overflow).
+  - 15 halaman statis (`id/`, `en/`, `ar/` × 5 halaman: `index.html`, `katalog.html`, `syarh.html`, `unduh.html`, `legal.html`) siap deploy (subdomain menunggu keputusan pengguna): bebas referensi *Maktabah Pro*, katalog (`44` kitab) & harga *Syarh al-Usus* (**Rp 149.000** / coret **Rp 249.000**) tersinkron langsung dari live VPS, header bersih tanpa nav `Beranda`, Hero klasik 3 kitab dengan paralaks scroll `--hero-p`, 3 Pilar Editorial (`01/02/03`), galeri 2×2 tangkapan layar asli **WebP Lossless**, bilah `.scroll-progress` atas, sorotan *Syarh al-Usus* adaptif Light/Dark, pita Unduh, FAQ 3 butir, serta sudut lengkung konsentris.
 - **Video Promosi Maktabah (`ngaji_tahawwulat/promo_video/maktabah_promo_9x16.mp4` — 2026-12-12):**
   - Video vertikal `9:16` (`1080×1920`, `20.0s`, `30 fps`, `H.264 yuv420p`, `AAC -16 LUFS`, `3,87 MB`) + pratinjau interaktif `promo.html` siap unggah ke TikTok, Instagram Reels, YouTube Shorts, dan Status WhatsApp.
 

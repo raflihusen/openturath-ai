@@ -29,7 +29,7 @@
     "h2": "Syarh al-Usus wa al-Munthalaqat.",
     "lede": "The complete structured commentary on Al-Usus wa al-Munthalaqat for private study and teaching circles. Purchased once inside the app for permanent access on up to 3 devices.",
     "home_note": "All core library books remain free with no restrictions.",
-    "cta_more": "About Syarh & Maktabah Pro",
+    "cta_more": "About Syarh al-Usus",
     "stats": [
       {
         "num": "1,207",
@@ -44,8 +44,8 @@
         "label": "Footnotes"
       }
     ],
-    "price_now": "IDR 99,000",
-    "price_was": "IDR 149,000",
+    "price_now": "IDR 149,000",
+    "price_was": "IDR 249,000",
     "price_tag": "One-time in-app purchase for up to 3 devices, no recurring billing.",
     "flow_title": "How to unlock Syarh al-Usus:",
     "flow_steps": [
@@ -54,25 +54,7 @@
       "Complete the one-time payment (QRIS, Virtual Account, or Bank Transfer) to download the full edition immediately."
     ],
     "cta_download": "Download App",
-    "cta_toc": "View Table of Contents",
-    "pro_kicker": "Upcoming Edition",
-    "pro_badge": "Maktabah Pro · Coming Soon",
-    "pro_h3": "Two editions per book: original print and verified tahqiq.",
-    "pro_lede": "Many printed editions contain typos or unreferenced hadiths. Maktabah Pro is being prepared to deliver verified scholarly editions alongside the original prints.",
-    "orig_title": "Original Author Print",
-    "orig_sub": "Free across all core books",
-    "orig_items": [
-      "Preserves the original published text as a reference baseline.",
-      "Structured Fahrasah table of contents for fast chapter jumps.",
-      "Offline reading across paper themes and classic RTL layouts."
-    ],
-    "tahqiq_title": "Maktabah Tahqiq Edition (Pro)",
-    "tahqiq_sub": "Coming soon, currently in gradual scholarly verification",
-    "tahqiq_items": [
-      "Corrected typographical errors and reviewed expressions against source prints.",
-      "Verified hadith grading (takhrij) and structured editorial notes.",
-      "Full cross-book search and synced study annotations."
-    ]
+    "cta_toc": "View Table of Contents"
   },
   "catalog": {
     "kicker": "Library Catalog",
@@ -272,7 +254,7 @@
   "nav": {
     "home": "Home",
     "catalog": "Catalog",
-    "syarh": "Syarh & Pro",
+    "syarh": "Syarh al-Usus",
     "download": "Download",
     "legal": "Help & Legal"
   },
