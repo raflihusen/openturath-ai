@@ -3,8 +3,8 @@
   "dir": "ltr",
   "site_name": "Maktabah Tahawwulat",
   "short_brand": "Maktabah Tahawwulat",
-  "tagline": "Khazanah kitab Fikih Tahawwulat dalam satu aplikasi baca offline yang tenang.",
-  "meta_desc": "Aplikasi baca dan pencarian kitab-kitab Fikih Tahawwulat karya al-Habib Abu Bakr al-Adni bin Ali al-Masyhur. Siap dibaca tanpa internet, tersedia untuk Android, macOS, Windows, dan Linux.",
+  "tagline": "Aplikasi baca kitab-kitab Fikih Tahawwulat tanpa internet.",
+  "meta_desc": "Aplikasi baca dan pencarian kitab Fikih Tahawwulat karya al-Habib Abu Bakr al-Adni bin Ali al-Masyhur. Bisa dibaca offline di Android, macOS, Windows, dan Linux.",
   "skip_to_content": "Langsung ke isi utama",
   "menu_label": "Menu",
   "close_label": "Tutup",
@@ -17,27 +17,27 @@
     "legal_nav": "Daftar isi kebijakan"
   },
   "hero": {
-    "h1": "Khazanah Fikih Tahawwulat dalam satu ruang baca.",
-    "lede": "Baca naskah Arab dengan Fahrasah terstruktur dan telusuri frasa lintas kitab tanpa internet. Kitab dasar tersedia langsung setelah terpasang, dan kitab baru dapat diunduh kapan saja dari dalam aplikasi.",
+    "h1": "Kitab-kitab Fikih Tahawwulat dalam satu aplikasi.",
+    "lede": "Baca naskah Arab dengan nyaman, buka bab lewat daftar isi, dan cari kata di seluruh kitab tanpa perlu internet. Kitab-kitab baru juga bisa diunduh langsung dari dalam aplikasi.",
     "cta_primary_default": "Unduh Aplikasi",
-    "cta_secondary": "Lihat Katalog",
+    "cta_secondary": "Lihat Tampilan",
     "stage_label": "Ruang Baca Desktop",
     "stage_meta": "Cari dalam kitab · Daftar isi · Hal. 86"
   },
   "syarh": {
     "kicker": "Edisi Khusus",
     "h2": "Syarh al-Usus wa al-Munthalaqat.",
-    "lede": "Naskah syarah lengkap atas kitab induk Al-Usus wa al-Munthalaqat untuk mutalaah pribadi maupun rujukan majelis. Dibeli sekali di dalam aplikasi untuk akses permanen hingga 3 perangkat.",
-    "home_note": "Seluruh kitab dasar tetap gratis dan dapat dibaca tanpa batas.",
+    "lede": "Syarah lengkap atas kitab Al-Usus wa al-Munthalaqat untuk mutalaah pribadi maupun rujukan majelis. Dibeli sekali di dalam aplikasi untuk maksimal 3 perangkat.",
+    "home_note": "Seluruh kitab lainnya tetap gratis dan bisa dibaca tanpa batas.",
     "cta_more": "Detail Syarh al-Usus",
     "stats": [
       {
         "num": "1.207",
-        "label": "Halaman lengkap"
+        "label": "Halaman"
       },
       {
         "num": "1.109",
-        "label": "Entri Fahrasah"
+        "label": "Bab daftar isi"
       },
       {
         "num": "778",
@@ -46,12 +46,12 @@
     ],
     "price_now": "Rp 149.000",
     "price_was": "Rp 249.000",
-    "price_tag": "Pembelian satu kali di dalam aplikasi untuk hingga 3 perangkat, tanpa biaya bulanan.",
-    "flow_title": "Cara mengaktifkan Syarh al-Usus:",
+    "price_tag": "Sekali bayar di dalam aplikasi untuk hingga 3 perangkat, tanpa biaya bulanan.",
+    "flow_title": "Cara membeli Syarh al-Usus:",
     "flow_steps": [
       "Pasang Maktabah Tahawwulat di perangkat Anda.",
-      "Masuk dengan email lalu buka halaman Syarh al-Usus di dalam aplikasi.",
-      "Selesaikan pembayaran satu kali (QRIS, Virtual Account, atau Transfer Bank) untuk langsung mengunduh naskah lengkapnya."
+      "Masuk dengan email lalu buka kitab Syarh al-Usus di dalam aplikasi.",
+      "Selesaikan pembayaran satu kali (QRIS, Virtual Account, atau Transfer Bank) untuk mengunduh naskah lengkapnya."
     ],
     "cta_download": "Unduh Aplikasi",
     "cta_toc": "Lihat Daftar Isi"
@@ -118,8 +118,8 @@
     "btn_install_guide": "Panduan Pasang",
     "status_built_ready": "Paket v1.0.0 sudah siap dan terverifikasi. Tautan unduh publik segera ditautkan.",
     "status_pipeline": "Menunggu rilis publik",
-    "home_band_title": "Tersedia untuk ponsel dan desktop.",
-    "home_band_body": "Pasang di Android, macOS, Windows, atau Linux. Seluruh kitab dasar dapat langsung dibaca tanpa koneksi internet.",
+    "home_band_title": "Unduh Maktabah Tahawwulat.",
+    "home_band_body": "Pilih perangkat yang Anda pakai. Semua kitab inti sudah ada di dalamnya dan langsung bisa dibaca offline.",
     "home_band_cta": "Pilih Perangkat & Unduh",
     "modal_title_prefix": "Panduan Pemasangan",
     "modal_subtitle": "Pada pemasangan pertama di luar toko aplikasi, sistem operasi mungkin meminta konfirmasi keamanan standar.",
@@ -162,21 +162,21 @@
     }
   },
   "faq": {
-    "kicker": "Pertanyaan Umum",
-    "h2": "Hal-hal yang sering ditanyakan.",
-    "lede": "Ringkasan mengenai akses offline, Syarh al-Usus, dan ekosistem OpenTurath.",
+    "kicker": "Tanya Jawab",
+    "h2": "Pertanyaan yang sering diajukan.",
+    "lede": "Hal-hal pokok seputar penggunaan aplikasi tanpa internet dan pembelian Syarh al-Usus.",
     "items": [
       {
         "q": "Apakah kitab bisa dibaca tanpa koneksi internet?",
-        "a": "Ya. Kitab-kitab inti sudah tertanam di dalam aplikasi sehingga langsung bisa dibaca dan dicari tanpa internet. Kitab tambahan yang terbit belakangan cukup diunduh sekali di dalam aplikasi agar tersimpan offline."
+        "a": "Ya. Kitab-kitab inti sudah tersimpan di dalam aplikasi sehingga langsung bisa dibaca dan dicari tanpa internet. Kitab baru cukup diunduh sekali agar tersimpan di perangkat."
       },
       {
         "q": "Apa bedanya Maktabah Tahawwulat dengan OpenTurath AI?",
-        "a": "Maktabah Tahawwulat adalah aplikasi perpustakaan kitab digital murni tanpa AI, berfokus pada membaca naskah asli, Fahrasah, dan pencarian teks persis. OpenTurath AI adalah aplikasi terpisah untuk tanya-jawab ilmiah."
+        "a": "Maktabah Tahawwulat khusus untuk membaca naskah asli kitab-kitab Fikih Tahawwulat dan mencari teks secara persis tanpa AI. OpenTurath AI adalah aplikasi terpisah untuk tanya-jawab."
       },
       {
         "q": "Apakah wajib membuat akun untuk membaca kitab gratis?",
-        "a": "Tidak wajib. Anda dapat membaca kitab gratis tanpa masuk akun. Akun email hanya diperlukan bila Anda ingin menyinkronkan penanda halaman dan catatan atau membeli edisi khusus."
+        "a": "Tidak wajib. Kitab gratis langsung bisa dibuka tanpa masuk akun. Email hanya dipakai jika Anda ingin menyimpan catatan antar-perangkat atau membeli Syarh al-Usus."
       }
     ]
   },
@@ -253,7 +253,6 @@
   },
   "nav": {
     "home": "Beranda",
-    "catalog": "Katalog",
     "syarh": "Syarh al-Usus",
     "download": "Unduh",
     "legal": "Bantuan & Legal"
@@ -268,47 +267,47 @@
   },
   "showcase": {
     "kicker": "Tampilan Aplikasi",
-    "h2": "Membaca dan meneliti kitab langsung di layar.",
-    "lede": "Setiap antarmuka menjaga naskah Arab, daftar isi, dan hasil pencarian tetap jernih tanpa gangguan.",
+    "h2": "Nyaman di layar ponsel maupun laptop.",
+    "lede": "Teks Arab, daftar isi, dan hasil pencarian ditata rapi agar mudah dibaca.",
     "search": {
-      "title": "Pencarian lintas kitab beserta cuplikannya",
-      "body": "Telusuri istilah atau frasa Arab di seluruh koleksi offline, lengkap dengan kalimat yang disorot, nama bab, dan nomor halaman."
+      "title": "Hasil pencarian di semua kitab",
+      "body": "Ketik satu kata atau potongan kalimat Arab, lalu lihat halaman yang cocok beserta cuplikannya."
     },
     "home": {
-      "title": "Beranda harian dan kalender terpadu",
-      "body": "Lanjutkan mutalaah dari halaman terakhir secara otomatis, berdampingan dengan kalender Hijriah dan Masehi tanpa iklan atau akun wajib."
+      "title": "Halaman awal dan lanjut baca",
+      "body": "Langsung kembali ke halaman terakhir yang Anda baca, ditemani kalender Hijriah dan Masehi."
     },
     "trio": {
       "title": "Pratinjau daftar isi dan metadata naskah",
       "body": "Ketuk salah satu sampul kitab inti untuk melihat susunan bab Fahrasah dan keterangan edisinya langsung dari halaman ini."
     },
     "library": {
-      "title": "Rak kitab terstruktur, siap offline",
-      "body": "Jelajahi koleksi kitab menurut judul Arab, transliterasi Latin, jumlah halaman, serta pembaruan kitab baru langsung dari dalam aplikasi."
+      "title": "Daftar kitab lengkap",
+      "body": "Susunan kitab rapi dengan judul Arab dan Latin, jumlah halaman, serta unduhan kitab baru di dalam aplikasi."
     },
     "reader": {
-      "title": "Ruang baca dengan panel pencarian",
-      "body": "Baca naskah Arab berbaris rapi sambil menelusuri kata di dalam kitab, daftar isi, dan penggeser halaman secara bersamaan."
+      "title": "Tampilan membaca dan cari dalam kitab",
+      "body": "Baca naskah Arab sambil membuka daftar isi, catatan pinggir, dan pencarian kata dalam satu layar."
     }
   },
   "pillars": {
-    "kicker": "Mengapa Maktabah Ini",
-    "h2": "Dibuat khusus untuk membaca dan menelaah kitab dengan tenang.",
+    "kicker": "Keunggulan",
+    "h2": "Dibuat khusus untuk membaca kitab Arab dengan nyaman.",
     "items": [
       {
         "num": "01",
-        "title": "Siap dibaca tanpa internet",
-        "body": "Seluruh kitab inti tersimpan rapi di perangkat Anda sejak pemasangan pertama. Baca dan telaah kapan saja tanpa bergantung pada jaringan atau terganggu iklan."
+        "title": "Langsung bisa dibaca offline",
+        "body": "Semua kitab inti sudah ada di dalam aplikasi sejak pertama dipasang. Buka dan baca kapan saja tanpa butuh sinyal atau kuota."
       },
       {
         "num": "02",
-        "title": "Fahrasah dan pencarian lintas kitab",
-        "body": "Berpindah antar-bab melalui daftar isi yang terstruktur dan temukan potongan ibarah Arab secara persis beserta nama kitab dan nomor halamannya."
+        "title": "Cari kata di seluruh kitab",
+        "body": "Berpindah antar-bab lewat daftar isi, atau ketik kata Arab untuk langsung menemukan kalimat dan nomor halamannya di semua kitab."
       },
       {
         "num": "03",
-        "title": "Kitab dasar gratis, tanpa langganan",
-        "body": "Koleksi kitab dasar dan kitab tambahan baru dapat diakses gratis tanpa biaya bulanan. Edisi khusus Syarh al-Usus tersedia opsional dengan pembelian satu kali."
+        "title": "Gratis dan tanpa iklan",
+        "body": "Hampir semua kitab bisa dibaca gratis tanpa biaya bulanan. Hanya syarah khusus Syarh al-Usus yang dibeli satu kali."
       }
     ]
   }

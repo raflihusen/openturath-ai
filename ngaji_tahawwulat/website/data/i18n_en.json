@@ -3,8 +3,8 @@
   "dir": "ltr",
   "site_name": "Maktabah Tahawwulat",
   "short_brand": "Maktabah Tahawwulat",
-  "tagline": "The Fiqh al-Tahawwulat library in one quiet offline reader.",
-  "meta_desc": "Read and search Fiqh al-Tahawwulat works by al-Habib Abu Bakr al-Adni ibn Ali al-Masyhur. Ready offline without ads, built for Android, macOS, Windows, and Linux.",
+  "tagline": "Offline library app for Fiqh al-Tahawwulat books.",
+  "meta_desc": "Read and search Fiqh al-Tahawwulat works by al-Habib Abu Bakr al-Adni ibn Ali al-Masyhur offline on Android, macOS, Windows, and Linux.",
   "skip_to_content": "Skip to main content",
   "menu_label": "Menu",
   "close_label": "Close",
@@ -17,10 +17,10 @@
     "legal_nav": "Policy navigation"
   },
   "hero": {
-    "h1": "The Fiqh al-Tahawwulat library in one quiet reader.",
-    "lede": "Read Arabic editions with structured tables of contents and search exact phrases across books offline. Core books are ready immediately on install, and new titles can be downloaded anytime inside the app.",
+    "h1": "Fiqh al-Tahawwulat books in one quiet app.",
+    "lede": "Read clear Arabic editions, jump straight to any chapter, and search phrases across all books offline. New books can also be downloaded anytime inside the app.",
     "cta_primary_default": "Download App",
-    "cta_secondary": "Browse Catalog",
+    "cta_secondary": "See Inside",
     "stage_label": "Desktop Reader",
     "stage_meta": "In-book search · Contents · p. 86"
   },
@@ -118,8 +118,8 @@
     "btn_install_guide": "Install Guide",
     "status_built_ready": "v1.0.0 package is built and verified. Public download link coming shortly.",
     "status_pipeline": "Pending public release",
-    "home_band_title": "Available for mobile and desktop.",
-    "home_band_body": "Install on Android, macOS, Windows, or Linux. All core books work offline right away.",
+    "home_band_title": "Download Maktabah Tahawwulat.",
+    "home_band_body": "Choose your device below. Core books are bundled inside the app and ready to read offline.",
     "home_band_cta": "Choose Platform & Download",
     "modal_title_prefix": "Installation Guide",
     "modal_subtitle": "On first launch outside an app store, your operating system may display a standard security verification prompt.",
@@ -164,7 +164,7 @@
   "faq": {
     "kicker": "FAQ",
     "h2": "Common questions.",
-    "lede": "Clear answers about offline reading, Syarh al-Usus, and OpenTurath.",
+    "lede": "Key details on offline reading and purchasing Syarh al-Usus.",
     "items": [
       {
         "q": "Can I read the books without an internet connection?",
@@ -253,7 +253,6 @@
   },
   "nav": {
     "home": "Home",
-    "catalog": "Catalog",
     "syarh": "Syarh al-Usus",
     "download": "Download",
     "legal": "Help & Legal"

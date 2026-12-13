@@ -19,7 +19,6 @@ ASSETS_DIR = SITE_DIR / "assets"
 LANGS = ("id", "en", "ar")
 PAGES = (
     ("index.html", "home"),
-    ("katalog.html", "catalog"),
     ("syarh.html", "syarh"),
     ("unduh.html", "download"),
     ("legal.html", "legal"),
@@ -274,6 +273,39 @@ def render_syarh_block(t: dict, books_by_id: dict, standalone: bool = False) -> 
 </section>"""
 
 
+def render_syarh_quiet(t: dict, books_by_id: dict) -> str:
+    lang = t["lang"]
+    s = t["syarh"]
+    syarh_book = books_by_id.get("syarh_al_usus", {})
+    cov_src = esc(syarh_book.get("cover", "../assets/covers/syarh_al_usus.webp"))
+    cov_w = syarh_book.get("cover_w", 420)
+    cov_h = syarh_book.get("cover_h", 600)
+    price_now_val = int(syarh_book.get("price_idr") or 0)
+    price_now_str = _format_idr_for_lang(price_now_val, lang) if price_now_val >= 10000 else s["price_now"]
+
+    return f"""<section class="sec sec-soft" id="syarh">
+  <div class="wrap syarh-quiet">
+    <div class="syarh-quiet-cover rv">
+      <button type="button" class="stage-book syarh-quiet-btn" data-book-id="syarh_al_usus" aria-label="{esc(s['h2'])}">
+        <span class="book-frame">
+          <img src="{cov_src}" alt="{esc(s['h2'])}" width="{cov_w}" height="{cov_h}" loading="lazy" decoding="async">
+        </span>
+      </button>
+    </div>
+    <div class="syarh-quiet-copy">
+      <span class="kicker rv">{esc(s['kicker'])} · {esc(price_now_str)}</span>
+      <h2 class="rv">{esc(s['h2'])}</h2>
+      <p class="rv">{esc(s['lede'])}</p>
+      <p class="muted-sm rv">{esc(s['home_note'])}</p>
+      <div class="cta-row rv">
+        <a class="btn btn-outline" href="syarh.html">{esc(s['cta_more'])}</a>
+        <button type="button" class="btn btn-tonal" data-book-id="syarh_al_usus">{esc(s['cta_toc'])}</button>
+      </div>
+    </div>
+  </div>
+</section>"""
+
+
 def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -> str:
     h = t["hero"]
     pil = t["pillars"]
@@ -327,8 +359,8 @@ def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -
       <h1 class="hero-enter" data-step="0">{esc(h['h1'])}</h1>
       <p class="hero-lede hero-enter" data-step="1">{esc(h['lede'])}</p>
       <div class="cta-row hero-enter" data-step="2">
-        <a class="btn btn-primary" href="unduh.html" data-os-hero-cta>{ICONS['download']}<span data-os-hero-label>{esc(h['cta_primary_default'])}</span></a>
-        <a class="btn btn-outline" href="katalog.html">{esc(h['cta_secondary'])}</a>
+        <a class="btn btn-primary" href="#unduh" data-os-hero-cta>{ICONS['download']}<span data-os-hero-label>{esc(h['cta_primary_default'])}</span></a>
+        <a class="btn btn-outline" href="#tampilan">{esc(h['cta_secondary'])}</a>
       </div>
     </div>
 
@@ -378,20 +410,22 @@ def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -
   </div>
 </section>
 
-{render_syarh_block(t, books_by_id, standalone=False)}
-
-<section class="sec sec-soft" id="unduh">
-  <div class="wrap">
-    <div class="sec-head-split sec-head-flush">
-      <div class="rv">
-        <span class="kicker">{esc(t['download']['kicker'])}</span>
-        <h2>{esc(t['download']['home_band_title'])}</h2>
-        <p>{esc(t['download']['home_band_body'])}</p>
+<section class="sec" id="unduh" data-parallax-sec>
+  <div class="inv-wrap">
+    <div class="inv rv">
+      <div class="sec-head-split">
+        <div class="rv">
+          <span class="kicker">{esc(t['download']['kicker'])}</span>
+          <h2>{esc(t['download']['home_band_title'])}</h2>
+        </div>
+        <p class="rv">{esc(t['download']['home_band_body'])}</p>
       </div>
-      <a class="btn btn-primary rv" href="unduh.html">{ICONS['download']}<span>{esc(t['download']['home_band_cta'])}</span></a>
+      {render_download_cards(t, releases)}
     </div>
   </div>
 </section>
+
+{render_syarh_quiet(t, books_by_id)}
 
 <section class="sec" id="faq">
   <div class="wrap faq-grid">
@@ -807,7 +841,6 @@ def main() -> None:
 
         builders = {
             "home": lambda: render_home(t, books, books_by_id, releases),
-            "catalog": lambda: render_catalog_page(t, books),
             "syarh": lambda: render_syarh_page(t, books_by_id),
             "download": lambda: render_download_page(t, releases),
             "legal": lambda: render_legal_page(t),

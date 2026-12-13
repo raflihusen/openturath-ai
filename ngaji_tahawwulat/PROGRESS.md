@@ -196,6 +196,12 @@
    - **Backend & Website (9 berkas):** Memperbarui `ecosystem/openturath_maktabah/app/` (`api.py`, `config.py`, `mailer.py`, `midtrans.py`, `test_maktabah_api.py`), `ngaji_tahawwulat/website/` (`i18n_{id,en,ar}.json`, `releases.json`, `build.py`, `sync_data.py`, `og-share.png`), membangun ulang 15 halaman strict CSP, dan men-deploy ulang ke **`https://mft.openturath.id`** (`<title>Maktabah Tahawwulat</title>` live).
    - **Verifikasi:** `flutter test test/ngaji_tahawwulat_screens_test.dart` (**28/28 PASS**), backend `pytest` (**22/22 PASS**), serta `flutter analyze` hanya menyisakan 1 lint `unnecessary_import` pra-eksisting di `tls_pinning.dart` (0 error). Catatan: biner `dist/` belum di-build ulang pasca-rename (`PRODUCT_NAME` / `android:label`).
 
+35. **Penghapusan Katalog Web, Panggung Utama Unduh Obsidian ala OpenTurath, & Audit Bahasa Alami (2026-12-13)**
+   - **Penghapusan Total Halaman Katalog (`build.py`, `i18n_{id,en,ar}.json`):** Menghapus `katalog.html` dari `PAGES` dan seluruh `site/*/katalog.html` serta tautan `"Lihat Katalog"` (Hero kini langsung mengarah ke `#unduh` dan `#tampilan`, Footer kini berisi `Beranda`, `Syarh al-Usus`, `Unduh`, `Bantuan & Legal`, sehingga total menjadi 12 halaman bersih).
+   - **Panggung Utama Unduh Aplikasi (`#unduh` di `build.py`, `main.css`):** Memindahkan sorotan utama **Obsidian `.inv`** ke seksi **`#unduh`** lengkap dengan **4 kartu platform** (Android, macOS, Windows, Linux), deteksi OS otomatis, ukuran berkas, salin SHA-256, dan tombol Panduan Pasang — sementara *Syarh al-Usus* menjadi strip tenang `.syarh-quiet` di bawahnya agar fokus utama halaman tetap pada pengunduhan aplikasi.
+   - **Audit Bahasa Alami (`i18n_{id,en,ar}.json`):** Mengganti seluruh kalimat kaku/AI (*"ruang baca"*, *"Fahrasah terstruktur"*, *"kitab dasar tersedia"*, *"pindah antar-bab... potongan ibarah"*) menjadi bahasa Indonesia, Inggris, dan Arab yang lugas dan natural.
+   - **Deploy Live:** Dibangun ulang (12 halaman strict CSP bersih), diunggah ke **`https://mft.openturath.id`** (`/var/www/mft-openturath`), dan diverifikasi langsung dengan `capture.py`.
+
 ---
 
 ## 3. Status Terverifikasi Saat Ini
@@ -211,7 +217,7 @@
   - `SHA256SUMS.txt`
 - **Aplikasi macOS Terpasang:** `/Applications/Maktabah Fikih Tahawwulat.app` sudah diperbarui (`268.8 MB`).
 - **Website Khusus Maktabah (`https://mft.openturath.id` · `ngaji_tahawwulat/website/site/` — 2026-12-13):**
-  - **Sudah Live di `https://mft.openturath.id`** (15 halaman statis `id/`, `en/`, `ar/` × 5 halaman: `index.html`, `katalog.html`, `syarh.html`, `unduh.html`, `legal.html` — terverifikasi `HTTP 200` di VPS Caddy + Cloudflare): bebas referensi *Maktabah Pro*, katalog (`44` kitab) & harga *Syarh al-Usus* (**Rp 149.000** / coret **Rp 249.000**) tersinkron langsung dari live VPS, header bersih tanpa nav `Beranda`, Hero klasik 3 kitab dengan paralaks scroll `--hero-p`, 3 Pilar Editorial (`01/02/03`), galeri 2×2 tangkapan layar asli **WebP Lossless**, bilah `.scroll-progress` atas, sorotan *Syarh al-Usus* adaptif Light/Dark, pita Unduh, FAQ 3 butir, serta sudut lengkung konsentris.
+  - **Sudah Live di `https://mft.openturath.id`** (12 halaman statis `id/`, `en/`, `ar/` × 4 halaman: `index.html`, `syarh.html`, `unduh.html`, `legal.html` — tanpa `katalog.html`, terverifikasi `HTTP 200` di VPS Caddy + Cloudflare): panggung utama **Obsidian `.inv`** untuk **Unduh 4 Platform** (Android, macOS, Windows, Linux) ala OpenTurath, Hero 3 kitab + galeri 2×2 **WebP Lossless**, animasi scroll berurut + `.scroll-progress` + sudut konsentris, strip tenang *Syarh al-Usus* (**Rp 149.000** / coret **Rp 249.000** sinkron VPS), serta copywriting natural bebas istilah kaku.
 - **Video Promosi Maktabah (`ngaji_tahawwulat/promo_video/maktabah_promo_9x16.mp4` — 2026-12-12):**
   - Video vertikal `9:16` (`1080×1920`, `20.0s`, `30 fps`, `H.264 yuv420p`, `AAC -16 LUFS`, `3,87 MB`) + pratinjau interaktif `promo.html` siap unggah ke TikTok, Instagram Reels, YouTube Shorts, dan Status WhatsApp.
 

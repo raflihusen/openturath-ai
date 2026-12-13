@@ -1544,6 +1544,88 @@ html[dir="rtl"] .search-input {
   color: var(--inv-muted);
 }
 
+/* Prominent Download Platform Cards Inside Obsidian Container */
+.inv .plat-card {
+  background: var(--inv-surface);
+  border-color: var(--inv-line);
+  color: var(--inv-ink);
+}
+
+.inv .plat-card.recommended {
+  border: 1.8px solid var(--inv-ink);
+}
+
+.inv .plat-icon {
+  background: var(--inv-bg);
+  border-color: var(--inv-line);
+  color: var(--inv-ink);
+}
+
+.inv .plat-rec-badge {
+  background: var(--inv-ink);
+  color: var(--inv-bg);
+}
+
+.inv .plat-specs {
+  border-color: var(--inv-line);
+}
+
+.inv .plat-specs dt,
+.inv .muted-sm,
+.inv .sha-code {
+  color: var(--inv-muted);
+}
+
+.inv .plat-specs dd {
+  color: var(--inv-ink);
+}
+
+.inv .sha-row {
+  background: var(--inv-bg);
+  border-color: var(--inv-line);
+}
+
+.inv .copy-mini {
+  border-color: var(--inv-line-strong);
+  color: var(--inv-ink);
+}
+
+.inv .btn-primary {
+  background: var(--inv-ink);
+  color: var(--inv-bg);
+}
+
+.inv .btn-outline {
+  color: var(--inv-ink);
+  border-color: var(--inv-line-strong);
+}
+
+/* Quiet Editorial Syarh Strip Below Download */
+.syarh-quiet {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 48px);
+}
+
+.syarh-quiet-btn {
+  width: clamp(132px, 16vw, 176px);
+}
+
+.syarh-quiet-copy p {
+  margin-block-start: 12px;
+  max-width: 58ch;
+  color: var(--muted);
+}
+
+.syarh-quiet-copy .muted-sm {
+  margin-block-start: 8px;
+}
+
+.syarh-quiet-copy .cta-row {
+  margin-block-start: 20px;
+}
+
 .syarh-grid {
   display: grid;
   grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
@@ -2664,6 +2746,7 @@ html[dir="rtl"] .drawer.open {
   .hero-grid,
   .shots-grid-2,
   .syarh-grid,
+  .syarh-quiet,
   .faq-grid,
   .legal-layout,
   .plat-grid,
