@@ -96,7 +96,7 @@ void main() {
     final arTitleFinder = find.text('شرح الأسس والمنطلقات');
     expect(arTitleFinder, findsOneWidget);
     final arTitleWidget = tester.widget<Text>(arTitleFinder);
-    expect(arTitleWidget.textAlign, equals(TextAlign.start));
+    expect(arTitleWidget.textAlign, equals(TextAlign.left));
 
     expect(find.text('1207'), findsOneWidget);
     expect(find.text('Data Kitab & Cetakan'), findsOneWidget);

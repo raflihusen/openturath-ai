@@ -120,13 +120,15 @@ class _BookEditorialCardState extends State<BookEditorialCard> {
                               .copyWith(fontWeight: FontWeight.w700),
                         ),
                       ),
-                      const SizedBox(height: OTSpacing.xs),
-                      Text(
-                        book.titleId,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: OTTypography.cardTitle(color: primary),
-                      ),
+                      if (!Loc.isArabic && book.titleId.trim().isNotEmpty) ...[
+                        const SizedBox(height: OTSpacing.xs),
+                        Text(
+                          book.titleId,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: OTTypography.cardTitle(color: primary),
+                        ),
+                      ],
                       if (author.isNotEmpty) ...[
                         const SizedBox(height: OTSpacing.xs),
                         Text(
@@ -253,13 +255,15 @@ class _BookCoverGridTileState extends State<BookCoverGridTile> {
                       .copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
-              const SizedBox(height: OTSpacing.xs),
-              Text(
-                book.titleId,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: OTTypography.captionMedium(color: primary),
-              ),
+              if (!Loc.isArabic && book.titleId.trim().isNotEmpty) ...[
+                const SizedBox(height: OTSpacing.xs),
+                Text(
+                  book.titleId,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: OTTypography.captionMedium(color: primary),
+                ),
+              ],
               const SizedBox(height: OTSpacing.xs),
               if (progressPct != null)
                 ClipRRect(

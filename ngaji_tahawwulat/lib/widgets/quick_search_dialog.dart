@@ -303,7 +303,7 @@ class _QuickSearchDialogState extends State<QuickSearchDialog> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      b.titleId,
+                                      Loc.isArabic ? b.titleAr : b.titleId,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: OTTypography.bodyMedium(
@@ -311,7 +311,9 @@ class _QuickSearchDialogState extends State<QuickSearchDialog> {
                                       ),
                                     ),
                                     Text(
-                                      b.authorId,
+                                      Loc.isArabic && b.authorAr.isNotEmpty
+                                          ? b.authorAr
+                                          : b.authorId,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: OTTypography.caption(
@@ -321,15 +323,16 @@ class _QuickSearchDialogState extends State<QuickSearchDialog> {
                                   ],
                                 ),
                               ),
-                              Directionality(
-                                textDirection: TextDirection.rtl,
-                                child: Text(
-                                  b.titleAr,
-                                  style: OTTypography.captionMedium(
-                                    color: secondary,
+                              if (!Loc.isArabic)
+                                Directionality(
+                                  textDirection: TextDirection.rtl,
+                                  child: Text(
+                                    b.titleAr,
+                                    style: OTTypography.captionMedium(
+                                      color: secondary,
+                                    ),
                                   ),
                                 ),
-                              ),
                             ],
                           ),
                         ),

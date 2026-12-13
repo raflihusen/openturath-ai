@@ -1118,52 +1118,50 @@ class _EditorialBookListCardState extends State<_EditorialBookListCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Row(
-                        children: [
-                          if (isExclusive) ...[
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: OTSpacing.sm,
-                                vertical: OTSpacing.xxs,
-                              ),
-                              decoration: BoxDecoration(
-                                color: OTColors.accent(dark),
-                                borderRadius: OTRadius.chipBorder,
-                              ),
-                              child: Text(
-                                Loc.pick(
-                                  '◆ EKSKLUSIF',
-                                  '◆ EXCLUSIVE',
-                                  '◆ خاص',
-                                ),
-                                style: OTTypography.metadataTag(
-                                  color: OTColors.onAccent(dark),
-                                ),
-                              ),
+                      if (isExclusive) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: OTSpacing.sm,
+                            vertical: OTSpacing.xxs,
+                          ),
+                          decoration: BoxDecoration(
+                            color: OTColors.accent(dark),
+                            borderRadius: OTRadius.chipBorder,
+                          ),
+                          child: Text(
+                            Loc.pick(
+                              '◆ EKSKLUSIF',
+                              '◆ EXCLUSIVE',
+                              '◆ خاص',
                             ),
-                            const SizedBox(width: OTSpacing.sm),
-                          ],
-                          Expanded(
-                            child: Directionality(
-                              textDirection: TextDirection.rtl,
-                              child: Text(
-                                book.titleAr,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.start,
-                                style: OTTypography.arabicCardTitle(color: ink),
-                              ),
+                            style: OTTypography.metadataTag(
+                              color: OTColors.onAccent(dark),
                             ),
                           ),
-                        ],
+                        ),
+                        const SizedBox(height: OTSpacing.xs),
+                      ],
+                      Directionality(
+                        textDirection: TextDirection.rtl,
+                        child: Text(
+                          book.titleAr,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign:
+                              Loc.isArabic ? TextAlign.start : TextAlign.left,
+                          style: OTTypography.arabicCardTitle(color: ink),
+                        ),
                       ),
-                      const SizedBox(height: OTSpacing.xxs),
-                      Text(
-                        book.titleId,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: OTTypography.bodyMedium(color: ink),
-                      ),
+                      if (!Loc.isArabic &&
+                          book.titleId.trim().isNotEmpty) ...[
+                        const SizedBox(height: OTSpacing.xxs),
+                        Text(
+                          book.titleId,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: OTTypography.bodyMedium(color: ink),
+                        ),
+                      ],
                       const SizedBox(height: OTSpacing.xs),
                       Row(
                         children: [
@@ -1427,14 +1425,17 @@ class _CenteredBookGridCardState extends State<_CenteredBookGridCard> {
                     style: OTTypography.arabicCardTitle(color: ink),
                   ),
                 ),
-                const SizedBox(height: OTSpacing.xs),
-                Text(
-                  book.displayShortTitleId,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: OTTypography.cardTitle(color: ink),
-                ),
+                if (!Loc.isArabic &&
+                    book.displayShortTitleId.trim().isNotEmpty) ...[
+                  const SizedBox(height: OTSpacing.xs),
+                  Text(
+                    book.displayShortTitleId,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: OTTypography.cardTitle(color: ink),
+                  ),
+                ],
                 const SizedBox(height: OTSpacing.sm),
                 if (isExclusive && !widget.isOwned)
                   Container(

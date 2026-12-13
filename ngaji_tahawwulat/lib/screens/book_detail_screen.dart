@@ -45,7 +45,10 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
 
   late MaktabahBook _book = widget.book;
   BookReadingProgress? _bookProgress;
-  _SynopsisLang _lang = _SynopsisLang.id;
+  late _SynopsisLang _lang =
+      Loc.isArabic && widget.book.synopsisAr.trim().isNotEmpty
+          ? _SynopsisLang.ar
+          : _SynopsisLang.id;
   bool _isVip = false;
   bool _isDownloaded = false;
   bool _refreshing = false;
@@ -322,7 +325,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
         paymentUrl: session['paymentUrl'].toString(),
         invoiceNumber: session['invoiceNumber'].toString(),
         trxId: session['trxId']?.toString(),
-        planTitle: _book.titleId,
+        planTitle: Loc.isArabic ? _book.titleAr : _book.titleId,
         amount: _book.priceIdr,
         regularAmount: _book.regularPriceIdr,
       );
@@ -762,10 +765,11 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
             ? '${_book.authorAr} · اعتنى به: ${_book.editorAr}'
             : _book.authorAr)
         : (_book.authorId.isNotEmpty ? _book.authorId : _book.authorAr);
-    final authorSecondary = Loc.isArabic ? _book.authorId : _book.authorAr;
-    final align = centered
+    final authorSecondary = Loc.isArabic ? '' : _book.authorAr;
+    final align = centered ? TextAlign.center : TextAlign.start;
+    final arAlign = centered
         ? TextAlign.center
-        : TextAlign.start;
+        : (Loc.isArabic ? TextAlign.start : TextAlign.left);
 
     return Column(
       crossAxisAlignment:
@@ -775,17 +779,18 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
           textDirection: TextDirection.rtl,
           child: Text(
             _book.titleAr,
-            textAlign: align,
+            textAlign: arAlign,
             style: OTTypography.arabicDisplay(color: primary),
           ),
         ),
-        const SizedBox(height: OTSpacing.xs),
-        if (_book.titleId.trim().isNotEmpty)
+        if (!Loc.isArabic && _book.titleId.trim().isNotEmpty) ...[
+          const SizedBox(height: OTSpacing.xs),
           Text(
             _book.titleId,
             textAlign: align,
             style: OTTypography.editorialHero(color: primary),
           ),
+        ],
         if (authorPrimary.trim().isNotEmpty) ...[
           const SizedBox(height: OTSpacing.sm),
           Text(
@@ -806,7 +811,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
               _book.editorAr.isNotEmpty
                   ? '${_book.authorAr} · اعتنى به: ${_book.editorAr}'
                   : _book.authorAr,
-              textAlign: align,
+              textAlign: arAlign,
               style: OTTypography.arabicQuote(color: secondary),
             ),
           ),
@@ -892,7 +897,9 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
         BookFact(
           Icons.straighten_rounded,
           Loc.pick('Format Cetak', 'Dimensions', 'المقاس'),
-          _book.dimensionsCm,
+          Loc.isArabic
+              ? '${_book.dimensionsCm.replaceAll(RegExp(r'\s*cm', caseSensitive: false), '').trim().replaceAllMapped(RegExp(r'[0-9]'), (m) => const ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'][int.parse(m[0]!)] )} سم'
+              : _book.dimensionsCm,
         ),
     ];
 
@@ -909,7 +916,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
           rows: facts,
         ),
         const SizedBox(height: OTSpacing.lg),
-        if (hasAr) ...[
+        if (!Loc.isArabic && hasAr) ...[
           Container(
             decoration: BoxDecoration(
               border: Border(
@@ -930,7 +937,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
           ),
           const SizedBox(height: OTSpacing.base),
         ],
-        if (_lang == _SynopsisLang.ar && hasAr)
+        if ((Loc.isArabic || _lang == _SynopsisLang.ar) && hasAr)
           SizedBox(
             width: double.infinity,
             child: Directionality(
@@ -958,7 +965,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
           Loc.pick(
             'Data kitab diambil dari katalog resmi Maktabah Tahawwulat dan naskah sumber tercetaknya.',
             'Catalog details follow the official Maktabah Tahawwulat edition.',
-            'بيانات الطبعة منقولة من بطاقة الكتاب المعتمدة في مكتبة فقه التحوّلات.',
+            'بيانات الطبعة منقولة من بطاقة الكتاب المعتمدة في مكتبة التحوّلات.',
           ),
           style: OTTypography.caption(color: secondary),
         ),

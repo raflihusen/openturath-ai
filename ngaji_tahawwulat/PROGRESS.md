@@ -217,6 +217,15 @@
    - **Kisi 4 Kolom Sejajar (`build.py`, `main.css`):** Mengubah `.plat-grid` menjadi 4 kolom sejajar di desktop (`repeat(4, minmax(0, 1fr))` -> 2 kolom di tablet -> 1 kolom di mobile), menghapus ikon kotak dan baris SHA-256 yang memenuhi kartu, memakai permukaan tonal bersih (`--bg-soft`) dengan garis tipis `border-bottom` antar-langkah (`.plat-steps li`), bingkai tegas pada perangkat aktif (`.recommended`), serta tombol penuh lebar (`.plat-btn`).
    - **Deploy & Verifikasi:** Dideploy live ke **`https://mft.openturath.id/id/unduh.html`** dan diverifikasi pada ID (`1440×2036`) serta Arab RTL (`render_ar_unduh.png`: `zoom check: clean`).
 
+39. **Perbaikan Tata Letak List Maktabah, Header/Sinopsis Detail Kitab, & Eliminasi Kebocoran Bahasa Arab di App Flutter (2026-12-13)**
+   - **Tampilan List Maktabah (`lib/widgets/centered_catalog_grid.dart`):**
+     - Merapikan `_EditorialBookListCard` agar lencana `◆ EKSKLUSIF`, judul Arab, judul Latin, dan jumlah halaman berada dalam satu poros `CrossAxisAlignment.start` yang sejajar (menghilangkan celah diagonal Arab-ke-kanan vs Latin-ke-kiri).
+     - Pada mode Arab (`Loc.isArabic`), baik tampilan List maupun Grid kini menyembunyikan judul transliterasi Latin (`titleId` / `displayShortTitleId`).
+   - **Detail Kitab (`lib/screens/book_detail_screen.dart`):**
+     - Menyembunyikan judul Latin `_book.titleId` di mode Arab, menyelaraskan perataan kiri judul Arab & Indonesia pada mode LTR (`TextAlign.left`), memformat `dimensionsCm` ke angka Arab-Indic (`١٧ × ٢٤ سم`), memperbaiki sisa teks `'مكتبة فقه التحوّلات'` → `'مكتبة التحوّلات'`, serta menyetel `_lang` awal sinopsis ke `_SynopsisLang.ar` pada mode Arab (menampilkan langsung `synopsisAr` tanpa tab Indonesia `'نبذة'`).
+   - **Audit Kebocoran Teks Indonesia di Mode Arab (`book_editorial_card.dart`, `subscription_screen.dart`, `quick_search_dialog.dart`, `global_search_screen.dart`, `scholar_workspace_service.dart`):** Menyembunyikan `titleId` dan mengalihkan judul/pengarang ke `titleAr`/`authorAr` saat `Loc.isArabic`.
+   - **Verifikasi:** `flutter analyze --no-fatal-infos` (0 error, 0 warning), `flutter test test/ngaji_tahawwulat_screens_test.dart test/design_token_guard_test.dart` (**35/35 PASS**).
+
 ---
 
 ## 3. Status Terverifikasi Saat Ini

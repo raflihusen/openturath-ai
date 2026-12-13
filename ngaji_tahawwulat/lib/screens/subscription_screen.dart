@@ -536,14 +536,18 @@ class _ExclusiveEditionShowcaseCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: OTSpacing.xxs),
-                Text(
-                  book.titleId,
-                  style: OTTypography.displayLarge(color: primary),
-                ),
+                if (!Loc.isArabic && book.titleId.trim().isNotEmpty) ...[
+                  const SizedBox(height: OTSpacing.xxs),
+                  Text(
+                    book.titleId,
+                    style: OTTypography.displayLarge(color: primary),
+                  ),
+                ],
                 const SizedBox(height: OTSpacing.xs),
                 Text(
-                  book.authorId,
+                  Loc.isArabic && book.authorAr.isNotEmpty
+                      ? book.authorAr
+                      : book.authorId,
                   style: OTTypography.captionMedium(color: secondary),
                 ),
                 const SizedBox(height: OTSpacing.base),

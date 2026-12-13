@@ -635,7 +635,11 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                                                         fontWeight: FontWeight.w700,
                                                       ),
                                                     ),
-                                                    if (book != null)
+                                                    if (book != null &&
+                                                        !Loc.isArabic &&
+                                                        book.titleId
+                                                            .trim()
+                                                            .isNotEmpty)
                                                       Text(
                                                         book.titleId,
                                                         maxLines: 1,

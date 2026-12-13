@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/localization.dart';
 import '../models/maktabah_book.dart';
 
 class DossierEntry {
@@ -241,7 +242,13 @@ class CitationCopyService {
     final cleanQuote = quoteText.trim();
     final chap = chapterTitle.trim().isNotEmpty ? ' · $chapterTitle' : '';
     final page = printedPage != null ? ' · Hal. $printedPage' : '';
-    return '«$cleanQuote»\n\n— ${book.titleId} (${book.authorId.isNotEmpty ? book.authorId : book.authorAr})$chap$page\nMaktabah Tahawwulat';
+    final bookTitle = Loc.isArabic && book.titleAr.isNotEmpty
+        ? book.titleAr
+        : book.titleId;
+    final author = Loc.isArabic && book.authorAr.isNotEmpty
+        ? book.authorAr
+        : (book.authorId.isNotEmpty ? book.authorId : book.authorAr);
+    return '«$cleanQuote»\n\n— $bookTitle ($author)$chap$page\nMaktabah Tahawwulat';
   }
 
   static int _countWords(String text) {
