@@ -160,7 +160,7 @@ def render_download_cards(t: dict, releases: dict) -> str:
             status_note = ""
         elif status == "built_pending_url":
             primary_action = (
-                f'<button type="button" class="btn btn-primary" data-open-guide="{pid}">{ICONS["download"]}<span>{esc(dl["btn_install_guide"])} · {esc(p["name"])}</span></button>'
+                f'<button type="button" class="btn btn-primary" data-open-guide="{pid}"><span>{esc(dl["btn_pending_url"])}</span></button>'
             )
             status_note = f'<p class="muted-sm">{esc(dl["status_built_ready"])}</p>'
         else:
@@ -214,6 +214,35 @@ def render_syarh_and_pro_block(t: dict, books_by_id: dict, standalone: bool = Fa
     orig_li = "".join(f"<li>{esc(i)}</li>" for i in s["orig_items"])
     tahqiq_li = "".join(f"<li>{esc(i)}</li>" for i in s["tahqiq_items"])
 
+    pro_section = ""
+    if standalone:
+        pro_section = f"""
+      <hr class="pro-divider">
+
+      <div class="pro-head">
+        <div class="pro-head-copy">
+          <span class="kicker">{esc(s['pro_kicker'])}</span>
+          <{pro_tag} class="pro-head-title">{esc(s['pro_h3'])}</{pro_tag}>
+          <p class="pro-head-lede">{esc(s['pro_lede'])}</p>
+        </div>
+        <span class="status-label">{esc(s['pro_badge'])}</span>
+      </div>
+
+      <div class="compare-grid">
+        <div class="compare-card">
+          <{card_tag}>{esc(s['orig_title'])}</{card_tag}>
+          <p class="inv-muted-sm">{esc(s['orig_sub'])}</p>
+          <ul class="compare-list">{orig_li}</ul>
+        </div>
+        <div class="compare-card featured">
+          <{card_tag}>{esc(s['tahqiq_title'])}</{card_tag}>
+          <p class="inv-muted-sm">{esc(s['tahqiq_sub'])}</p>
+          <ul class="compare-list">{tahqiq_li}</ul>
+        </div>
+      </div>"""
+
+    secondary_cta = "" if standalone else f'<a class="btn btn-inv-outline" href="syarh-pro.html">{esc(s["cta_pro"])}</a>'
+
     return f"""<section class="sec">
   <div class="inv-wrap">
     <div class="inv">
@@ -240,43 +269,18 @@ def render_syarh_and_pro_block(t: dict, books_by_id: dict, standalone: bool = Fa
           </div>
           <div class="cta-row">
             <a class="btn btn-inv" href="unduh.html">{ICONS['download']}<span>{esc(s['cta_download'])}</span></a>
+            {secondary_cta}
           </div>
         </div>
-      </div>
-
-      <hr class="pro-divider">
-
-      <div class="pro-head">
-        <div class="pro-head-copy">
-          <span class="kicker">{esc(s['pro_kicker'])}</span>
-          <{pro_tag} class="pro-head-title">{esc(s['pro_h3'])}</{pro_tag}>
-          <p class="pro-head-lede">{esc(s['pro_lede'])}</p>
-        </div>
-        <span class="status-label">{esc(s['pro_badge'])}</span>
-      </div>
-
-      <div class="compare-grid">
-        <div class="compare-card">
-          <{card_tag}>{esc(s['orig_title'])}</{card_tag}>
-          <p class="inv-muted-sm">{esc(s['orig_sub'])}</p>
-          <ul class="compare-list">{orig_li}</ul>
-        </div>
-        <div class="compare-card featured">
-          <{card_tag}>{esc(s['tahqiq_title'])}</{card_tag}>
-          <p class="inv-muted-sm">{esc(s['tahqiq_sub'])}</p>
-          <ul class="compare-list">{tahqiq_li}</ul>
-        </div>
-      </div>
+      </div>{pro_section}
     </div>
   </div>
 </section>"""
 
 
 def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -> str:
-    lang = t["lang"]
     h = t["hero"]
     lab = t["lab"]
-    pth = t["path"]
     faq = t["faq"]
     aria = t["aria"]
 
@@ -284,42 +288,10 @@ def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -
     b_syarh = books_by_id.get("syarh_al_usus", books[1])
     b_iqlid = books_by_id.get("al_iqlid", books[2])
 
-    facts_html = "".join(
-        f'<div><span class="hero-fact-num">{esc(f["num"])}</span><span class="hero-fact-lbl">{esc(f["label"])}</span></div>'
-        for f in h["facts"]
-    )
-
     chips_html = "".join(
         f'<button type="button" class="chip ar-ui" data-search-chip="{esc(ch)}">{esc(ch)}</button>'
         for ch in lab["search_chips"]
     )
-
-    path_cards = []
-    for st in pth["steps"]:
-        bk = books_by_id.get(st["book_id"], {})
-        cov = esc(bk.get("cover", f"../assets/covers/{st['book_id']}.webp"))
-        cw = bk.get("cover_w", 400)
-        ch = bk.get("cover_h", 560)
-        ar_sub = f'<div class="path-ar"><bdi dir="rtl" lang="ar">{esc(st["title_ar"])}</bdi></div>' if lang != "ar" else ""
-        path_cards.append(f"""<article class="path-card rv">
-  <div class="path-top">
-    <span class="path-step">{esc(st['step'])}</span>
-    <span class="path-thumb"><img src="{cov}" alt="{esc(st['title_ar'])}" width="{cw}" height="{ch}" loading="lazy" decoding="async"></span>
-  </div>
-  <h3>{esc(st['title'])}</h3>
-  {ar_sub}
-  <p>{esc(st['desc'])}</p>
-  <div class="path-action">
-    <button type="button" class="text-btn" data-book-id="{esc(st['book_id'])}">{esc(pth['cta_toc'])}</button>
-  </div>
-</article>""")
-
-    preview_ids = [
-        "syarh_al_usus", "al_usus_wal_munthalaqat", "dawair_al_iadah", "al_iqlid",
-        "al_watsiqah", "al_abniyah_al_fikriyah", "al_marsad_an_nabawi_1", "usul_al_din",
-    ]
-    preview_books = [books_by_id[i] for i in preview_ids if i in books_by_id]
-    preview_cards = "\n".join(render_book_card(b, t, lang, lazy=True) for b in preview_books)
 
     faq_items = "".join(
         f"""<details class="faq-item">
@@ -339,8 +311,6 @@ def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -
         <a class="btn btn-primary" href="unduh.html" data-os-hero-cta>{ICONS['download']}<span data-os-hero-label>{esc(h['cta_primary_default'])}</span></a>
         <a class="btn btn-outline" href="katalog.html">{esc(h['cta_secondary'])}</a>
       </div>
-      <p class="hero-meta-note">{esc(h['meta_note'])}</p>
-      <div class="hero-facts">{facts_html}</div>
     </div>
 
     <div class="book-stage">
@@ -362,7 +332,6 @@ def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -
           </span>
         </button>
       </div>
-      <p class="stage-caption">{esc(h['stage_caption'])}</p>
     </div>
   </div>
 </section>
@@ -433,51 +402,18 @@ def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -
   </div>
 </section>
 
-<section class="sec">
-  <div class="wrap">
-    <div class="sec-head-split rv">
-      <div>
-        <span class="kicker">{esc(pth['kicker'])}</span>
-        <h2>{esc(pth['h2'])}</h2>
-        <p>{esc(pth['lede'])}</p>
-      </div>
-      <a class="btn btn-outline" href="katalog.html">{esc(pth['cta_all'])}</a>
-    </div>
-    <div class="path-grid">{"".join(path_cards)}</div>
-  </div>
-</section>
-
 {render_syarh_and_pro_block(t, books_by_id, standalone=False)}
-
-<section class="sec">
-  <div class="wrap">
-    <div class="sec-head-split rv">
-      <div>
-        <span class="kicker">{esc(t['catalog']['kicker'])}</span>
-        <h2>{esc(t['catalog']['h2'])}</h2>
-        <p>{esc(t['catalog']['lede'])}</p>
-      </div>
-      <a class="btn btn-primary" href="katalog.html">{esc(pth['cta_all'])}</a>
-    </div>
-    <div class="books-grid">{preview_cards}</div>
-  </div>
-</section>
 
 <section class="sec sec-soft" id="unduh">
   <div class="wrap">
-    <div class="sec-head rv">
-      <span class="kicker">{esc(t['download']['kicker'])}</span>
-      <h2>{esc(t['download']['h2'])}</h2>
-      <p>{esc(t['download']['lede'])}</p>
-    </div>
-    <div class="offline-explain rv">
+    <div class="sec-head-split sec-head-flush rv">
       <div>
-        <strong class="explain-title">{esc(t['download']['why_220_title'])}</strong>
-        <p>{esc(t['download']['why_220_body'])}</p>
+        <span class="kicker">{esc(t['download']['kicker'])}</span>
+        <h2>{esc(t['download']['home_band_title'])}</h2>
+        <p>{esc(t['download']['home_band_body'])}</p>
       </div>
-      <a class="btn btn-outline btn-sm" href="unduh.html">{esc(t['download']['btn_install_guide'])}</a>
+      <a class="btn btn-primary" href="unduh.html">{ICONS['download']}<span>{esc(t['download']['home_band_cta'])}</span></a>
     </div>
-    {render_download_cards(t, releases)}
   </div>
 </section>
 

@@ -373,6 +373,10 @@ html[dir="rtl"] .kicker {
   margin-block-end: clamp(28px, 4vw, 48px);
 }
 
+.sec-head-flush {
+  margin-block-end: 0;
+}
+
 .sec-head-split > div {
   max-width: 58ch;
 }

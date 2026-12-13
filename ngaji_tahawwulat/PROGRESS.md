@@ -133,6 +133,10 @@
    - **Auto-Heal & Tombol `Unduh Ulang Kitab` (`secure_book_reader_screen.dart`):** Jika berkas berbayar di disk tidak cocok dengan `license.otbookSha256` saat membuka Reader, aplikasi langsung melakukan auto-sync (`downloadAndActivateBook`). Bila gagal/offline, galat kini menampilkan tombol aktif **`Unduh Ulang Kitab`** (`_redownloadNonBundledBookAndOpen`) + tombol sekunder `Kembali`, menghilangkan jalan buntu tombol `Kembali`.
    - **Perbaikan 12 Sampul Kitab OTA 403 di VPS (`ecosystem/openturath_maktabah/app/api.py`):** Memperbaiki pemisah query `cover_url` (`?v=` → `&v=` saat URL sudah mengandung `?`) serta membersihkan query trailing di `serve_public_file()` agar klien lama maupun baru menerima `HTTP 200` untuk semua 12 sampul OTA. Di-deploy ke VPS (`43.156.83.60`) dan diverifikasi live `HTTP 200`.
    - **Tes Regresi & Build Ulang:** `flutter analyze` (0 isu), `otbook_vault_and_security_test.dart` (**24/24 PASS**), backend `pytest` (**21/21 PASS**). Build ulang macOS App (`/Applications/Maktabah Fikih Tahawwulat.app`), DMG (`214M`), dan Android `arm64-v8a` APK (`220M`) selesai dengan sinkronisasi `SHA256SUMS.txt` & website `releases.json`.
+25. **Penyederhanaan Beranda Website Maktabah Menjadi 5 Seksi Fokus (2026-12-13)**
+   - **Menghapus Pengulangan & Bloat di Beranda (`build.py`, `main.css`, `i18n_{id,en,ar}.json`):** Menghapus strip angka `.hero-facts`, seksi 4 kartu Peta Mutalaah, seksi 8 kartu kitab, perbandingan tabel *Maktabah Pro*, dan duplikasi 4 kartu unduhan dari `index.html` (`id/index.html` menyusut dari 44 KB → **25 KB**).
+   - **Struktur 5 Seksi Bersih:** (1) Hero ringkas + 3 sampul utama, (2) Pratinjau Langsung 4 Kertas Reader & Pencarian 56 Kitab, (3) Blok Obsidian *Syarh al-Usus* + tautan ke `syarh-pro.html`, (4) Band Unduh ringkas menuju `unduh.html`, (5) FAQ + Footer.
+   - **Label Jujur di `unduh.html`:** Tombol `built_pending_url` kini memakai `"Lihat Panduan · Rilis Segera"` tanpa ikon unduh menyesatkan. Lolos uji browser `id/index.html?cb=3` dan `id/unduh.html?cb=3` (0 gambar 404, 0 console error, 0 inline style).
 
 ---
 

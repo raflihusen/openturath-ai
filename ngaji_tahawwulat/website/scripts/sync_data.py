@@ -139,10 +139,17 @@ def sync_catalog_and_covers() -> list[dict]:
         if publisher_ar in ("مكتبة التراث المفتوح", "OpenTurath"):
             publisher_ar = ""
 
-        # Public price on website: always official release price for syarh_al_usus (99000 / 149000)
+        # Single source of truth: baca harga langsung dari katalog VPS, tolak harga sentinel tes (< 10.000)
         is_free = bool(b.get("is_free", True))
-        price_idr = 0 if is_free else 99000
-        regular_price_idr = 0 if is_free else 149000
+        raw_price_idr = int(b.get("price_idr") or 0)
+        raw_regular_idr = int(b.get("regular_price_idr") or 0)
+        if not is_free and raw_price_idr < 10000:
+            raise RuntimeError(
+                f"Harga VPS tidak valid/sentinel tes untuk kitab berbayar '{bid}': price_idr={raw_price_idr}. "
+                "Perbaiki harga di SQLite VPS terlebih dahulu sebelum sinkronisasi website."
+            )
+        price_idr = 0 if is_free else raw_price_idr
+        regular_price_idr = 0 if is_free else (raw_regular_idr or raw_price_idr)
 
         book_rec = {
             "id": bid,
