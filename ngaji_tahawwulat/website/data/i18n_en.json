@@ -99,9 +99,9 @@
     "access_paid": "Exclusive edition (one-time in-app purchase)"
   },
   "download": {
-    "kicker": "Download App",
-    "h2": "Choose your platform.",
-    "lede": "Available directly for Android, macOS, Windows, and Linux with zero ads and no account required for free books.",
+    "kicker": "Download",
+    "h2": "Start reading today.",
+    "lede": "Maktabah Tahawwulat is available for phone and computer. Install once and read all core books without an internet connection.",
     "why_220_title": "Includes core books ready for offline reading",
     "why_220_body": "The installer is around 214 to 220 MB because it bundles the encrypted core books and a local search index, letting you read and search offline right after installation.",
     "rec_badge": "Your Device",
@@ -158,6 +158,74 @@
           "Launch the app from your desktop menu."
         ],
         "cmd": "sudo apt install ./Maktabah_Tahawwulat_Linux_x86_64.deb"
+      }
+    },
+    "access_chips": [
+      "Zero ads",
+      "Core books ready offline",
+      "Free with no monthly fees"
+    ],
+    "after_kicker": "After installing",
+    "after_h2": "Your first three steps.",
+    "after_steps": [
+      {
+        "num": "01",
+        "title": "Install the app",
+        "body": "Download the package for your device and follow the quick setup notes above."
+      },
+      {
+        "num": "02",
+        "title": "Start reading right away",
+        "body": "Core books are already included inside the app and open immediately with no sign-in required."
+      },
+      {
+        "num": "03",
+        "title": "Search across books",
+        "body": "Jump through the table of contents or search Arabic phrases across the entire library anytime."
+      }
+    ],
+    "card_steps": {
+      "android": {
+        "req": "Android 8.0 or later (arm64-v8a)",
+        "cta": "Download APK (220 MB)",
+        "meta": "Version {ver} · Official direct APK (220 MB)",
+        "steps": [
+          "Download the APK installer file.",
+          "Allow installing from this source when prompted.",
+          "If Google Play Protect appears, choose Install anyway (Install without scanning).",
+          "Open the app and start reading."
+        ]
+      },
+      "macos": {
+        "req": "macOS 12 Monterey or later (Universal)",
+        "cta": "Download DMG (214 MB)",
+        "meta": "Version {ver} · Official macOS DMG package (214 MB)",
+        "steps": [
+          "Download the DMG file and drag the app into your Applications folder.",
+          "If Gatekeeper appears, open System Settings > Privacy & Security and choose Open Anyway.",
+          "Or run once in Terminal: xattr -cr \"/Applications/Maktabah Tahawwulat.app\".",
+          "Open the app and start reading."
+        ]
+      },
+      "windows": {
+        "req": "Windows 10 / 11 (64-bit)",
+        "cta": "Coming Soon · Windows",
+        "meta": "Version {ver} · Official Windows x64 installer",
+        "steps": [
+          "Download the Setup EXE installer once published.",
+          "If Windows SmartScreen appears, click More info then Run anyway.",
+          "Complete setup and launch from the Start Menu."
+        ]
+      },
+      "linux": {
+        "req": "Ubuntu / Debian / x86_64 Distros",
+        "cta": "Coming Soon · Linux",
+        "meta": "Version {ver} · Official Linux x86_64 (.deb / AppImage / tar.gz)",
+        "steps": [
+          "On Ubuntu or Debian, install the .deb with sudo apt install ./Maktabah_Tahawwulat_Linux_x86_64.deb.",
+          "On other distros, launch the AppImage or extract the tar.gz archive.",
+          "Open the app from your desktop launcher."
+        ]
       }
     }
   },

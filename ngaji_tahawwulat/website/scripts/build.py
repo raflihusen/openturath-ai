@@ -128,67 +128,64 @@ def render_book_card(book: dict, t: dict, lang: str, lazy: bool = True) -> str:
 
 
 def render_download_cards(t: dict, releases: dict) -> str:
-    lang = t["lang"]
     dl = t["download"]
-    ver_lbl = f"v{releases['app_version']}"
+    ver_str = releases["app_version"]
     cards = []
 
     for pid in ("android", "macos", "windows", "linux"):
         p = releases["platforms"][pid]
-        note = p.get(f"note_{lang}") or p["note_id"]
+        c_info = dl["card_steps"][pid]
         status = p.get("status", "pipeline")
         url = (p.get("download_url") or "").strip()
         sha = (p.get("sha256") or "").strip()
 
-        if sha:
-            sha_html = f"""<div class="sha-row">
-  <span class="sha-code" title="{esc(sha)}">{esc(dl['sha_label'])}: {esc(sha[:18])}…{esc(sha[-8:])}</span>
-  <button type="button" class="copy-mini" data-copy="{esc(sha)}" data-copied-label="{esc(dl['copied'])}">{esc(dl['copy_sha'])}</button>
-</div>"""
-        else:
-            sha_html = f"""<div class="sha-row">
-  <span class="sha-code">{esc(dl['status_pipeline'])}</span>
-</div>"""
+        steps_li = "".join(f"<li>{esc(step)}</li>" for step in c_info["steps"])
+        meta_text = c_info["meta"].format(ver=ver_str)
 
         if status == "ready" and url:
-            primary_action = (
-                f'<a class="btn btn-primary" href="{esc(url)}" target="_blank" rel="noopener" '
-                f'data-post-dl-guide="{pid}">{ICONS["download"]}<span>{esc(dl["btn_download_now"])} {esc(p["name"])} ({esc(p["size_label"])})</span></a>'
-                f'<button type="button" class="btn btn-tonal btn-sm" data-open-guide="{pid}">{esc(dl["btn_install_guide"])}</button>'
+            action_html = (
+                f'<a class="btn btn-primary" href="{esc(url)}" download '
+                f'data-post-dl-guide="{pid}">{ICONS["download"]}<span>{esc(c_info["cta"])}</span></a>'
             )
             status_note = ""
         elif status == "built_pending_url":
-            primary_action = (
-                f'<button type="button" class="btn btn-primary" data-open-guide="{pid}"><span>{esc(dl["btn_pending_url"])}</span></button>'
+            action_html = (
+                f'<button type="button" class="btn btn-primary" data-open-guide="{pid}">'
+                f'<span>{esc(dl["btn_install_guide"])} · {esc(p["name"])}</span></button>'
             )
-            status_note = f'<p class="muted-sm">{esc(dl["status_built_ready"])}</p>'
+            status_note = f'<p class="fine-print">{esc(dl["status_built_ready"])}</p>'
         else:
-            primary_action = (
-                f'<button type="button" class="btn btn-outline" data-open-guide="{pid}"><span>{esc(dl["btn_install_guide"])} · {esc(p["name"])}</span></button>'
+            action_html = (
+                f'<button type="button" class="btn btn-outline" data-open-guide="{pid}">'
+                f'<span>{esc(c_info["cta"])}</span></button>'
             )
-            status_note = f'<p class="muted-sm">{esc(dl["btn_pipeline_soon"])}</p>'
+            status_note = f'<p class="fine-print">{esc(dl["status_pipeline"])}</p>'
 
-        cards.append(f"""<article class="plat-card rv" data-platform="{pid}">
+        sha_html = ""
+        if sha:
+            sha_html = (
+                f'<div class="sha-row">'
+                f'<span class="sha-code" title="{esc(sha)}">{esc(dl["sha_label"])}: {esc(sha[:16])}…{esc(sha[-8:])}</span>'
+                f'<button type="button" class="copy-mini" data-copy="{esc(sha)}" data-copied-label="{esc(dl["copied"])}">{esc(dl["copy_sha"])}</button>'
+                f'</div>'
+            )
+
+        cards.append(f"""<article class="plat-card rv" id="{pid}" data-platform="{pid}">
   <div class="plat-head">
     <div class="plat-title-group">
       <div class="plat-icon">{ICONS[pid]}</div>
       <div>
         <h3>{esc(p['name'])}</h3>
-        <span class="muted-sm">{esc(p['arch'])}</span>
+        <span class="muted-sm">{esc(c_info['req'])}</span>
       </div>
     </div>
     <span class="plat-rec-badge">{esc(dl['rec_badge'])}</span>
   </div>
-  <p>{esc(note)}</p>
-  <dl class="plat-specs">
-    <div><dt>{esc(dl['spec_size'])}</dt><dd>{esc(p['size_label'])}</dd></div>
-    <div><dt>{esc(dl['spec_os'])}</dt><dd>{esc(p['min_os'])}</dd></div>
-    <div><dt>{esc(dl['spec_ver'])}</dt><dd>{esc(ver_lbl)}</dd></div>
-    <div><dt>{esc(dl['spec_arch'])}</dt><dd>{esc(p['arch'].split(' ')[0])}</dd></div>
-  </dl>
-  {sha_html}
+  <ul class="plat-steps">{steps_li}</ul>
+  <div class="plat-actions">{action_html}</div>
+  <p class="fine-print">{esc(meta_text)}</p>
   {status_note}
-  <div class="plat-actions">{primary_action}</div>
+  {sha_html}
 </article>""")
 
     return '<div class="plat-grid">' + "\n".join(cards) + "</div>"
@@ -522,8 +519,17 @@ def render_syarh_page(t: dict, books_by_id: dict) -> str:
 
 def render_download_page(t: dict, releases: dict) -> str:
     dl = t["download"]
+    chips_html = "".join(f"<span>{esc(ch)}</span>" for ch in dl["access_chips"])
+    steps_html = "".join(
+        f"""<div class="step-card rv">
+      <div class="step-num">{esc(st['num'])}</div>
+      <h3>{esc(st['title'])}</h3>
+      <p>{esc(st['body'])}</p>
+    </div>"""
+        for st in dl["after_steps"]
+    )
     return f"""
-<section class="sec">
+<section class="sec sec-tight">
   <div class="wrap">
     <div class="sec-head">
       <span class="kicker">{esc(dl['kicker'])}</span>
@@ -531,14 +537,19 @@ def render_download_page(t: dict, releases: dict) -> str:
       <p>{esc(dl['lede'])}</p>
     </div>
 
-    <div class="offline-explain">
-      <div>
-        <strong class="explain-title">{esc(dl['why_220_title'])}</strong>
-        <p>{esc(dl['why_220_body'])}</p>
-      </div>
-    </div>
-
     {render_download_cards(t, releases)}
+
+    <div class="access-strip rv">{chips_html}</div>
+  </div>
+</section>
+
+<section class="sec sec-soft">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <span class="kicker">{esc(dl['after_kicker'])}</span>
+      <h2>{esc(dl['after_h2'])}</h2>
+    </div>
+    <div class="steps-3">{steps_html}</div>
   </div>
 </section>
 """

@@ -16,7 +16,7 @@
   <link rel="alternate" hreflang="ar" href="../ar/unduh.html">
   <link rel="stylesheet" href="../assets/css/fonts.css?v=0a058d3b">
   <link rel="stylesheet" href="../assets/css/tokens.css?v=b9aba88f">
-  <link rel="stylesheet" href="../assets/css/main.css?v=be46f42a">
+  <link rel="stylesheet" href="../assets/css/main.css?v=914b7b22">
 </head>
 <body>
   <div class="scroll-progress" aria-hidden="true"></div>
@@ -53,119 +53,106 @@
 
   <main id="main-content">
     
-<section class="sec">
+<section class="sec sec-tight">
   <div class="wrap">
     <div class="sec-head">
-      <span class="kicker">تحميل التطبيق</span>
-      <h1>اختر جهازك.</h1>
-      <p>متاح مباشرة لأنظمة Android وmacOS وWindows وLinux دون إعلانات ودون إلزام بتسجيل حساب للكتب المجانية.</p>
+      <span class="kicker">تحميل</span>
+      <h1>ابدأ القراءة اليوم.</h1>
+      <p>تطبيق مكتبة التحولات متاح للهاتف والحاسوب. ثبّته مرة واحدة لتقرأ الكتب الأساسية دون اتصال بالإنترنت.</p>
     </div>
 
-    <div class="offline-explain">
-      <div>
-        <strong class="explain-title">يضم الكتب الأساسية للقراءة دون إنترنت</strong>
-        <p>يبلغ حجم الحزمة قرابة 214 إلى 220 ميغابايت لأنها تحتوي على الكتب الأساسية وفهرس البحث المحلي، فتبدأ المطالعة فور التثبيت دون الحاجة للاتصال بالشبكة.</p>
-      </div>
-    </div>
-
-    <div class="plat-grid"><article class="plat-card rv" data-platform="android">
+    <div class="plat-grid"><article class="plat-card rv" id="android" data-platform="android">
   <div class="plat-head">
     <div class="plat-title-group">
       <div class="plat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="16" rx="2.5"/><path d="M10.5 17h3"/></svg></div>
       <div>
         <h3>Android</h3>
-        <span class="muted-sm">arm64-v8a</span>
+        <span class="muted-sm">أندرويد 8.0 فأعلى (arm64-v8a)</span>
       </div>
     </div>
     <span class="plat-rec-badge">جهازك الحالي</span>
   </div>
-  <p>حزمة arm64-v8a خفيفة للهواتف الحديثة، تتضمن حزمة الكتب الكاملة جاهزة للقراءة دون اتصال بالإنترنت.</p>
-  <dl class="plat-specs">
-    <div><dt>الحجم</dt><dd>220 MB</dd></div>
-    <div><dt>النظام</dt><dd>Android 8.0+</dd></div>
-    <div><dt>الإصدار</dt><dd>v1.0.0</dd></div>
-    <div><dt>المعمارية</dt><dd>arm64-v8a</dd></div>
-  </dl>
-  <div class="sha-row">
-  <span class="sha-code" title="c1e6cd19b349d0838974e56503ee3f8ce22f7cd3fe9cac9f3311b417a546d0d0">SHA-256: c1e6cd19b349d08389…a546d0d0</span>
-  <button type="button" class="copy-mini" data-copy="c1e6cd19b349d0838974e56503ee3f8ce22f7cd3fe9cac9f3311b417a546d0d0" data-copied-label="تم النسخ">نسخ</button>
-</div>
-  <p class="muted-sm">حزمة v1.0.0 جاهزة وموثّقة، وسيُربط رابط النشر العام قريبًا.</p>
-  <div class="plat-actions"><button type="button" class="btn btn-primary" data-open-guide="android"><span>عرض دليل التثبيت</span></button></div>
+  <ul class="plat-steps"><li>نزّل ملف التثبيت APK.</li><li>اسمح بالتثبيت من هذا المصدر إن طُلب منك.</li><li>إن ظهر تنبيه Google Play Protect اختر التثبيت على أي حال (Install anyway).</li><li>افتح التطبيق وابدأ المطالعة.</li></ul>
+  <div class="plat-actions"><button type="button" class="btn btn-primary" data-open-guide="android"><span>دليل التثبيت · Android</span></button></div>
+  <p class="fine-print">الإصدار 1.0.0 · ملف APK الرسمي المباشر</p>
+  <p class="fine-print">حزمة v1.0.0 جاهزة وموثّقة، وسيُربط رابط النشر العام قريبًا.</p>
+  <div class="sha-row"><span class="sha-code" title="c1e6cd19b349d0838974e56503ee3f8ce22f7cd3fe9cac9f3311b417a546d0d0">SHA-256: c1e6cd19b349d083…a546d0d0</span><button type="button" class="copy-mini" data-copy="c1e6cd19b349d0838974e56503ee3f8ce22f7cd3fe9cac9f3311b417a546d0d0" data-copied-label="تم النسخ">نسخ</button></div>
 </article>
-<article class="plat-card rv" data-platform="macos">
+<article class="plat-card rv" id="macos" data-platform="macos">
   <div class="plat-head">
     <div class="plat-title-group">
       <div class="plat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 20h8M12 17v3"/></svg></div>
       <div>
         <h3>macOS</h3>
-        <span class="muted-sm">Apple Silicon &amp; Intel (Universal)</span>
+        <span class="muted-sm">macOS 12 فأعلى (Universal)</span>
       </div>
     </div>
     <span class="plat-rec-badge">جهازك الحالي</span>
   </div>
-  <p>حزمة DMG رسمية تضم الكتب الكاملة دون اتصال مع عرض الصفحتين المتقابلتين من اليمين إلى اليسار للشاشات الواسعة.</p>
-  <dl class="plat-specs">
-    <div><dt>الحجم</dt><dd>214 MB</dd></div>
-    <div><dt>النظام</dt><dd>macOS 12 Monterey+</dd></div>
-    <div><dt>الإصدار</dt><dd>v1.0.0</dd></div>
-    <div><dt>المعمارية</dt><dd>Apple</dd></div>
-  </dl>
-  <div class="sha-row">
-  <span class="sha-code" title="15fc219986f0585b3f4215bcc4939a2fa4023971e8f41bd0e578a7d1c50ab722">SHA-256: 15fc219986f0585b3f…c50ab722</span>
-  <button type="button" class="copy-mini" data-copy="15fc219986f0585b3f4215bcc4939a2fa4023971e8f41bd0e578a7d1c50ab722" data-copied-label="تم النسخ">نسخ</button>
-</div>
-  <p class="muted-sm">حزمة v1.0.0 جاهزة وموثّقة، وسيُربط رابط النشر العام قريبًا.</p>
-  <div class="plat-actions"><button type="button" class="btn btn-primary" data-open-guide="macos"><span>عرض دليل التثبيت</span></button></div>
+  <ul class="plat-steps"><li>نزّل ملف DMG ثم اسحب التطبيق إلى مجلد Applications.</li><li>إن ظهر تنبيه Gatekeeper افتح System Settings ثم Privacy &amp; Security واختر Open Anyway.</li><li>أو نفّذ في الطرفية: xattr -cr &quot;/Applications/Maktabah Tahawwulat.app&quot;.</li><li>افتح التطبيق وابدأ القراءة.</li></ul>
+  <div class="plat-actions"><button type="button" class="btn btn-primary" data-open-guide="macos"><span>دليل التثبيت · macOS</span></button></div>
+  <p class="fine-print">الإصدار 1.0.0 · حزمة macOS الرسمية</p>
+  <p class="fine-print">حزمة v1.0.0 جاهزة وموثّقة، وسيُربط رابط النشر العام قريبًا.</p>
+  <div class="sha-row"><span class="sha-code" title="15fc219986f0585b3f4215bcc4939a2fa4023971e8f41bd0e578a7d1c50ab722">SHA-256: 15fc219986f0585b…c50ab722</span><button type="button" class="copy-mini" data-copy="15fc219986f0585b3f4215bcc4939a2fa4023971e8f41bd0e578a7d1c50ab722" data-copied-label="تم النسخ">نسخ</button></div>
 </article>
-<article class="plat-card rv" data-platform="windows">
+<article class="plat-card rv" id="windows" data-platform="windows">
   <div class="plat-head">
     <div class="plat-title-group">
       <div class="plat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="7.5" height="7" rx="1"/><rect x="13" y="4" width="7.5" height="7" rx="1"/><rect x="3.5" y="13" width="7.5" height="7" rx="1"/><rect x="13" y="13" width="7.5" height="7" rx="1"/></svg></div>
       <div>
         <h3>Windows</h3>
-        <span class="muted-sm">Windows x64 (Installer &amp; Portable ZIP)</span>
+        <span class="muted-sm">ويندوز 10 / 11 (64 بت)</span>
       </div>
     </div>
     <span class="plat-rec-badge">جهازك الحالي</span>
   </div>
-  <p>تُجهّز عبر مسار الإصدار الرسمي لنظام ويندوز 64 بت بصيغة مثبّت EXE أو ملف محمول ZIP.</p>
-  <dl class="plat-specs">
-    <div><dt>الحجم</dt><dd>~220 MB</dd></div>
-    <div><dt>النظام</dt><dd>Windows 10 / 11 (64-bit)</dd></div>
-    <div><dt>الإصدار</dt><dd>v1.0.0</dd></div>
-    <div><dt>المعمارية</dt><dd>Windows</dd></div>
-  </dl>
-  <div class="sha-row">
-  <span class="sha-code">بانتظار النشر العام</span>
-</div>
-  <p class="muted-sm">قريبًا</p>
-  <div class="plat-actions"><button type="button" class="btn btn-outline" data-open-guide="windows"><span>دليل التثبيت · Windows</span></button></div>
+  <ul class="plat-steps"><li>نزّل ملف Setup.exe عند إتاحة الرابط.</li><li>إن ظهر تنبيه Windows SmartScreen اضغط More info ثم Run anyway.</li><li>أكمل التثبيت وافتح التطبيق من قائمة البدء.</li></ul>
+  <div class="plat-actions"><button type="button" class="btn btn-outline" data-open-guide="windows"><span>قريبًا · Windows</span></button></div>
+  <p class="fine-print">الإصدار 1.0.0 · مثبّت ويندوز الرسمي</p>
+  <p class="fine-print">بانتظار النشر العام</p>
+  
 </article>
-<article class="plat-card rv" data-platform="linux">
+<article class="plat-card rv" id="linux" data-platform="linux">
   <div class="plat-head">
     <div class="plat-title-group">
       <div class="plat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="m8 10 3 2.5L8 15m5 0h3.5"/></svg></div>
       <div>
         <h3>Linux</h3>
-        <span class="muted-sm">x86_64 (.deb / AppImage / .tar.gz)</span>
+        <span class="muted-sm">أوبونتو / ديبيان / توزيعات x86_64</span>
       </div>
     </div>
     <span class="plat-rec-badge">جهازك الحالي</span>
   </div>
-  <p>تُجهّز عبر مسار الإصدار الرسمي لنظام لينكس 64 بت بصيغ .deb وAppImage وtar.gz.</p>
-  <dl class="plat-specs">
-    <div><dt>الحجم</dt><dd>~215 MB</dd></div>
-    <div><dt>النظام</dt><dd>Ubuntu 22.04+ / Debian / Distro x64</dd></div>
-    <div><dt>الإصدار</dt><dd>v1.0.0</dd></div>
-    <div><dt>المعمارية</dt><dd>x86_64</dd></div>
-  </dl>
-  <div class="sha-row">
-  <span class="sha-code">بانتظار النشر العام</span>
-</div>
-  <p class="muted-sm">قريبًا</p>
-  <div class="plat-actions"><button type="button" class="btn btn-outline" data-open-guide="linux"><span>دليل التثبيت · Linux</span></button></div>
+  <ul class="plat-steps"><li>على أوبونتو أو ديبيان ثبّت حزمة .deb بالأمر: sudo apt install ./Maktabah_Tahawwulat_Linux_x86_64.deb.</li><li>للتوزيعات الأخرى شغّل ملف AppImage أو فكّ ضغط tar.gz.</li><li>افتح التطبيق من قائمة النظام.</li></ul>
+  <div class="plat-actions"><button type="button" class="btn btn-outline" data-open-guide="linux"><span>قريبًا · Linux</span></button></div>
+  <p class="fine-print">الإصدار 1.0.0 · حزمة لينكس الرسمية (.deb / AppImage / tar.gz)</p>
+  <p class="fine-print">بانتظار النشر العام</p>
+  
 </article></div>
+
+    <div class="access-strip rv"><span>دون إعلانات</span><span>الكتب الأساسية جاهزة دون اتصال</span><span>مجاني دون اشتراك شهري</span></div>
+  </div>
+</section>
+
+<section class="sec sec-soft">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <span class="kicker">بعد التثبيت</span>
+      <h2>خطواتك الثلاث الأولى.</h2>
+    </div>
+    <div class="steps-3"><div class="step-card rv">
+      <div class="step-num">01</div>
+      <h3>ثبّت التطبيق</h3>
+      <p>نزّل الحزمة المناسبة لجهازك واتبع خطوات التثبيت الموضحة أعلاه.</p>
+    </div><div class="step-card rv">
+      <div class="step-num">02</div>
+      <h3>ابدأ القراءة فورًا</h3>
+      <p>الكتب الأساسية متوفرة داخل التطبيق وتُفتح مباشرة دون الحاجة إلى تسجيل الدخول.</p>
+    </div><div class="step-card rv">
+      <div class="step-num">03</div>
+      <h3>ابحث في سائر الكتب</h3>
+      <p>تنقّل عبر الفهرس أو ابحث عن أي عبارة عربية في الكتب في أي وقت.</p>
+    </div></div>
   </div>
 </section>
 

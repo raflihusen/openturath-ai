@@ -207,6 +207,12 @@
    - **Perbaikan Kontras:** Menambahkan `.inv .copy-mini` (`background: var(--inv-surface); color: var(--inv-ink)`) untuk kontras Light & Dark mode.
    - **Deploy & Verifikasi:** Dideploy live ke **`https://mft.openturath.id`** dan diverifikasi langsung dengan `capture.py` (`1440×4919`).
 
+37. **Penyelarasan Halaman `unduh.html` Mengikuti UI/UX OpenTurath (2026-12-13)**
+   - **Halaman Unduh (`build.py`, `main.css`, `i18n_{id,en,ar}.json`):** Menghapus kotak penjelasan teknis `why_220_body` dan tabel spesifikasi `<dl>` yang padat, menggantinya dengan tata letak `page_unduh()` khas OpenTurath:
+     - Kisi 2×2 platform (Android, macOS, Windows, Linux) dengan langkah pemasangan langsung di dalam kartu (`<ul class="plat-steps">` — Play Protect, Gatekeeper/Terminal `xattr`, SmartScreen, `.deb`/`AppImage`), tombol aksi jelas, info versi ringkas (`.fine-print`), dan salin SHA-256.
+     - Pita akses `.access-strip` (`Tanpa iklan` · `Kitab inti siap dibaca offline` · `Gratis tanpa biaya bulanan`) serta seksi **Setelah memasang — Tiga langkah pertama** (`.steps-3`: `01 Pasang aplikasi`, `02 Langsung baca kitab`, `03 Cari dan tandai bab`).
+   - **Deploy & Verifikasi:** Dideploy live ke **`https://mft.openturath.id/id/unduh.html`** dan diverifikasi dengan `capture.py` (`1440×2311`).
+
 ---
 
 ## 3. Status Terverifikasi Saat Ini

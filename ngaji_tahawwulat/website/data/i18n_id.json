@@ -99,9 +99,9 @@
     "access_paid": "Edisi khusus (beli sekali di aplikasi)"
   },
   "download": {
-    "kicker": "Unduh Aplikasi",
-    "h2": "Pilih perangkat Anda.",
-    "lede": "Tersedia langsung untuk Android, macOS, Windows, dan Linux tanpa iklan dan tanpa akun wajib untuk kitab gratis.",
+    "kicker": "Unduh",
+    "h2": "Mulai membaca hari ini.",
+    "lede": "Maktabah Tahawwulat tersedia untuk ponsel dan komputer. Pasang sekali, lalu seluruh kitab inti langsung bisa dibaca tanpa internet.",
     "why_220_title": "Sudah memuat kitab inti untuk dibaca offline",
     "why_220_body": "Paket aplikasi berukuran sekitar 214 sampai 220 MB karena sudah menyertakan kitab-kitab inti dan indeks pencarian lokal, sehingga dapat langsung dipakai membaca tanpa koneksi internet.",
     "rec_badge": "Perangkat Anda",
@@ -158,6 +158,74 @@
           "Buka aplikasi dari menu desktop Anda."
         ],
         "cmd": "sudo apt install ./Maktabah_Tahawwulat_Linux_x86_64.deb"
+      }
+    },
+    "access_chips": [
+      "Tanpa iklan",
+      "Kitab inti siap dibaca offline",
+      "Gratis tanpa biaya bulanan"
+    ],
+    "after_kicker": "Setelah memasang",
+    "after_h2": "Tiga langkah pertama.",
+    "after_steps": [
+      {
+        "num": "01",
+        "title": "Pasang aplikasi",
+        "body": "Unduh berkas sesuai perangkat Anda, lalu ikuti langkah singkat pemasangan di atas."
+      },
+      {
+        "num": "02",
+        "title": "Langsung baca kitab",
+        "body": "Semua kitab inti sudah tersedia di dalam aplikasi dan bisa dibuka tanpa harus masuk akun."
+      },
+      {
+        "num": "03",
+        "title": "Cari dan tandai bab",
+        "body": "Gunakan daftar isi atau kolom pencarian untuk menemukan kata Arab di seluruh kitab kapan saja."
+      }
+    ],
+    "card_steps": {
+      "android": {
+        "req": "Android 8.0 ke atas (arm64-v8a)",
+        "cta": "Unduh APK (220 MB)",
+        "meta": "Versi {ver} · APK resmi langsung (220 MB)",
+        "steps": [
+          "Unduh berkas pemasangan APK.",
+          "Izinkan pemasangan dari sumber ini bila diminta.",
+          "Bila muncul peringatan Google Play Protect, pilih Instal tanpa memindai (Install anyway).",
+          "Buka aplikasi untuk langsung membaca kitab."
+        ]
+      },
+      "macos": {
+        "req": "macOS 12 Monterey ke atas (Universal)",
+        "cta": "Unduh DMG (214 MB)",
+        "meta": "Versi {ver} · Berkas pemasangan macOS resmi (214 MB)",
+        "steps": [
+          "Unduh berkas pemasangan DMG lalu seret aplikasi ke folder Applications.",
+          "Jika muncul peringatan Gatekeeper, buka System Settings lalu Privacy & Security dan pilih Open Anyway.",
+          "Atau jalankan sekali di Terminal: xattr -cr \"/Applications/Maktabah Tahawwulat.app\".",
+          "Buka aplikasi dan mulai membaca."
+        ]
+      },
+      "windows": {
+        "req": "Windows 10 / 11 (64-bit)",
+        "cta": "Segera Tersedia · Windows",
+        "meta": "Versi {ver} · Penginstal resmi Windows x64",
+        "steps": [
+          "Unduh berkas pemasangan (Setup.exe) saat tautan tersedia.",
+          "Bila muncul peringatan Windows SmartScreen, klik More info lalu pilih Run anyway.",
+          "Selesaikan pemasangan dan buka aplikasi dari Start Menu."
+        ]
+      },
+      "linux": {
+        "req": "Ubuntu / Debian / Distro x86_64",
+        "cta": "Segera Tersedia · Linux",
+        "meta": "Versi {ver} · Paket resmi Linux (.deb / AppImage / tar.gz)",
+        "steps": [
+          "Untuk Ubuntu atau Debian, pasang berkas .deb dengan sudo apt install ./Maktabah_Tahawwulat_Linux_x86_64.deb.",
+          "Untuk distro lain, jalankan berkas AppImage atau ekstrak arsip tar.gz.",
+          "Buka aplikasi dari menu desktop Anda."
+        ]
       }
     }
   },
