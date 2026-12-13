@@ -167,6 +167,15 @@
    - **Peningkatan Ketajaman Screenshot (`assets/screenshots/*.webp`):** Mengonversi ulang seluruh 4 screenshot ke **WebP Lossless (`lossless=True`, `quality=100`)** untuk menghilangkan blur akibat subsampling warna lossy YUV 4:2:0 pada teks Arab kecil, sekaligus menjaga skala tampilan di bawah ukuran asli `934×749`.
    - **Verifikasi:** `build.py` (15 halaman strict CSP bersih), `antislop-pixel` `render.py` (`1440×900`, `390×844`, dan `ar` RTL seluruhnya `zoom check: clean`).
 
+30. **Koreografi Animasi Scroll Berurut & Immersive End-to-End (2026-12-13)**
+   - **Indikator Progres & Hero (`build.py`, `main.css`, `app.js`):**
+     - Menambahkan bilah garis progres baca ultra-tipis `.scroll-progress` di puncak viewport (`scaleX(var(--scroll-p))` 60fps berbasis `requestAnimationFrame`, otomatis menyesuaikan arah RTL).
+     - Memasang urutan masuk Hero bertahap (`h1` -> `.hero-lede` -> `.cta-row` dengan jeda `0ms`, `90ms`, `180ms`) serta kedalaman paralaks *scroll-scrubbed* `--hero-p` pada panggung 3 kitab fisik (`.stage-arch` dan 3 sampul bergerak melengkung & terangkat saat halaman digulir tanpa mengganggu LCP maupun hover `.book-frame`).
+   - **Batch Sequential Reveal & Kedalaman Antar-Seksi (`app.js`, `main.css`):**
+     - Mengupgrade `IntersectionObserver` menjadi *batched sequential stagger* (`--rv-delay` `85ms` per elemen berurutan dalam viewport, lengkap dengan *catch-up guard* untuk lompatan `#hash` / scroll cepat agar tidak ada elemen yang tersangkut tidak terlihat) dengan transisi GPU (`translate3d` + `scale` + `filter: blur(4px -> 0)`).
+     - Menambahkan `--sec-p` *scroll-scrubbed depth* pada galeri 2×2 tangkapan layar `#tampilan` (efek fokus gambar + offset vertikal halus berlawanan antar-kolom) serta efek mengambang pada sampul *Syarh al-Usus*, dan penutup sekuensial hingga `footer` serta dukungan penuh `prefers-reduced-motion: reduce`.
+   - **Verifikasi:** `build.py` membangun ulang 15 halaman bersih, lalu uji gulir bertahap di browser (`1440×900` ID & AR RTL serta mobile `390×844`) memverifikasi `--scroll-p` `0 -> 1`, `--hero-p` `0 -> 1`, `--sec-p` `0 -> 1`, `27/27` elemen `.rv` berakhir dengan kelas `.in`, `0` console error, dan `0` overflow horizontal.
+
 ---
 
 ## 3. Status Terverifikasi Saat Ini
@@ -182,7 +191,7 @@
   - `SHA256SUMS.txt`
 - **Aplikasi macOS Terpasang:** `/Applications/Maktabah Fikih Tahawwulat.app` sudah diperbarui (`268.8 MB`).
 - **Website Khusus Maktabah (`ngaji_tahawwulat/website/site/` — 2026-12-13):**
-  - 15 halaman statis (`id/`, `en/`, `ar/` × 5 halaman) siap deploy (subdomain menunggu keputusan pengguna): header bersih tanpa nav `Beranda`, Hero klasik 3 kitab (`stage-arch`), 3 Pilar Editorial (`01/02/03`), galeri 2×2 tangkapan layar asli **WebP Lossless** (`app_reader`, `app_search`, `app_home`, `app_library`), sorotan *Syarh al-Usus* adaptif Light/Dark, pita Unduh, dan FAQ 3 butir; seluruh `render.py` zoom check (`desktop`, `mobile`, `ar RTL`) terverifikasi bersih.
+  - 15 halaman statis (`id/`, `en/`, `ar/` × 5 halaman) siap deploy (subdomain menunggu keputusan pengguna): header bersih tanpa nav `Beranda`, Hero klasik 3 kitab dengan paralaks scroll `--hero-p`, 3 Pilar Editorial (`01/02/03`), galeri 2×2 tangkapan layar asli **WebP Lossless** (`app_reader`, `app_search`, `app_home`, `app_library`) beranimasi sekuensial + kedalaman `--sec-p`, bilah `.scroll-progress` atas, sorotan *Syarh al-Usus* adaptif Light/Dark, pita Unduh, FAQ 3 butir, serta penutup footer bertahap; terverifikasi browser ID, AR RTL, dan mobile `390px` (`27/27` `.rv.in`, `0` error, `0` overflow).
 - **Video Promosi Maktabah (`ngaji_tahawwulat/promo_video/maktabah_promo_9x16.mp4` — 2026-12-12):**
   - Video vertikal `9:16` (`1080×1920`, `20.0s`, `30 fps`, `H.264 yuv420p`, `AAC -16 LUFS`, `3,87 MB`) + pratinjau interaktif `promo.html` siap unggah ke TikTok, Instagram Reels, YouTube Shorts, dan Status WhatsApp.
 

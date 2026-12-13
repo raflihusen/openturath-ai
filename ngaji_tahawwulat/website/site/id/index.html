@@ -16,10 +16,11 @@
   <link rel="alternate" hreflang="ar" href="../ar/index.html">
   <link rel="stylesheet" href="../assets/css/fonts.css?v=0a058d3b">
   <link rel="stylesheet" href="../assets/css/tokens.css?v=f32232ab">
-  <link rel="stylesheet" href="../assets/css/main.css?v=846579c6">
+  <link rel="stylesheet" href="../assets/css/main.css?v=3ccb72fc">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Maktabah Fikih Tahawwulat", "operatingSystem": "Android, macOS, Windows, Linux", "applicationCategory": "ReferenceApplication", "description": "Aplikasi baca dan pencarian kitab-kitab Fikih Tahawwulat karya al-Habib Abu Bakr al-Adni bin Ali al-Masyhur. Siap dibaca tanpa internet, tersedia untuk Android, macOS, Windows, dan Linux.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "IDR"}}</script>
 </head>
 <body>
+  <div class="scroll-progress" aria-hidden="true"></div>
   <a class="skip-link" href="#main-content">Langsung ke isi utama</a>
 
   <header class="site-header">
@@ -53,12 +54,12 @@
 
   <main id="main-content">
     
-<section class="hero">
+<section class="hero" data-parallax-hero>
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <h1>Khazanah Fikih Tahawwulat dalam satu ruang baca.</h1>
-      <p class="hero-lede">Baca naskah Arab dengan Fahrasah terstruktur dan telusuri frasa lintas kitab tanpa internet. Kitab dasar tersedia langsung setelah terpasang, dan kitab baru dapat diunduh kapan saja dari dalam aplikasi.</p>
-      <div class="cta-row">
+      <h1 class="hero-enter" data-step="0">Khazanah Fikih Tahawwulat dalam satu ruang baca.</h1>
+      <p class="hero-lede hero-enter" data-step="1">Baca naskah Arab dengan Fahrasah terstruktur dan telusuri frasa lintas kitab tanpa internet. Kitab dasar tersedia langsung setelah terpasang, dan kitab baru dapat diunduh kapan saja dari dalam aplikasi.</p>
+      <div class="cta-row hero-enter" data-step="2">
         <a class="btn btn-primary" href="unduh.html" data-os-hero-cta><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M4.5 19.5h15"/></svg><span data-os-hero-label>Unduh Aplikasi</span></a>
         <a class="btn btn-outline" href="katalog.html">Lihat Katalog</a>
       </div>
@@ -109,14 +110,14 @@
   </div>
 </section>
 
-<section class="sec" id="tampilan">
+<section class="sec" id="tampilan" data-parallax-sec>
   <div class="wrap">
-    <div class="sec-head-split rv">
-      <div>
+    <div class="sec-head-split">
+      <div class="rv">
         <span class="kicker">Tampilan Aplikasi</span>
         <h2>Membaca dan meneliti kitab langsung di layar.</h2>
       </div>
-      <p>Setiap antarmuka menjaga naskah Arab, daftar isi, dan hasil pencarian tetap jernih tanpa gangguan.</p>
+      <p class="rv">Setiap antarmuka menjaga naskah Arab, daftar isi, dan hasil pencarian tetap jernih tanpa gangguan.</p>
     </div>
     <div class="shots-grid-2"><article class="shot-card rv">
         <div class="shot-visual">
@@ -154,21 +155,21 @@
   </div>
 </section>
 
-<section class="sec">
+<section class="sec" data-parallax-sec>
   <div class="inv-wrap">
-    <div class="inv">
+    <div class="inv rv">
       <div class="syarh-grid">
-        <div class="syarh-cover-panel">
+        <div class="syarh-cover-panel rv">
           <div class="syarh-book-frame">
             <img src="../assets/covers/syarh_al_usus.webp" alt="Syarh al-Usus wa al-Munthalaqat." width="560" height="791" loading="lazy" decoding="async">
           </div>
           <button type="button" class="btn btn-inv-outline btn-sm" data-book-id="syarh_al_usus">Lihat Daftar Isi</button>
         </div>
         <div>
-          <span class="kicker">Edisi Khusus</span>
-          <h2>Syarh al-Usus wa al-Munthalaqat.</h2>
-          <p class="syarh-lede">Naskah syarah lengkap atas kitab induk Al-Usus wa al-Munthalaqat untuk mutalaah pribadi maupun rujukan majelis. Dibeli sekali di dalam aplikasi untuk akses permanen hingga 3 perangkat.</p><p class="syarh-home-note">Seluruh kitab dasar tetap gratis dan dapat dibaca tanpa batas.</p>
-          <div class="cta-row">
+          <span class="kicker rv">Edisi Khusus</span>
+          <h2 class="rv">Syarh al-Usus wa al-Munthalaqat.</h2>
+          <p class="syarh-lede rv">Naskah syarah lengkap atas kitab induk Al-Usus wa al-Munthalaqat untuk mutalaah pribadi maupun rujukan majelis. Dibeli sekali di dalam aplikasi untuk akses permanen hingga 3 perangkat.</p><div class="rv"><p class="syarh-home-note">Seluruh kitab dasar tetap gratis dan dapat dibaca tanpa batas.</p></div>
+          <div class="cta-row rv">
             <a class="btn btn-inv" href="unduh.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M4.5 19.5h15"/></svg><span>Unduh Aplikasi</span></a>
             <a class="btn btn-inv-outline" href="syarh-pro.html">Tentang Syarh &amp; Maktabah Pro</a>
           </div>
@@ -180,13 +181,13 @@
 
 <section class="sec sec-soft" id="unduh">
   <div class="wrap">
-    <div class="sec-head-split sec-head-flush rv">
-      <div>
+    <div class="sec-head-split sec-head-flush">
+      <div class="rv">
         <span class="kicker">Unduh Aplikasi</span>
         <h2>Tersedia untuk ponsel dan desktop.</h2>
         <p>Pasang di Android, macOS, Windows, atau Linux. Seluruh kitab dasar dapat langsung dibaca tanpa koneksi internet.</p>
       </div>
-      <a class="btn btn-primary" href="unduh.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M4.5 19.5h15"/></svg><span>Pilih Perangkat &amp; Unduh</span></a>
+      <a class="btn btn-primary rv" href="unduh.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M4.5 19.5h15"/></svg><span>Pilih Perangkat &amp; Unduh</span></a>
     </div>
   </div>
 </section>
@@ -198,13 +199,13 @@
       <h2>Hal-hal yang sering ditanyakan.</h2>
       <p class="faq-lede">Ringkasan mengenai akses offline, Syarh al-Usus, dan ekosistem OpenTurath.</p>
     </div>
-    <div class="faq-list rv"><details class="faq-item">
+    <div class="faq-list"><details class="faq-item rv">
   <summary><span>Apakah kitab bisa dibaca tanpa koneksi internet?</span><span class="faq-plus" aria-hidden="true">+</span></summary>
   <div class="faq-body"><p>Ya. Kitab-kitab inti sudah tertanam di dalam aplikasi sehingga langsung bisa dibaca dan dicari tanpa internet. Kitab tambahan yang terbit belakangan cukup diunduh sekali di dalam aplikasi agar tersimpan offline.</p></div>
-</details><details class="faq-item">
+</details><details class="faq-item rv">
   <summary><span>Apa bedanya Maktabah Fikih Tahawwulat dengan OpenTurath AI?</span><span class="faq-plus" aria-hidden="true">+</span></summary>
   <div class="faq-body"><p>Maktabah Fikih Tahawwulat adalah aplikasi perpustakaan kitab digital murni tanpa AI, berfokus pada membaca naskah asli, Fahrasah, dan pencarian teks persis. OpenTurath AI adalah aplikasi terpisah untuk tanya-jawab ilmiah.</p></div>
-</details><details class="faq-item">
+</details><details class="faq-item rv">
   <summary><span>Apakah wajib membuat akun untuk membaca kitab gratis?</span><span class="faq-plus" aria-hidden="true">+</span></summary>
   <div class="faq-body"><p>Tidak wajib. Anda dapat membaca kitab gratis tanpa masuk akun. Akun email hanya diperlukan bila Anda ingin menyinkronkan penanda halaman dan catatan atau membeli edisi khusus.</p></div>
 </details></div>
@@ -216,7 +217,7 @@
   <footer class="site-footer">
     <div class="wrap">
       <div class="footer-grid">
-        <div class="footer-brand">
+        <div class="footer-brand rv">
           <a class="brand brand-flush" href="index.html">
             <span class="brand-mark"><svg viewBox="0 0 128 128" aria-hidden="true">
   <path d="M 64.0 10.0 L 30.0 30.0 C 20.5 35.8 17.0 43.8 17.0 56.0 L 17.0 108.0 L 25.0 108.0 L 25.0 56.0 C 25.0 46.8 27.5 41.0 34.5 36.8 L 64.0 19.5 L 93.5 36.8 C 100.5 41.0 103.0 46.8 103.0 56.0 L 103.0 108.0 L 111.0 108.0 L 111.0 56.0 C 111.0 43.8 107.5 35.8 98.0 30.0 Z"/>
@@ -230,14 +231,14 @@
           <p>Aplikasi perpustakaan digital offline untuk membaca dan menelusuri khazanah kitab Fikih Tahawwulat. Bagian dari keluarga ekosistem OpenTurath.</p>
         </div>
 
-        <nav class="footer-col" aria-label="Halaman">
+        <nav class="footer-col rv" aria-label="Halaman">
           <h4>Halaman</h4>
           <ul>
             <li><a href="index.html">Beranda</a></li><li><a href="katalog.html">Katalog</a></li><li><a href="syarh-pro.html">Syarh &amp; Pro</a></li><li><a href="unduh.html">Unduh</a></li><li><a href="legal.html">Bantuan &amp; Legal</a></li>
           </ul>
         </nav>
 
-        <div class="footer-col">
+        <div class="footer-col rv">
           <h4>Bantuan &amp; Ekosistem</h4>
           <ul>
             <li><a href="mailto:support@openturath.id"><bdi class="ltr">support@openturath.id</bdi></a></li>
@@ -247,7 +248,7 @@
         </div>
       </div>
 
-      <div class="footer-bar">
+      <div class="footer-bar rv">
         <span>© Maktabah Fikih Tahawwulat · OpenTurath</span>
         <div class="lang-switch" role="navigation" aria-label="Pilihan bahasa"><a href="../id/index.html" hreflang="id" aria-current="true">ID</a><a href="../en/index.html" hreflang="en">EN</a><a href="../ar/index.html" hreflang="ar">عربي</a></div>
       </div>
@@ -281,6 +282,6 @@
   </div>
 
   <script id="maktabah-i18n" type="application/json">{"lang":"id","dir":"ltr","catalog":{"page_prefix":"Hal.","count_tpl":"Menampilkan {shown} dari {total} kitab","pages_unit":"hal.","toc_unit":"bab","drawer_kicker":"Detail & Fahrasah","drawer_toc_heading":"Daftar Isi (Fahrasah)","drawer_toc_search_label":"Saring bab di dalam kitab ini","drawer_toc_placeholder":"Cari nama bab…","drawer_loading":"Memuat daftar isi…","drawer_toc_empty":"Tidak ada bab yang cocok.","drawer_toc_error":"Gagal memuat daftar isi. Muat ulang halaman untuk mencoba kembali.","drawer_cta_download":"Baca di Aplikasi","meta_author":"Pengarang","meta_editor":"Muhaqqiq / Pengolah","meta_publisher":"Penerbit","meta_series":"Seri","meta_pages":"Jumlah Halaman","meta_access":"Ketersediaan","access_bundled":"Gratis, siap baca offline di aplikasi","access_ota":"Gratis, unduh langsung di dalam aplikasi","access_paid":"Edisi khusus (beli sekali di aplikasi)"},"download":{"btn_download_now":"Unduh","modal_title_prefix":"Panduan Pemasangan","modal_subtitle":"Pada pemasangan pertama di luar toko aplikasi, sistem operasi mungkin meminta konfirmasi keamanan standar.","modal_copy_cmd":"Salin perintah","copied":"Tersalin","guides":{"android":{"title":"Android","steps":["Buka berkas APK yang telah diunduh dari folder Unduhan.","Jika muncul peringatan sumber tidak dikenal, izinkan pemasangan dari browser atau pengelola berkas Anda.","Tekan Pasang lalu buka aplikasi untuk mulai membaca."]},"macos":{"title":"macOS","steps":["Buka berkas DMG lalu seret Maktabah Fikih Tahawwulat ke folder Applications.","Jika macOS menahan pembukaan pertama, buka Terminal lalu jalankan perintah di bawah ini sekali saja.","Buka aplikasi dari folder Applications."],"cmd":"xattr -cr \"/Applications/Maktabah Fikih Tahawwulat.app\""},"windows":{"title":"Windows 10 / 11","steps":["Unduh berkas Setup EXE atau arsip Portable ZIP.","Jika muncul jendela Windows SmartScreen, klik More info lalu pilih Run anyway.","Selesaikan pemasangan dan buka aplikasi dari Start Menu."]},"linux":{"title":"Linux x86_64","steps":["Untuk Ubuntu atau Debian, pasang berkas .deb melalui perintah di bawah.","Untuk distro lain, jalankan berkas AppImage atau ekstrak tar.gz.","Buka aplikasi dari menu desktop Anda."],"cmd":"sudo apt install ./Maktabah_Tahawwulat_Linux_x86_64.deb"}}},"close_label":"Tutup"}</script>
-  <script src="../assets/js/app.js?v=33f66c7e" defer></script>
+  <script src="../assets/js/app.js?v=048f94c7" defer></script>
 </body>
 </html>

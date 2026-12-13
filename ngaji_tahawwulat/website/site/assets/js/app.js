@@ -120,23 +120,89 @@
   }
 
   // --------------------------------------------------------------------------
-  // 3. Subtle Non-Blocking Editorial Reveal (Below the Fold Only)
+  // 3. Sequential Scroll Reveal & 60fps Immersive Scroll-Scrub Choreography
   // --------------------------------------------------------------------------
-  const reveals = document.querySelectorAll(".rv");
+  const reveals = Array.from(document.querySelectorAll(".rv"));
   if (reveals.length && !reducedMotion() && "IntersectionObserver" in window) {
     document.body.classList.add("js-ready");
+
+    const pendingReveals = new Set(reveals);
     const io = new IntersectionObserver(
       (entries) => {
-        entries.forEach((en) => {
-          if (en.isIntersecting) {
-            en.target.classList.add("in");
-            io.unobserve(en.target);
-          }
+        const entering = entries
+          .filter((en) => en.isIntersecting)
+          .map((en) => en.target)
+          .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+
+        entering.forEach((el, idx) => {
+          const delayMs = Math.min(idx * 85, 340);
+          el.style.setProperty("--rv-delay", `${delayMs}ms`);
+          el.classList.add("in");
+          pendingReveals.delete(el);
+          io.unobserve(el);
+          setTimeout(() => {
+            el.style.removeProperty("--rv-delay");
+          }, delayMs + 680);
         });
       },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.04 }
+      { rootMargin: "0px 0px -6% 0px", threshold: 0.04 }
     );
     reveals.forEach((el) => io.observe(el));
+
+    // Continuous 60fps scroll-linked progress hairline & subtle multi-plane depth
+    const heroEl = document.querySelector("[data-parallax-hero]");
+    const secEls = Array.from(document.querySelectorAll("[data-parallax-sec]"));
+    let scrollRaf = 0;
+
+    function updateScrollMotion() {
+      scrollRaf = 0;
+      const vh = window.innerHeight || 900;
+      const docMax = Math.max(1, document.documentElement.scrollHeight - vh);
+      const sy = window.scrollY || window.pageYOffset || 0;
+      const globalP = Math.max(0, Math.min(1, sy / docMax));
+      root.style.setProperty("--scroll-p", globalP.toFixed(4));
+
+      // Catch-up guard: never leave elements above/in viewport stuck invisible after fast flings or #hash jumps
+      if (pendingReveals.size) {
+        let catchIdx = 0;
+        pendingReveals.forEach((el) => {
+          const r = el.getBoundingClientRect();
+          if (r.top < vh * 0.94) {
+            const delayMs = r.bottom < 0 ? 0 : Math.min(catchIdx++ * 70, 280);
+            el.style.setProperty("--rv-delay", `${delayMs}ms`);
+            el.classList.add("in");
+            pendingReveals.delete(el);
+            io.unobserve(el);
+            setTimeout(() => el.style.removeProperty("--rv-delay"), delayMs + 680);
+          }
+        });
+      }
+
+      if (heroEl) {
+        const heroSpan = Math.max(320, heroEl.offsetHeight * 0.9);
+        const heroP = Math.max(0, Math.min(1, sy / heroSpan));
+        heroEl.style.setProperty("--hero-p", heroP.toFixed(4));
+      }
+
+      for (let i = 0; i < secEls.length; i++) {
+        const sec = secEls[i];
+        const rect = sec.getBoundingClientRect();
+        const total = vh + rect.height;
+        const p = total > 0 ? (vh - rect.top) / total : 0.5;
+        const clamped = Math.max(0, Math.min(1, p));
+        sec.style.setProperty("--sec-p", clamped.toFixed(4));
+      }
+    }
+
+    function scheduleScrollMotion() {
+      if (!scrollRaf) {
+        scrollRaf = requestAnimationFrame(updateScrollMotion);
+      }
+    }
+
+    updateScrollMotion();
+    window.addEventListener("scroll", scheduleScrollMotion, { passive: true });
+    window.addEventListener("resize", scheduleScrollMotion, { passive: true });
   } else {
     reveals.forEach((el) => el.classList.add("in"));
   }

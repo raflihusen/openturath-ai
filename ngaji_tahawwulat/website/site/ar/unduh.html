@@ -16,9 +16,10 @@
   <link rel="alternate" hreflang="ar" href="../ar/unduh.html">
   <link rel="stylesheet" href="../assets/css/fonts.css?v=0a058d3b">
   <link rel="stylesheet" href="../assets/css/tokens.css?v=f32232ab">
-  <link rel="stylesheet" href="../assets/css/main.css?v=846579c6">
+  <link rel="stylesheet" href="../assets/css/main.css?v=3ccb72fc">
 </head>
 <body>
+  <div class="scroll-progress" aria-hidden="true"></div>
   <a class="skip-link" href="#main-content">الانتقال إلى المحتوى الرئيسي</a>
 
   <header class="site-header">
@@ -173,7 +174,7 @@
   <footer class="site-footer">
     <div class="wrap">
       <div class="footer-grid">
-        <div class="footer-brand">
+        <div class="footer-brand rv">
           <a class="brand brand-flush" href="index.html">
             <span class="brand-mark"><svg viewBox="0 0 128 128" aria-hidden="true">
   <path d="M 64.0 10.0 L 30.0 30.0 C 20.5 35.8 17.0 43.8 17.0 56.0 L 17.0 108.0 L 25.0 108.0 L 25.0 56.0 C 25.0 46.8 27.5 41.0 34.5 36.8 L 64.0 19.5 L 93.5 36.8 C 100.5 41.0 103.0 46.8 103.0 56.0 L 103.0 108.0 L 111.0 108.0 L 111.0 56.0 C 111.0 43.8 107.5 35.8 98.0 30.0 Z"/>
@@ -187,14 +188,14 @@
           <p>تطبيق مكتبة رقمية مستقل لقراءة والبحث في مؤلفات فقه التحولات دون اتصال. جزء من منظومة OpenTurath.</p>
         </div>
 
-        <nav class="footer-col" aria-label="الصفحات">
+        <nav class="footer-col rv" aria-label="الصفحات">
           <h4>الصفحات</h4>
           <ul>
             <li><a href="index.html">الرئيسية</a></li><li><a href="katalog.html">الكتب</a></li><li><a href="syarh-pro.html">الشرح والنسخة الاحترافية</a></li><li><a href="unduh.html">التحميل</a></li><li><a href="legal.html">المساعدة والسياسات</a></li>
           </ul>
         </nav>
 
-        <div class="footer-col">
+        <div class="footer-col rv">
           <h4>الدعم والمنظومة</h4>
           <ul>
             <li><a href="mailto:support@openturath.id"><bdi class="ltr">support@openturath.id</bdi></a></li>
@@ -204,7 +205,7 @@
         </div>
       </div>
 
-      <div class="footer-bar">
+      <div class="footer-bar rv">
         <span>© مكتبة فقه التحولات · OpenTurath</span>
         <div class="lang-switch" role="navigation" aria-label="تبديل اللغة"><a href="../id/unduh.html" hreflang="id">ID</a><a href="../en/unduh.html" hreflang="en">EN</a><a href="../ar/unduh.html" hreflang="ar" aria-current="true">عربي</a></div>
       </div>
@@ -238,6 +239,6 @@
   </div>
 
   <script id="maktabah-i18n" type="application/json">{"lang":"ar","dir":"rtl","catalog":{"page_prefix":"ص","count_tpl":"عرض {shown} من أصل {total} كتابًا","pages_unit":"ص","toc_unit":"بابًا","drawer_kicker":"بيانات الكتاب وفهرسه","drawer_toc_heading":"فهرس الموضوعات","drawer_toc_search_label":"تصفية أبواب هذا الكتاب","drawer_toc_placeholder":"ابحث داخل الفهرس…","drawer_loading":"جارٍ تحميل الفهرس…","drawer_toc_empty":"لا يوجد عنوان يطابق هذا البحث.","drawer_toc_error":"تعذّر تحميل ملف الفهرس. أعد تحميل الصفحة للمحاولة مجددًا.","drawer_cta_download":"اقرأ داخل التطبيق","meta_author":"المؤلف","meta_editor":"المحقق / العناية","meta_publisher":"الناشر","meta_series":"السلسلة","meta_pages":"عدد الصفحات","meta_access":"الإتاحة","access_bundled":"مجاني، مدمج دون اتصال","access_ota":"مجاني، يُنزَّل داخل التطبيق","access_paid":"طبعة حصرية (اقتناء لمرة واحدة داخل التطبيق)"},"download":{"btn_download_now":"تحميل","modal_title_prefix":"دليل التثبيت","modal_subtitle":"عند التشغيل الأول خارج متاجر التطبيقات، قد يعرض نظام التشغيل تنبيه أمان اعتياديًا.","modal_copy_cmd":"نسخ الأمر","copied":"تم النسخ","guides":{"android":{"title":"أندرويد","steps":["افتح ملف APK بعد تنزيله من مجلد التنزيلات.","إذا طلب النظام إذن التثبيت من مصادر خارجية، فعّل الإذن للمتصفح أو مدير الملفات.","اضغط تثبيت ثم افتح التطبيق للبدء."]},"macos":{"title":"ماك","steps":["افتح ملف DMG واسحب التطبيق إلى مجلد Applications.","إذا أوقف Gatekeeper التشغيل الأول، نفّذ الأمر أدناه مرة واحدة في Terminal.","افتح التطبيق من مجلد Applications."],"cmd":"xattr -cr \"/Applications/Maktabah Fikih Tahawwulat.app\""},"windows":{"title":"ويندوز 10 و11","steps":["نزّل ملف التثبيت Setup EXE أو الحزمة المحمولة ZIP.","إذا ظهر تنبيه Windows SmartScreen، اضغط More info ثم Run anyway.","أكمل التثبيت وشغّل التطبيق من قائمة ابدأ."]},"linux":{"title":"لينكس x86_64","steps":["لأنظمة Ubuntu وDebian ثبّت ملف .deb بالأمر أدناه.","للتوزيعات الأخرى استخدم AppImage أو فك ضغط tar.gz.","افتح التطبيق من قائمة التطبيقات."],"cmd":"sudo apt install ./Maktabah_Tahawwulat_Linux_x86_64.deb"}}},"close_label":"إغلاق"}</script>
-  <script src="../assets/js/app.js?v=33f66c7e" defer></script>
+  <script src="../assets/js/app.js?v=048f94c7" defer></script>
 </body>
 </html>

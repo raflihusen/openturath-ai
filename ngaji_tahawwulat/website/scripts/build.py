@@ -257,21 +257,21 @@ def render_syarh_and_pro_block(t: dict, books_by_id: dict, standalone: bool = Fa
 
     secondary_cta = "" if standalone else f'<a class="btn btn-inv-outline" href="syarh-pro.html">{esc(s["cta_more"])}</a>'
 
-    return f"""<section class="sec">
+    return f"""<section class="sec" data-parallax-sec>
   <div class="inv-wrap">
-    <div class="inv">
+    <div class="inv rv">
       <div class="syarh-grid">
-        <div class="syarh-cover-panel">
+        <div class="syarh-cover-panel rv">
           <div class="syarh-book-frame">
             <img src="{cov_src}" alt="{esc(s['h2'])}" width="{cov_w}" height="{cov_h}"{img_attr}>
           </div>
           <button type="button" class="btn btn-inv-outline btn-sm" data-book-id="syarh_al_usus">{esc(s['cta_toc'])}</button>
         </div>
         <div>
-          <span class="kicker">{esc(s['kicker'])}</span>
-          <{title_tag}>{esc(s['h2'])}</{title_tag}>
-          <p class="syarh-lede">{esc(s['lede'])}</p>{detail_block}
-          <div class="cta-row">
+          <span class="kicker rv">{esc(s['kicker'])}</span>
+          <{title_tag} class="rv">{esc(s['h2'])}</{title_tag}>
+          <p class="syarh-lede rv">{esc(s['lede'])}</p><div class="rv">{detail_block}</div>
+          <div class="cta-row rv">
             <a class="btn btn-inv" href="unduh.html">{ICONS['download']}<span>{esc(s['cta_download'])}</span></a>
             {secondary_cta}
           </div>
@@ -321,7 +321,7 @@ def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -
     )
 
     faq_items = "".join(
-        f"""<details class="faq-item">
+        f"""<details class="faq-item rv">
   <summary><span>{esc(item['q'])}</span><span class="faq-plus" aria-hidden="true">+</span></summary>
   <div class="faq-body"><p>{esc(item['a'])}</p></div>
 </details>"""
@@ -329,12 +329,12 @@ def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -
     )
 
     return f"""
-<section class="hero">
+<section class="hero" data-parallax-hero>
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <h1>{esc(h['h1'])}</h1>
-      <p class="hero-lede">{esc(h['lede'])}</p>
-      <div class="cta-row">
+      <h1 class="hero-enter" data-step="0">{esc(h['h1'])}</h1>
+      <p class="hero-lede hero-enter" data-step="1">{esc(h['lede'])}</p>
+      <div class="cta-row hero-enter" data-step="2">
         <a class="btn btn-primary" href="unduh.html" data-os-hero-cta>{ICONS['download']}<span data-os-hero-label>{esc(h['cta_primary_default'])}</span></a>
         <a class="btn btn-outline" href="katalog.html">{esc(h['cta_secondary'])}</a>
       </div>
@@ -373,14 +373,14 @@ def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -
   </div>
 </section>
 
-<section class="sec" id="tampilan">
+<section class="sec" id="tampilan" data-parallax-sec>
   <div class="wrap">
-    <div class="sec-head-split rv">
-      <div>
+    <div class="sec-head-split">
+      <div class="rv">
         <span class="kicker">{esc(sc['kicker'])}</span>
         <h2>{esc(sc['h2'])}</h2>
       </div>
-      <p>{esc(sc['lede'])}</p>
+      <p class="rv">{esc(sc['lede'])}</p>
     </div>
     <div class="shots-grid-2">{shots_html}</div>
   </div>
@@ -390,13 +390,13 @@ def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -
 
 <section class="sec sec-soft" id="unduh">
   <div class="wrap">
-    <div class="sec-head-split sec-head-flush rv">
-      <div>
+    <div class="sec-head-split sec-head-flush">
+      <div class="rv">
         <span class="kicker">{esc(t['download']['kicker'])}</span>
         <h2>{esc(t['download']['home_band_title'])}</h2>
         <p>{esc(t['download']['home_band_body'])}</p>
       </div>
-      <a class="btn btn-primary" href="unduh.html">{ICONS['download']}<span>{esc(t['download']['home_band_cta'])}</span></a>
+      <a class="btn btn-primary rv" href="unduh.html">{ICONS['download']}<span>{esc(t['download']['home_band_cta'])}</span></a>
     </div>
   </div>
 </section>
@@ -408,7 +408,7 @@ def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -
       <h2>{esc(faq['h2'])}</h2>
       <p class="faq-lede">{esc(faq['lede'])}</p>
     </div>
-    <div class="faq-list rv">{faq_items}</div>
+    <div class="faq-list">{faq_items}</div>
   </div>
 </section>
 """
@@ -667,6 +667,7 @@ def render_shell(t: dict, page_file: str, page_key: str, body_html: str) -> str:
   <link rel="stylesheet" href="../assets/css/main.css?v={asset_ver('css/main.css')}">{json_ld}
 </head>
 <body>
+  <div class="scroll-progress" aria-hidden="true"></div>
   <a class="skip-link" href="#main-content">{esc(t['skip_to_content'])}</a>
 
   <header class="site-header">
@@ -699,7 +700,7 @@ def render_shell(t: dict, page_file: str, page_key: str, body_html: str) -> str:
   <footer class="site-footer">
     <div class="wrap">
       <div class="footer-grid">
-        <div class="footer-brand">
+        <div class="footer-brand rv">
           <a class="brand brand-flush" href="index.html">
             <span class="brand-mark">{LOGO_SVG}</span>
             <span class="brand-name">{esc(t['site_name'])}</span>
@@ -707,14 +708,14 @@ def render_shell(t: dict, page_file: str, page_key: str, body_html: str) -> str:
           <p>{esc(t['footer']['desc'])}</p>
         </div>
 
-        <nav class="footer-col" aria-label="{esc(t['footer']['col_pages'])}">
+        <nav class="footer-col rv" aria-label="{esc(t['footer']['col_pages'])}">
           <h4>{esc(t['footer']['col_pages'])}</h4>
           <ul>
             {"".join(f'<li><a href="{fname}">{esc(t["nav"][key])}</a></li>' for fname, key in PAGES)}
           </ul>
         </nav>
 
-        <div class="footer-col">
+        <div class="footer-col rv">
           <h4>{esc(t['footer']['col_support'])}</h4>
           <ul>
             <li><a href="mailto:support@openturath.id"><bdi class="ltr">support@openturath.id</bdi></a></li>
@@ -724,7 +725,7 @@ def render_shell(t: dict, page_file: str, page_key: str, body_html: str) -> str:
         </div>
       </div>
 
-      <div class="footer-bar">
+      <div class="footer-bar rv">
         <span>{esc(t['footer']['copy'])}</span>
         {lang_switcher_html}
       </div>
