@@ -138,6 +138,12 @@
    - **Struktur 5 Seksi Bersih:** (1) Hero ringkas + 3 sampul utama, (2) Pratinjau Langsung 4 Kertas Reader & Pencarian 56 Kitab, (3) Blok Obsidian *Syarh al-Usus* + tautan ke `syarh-pro.html`, (4) Band Unduh ringkas menuju `unduh.html`, (5) FAQ + Footer.
    - **Label Jujur di `unduh.html`:** Tombol `built_pending_url` kini memakai `"Lihat Panduan · Rilis Segera"` tanpa ikon unduh menyesatkan. Lolos uji browser `id/index.html?cb=3` dan `id/unduh.html?cb=3` (0 gambar 404, 0 console error, 0 inline style).
 
+26. **Penyederhanaan Editorial Website & Penghapusan Gimmick/Angka Kaku (2026-12-13)**
+   - **Beranda Tenang & Evergreen (`i18n_{id,en,ar}.json`, `build.py`, `main.css`, `app.js`):** Menghapus seluruh gimik interaktif `#pratinjau` (switcher 4 warna kertas pembaca & demo pencarian) beserta JS Section 7 (`app.js`), menggantinya dengan 3 Pilar Editorial (`#keunggulan` / `.pillars-grid`) yang ringkas.
+   - **Penghapusan Angka Kitab Kaku (`56`, `44`, `12`):** Mengganti navigasi `"56 Kitab"` -> `"Katalog"` / `"Catalog"` / `"الكتب"`, menghapus angka jumlah kitab dari hero, meta deskripsi, FAQ, dan catatan rilis `releases.json` agar website tetap akurat saat kitab terus bertambah di VPS.
+   - **Pemisahan Sorotan *Syarh al-Usus*:** Blok Obsidian di Beranda kini tampil ringkas (sampul, deskripsi singkat, tombol Unduh & tautan `syarh-pro.html`), sementara rincian harga, alur Midtrans, dan perbandingan Tahqiq Pro tetap terfokus di `syarh-pro.html`.
+   - **Verifikasi:** `build.py` membangun ulang 15 halaman (`id/`, `en/`, `ar/`) dengan `0` inline styles, `0` em dashes, `1` `<h1>` per halaman, `0` angka kaku di narasi, serta lolos verifikasi browser localhost (`http://127.0.0.1:8765`) untuk `id/index.html`, `id/katalog.html` (drawer Fahrasah), dan `ar/index.html` RTL (`0` console errors, `0` failed requests).
+
 ---
 
 ## 3. Status Terverifikasi Saat Ini
@@ -152,8 +158,8 @@
   - `Maktabah_Tahawwulat_macOS.dmg` (`214M`, SHA-256: `15fc219986f0585b3f4215bcc4939a2fa4023971e8f41bd0e578a7d1c50ab722`)
   - `SHA256SUMS.txt`
 - **Aplikasi macOS Terpasang:** `/Applications/Maktabah Fikih Tahawwulat.app` sudah diperbarui (`268.8 MB`).
-- **Website Khusus Maktabah (`ngaji_tahawwulat/website/site/` — 2026-12-12):**
-  - 15 halaman statis (`id/`, `en/`, `ar/` × 5 halaman) siap deploy (subdomain menunggu keputusan pengguna), pratinjau lokal terverifikasi di browser (`0` broken image, `0` em dash, WCAG AA+ Light/Dark, mobile `390px` rapi).
+- **Website Khusus Maktabah (`ngaji_tahawwulat/website/site/` — 2026-12-13):**
+  - 15 halaman statis (`id/`, `en/`, `ar/` × 5 halaman) siap deploy (subdomain menunggu keputusan pengguna): bebas gimik pembaca/pencarian di Beranda, bebas angka kitab kaku (`56`/`44`/`12`) di narasi/nav/FAQ, Beranda ringkas (Hero + 3 Pilar Editorial + sorotan *Syarh al-Usus* + pita Unduh + FAQ 4 butir), terverifikasi di browser lokal (`0` console errors, `0` failed requests, Fahrasah drawer & RTL Arab lancar).
 - **Video Promosi Maktabah (`ngaji_tahawwulat/promo_video/maktabah_promo_9x16.mp4` — 2026-12-12):**
   - Video vertikal `9:16` (`1080×1920`, `20.0s`, `30 fps`, `H.264 yuv420p`, `AAC -16 LUFS`, `3,87 MB`) + pratinjau interaktif `promo.html` siap unggah ke TikTok, Instagram Reels, YouTube Shorts, dan Status WhatsApp.
 

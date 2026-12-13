@@ -214,8 +214,20 @@ def render_syarh_and_pro_block(t: dict, books_by_id: dict, standalone: bool = Fa
     orig_li = "".join(f"<li>{esc(i)}</li>" for i in s["orig_items"])
     tahqiq_li = "".join(f"<li>{esc(i)}</li>" for i in s["tahqiq_items"])
 
+    detail_block = ""
     pro_section = ""
     if standalone:
+        detail_block = f"""
+          <div class="syarh-stats">{stats_html}</div>
+          <div class="price-block">
+            <span class="price-now">{esc(s['price_now'])}</span>
+            <span class="price-was">{esc(s['price_was'])}</span>
+            <span class="price-tag">{esc(s['price_tag'])}</span>
+          </div>
+          <div class="buy-flow">
+            <div class="buy-flow-title">{esc(s['flow_title'])}</div>
+            <ol>{steps_html}</ol>
+          </div>"""
         pro_section = f"""
       <hr class="pro-divider">
 
@@ -240,8 +252,10 @@ def render_syarh_and_pro_block(t: dict, books_by_id: dict, standalone: bool = Fa
           <ul class="compare-list">{tahqiq_li}</ul>
         </div>
       </div>"""
+    else:
+        detail_block = f'<p class="syarh-home-note">{esc(s["home_note"])}</p>'
 
-    secondary_cta = "" if standalone else f'<a class="btn btn-inv-outline" href="syarh-pro.html">{esc(s["cta_pro"])}</a>'
+    secondary_cta = "" if standalone else f'<a class="btn btn-inv-outline" href="syarh-pro.html">{esc(s["cta_more"])}</a>'
 
     return f"""<section class="sec">
   <div class="inv-wrap">
@@ -256,17 +270,7 @@ def render_syarh_and_pro_block(t: dict, books_by_id: dict, standalone: bool = Fa
         <div>
           <span class="kicker">{esc(s['kicker'])}</span>
           <{title_tag}>{esc(s['h2'])}</{title_tag}>
-          <p class="syarh-lede">{esc(s['lede'])}</p>
-          <div class="syarh-stats">{stats_html}</div>
-          <div class="price-block">
-            <span class="price-now">{esc(s['price_now'])}</span>
-            <span class="price-was">{esc(s['price_was'])}</span>
-            <span class="price-tag">{esc(s['price_tag'])}</span>
-          </div>
-          <div class="buy-flow">
-            <div class="buy-flow-title">{esc(s['flow_title'])}</div>
-            <ol>{steps_html}</ol>
-          </div>
+          <p class="syarh-lede">{esc(s['lede'])}</p>{detail_block}
           <div class="cta-row">
             <a class="btn btn-inv" href="unduh.html">{ICONS['download']}<span>{esc(s['cta_download'])}</span></a>
             {secondary_cta}
@@ -280,17 +284,20 @@ def render_syarh_and_pro_block(t: dict, books_by_id: dict, standalone: bool = Fa
 
 def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -> str:
     h = t["hero"]
-    lab = t["lab"]
+    pil = t["pillars"]
     faq = t["faq"]
-    aria = t["aria"]
 
     b_usus = books_by_id.get("al_usus_wal_munthalaqat", books[0])
     b_syarh = books_by_id.get("syarh_al_usus", books[1])
     b_iqlid = books_by_id.get("al_iqlid", books[2])
 
-    chips_html = "".join(
-        f'<button type="button" class="chip ar-ui" data-search-chip="{esc(ch)}">{esc(ch)}</button>'
-        for ch in lab["search_chips"]
+    pillars_html = "".join(
+        f"""<article class="pillar-card rv">
+        <span class="pillar-num">{esc(item['num'])}</span>
+        <h3>{esc(item['title'])}</h3>
+        <p>{esc(item['body'])}</p>
+      </article>"""
+        for item in pil["items"]
     )
 
     faq_items = "".join(
@@ -336,69 +343,13 @@ def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -
   </div>
 </section>
 
-<section class="sec sec-soft" id="pratinjau">
+<section class="sec sec-soft" id="keunggulan">
   <div class="wrap">
     <div class="sec-head rv">
-      <span class="kicker">{esc(lab['kicker'])}</span>
-      <h2>{esc(lab['h2'])}</h2>
-      <p>{esc(lab['lede'])}</p>
+      <span class="kicker">{esc(pil['kicker'])}</span>
+      <h2>{esc(pil['h2'])}</h2>
     </div>
-
-    <div class="lab-shell rv" data-lab>
-      <div class="lab-tabs">
-        <div class="tablist" role="tablist" aria-label="{esc(lab['kicker'])}">
-          <button type="button" class="tab-btn" role="tab" id="tab-reader" aria-controls="panel-reader" aria-selected="true" tabindex="0">{esc(lab['tab_reader'])}</button>
-          <button type="button" class="tab-btn" role="tab" id="tab-search" aria-controls="panel-search" aria-selected="false" tabindex="-1">{esc(lab['tab_search'])}</button>
-        </div>
-        <button type="button" class="text-btn" data-book-id="al_usus_wal_munthalaqat">{esc(lab['open_toc'])}</button>
-      </div>
-
-      <div class="lab-panel" id="panel-reader" role="tabpanel" aria-labelledby="tab-reader" data-paper="cream">
-        <div class="reader-toolbar">
-          <div class="reader-book-meta">
-            <strong dir="rtl" lang="ar">الأسس والمنطلقات</strong>
-            <span data-reader-chapter>القراءة الشرعية للتاريخ</span>
-          </div>
-          <div class="reader-controls">
-            <div class="paper-swatches" role="group" aria-label="{esc(aria['paper_group'])}">
-              <button type="button" class="swatch-btn" data-set-paper="white" aria-pressed="false"><span class="swatch-dot white" aria-hidden="true"></span><span>{esc(lab['paper_white'])}</span></button>
-              <button type="button" class="swatch-btn" data-set-paper="cream" aria-pressed="true"><span class="swatch-dot cream" aria-hidden="true"></span><span>{esc(lab['paper_cream'])}</span></button>
-              <button type="button" class="swatch-btn" data-set-paper="sepia" aria-pressed="false"><span class="swatch-dot sepia" aria-hidden="true"></span><span>{esc(lab['paper_sepia'])}</span></button>
-              <button type="button" class="swatch-btn" data-set-paper="night" aria-pressed="false"><span class="swatch-dot night" aria-hidden="true"></span><span>{esc(lab['paper_night'])}</span></button>
-            </div>
-            <div class="spread-toggle" role="group" aria-label="{esc(aria['spread_group'])}">
-              <button type="button" class="spread-btn" data-set-spread="1" aria-pressed="false">{esc(lab['single_page'])}</button>
-              <button type="button" class="spread-btn" data-set-spread="2" aria-pressed="true">{esc(lab['double_page'])}</button>
-            </div>
-          </div>
-        </div>
-        <div class="reader-canvas">
-          <div class="reader-spread two-up" data-reader-spread>
-            <div class="state-box"><strong>{esc(t['catalog']['drawer_loading'])}</strong></div>
-          </div>
-        </div>
-        <div class="reader-footer-bar">
-          <button type="button" class="reader-nav-btn" data-reader-prev>{esc(lab['prev_page'])}</button>
-          <span class="page-pill" data-reader-page-pill>{esc(lab['page_prefix'])} 14</span>
-          <button type="button" class="reader-nav-btn" data-reader-next>{esc(lab['next_page'])}</button>
-        </div>
-      </div>
-
-      <div class="lab-panel" id="panel-search" role="tabpanel" aria-labelledby="tab-search" hidden>
-        <div class="search-lab">
-          <div class="search-form-row">
-            <label class="field-label" for="demo-search-input">{esc(lab['search_label'])}</label>
-            <div class="search-input-wrap">
-              <input id="demo-search-input" class="search-input" type="search" autocomplete="off" placeholder="{esc(lab['search_placeholder'])}" value="علامات الساعة">
-              <button type="button" class="search-clear" data-demo-clear aria-label="{esc(lab['search_clear'])}">{ICONS['close']}</button>
-            </div>
-          </div>
-          <div class="chip-row">{chips_html}</div>
-          <p class="search-status" data-demo-status role="status" aria-live="polite">{esc(lab['search_hint'])}</p>
-          <div class="search-results" data-demo-results></div>
-        </div>
-      </div>
-    </div>
+    <div class="pillars-grid">{pillars_html}</div>
   </div>
 </section>
 
@@ -468,7 +419,7 @@ def render_catalog_page(t: dict, books: list[dict]) -> str:
           <label class="sr-only" for="catalog-search-input">{esc(c['search_label'])}</label>
           <div class="search-input-wrap">
             <input id="catalog-search-input" class="search-input" type="search" autocomplete="off" placeholder="{esc(c['search_placeholder'])}">
-            <button type="button" class="search-clear" data-cat-clear aria-label="{esc(t['lab']['search_clear'])}" hidden>{ICONS['close']}</button>
+            <button type="button" class="search-clear" data-cat-clear aria-label="{esc(t['catalog']['search_clear'])}" hidden>{ICONS['close']}</button>
           </div>
         </div>
         <div class="view-toggle-group">
@@ -525,21 +476,6 @@ def render_download_page(t: dict, releases: dict) -> str:
     </div>
 
     {render_download_cards(t, releases)}
-
-    <details class="verify-box">
-      <summary><span>{esc(dl['verify_title'])}</span><span class="faq-plus" aria-hidden="true">+</span></summary>
-      <div class="verify-cmds">
-        <p class="muted-sm">{esc(dl['verify_body'])}</p>
-        <div class="cmd-box">
-          <code class="ltr">{esc(dl['verify_mac_linux'])}</code>
-          <button type="button" class="copy-mini" data-copy="{esc(dl['verify_mac_linux'])}" data-copied-label="{esc(dl['copied'])}">{esc(dl['copy_sha'])}</button>
-        </div>
-        <div class="cmd-box">
-          <code class="ltr">{esc(dl['verify_windows'])}</code>
-          <button type="button" class="copy-mini" data-copy="{esc(dl['verify_windows'])}" data-copied-label="{esc(dl['copied'])}">{esc(dl['copy_sha'])}</button>
-        </div>
-      </div>
-    </details>
   </div>
 </section>
 """
@@ -639,14 +575,8 @@ def render_shell(t: dict, page_file: str, page_key: str, body_html: str) -> str:
     client_i18n = {
         "lang": lang,
         "dir": direction,
-        "lab": {
-            "page_prefix": t["lab"]["page_prefix"],
-            "search_hint": t["lab"]["search_hint"],
-            "search_empty_title": t["lab"]["search_empty_title"],
-            "search_empty_body": t["lab"]["search_empty_body"],
-            "search_reset": t["lab"]["search_reset"],
-        },
         "catalog": {
+            "page_prefix": t["catalog"]["page_prefix"],
             "count_tpl": t["catalog"]["count_tpl"],
             "pages_unit": t["catalog"]["pages_unit"],
             "toc_unit": t["catalog"]["toc_unit"],

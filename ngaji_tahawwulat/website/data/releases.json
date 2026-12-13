@@ -13,9 +13,9 @@
       "sha256": "c1e6cd19b349d0838974e56503ee3f8ce22f7cd3fe9cac9f3311b417a546d0d0",
       "status": "built_pending_url",
       "download_url": "",
-      "note_id": "Paket ramping arm64-v8a untuk ponsel modern. Sudah memuat 44 kitab lengkap siap baca 100% offline.",
-      "note_en": "Lean arm64-v8a build for modern Android phones. Bundles 44 complete books ready for 100% offline reading.",
-      "note_ar": "حزمة arm64-v8a خفيفة للهواتف الحديثة، تتضمن 44 كتابًا كاملاً جاهزًا للقراءة دون اتصال بالإنترنت."
+      "note_id": "Paket ramping arm64-v8a untuk ponsel modern. Sudah memuat bundel kitab lengkap siap baca 100% offline.",
+      "note_en": "Lean arm64-v8a build for modern Android phones. Bundles the complete offline library ready for reading without internet.",
+      "note_ar": "حزمة arm64-v8a خفيفة للهواتف الحديثة، تتضمن حزمة الكتب الكاملة جاهزة للقراءة دون اتصال بالإنترنت."
     },
     "macos": {
       "id": "macos",
@@ -28,9 +28,9 @@
       "status": "built_pending_url",
       "download_url": "",
       "xattr_cmd": "xattr -cr \"/Applications/Maktabah Fikih Tahawwulat.app\"",
-      "note_id": "Berkas DMG resmi. Sudah termasuk 44 kitab offline serta tampilan dua halaman RTL untuk layar lebar.",
-      "note_en": "Official DMG package with 44 bundled offline books and native two-page RTL spread for wide displays.",
-      "note_ar": "حزمة DMG رسمية تضم 44 كتابًا دون اتصال مع عرض الصفحتين المتقابلتين من اليمين إلى اليسار للشاشات الواسعة."
+      "note_id": "Berkas DMG resmi. Sudah termasuk bundel kitab offline serta tampilan dua halaman RTL untuk layar lebar.",
+      "note_en": "Official DMG package with the complete offline book bundle and native two-page RTL spread for wide displays.",
+      "note_ar": "حزمة DMG رسمية تضم الكتب الكاملة دون اتصال مع عرض الصفحتين المتقابلتين من اليمين إلى اليسار للشاشات الواسعة."
     },
     "windows": {
       "id": "windows",

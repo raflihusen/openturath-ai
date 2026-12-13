@@ -1282,6 +1282,56 @@ html[dir="rtl"] .search-input {
 }
 
 /* ==========================================================================
+/* ==========================================================================
+   Editorial Pillars & Syarh Home Note
+   ========================================================================== */
+.pillars-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.pillar-card {
+  display: flex;
+  flex-direction: column;
+  padding: 24px 22px;
+  border-radius: var(--r-lg);
+  border: var(--card-border);
+  background: var(--bg-card);
+}
+
+.pillar-num {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin-block-end: 12px;
+}
+
+.pillar-card h3 {
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+  margin: 0 0 10px;
+}
+
+.pillar-card p {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.syarh-home-note {
+  margin: 14px 0 24px;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.72);
+  max-width: 54ch;
+}
+
+/* ==========================================================================
    Reading Path ("Mulai dari Mana?") — Editorial Sequence
    ========================================================================== */
 .path-grid {
@@ -2591,6 +2641,7 @@ html[dir="rtl"] .drawer.open {
     font-size: 0.84rem;
   }
 
+  .pillars-grid,
   .path-grid {
     grid-template-columns: 1fr;
   }
