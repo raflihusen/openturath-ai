@@ -144,6 +144,11 @@
    - **Pemisahan Sorotan *Syarh al-Usus*:** Blok Obsidian di Beranda kini tampil ringkas (sampul, deskripsi singkat, tombol Unduh & tautan `syarh-pro.html`), sementara rincian harga, alur Midtrans, dan perbandingan Tahqiq Pro tetap terfokus di `syarh-pro.html`.
    - **Verifikasi:** `build.py` membangun ulang 15 halaman (`id/`, `en/`, `ar/`) dengan `0` inline styles, `0` em dashes, `1` `<h1>` per halaman, `0` angka kaku di narasi, serta lolos verifikasi browser localhost (`http://127.0.0.1:8765`) untuk `id/index.html`, `id/katalog.html` (drawer Fahrasah), dan `ar/index.html` RTL (`0` console errors, `0` failed requests).
 
+27. **Pembersihan Menu Header & FAQ Langganan Bulanan (2026-12-13)**
+   - **Navigasi Atas (`build.py`):** Menghapus tautan `Katalog`, `Syarh & Pro`, `Unduh`, dan `Bantuan & Legal` dari bar navigasi header serta sheet mobile (menyisakan `Beranda` / `Home` / `الرئيسية`, sementara seluruh halaman tetap dibuat dan dapat diakses melalui tombol CTA dan footer).
+   - **FAQ (`i18n_{id,en,ar}.json`):** Menghapus pertanyaan *"Apakah ada biaya langganan bulanan?"* (beserta versi EN/AR) sehingga FAQ kini menyisakan 3 butir inti.
+   - **Verifikasi:** 15 halaman dibangun ulang (`build.py`) dan terverifikasi hanya 1 item nav header + 3 item FAQ di seluruh 3 bahasa.
+
 ---
 
 ## 3. Status Terverifikasi Saat Ini

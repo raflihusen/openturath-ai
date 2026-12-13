@@ -50,9 +50,18 @@
     "home_note": "Seluruh kitab dasar tetap gratis dan dapat dibaca tanpa batas.",
     "cta_more": "Tentang Syarh & Maktabah Pro",
     "stats": [
-      {"num": "1.207", "label": "Halaman lengkap"},
-      {"num": "1.109", "label": "Entri Fahrasah"},
-      {"num": "778", "label": "Catatan kaki"}
+      {
+        "num": "1.207",
+        "label": "Halaman lengkap"
+      },
+      {
+        "num": "1.109",
+        "label": "Entri Fahrasah"
+      },
+      {
+        "num": "778",
+        "label": "Catatan kaki"
+      }
     ],
     "price_now": "Rp 99.000",
     "price_was": "Rp 149.000",
@@ -203,10 +212,6 @@
         "a": "Maktabah Fikih Tahawwulat adalah aplikasi perpustakaan kitab digital murni tanpa AI, berfokus pada membaca naskah asli, Fahrasah, dan pencarian teks persis. OpenTurath AI adalah aplikasi terpisah untuk tanya-jawab ilmiah."
       },
       {
-        "q": "Apakah ada biaya langganan bulanan?",
-        "a": "Tidak ada. Seluruh kitab dasar gratis. Edisi khusus Syarh al-Usus wa al-Munthalaqat dibeli satu kali tanpa perpanjangan otomatis dan aktif permanen hingga 3 perangkat."
-      },
-      {
         "q": "Apakah wajib membuat akun untuk membaca kitab gratis?",
         "a": "Tidak wajib. Anda dapat membaca kitab gratis tanpa masuk akun. Akun email hanya diperlukan bila Anda ingin menyinkronkan penanda halaman dan catatan atau membeli edisi khusus."
       }
@@ -225,11 +230,26 @@
         "nav": "Ketentuan Layanan",
         "title": "Ketentuan Layanan",
         "clauses": [
-          {"h": "1. Pengelola dan Ruang Lingkup", "p": "Maktabah Fikih Tahawwulat dikelola oleh Pengelola OpenTurath di Indonesia melalui saluran resmi support@openturath.id. Ketentuan ini mengatur penggunaan akun, pengunduhan kitab, pencarian teks, sinkronisasi catatan, serta lisensi baca offline."},
-          {"h": "2. Akun dan Keamanan", "p": "Masuk akun memakai kode verifikasi sekali pakai (OTP) 6 digit yang dikirim ke email Anda melalui Resend, serta kata sandi opsional. Jangan membagikan kode OTP atau token sesi kepada pihak lain."},
-          {"h": "3. Akses Gratis dan Pembelian Satu Kali", "p": "Seluruh kitab dasar tersedia gratis tanpa langganan. Kitab edisi khusus seperti Syarh al-Usus wa al-Munthalaqat memerlukan pembelian satu kali di dalam aplikasi tanpa penagihan otomatis berulang."},
-          {"h": "4. Lisensi Offline 3 Perangkat", "p": "Pembelian kitab khusus dapat diaktifkan hingga 3 perangkat sekaligus. Lisensi offline ditandatangani secara kriptografis (Ed25519 dan X25519) dengan pembaruan berkala saat perangkat terhubung ke internet."},
-          {"h": "5. Perlindungan Layar dan Hak Cipta", "p": "Pada perangkat mobile, perlindungan tangkap layar aktif ketika membuka kitab berbayar; pada desktop diterapkan sesuai batas sistem operasi. Pengguna dilarang membongkar berkas terenkripsi atau menyebarluaskan salinan kitab berbayar."}
+          {
+            "h": "1. Pengelola dan Ruang Lingkup",
+            "p": "Maktabah Fikih Tahawwulat dikelola oleh Pengelola OpenTurath di Indonesia melalui saluran resmi support@openturath.id. Ketentuan ini mengatur penggunaan akun, pengunduhan kitab, pencarian teks, sinkronisasi catatan, serta lisensi baca offline."
+          },
+          {
+            "h": "2. Akun dan Keamanan",
+            "p": "Masuk akun memakai kode verifikasi sekali pakai (OTP) 6 digit yang dikirim ke email Anda melalui Resend, serta kata sandi opsional. Jangan membagikan kode OTP atau token sesi kepada pihak lain."
+          },
+          {
+            "h": "3. Akses Gratis dan Pembelian Satu Kali",
+            "p": "Seluruh kitab dasar tersedia gratis tanpa langganan. Kitab edisi khusus seperti Syarh al-Usus wa al-Munthalaqat memerlukan pembelian satu kali di dalam aplikasi tanpa penagihan otomatis berulang."
+          },
+          {
+            "h": "4. Lisensi Offline 3 Perangkat",
+            "p": "Pembelian kitab khusus dapat diaktifkan hingga 3 perangkat sekaligus. Lisensi offline ditandatangani secara kriptografis (Ed25519 dan X25519) dengan pembaruan berkala saat perangkat terhubung ke internet."
+          },
+          {
+            "h": "5. Perlindungan Layar dan Hak Cipta",
+            "p": "Pada perangkat mobile, perlindungan tangkap layar aktif ketika membuka kitab berbayar; pada desktop diterapkan sesuai batas sistem operasi. Pengguna dilarang membongkar berkas terenkripsi atau menyebarluaskan salinan kitab berbayar."
+          }
         ]
       },
       {
@@ -237,9 +257,18 @@
         "nav": "Kebijakan Privasi",
         "title": "Kebijakan Privasi",
         "clauses": [
-          {"h": "1. Data yang Kami Simpan", "p": "Membaca kitab gratis tanpa akun tidak mengirim data pribadi ke server. Saat masuk akun, kami hanya menyimpan email, identitas perangkat aktif (untuk batas 3 perangkat), riwayat pembayaran, serta penanda dan catatan yang Anda sinkronkan."},
-          {"h": "2. Infrastruktur Mandiri", "p": "Seluruh layanan akun dan katalog berjalan di server mandiri kami (maktabah.openturath.id) tanpa pelacak iklan pihak ketiga."},
-          {"h": "3. Penghapusan Akun Mandiri", "p": "Anda dapat menghapus akun secara permanen kapan saja langsung dari menu Pengaturan di dalam aplikasi."}
+          {
+            "h": "1. Data yang Kami Simpan",
+            "p": "Membaca kitab gratis tanpa akun tidak mengirim data pribadi ke server. Saat masuk akun, kami hanya menyimpan email, identitas perangkat aktif (untuk batas 3 perangkat), riwayat pembayaran, serta penanda dan catatan yang Anda sinkronkan."
+          },
+          {
+            "h": "2. Infrastruktur Mandiri",
+            "p": "Seluruh layanan akun dan katalog berjalan di server mandiri kami (maktabah.openturath.id) tanpa pelacak iklan pihak ketiga."
+          },
+          {
+            "h": "3. Penghapusan Akun Mandiri",
+            "p": "Anda dapat menghapus akun secara permanen kapan saja langsung dari menu Pengaturan di dalam aplikasi."
+          }
         ]
       },
       {
@@ -247,8 +276,14 @@
         "nav": "Pembayaran & Dana",
         "title": "Kebijakan Pembayaran dan Pengembalian Dana",
         "clauses": [
-          {"h": "1. Pemrosesan Pembayaran", "p": "Transaksi di dalam aplikasi diproses oleh Midtrans (QRIS, Virtual Account, dan Transfer Bank). Setelah pembayaran lunas, akses kitab aktif otomatis di akun Anda."},
-          {"h": "2. Kendala Aktivasi atau Transaksi Ganda", "p": "Jika saldo terpotong namun akses belum terbuka atau terjadi transaksi ganda, kirim nomor pesanan dan bukti transfer ke support@openturath.id. Pengembalian dana yang sah diproses maksimal 7 hari kerja."}
+          {
+            "h": "1. Pemrosesan Pembayaran",
+            "p": "Transaksi di dalam aplikasi diproses oleh Midtrans (QRIS, Virtual Account, dan Transfer Bank). Setelah pembayaran lunas, akses kitab aktif otomatis di akun Anda."
+          },
+          {
+            "h": "2. Kendala Aktivasi atau Transaksi Ganda",
+            "p": "Jika saldo terpotong namun akses belum terbuka atau terjadi transaksi ganda, kirim nomor pesanan dan bukti transfer ke support@openturath.id. Pengembalian dana yang sah diproses maksimal 7 hari kerja."
+          }
         ]
       }
     ]

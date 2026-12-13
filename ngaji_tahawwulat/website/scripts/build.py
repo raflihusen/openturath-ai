@@ -554,7 +554,7 @@ def render_shell(t: dict, page_file: str, page_key: str, body_html: str) -> str:
 
     nav_items = []
     sheet_items = []
-    for fname, key in PAGES:
+    for fname, key in (("index.html", "home"),):
         cur = ' aria-current="page"' if fname == page_file else ""
         lbl = esc(t["nav"][key])
         nav_items.append(f'<li><a href="{fname}"{cur}>{lbl}</a></li>')

@@ -50,9 +50,18 @@
     "home_note": "All core library books remain free with no restrictions.",
     "cta_more": "About Syarh & Maktabah Pro",
     "stats": [
-      {"num": "1,207", "label": "Full pages"},
-      {"num": "1,109", "label": "Indexed chapters"},
-      {"num": "778", "label": "Footnotes"}
+      {
+        "num": "1,207",
+        "label": "Full pages"
+      },
+      {
+        "num": "1,109",
+        "label": "Indexed chapters"
+      },
+      {
+        "num": "778",
+        "label": "Footnotes"
+      }
     ],
     "price_now": "IDR 99,000",
     "price_was": "IDR 149,000",
@@ -203,10 +212,6 @@
         "a": "Maktabah Fikih Tahawwulat is a pure offline digital library with zero AI, focused on reading original texts, Fahrasah, and exact phrase search. OpenTurath AI is a separate Q&A application."
       },
       {
-        "q": "Is there a monthly subscription?",
-        "a": "No. All core books are free. Syarh al-Usus wa al-Munthalaqat is a one-time purchase with no auto-renewal, active permanently on up to 3 devices."
-      },
-      {
         "q": "Do I need an account to read free books?",
         "a": "No. You can read all free books without signing in. An email account is only needed to sync bookmarks and notes or to unlock exclusive editions."
       }
@@ -225,11 +230,26 @@
         "nav": "Terms of Service",
         "title": "Terms of Service",
         "clauses": [
-          {"h": "1. Operator and Scope", "p": "Maktabah Fikih Tahawwulat is operated by Pengelola OpenTurath in Indonesia (support@openturath.id). These terms cover account use, book downloads, search, note sync, and offline licensing."},
-          {"h": "2. Account Security", "p": "Sign-in uses a 6-digit one-time code sent via Resend, with an optional password. Never share OTP codes or session tokens."},
-          {"h": "3. Free Books and One-Time Purchases", "p": "Core books are free without subscriptions. Exclusive editions such as Syarh al-Usus require a one-time in-app purchase with no recurring billing."},
-          {"h": "4. 3-Device Offline License", "p": "Paid books activate on up to 3 devices simultaneously using signed offline licenses (Ed25519 and X25519) that renew silently online."},
-          {"h": "5. Screen Protection and Copyright", "p": "Screen capture protection is active on mobile for paid books and applied best-effort on desktop. Decrypting protected packages or redistributing paid books is prohibited."}
+          {
+            "h": "1. Operator and Scope",
+            "p": "Maktabah Fikih Tahawwulat is operated by Pengelola OpenTurath in Indonesia (support@openturath.id). These terms cover account use, book downloads, search, note sync, and offline licensing."
+          },
+          {
+            "h": "2. Account Security",
+            "p": "Sign-in uses a 6-digit one-time code sent via Resend, with an optional password. Never share OTP codes or session tokens."
+          },
+          {
+            "h": "3. Free Books and One-Time Purchases",
+            "p": "Core books are free without subscriptions. Exclusive editions such as Syarh al-Usus require a one-time in-app purchase with no recurring billing."
+          },
+          {
+            "h": "4. 3-Device Offline License",
+            "p": "Paid books activate on up to 3 devices simultaneously using signed offline licenses (Ed25519 and X25519) that renew silently online."
+          },
+          {
+            "h": "5. Screen Protection and Copyright",
+            "p": "Screen capture protection is active on mobile for paid books and applied best-effort on desktop. Decrypting protected packages or redistributing paid books is prohibited."
+          }
         ]
       },
       {
@@ -237,9 +257,18 @@
         "nav": "Privacy Policy",
         "title": "Privacy Policy",
         "clauses": [
-          {"h": "1. Data Stored", "p": "Reading free books without an account sends no personal data. Signed-in accounts store only your email, active device IDs, order records, and synced annotations."},
-          {"h": "2. Independent Infrastructure", "p": "Services run on our independent server (maktabah.openturath.id) with zero third-party ad trackers."},
-          {"h": "3. Self-Service Account Deletion", "p": "You can permanently delete your account anytime directly in app Settings."}
+          {
+            "h": "1. Data Stored",
+            "p": "Reading free books without an account sends no personal data. Signed-in accounts store only your email, active device IDs, order records, and synced annotations."
+          },
+          {
+            "h": "2. Independent Infrastructure",
+            "p": "Services run on our independent server (maktabah.openturath.id) with zero third-party ad trackers."
+          },
+          {
+            "h": "3. Self-Service Account Deletion",
+            "p": "You can permanently delete your account anytime directly in app Settings."
+          }
         ]
       },
       {
@@ -247,8 +276,14 @@
         "nav": "Payments & Refunds",
         "title": "Payment and Refund Policy",
         "clauses": [
-          {"h": "1. Payment Processing", "p": "In-app payments are processed by Midtrans (QRIS, Virtual Account, Bank Transfer). Access activates automatically upon settlement."},
-          {"h": "2. Activation Issues or Duplicate Charges", "p": "If you were charged twice or access did not unlock, email support@openturath.id with your order number and transfer proof. Valid refunds are processed within 7 business days."}
+          {
+            "h": "1. Payment Processing",
+            "p": "In-app payments are processed by Midtrans (QRIS, Virtual Account, Bank Transfer). Access activates automatically upon settlement."
+          },
+          {
+            "h": "2. Activation Issues or Duplicate Charges",
+            "p": "If you were charged twice or access did not unlock, email support@openturath.id with your order number and transfer proof. Valid refunds are processed within 7 business days."
+          }
         ]
       }
     ]
