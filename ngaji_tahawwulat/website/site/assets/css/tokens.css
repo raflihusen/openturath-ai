@@ -54,13 +54,13 @@
   --font-naskh: "OT Naskh", "Amiri", "Traditional Arabic", Georgia, serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
-  /* Deliberate Radius Scale (Architectural corners, zero pill bloat) */
-  --r-btn: 10px;
-  --r-header: 14px;
-  --r-sm: 8px;
-  --r-md: 14px;
-  --r-lg: 20px;
-  --r-xl: 28px;
+  /* Concentric Soft-Editorial Radius Scale */
+  --r-btn: 9999px;
+  --r-header: 9999px;
+  --r-sm: 12px;
+  --r-md: 20px;
+  --r-lg: 28px;
+  --r-xl: 42px;
   --r-pill: 9999px;
 
   /* Selective Elevation (Crisp hairlines primary; restrained shadow only on header, books, modals) */

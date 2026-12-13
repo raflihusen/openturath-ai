@@ -176,6 +176,10 @@
      - Menambahkan `--sec-p` *scroll-scrubbed depth* pada galeri 2×2 tangkapan layar `#tampilan` (efek fokus gambar + offset vertikal halus berlawanan antar-kolom) serta efek mengambang pada sampul *Syarh al-Usus*, dan penutup sekuensial hingga `footer` serta dukungan penuh `prefers-reduced-motion: reduce`.
    - **Verifikasi:** `build.py` membangun ulang 15 halaman bersih, lalu uji gulir bertahap di browser (`1440×900` ID & AR RTL serta mobile `390×844`) memverifikasi `--scroll-p` `0 -> 1`, `--hero-p` `0 -> 1`, `--sec-p` `0 -> 1`, `27/27` elemen `.rv` berakhir dengan kelas `.in`, `0` console error, dan `0` overflow horizontal.
 
+31. **Penghalusan Sudut Lengkung Konsentris (`tokens.css`, `main.css` — 2026-12-13)**
+   - Mengembalikan proporsi sudut lengkung konsentris agar tidak kaku/kotak dan selaras dengan antarmuka aplikasi (`--r-btn: 9999px`, `--r-header: 9999px`, `--r-sm: 12px`, `--r-md: 20px`, `--r-lg: 28px`, `--r-xl: 42px`).
+   - Memperbarui `.lang-switch`, `.lang-switch a`, `.shot-visual` (`var(--r-md)`), dan `.shot-visual img` (`var(--r-sm)`) agar kartu galeri, header, tombol CTA, dan blok *Syarh al-Usus* melengkung konsentris mulus pada desktop maupun mobile (`render_mobile.png`: `zoom check: clean`).
+
 ---
 
 ## 3. Status Terverifikasi Saat Ini
