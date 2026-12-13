@@ -137,55 +137,39 @@ def render_download_cards(t: dict, releases: dict) -> str:
         c_info = dl["card_steps"][pid]
         status = p.get("status", "pipeline")
         url = (p.get("download_url") or "").strip()
-        sha = (p.get("sha256") or "").strip()
 
         steps_li = "".join(f"<li>{esc(step)}</li>" for step in c_info["steps"])
         meta_text = c_info["meta"].format(ver=ver_str)
 
         if status == "ready" and url:
             action_html = (
-                f'<a class="btn btn-primary" href="{esc(url)}" download '
+                f'<a class="btn btn-primary plat-btn" href="{esc(url)}" download '
                 f'data-post-dl-guide="{pid}">{ICONS["download"]}<span>{esc(c_info["cta"])}</span></a>'
             )
             status_note = ""
         elif status == "built_pending_url":
             action_html = (
-                f'<button type="button" class="btn btn-primary" data-open-guide="{pid}">'
+                f'<button type="button" class="btn btn-primary plat-btn" data-open-guide="{pid}">'
                 f'<span>{esc(dl["btn_install_guide"])} · {esc(p["name"])}</span></button>'
             )
             status_note = f'<p class="fine-print">{esc(dl["status_built_ready"])}</p>'
         else:
             action_html = (
-                f'<button type="button" class="btn btn-outline" data-open-guide="{pid}">'
+                f'<button type="button" class="btn btn-outline plat-btn" data-open-guide="{pid}">'
                 f'<span>{esc(c_info["cta"])}</span></button>'
             )
             status_note = f'<p class="fine-print">{esc(dl["status_pipeline"])}</p>'
 
-        sha_html = ""
-        if sha:
-            sha_html = (
-                f'<div class="sha-row">'
-                f'<span class="sha-code" title="{esc(sha)}">{esc(dl["sha_label"])}: {esc(sha[:16])}…{esc(sha[-8:])}</span>'
-                f'<button type="button" class="copy-mini" data-copy="{esc(sha)}" data-copied-label="{esc(dl["copied"])}">{esc(dl["copy_sha"])}</button>'
-                f'</div>'
-            )
-
         cards.append(f"""<article class="plat-card rv" id="{pid}" data-platform="{pid}">
-  <div class="plat-head">
-    <div class="plat-title-group">
-      <div class="plat-icon">{ICONS[pid]}</div>
-      <div>
-        <h3>{esc(p['name'])}</h3>
-        <span class="muted-sm">{esc(c_info['req'])}</span>
-      </div>
-    </div>
+  <div class="plat-top">
     <span class="plat-rec-badge">{esc(dl['rec_badge'])}</span>
   </div>
+  <h3>{esc(p['name'])}</h3>
+  <p class="plat-req">{esc(c_info['req'])}</p>
   <ul class="plat-steps">{steps_li}</ul>
   <div class="plat-actions">{action_html}</div>
   <p class="fine-print">{esc(meta_text)}</p>
   {status_note}
-  {sha_html}
 </article>""")
 
     return '<div class="plat-grid">' + "\n".join(cards) + "</div>"

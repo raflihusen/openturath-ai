@@ -213,6 +213,10 @@
      - Pita akses `.access-strip` (`Tanpa iklan` · `Kitab inti siap dibaca offline` · `Gratis tanpa biaya bulanan`) serta seksi **Setelah memasang — Tiga langkah pertama** (`.steps-3`: `01 Pasang aplikasi`, `02 Langsung baca kitab`, `03 Cari dan tandai bab`).
    - **Deploy & Verifikasi:** Dideploy live ke **`https://mft.openturath.id/id/unduh.html`** dan diverifikasi dengan `capture.py` (`1440×2311`).
 
+38. **Tata Letak 4 Kolom Sejajar Halaman `unduh.html` Mengikuti OpenTurath (2026-12-13)**
+   - **Kisi 4 Kolom Sejajar (`build.py`, `main.css`):** Mengubah `.plat-grid` menjadi 4 kolom sejajar di desktop (`repeat(4, minmax(0, 1fr))` -> 2 kolom di tablet -> 1 kolom di mobile), menghapus ikon kotak dan baris SHA-256 yang memenuhi kartu, memakai permukaan tonal bersih (`--bg-soft`) dengan garis tipis `border-bottom` antar-langkah (`.plat-steps li`), bingkai tegas pada perangkat aktif (`.recommended`), serta tombol penuh lebar (`.plat-btn`).
+   - **Deploy & Verifikasi:** Dideploy live ke **`https://mft.openturath.id/id/unduh.html`** dan diverifikasi pada ID (`1440×2036`) serta Arab RTL (`render_ar_unduh.png`: `zoom check: clean`).
+
 ---
 
 ## 3. Status Terverifikasi Saat Ini
