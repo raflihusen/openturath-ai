@@ -187,6 +187,10 @@
      - Membaca harga *Syarh al-Usus* (`Rp 149.000`, coret `Rp 249.000`) langsung dari `books_by_id["syarh_al_usus"]` di `build.py` serta memperbarui `i18n_{id,en,ar}.json`.
    - **Verifikasi:** `build.py` membangun ulang 15 halaman (`0` `Maktabah Pro`, `0` `syarh-pro`, `0` harga lama `99.000`, `0` em dash, `0` inline style), serta `render.py` pada `id/syarh.html` dan `id/katalog.html` (`zoom check: clean`).
 
+33. **Deploy Website ke Domain Resmi `https://mft.openturath.id` (2026-12-13)**
+   - **VPS & Caddy (`43.156.83.60`):** Menyinkronkan `ngaji_tahawwulat/website/site/` ke `/var/www/mft-openturath/`, menambahkan blok virtual host `http://mft.openturath.id, https://mft.openturath.id` (`tls internal`, `encode zstd gzip`, header keamanan `X-Content-Type-Options`/`X-Frame-Options`/`Referrer-Policy`, cache terpisah aset vs HTML/CSS/JS) di `/etc/caddy/Caddyfile`, memvalidasi konfigurasi (`caddy validate`), dan memuat ulang Caddy (`systemctl reload caddy`).
+   - **Verifikasi Live HTTPS:** Seluruh rute publik (`/`, `/id/{index,katalog,syarh,unduh,legal}.html`, `/en/index.html`, `/ar/index.html`, `/assets/screenshots/app_reader.webp`, `/assets/data/catalog.json`) terverifikasi **`HTTP 200`**.
+
 ---
 
 ## 3. Status Terverifikasi Saat Ini
@@ -201,8 +205,8 @@
   - `Maktabah_Tahawwulat_macOS.dmg` (`214M`, SHA-256: `15fc219986f0585b3f4215bcc4939a2fa4023971e8f41bd0e578a7d1c50ab722`)
   - `SHA256SUMS.txt`
 - **Aplikasi macOS Terpasang:** `/Applications/Maktabah Fikih Tahawwulat.app` sudah diperbarui (`268.8 MB`).
-- **Website Khusus Maktabah (`ngaji_tahawwulat/website/site/` — 2026-12-13):**
-  - 15 halaman statis (`id/`, `en/`, `ar/` × 5 halaman: `index.html`, `katalog.html`, `syarh.html`, `unduh.html`, `legal.html`) siap deploy (subdomain menunggu keputusan pengguna): bebas referensi *Maktabah Pro*, katalog (`44` kitab) & harga *Syarh al-Usus* (**Rp 149.000** / coret **Rp 249.000**) tersinkron langsung dari live VPS, header bersih tanpa nav `Beranda`, Hero klasik 3 kitab dengan paralaks scroll `--hero-p`, 3 Pilar Editorial (`01/02/03`), galeri 2×2 tangkapan layar asli **WebP Lossless**, bilah `.scroll-progress` atas, sorotan *Syarh al-Usus* adaptif Light/Dark, pita Unduh, FAQ 3 butir, serta sudut lengkung konsentris.
+- **Website Khusus Maktabah (`https://mft.openturath.id` · `ngaji_tahawwulat/website/site/` — 2026-12-13):**
+  - **Sudah Live di `https://mft.openturath.id`** (15 halaman statis `id/`, `en/`, `ar/` × 5 halaman: `index.html`, `katalog.html`, `syarh.html`, `unduh.html`, `legal.html` — terverifikasi `HTTP 200` di VPS Caddy + Cloudflare): bebas referensi *Maktabah Pro*, katalog (`44` kitab) & harga *Syarh al-Usus* (**Rp 149.000** / coret **Rp 249.000**) tersinkron langsung dari live VPS, header bersih tanpa nav `Beranda`, Hero klasik 3 kitab dengan paralaks scroll `--hero-p`, 3 Pilar Editorial (`01/02/03`), galeri 2×2 tangkapan layar asli **WebP Lossless**, bilah `.scroll-progress` atas, sorotan *Syarh al-Usus* adaptif Light/Dark, pita Unduh, FAQ 3 butir, serta sudut lengkung konsentris.
 - **Video Promosi Maktabah (`ngaji_tahawwulat/promo_video/maktabah_promo_9x16.mp4` — 2026-12-12):**
   - Video vertikal `9:16` (`1080×1920`, `20.0s`, `30 fps`, `H.264 yuv420p`, `AAC -16 LUFS`, `3,87 MB`) + pratinjau interaktif `promo.html` siap unggah ke TikTok, Instagram Reels, YouTube Shorts, dan Status WhatsApp.
 
