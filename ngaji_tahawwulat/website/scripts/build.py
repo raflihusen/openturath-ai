@@ -284,12 +284,41 @@ def render_syarh_and_pro_block(t: dict, books_by_id: dict, standalone: bool = Fa
 
 def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -> str:
     h = t["hero"]
+    pil = t["pillars"]
     sc = t["showcase"]
     faq = t["faq"]
 
     b_usus = books_by_id.get("al_usus_wal_munthalaqat", books[0])
     b_syarh = books_by_id.get("syarh_al_usus", books[1])
     b_iqlid = books_by_id.get("al_iqlid", books[2])
+
+    pillars_html = "".join(
+        f"""<article class="pillar-card rv">
+        <span class="pillar-num">{esc(item['num'])}</span>
+        <h3>{esc(item['title'])}</h3>
+        <p>{esc(item['body'])}</p>
+      </article>"""
+        for item in pil["items"]
+    )
+
+    shot_cards_data = (
+        ("app_reader.webp", sc["reader"]),
+        ("app_search.webp", sc["search"]),
+        ("app_home.webp", sc["home"]),
+        ("app_library.webp", sc["library"]),
+    )
+    shots_html = "".join(
+        f"""<article class="shot-card rv">
+        <div class="shot-visual">
+          <img src="../assets/screenshots/{img_name}" alt="{esc(item['title'])}" width="934" height="749" loading="lazy" decoding="async">
+        </div>
+        <div class="shot-copy">
+          <h3>{esc(item['title'])}</h3>
+          <p>{esc(item['body'])}</p>
+        </div>
+      </article>"""
+        for img_name, item in shot_cards_data
+    )
 
     faq_items = "".join(
         f"""<details class="faq-item">
@@ -301,31 +330,50 @@ def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -
 
     return f"""
 <section class="hero">
-  <div class="wrap">
-    <div class="hero-intro">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
       <h1>{esc(h['h1'])}</h1>
-      <div class="hero-aside">
-        <p class="hero-lede">{esc(h['lede'])}</p>
-        <div class="cta-row">
-          <a class="btn btn-primary" href="unduh.html" data-os-hero-cta>{ICONS['download']}<span data-os-hero-label>{esc(h['cta_primary_default'])}</span></a>
-          <a class="btn btn-outline" href="katalog.html">{esc(h['cta_secondary'])}</a>
-        </div>
+      <p class="hero-lede">{esc(h['lede'])}</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="unduh.html" data-os-hero-cta>{ICONS['download']}<span data-os-hero-label>{esc(h['cta_primary_default'])}</span></a>
+        <a class="btn btn-outline" href="katalog.html">{esc(h['cta_secondary'])}</a>
       </div>
     </div>
 
-    <figure class="hero-stage">
-      <div class="stage-bar">
-        <span class="stage-bar-label"><span class="stage-bar-dot" aria-hidden="true"></span><span>{esc(h['stage_label'])}</span></span>
-        <span class="stage-bar-meta">{esc(h['stage_meta'])}</span>
+    <div class="book-stage">
+      <div class="stage-arch" aria-hidden="true"></div>
+      <div class="stage-trio">
+        <button type="button" class="stage-book side-start" data-book-id="{esc(b_usus['id'])}" aria-label="{esc(b_usus['short_ar'])}">
+          <span class="book-frame">
+            <img src="{esc(b_usus['cover'])}" alt="{esc(b_usus['short_ar'])}" width="{b_usus['cover_w']}" height="{b_usus['cover_h']}" decoding="async">
+          </span>
+        </button>
+        <button type="button" class="stage-book center" data-book-id="{esc(b_syarh['id'])}" aria-label="{esc(b_syarh['short_ar'])}">
+          <span class="book-frame">
+            <img src="{esc(b_syarh['cover'])}" alt="{esc(b_syarh['short_ar'])}" width="{b_syarh['cover_w']}" height="{b_syarh['cover_h']}" fetchpriority="high">
+          </span>
+        </button>
+        <button type="button" class="stage-book side-end" data-book-id="{esc(b_iqlid['id'])}" aria-label="{esc(b_iqlid['short_ar'])}">
+          <span class="book-frame">
+            <img src="{esc(b_iqlid['cover'])}" alt="{esc(b_iqlid['short_ar'])}" width="{b_iqlid['cover_w']}" height="{b_iqlid['cover_h']}" decoding="async">
+          </span>
+        </button>
       </div>
-      <div class="app-frame">
-        <img src="../assets/screenshots/app_reader.webp" alt="{esc(h['stage_label'])}" width="934" height="749" fetchpriority="high">
-      </div>
-    </figure>
+    </div>
   </div>
 </section>
 
-<section class="sec sec-soft" id="tampilan">
+<section class="sec sec-soft" id="keunggulan">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <span class="kicker">{esc(pil['kicker'])}</span>
+      <h2>{esc(pil['h2'])}</h2>
+    </div>
+    <div class="pillars-grid">{pillars_html}</div>
+  </div>
+</section>
+
+<section class="sec" id="tampilan">
   <div class="wrap">
     <div class="sec-head-split rv">
       <div>
@@ -334,68 +382,7 @@ def render_home(t: dict, books: list[dict], books_by_id: dict, releases: dict) -
       </div>
       <p>{esc(sc['lede'])}</p>
     </div>
-
-    <div class="showcase-stack">
-      <div class="showcase-row">
-        <article class="shot-card rv">
-          <div class="shot-visual">
-            <img src="../assets/screenshots/app_search.webp" alt="{esc(sc['search']['title'])}" width="934" height="749" loading="lazy" decoding="async">
-          </div>
-          <div class="shot-copy">
-            <h3>{esc(sc['search']['title'])}</h3>
-            <p>{esc(sc['search']['body'])}</p>
-          </div>
-        </article>
-
-        <article class="shot-card rv">
-          <div class="shot-visual">
-            <img src="../assets/screenshots/app_home.webp" alt="{esc(sc['home']['title'])}" width="934" height="749" loading="lazy" decoding="async">
-          </div>
-          <div class="shot-copy">
-            <h3>{esc(sc['home']['title'])}</h3>
-            <p>{esc(sc['home']['body'])}</p>
-          </div>
-        </article>
-      </div>
-
-      <div class="showcase-row is-flipped">
-        <article class="shot-card rv">
-          <div class="shot-visual shot-books-visual">
-            <div class="stage-trio">
-              <button type="button" class="stage-book side-start" data-book-id="{esc(b_usus['id'])}" aria-label="{esc(b_usus['short_ar'])}">
-                <span class="book-frame">
-                  <img src="{esc(b_usus['cover'])}" alt="{esc(b_usus['short_ar'])}" width="{b_usus['cover_w']}" height="{b_usus['cover_h']}" loading="lazy" decoding="async">
-                </span>
-              </button>
-              <button type="button" class="stage-book center" data-book-id="{esc(b_syarh['id'])}" aria-label="{esc(b_syarh['short_ar'])}">
-                <span class="book-frame">
-                  <img src="{esc(b_syarh['cover'])}" alt="{esc(b_syarh['short_ar'])}" width="{b_syarh['cover_w']}" height="{b_syarh['cover_h']}" loading="lazy" decoding="async">
-                </span>
-              </button>
-              <button type="button" class="stage-book side-end" data-book-id="{esc(b_iqlid['id'])}" aria-label="{esc(b_iqlid['short_ar'])}">
-                <span class="book-frame">
-                  <img src="{esc(b_iqlid['cover'])}" alt="{esc(b_iqlid['short_ar'])}" width="{b_iqlid['cover_w']}" height="{b_iqlid['cover_h']}" loading="lazy" decoding="async">
-                </span>
-              </button>
-            </div>
-          </div>
-          <div class="shot-copy">
-            <h3>{esc(sc['trio']['title'])}</h3>
-            <p>{esc(sc['trio']['body'])}</p>
-          </div>
-        </article>
-
-        <article class="shot-card rv">
-          <div class="shot-visual">
-            <img src="../assets/screenshots/app_library.webp" alt="{esc(sc['library']['title'])}" width="934" height="749" loading="lazy" decoding="async">
-          </div>
-          <div class="shot-copy">
-            <h3>{esc(sc['library']['title'])}</h3>
-            <p>{esc(sc['library']['body'])}</p>
-          </div>
-        </article>
-      </div>
-    </div>
+    <div class="shots-grid-2">{shots_html}</div>
   </div>
 </section>
 

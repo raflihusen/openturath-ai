@@ -159,6 +159,14 @@
      - **Kontras Dark Mode:** Memperbaiki warna `.syarh-home-note` ke `var(--inv-muted)` agar tetap terbaca kontras di mode gelap maupun terang.
    - **Verifikasi:** `build.py` (15 halaman strict CSP, `0` em dash, `0` angka kaku), `antislop-pixel` `render.py` (`1440×900`, `390×844`, dan `ar` RTL seluruhnya `zoom check: clean`), serta klik-uji browser localhost (`0` console error, `0` failed requests, toggle Dark/Light, drawer Fahrasah 1.109 bab, FAQ accordion, mobile menu sheet).
 
+29. **Penyatuan Desain Sebelumnya & Sekarang + Perbaikan Ketajaman Screenshot (2026-12-13)**
+   - **Penggabungan Tata Letak (`build.py`, `main.css`, `i18n_{id,en,ar}.json`):**
+     - Mengembalikan **Hero Klasik** (kolom teks editorial + panggung lengkung `.stage-arch` dengan 3 sampul kitab interaktif *Al-Usus*, *Syarh al-Usus*, dan *Al-Iqlid*) serta blok **3 Pilar Editorial (`01 / 02 / 03`)** di `#keunggulan`.
+     - Mempertahankan **header bersih** tanpa `<nav>`/`Beranda`, sudut arsitektural (`--r-btn: 10px`, `--r-header: 14px`), kontras dark mode `.syarh-home-note` (`var(--inv-muted)`), dan FAQ 3 butir.
+     - Menyusun ke-4 tangkapan layar aplikasi (`app_reader.webp`, `app_search.webp`, `app_home.webp`, `app_library.webp`) pada grid seimbang 2×2 di `#tampilan` (`~550px` per gambar di desktop `1440px`, menghindari pembesaran penuh `1160px` yang memecah resolusi).
+   - **Peningkatan Ketajaman Screenshot (`assets/screenshots/*.webp`):** Mengonversi ulang seluruh 4 screenshot ke **WebP Lossless (`lossless=True`, `quality=100`)** untuk menghilangkan blur akibat subsampling warna lossy YUV 4:2:0 pada teks Arab kecil, sekaligus menjaga skala tampilan di bawah ukuran asli `934×749`.
+   - **Verifikasi:** `build.py` (15 halaman strict CSP bersih), `antislop-pixel` `render.py` (`1440×900`, `390×844`, dan `ar` RTL seluruhnya `zoom check: clean`).
+
 ---
 
 ## 3. Status Terverifikasi Saat Ini
@@ -174,7 +182,7 @@
   - `SHA256SUMS.txt`
 - **Aplikasi macOS Terpasang:** `/Applications/Maktabah Fikih Tahawwulat.app` sudah diperbarui (`268.8 MB`).
 - **Website Khusus Maktabah (`ngaji_tahawwulat/website/site/` — 2026-12-13):**
-  - 15 halaman statis (`id/`, `en/`, `ar/` × 5 halaman) siap deploy (subdomain menunggu keputusan pengguna): header bersih tanpa nav `Beranda`, Hero asimetris dengan panggung `app_reader.webp` (`Ruang Baca Desktop`), showcase asimetris 4 tangkapan layar asli macOS (`app_search.webp`, `app_home.webp`, 3 sampul Fahrasah, `app_library.webp`), sorotan *Syarh al-Usus* adaptif Light/Dark, pita Unduh, dan FAQ 3 butir; terverifikasi `antislop-pixel` `zoom check: clean` (desktop/mobile/RTL) serta klik-uji browser (`0` console errors, `0` overflow).
+  - 15 halaman statis (`id/`, `en/`, `ar/` × 5 halaman) siap deploy (subdomain menunggu keputusan pengguna): header bersih tanpa nav `Beranda`, Hero klasik 3 kitab (`stage-arch`), 3 Pilar Editorial (`01/02/03`), galeri 2×2 tangkapan layar asli **WebP Lossless** (`app_reader`, `app_search`, `app_home`, `app_library`), sorotan *Syarh al-Usus* adaptif Light/Dark, pita Unduh, dan FAQ 3 butir; seluruh `render.py` zoom check (`desktop`, `mobile`, `ar RTL`) terverifikasi bersih.
 - **Video Promosi Maktabah (`ngaji_tahawwulat/promo_video/maktabah_promo_9x16.mp4` — 2026-12-12):**
   - Video vertikal `9:16` (`1080×1920`, `20.0s`, `30 fps`, `H.264 yuv420p`, `AAC -16 LUFS`, `3,87 MB`) + pratinjau interaktif `promo.html` siap unggah ke TikTok, Instagram Reels, YouTube Shorts, dan Status WhatsApp.
 

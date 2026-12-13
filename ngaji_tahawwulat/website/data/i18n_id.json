@@ -303,6 +303,31 @@
     "library": {
       "title": "Rak kitab terstruktur, siap offline",
       "body": "Jelajahi koleksi kitab menurut judul Arab, transliterasi Latin, jumlah halaman, serta pembaruan kitab baru langsung dari dalam aplikasi."
+    },
+    "reader": {
+      "title": "Ruang baca dengan panel pencarian",
+      "body": "Baca naskah Arab berbaris rapi sambil menelusuri kata di dalam kitab, daftar isi, dan penggeser halaman secara bersamaan."
     }
+  },
+  "pillars": {
+    "kicker": "Mengapa Maktabah Ini",
+    "h2": "Dibuat khusus untuk membaca dan menelaah kitab dengan tenang.",
+    "items": [
+      {
+        "num": "01",
+        "title": "Siap dibaca tanpa internet",
+        "body": "Seluruh kitab inti tersimpan rapi di perangkat Anda sejak pemasangan pertama. Baca dan telaah kapan saja tanpa bergantung pada jaringan atau terganggu iklan."
+      },
+      {
+        "num": "02",
+        "title": "Fahrasah dan pencarian lintas kitab",
+        "body": "Berpindah antar-bab melalui daftar isi yang terstruktur dan temukan potongan ibarah Arab secara persis beserta nama kitab dan nomor halamannya."
+      },
+      {
+        "num": "03",
+        "title": "Kitab dasar gratis, tanpa langganan",
+        "body": "Koleksi kitab dasar dan kitab tambahan baru dapat diakses gratis tanpa biaya bulanan. Edisi khusus Syarh al-Usus tersedia opsional dengan pembelian satu kali."
+      }
+    ]
   }
 }

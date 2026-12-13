@@ -303,6 +303,31 @@
     "library": {
       "title": "Organized kitab shelf, ready offline",
       "body": "Browse titles by Arabic heading, Latin transliteration, and page count, with on-demand downloads whenever new books are published."
+    },
+    "reader": {
+      "title": "Reader workspace with side search",
+      "body": "Read clear Arabic typography alongside in-book search hits, chapter navigation, and direct page jumping."
     }
+  },
+  "pillars": {
+    "kicker": "Why This Library",
+    "h2": "Built specifically for focused reading and study.",
+    "items": [
+      {
+        "num": "01",
+        "title": "Ready offline from day one",
+        "body": "Core books live directly on your device from the moment you install. Read and study anywhere without relying on an internet connection or seeing ads."
+      },
+      {
+        "num": "02",
+        "title": "Structured contents & cross-book search",
+        "body": "Jump straight to any chapter through clean Fahrasah indexes and find exact Arabic phrases down to the book and page number."
+      },
+      {
+        "num": "03",
+        "title": "Free core books, zero subscriptions",
+        "body": "All core titles and future free releases remain free with no monthly fees. The exclusive Syarh al-Usus commentary is available as an optional one-time purchase."
+      }
+    ]
   }
 }

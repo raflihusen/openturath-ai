@@ -695,83 +695,29 @@ html[dir="rtl"] .brand-name {
 }
 
 /* ==========================================================================
-   Hero — Asymmetric Intro + Wide App Product Stage (R-05, R-40)
+   Hero — Living Architectural Maktabah (Book Stage + Clean Editorial Intro)
    ========================================================================== */
 .hero {
-  padding-block: clamp(36px, 5vw, 68px) clamp(44px, 5vw, 72px);
+  padding-block: clamp(36px, 5vw, 72px) clamp(44px, 5.5vw, 76px);
 }
 
-.hero-intro {
+.hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
-  align-items: end;
-  gap: clamp(24px, 4vw, 56px);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  align-items: center;
+  gap: clamp(32px, 5vw, 68px);
 }
 
-.hero-aside .hero-lede {
-  margin: 0;
-  font-size: 16px;
+.hero-copy .hero-lede {
+  margin-block-start: 20px;
+  font-size: clamp(16px, 1.3vw, 18px);
   line-height: 1.65;
   color: var(--muted);
-  max-width: 48ch;
+  max-width: 52ch;
 }
 
-.hero-aside .cta-row {
-  margin-block-start: 20px;
-}
-
-.hero-stage {
-  margin: clamp(28px, 4vw, 44px) 0 0;
-  padding: clamp(12px, 1.8vw, 20px);
-  border-radius: var(--r-lg);
-  background: var(--bg-soft);
-  border: var(--card-border);
-}
-
-.stage-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  padding: 2px 4px 14px;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.stage-bar-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.stage-bar-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--ink);
-  flex-shrink: 0;
-}
-
-.stage-bar-meta {
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
-}
-
-.app-frame {
-  border-radius: 12px;
-  overflow: hidden;
-  border: var(--card-border);
-  background: #ffffff;
-}
-
-.app-frame img {
-  width: 100%;
-  height: auto;
-  display: block;
+.hero-copy .cta-row {
+  margin-block-start: 28px;
 }
 
 .hero-meta-note {
@@ -1334,28 +1280,56 @@ html[dir="rtl"] .search-input {
 
 /* ==========================================================================
 /* ==========================================================================
-   Asymmetric App Screenshot Showcase & Syarh Home Note
+   Editorial Pillars & Crisp 2x2 App Screenshot Showcase
    ========================================================================== */
-.showcase-stack {
+.pillars-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.pillar-card {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  padding: 22px;
+  border-radius: var(--r-lg);
+  border: var(--card-border);
+  background: var(--bg-card);
 }
 
-.showcase-row {
+.pillar-num {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin-block-end: 10px;
+}
+
+.pillar-card h3 {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+  margin: 0 0 8px;
+}
+
+.pillar-card p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.shots-grid-2 {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
-}
-
-.showcase-row.is-flipped {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
 }
 
 .shot-card {
   display: flex;
   flex-direction: column;
-  padding: clamp(14px, 1.8vw, 20px);
+  padding: clamp(14px, 1.6vw, 18px);
   border-radius: var(--r-lg);
   border: var(--card-border);
   background: var(--bg-card);
@@ -1366,28 +1340,20 @@ html[dir="rtl"] .search-input {
   overflow: hidden;
   border: var(--card-border);
   background: var(--bg-soft);
-  padding: clamp(10px, 1.2vw, 14px);
-  margin-block-end: 18px;
-  flex: 1 1 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  padding: 10px;
+  margin-block-end: 16px;
 }
 
 .shot-visual img {
   width: 100%;
   height: auto;
-  border-radius: 9px;
+  border-radius: 8px;
   border: var(--card-border);
   display: block;
 }
 
-.shot-books-visual {
-  min-height: 290px;
-}
-
 .shot-copy h3 {
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.35;
@@ -1400,7 +1366,6 @@ html[dir="rtl"] .search-input {
   font-size: 14px;
   line-height: 1.65;
   color: var(--muted);
-  max-width: 56ch;
 }
 
 .syarh-home-note {
@@ -2601,10 +2566,8 @@ html[dir="rtl"] .drawer.open {
     display: inline-flex;
   }
 
-  .hero-intro,
   .hero-grid,
-  .showcase-row,
-  .showcase-row.is-flipped,
+  .shots-grid-2,
   .syarh-grid,
   .faq-grid,
   .legal-layout,
@@ -2730,10 +2693,7 @@ html[dir="rtl"] .drawer.open {
     font-size: 0.84rem;
   }
 
-  .shot-books-visual {
-    min-height: 240px;
-  }
-
+  .pillars-grid,
   .path-grid {
     grid-template-columns: 1fr;
   }
