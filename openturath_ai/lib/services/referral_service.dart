@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import '../models/user_model.dart';
 import 'auth_service.dart';
 
 class ReferralHistoryItem {
@@ -147,6 +148,8 @@ class InstallReferralClaimResult {
     this.referrerBonusDays = 0,
     this.expiryIso,
     this.serviceTitle,
+    this.bonusItems = const [],
+    this.totalBonusDays = 0,
     this.errorCode,
     this.message,
   });
@@ -158,6 +161,8 @@ class InstallReferralClaimResult {
   final int referrerBonusDays;
   final String? expiryIso;
   final String? serviceTitle;
+  final List<BonusBenefitItem> bonusItems;
+  final int totalBonusDays;
   final String? errorCode;
   final String? message;
 }
@@ -439,6 +444,9 @@ class ReferralService {
           .timeout(const Duration(seconds: 12));
       final data = jsonDecode(resp.body);
       if (resp.statusCode == 200 && data is Map && data['success'] == true) {
+        final parsedBonus = BonusBenefitItem.parseSummary(
+          data['bonusSummary'] ?? data['bonus_summary'],
+        );
         return InstallReferralClaimResult(
           success: true,
           code: (data['code'] ?? code).toString(),
@@ -450,6 +458,8 @@ class ReferralService {
               (data['referrer_bonus_days'] as num?)?.toInt() ?? 3,
           expiryIso: data['expiryIso']?.toString(),
           serviceTitle: data['serviceTitle']?.toString(),
+          bonusItems: parsedBonus.items,
+          totalBonusDays: parsedBonus.totalBonusDays,
           message: data['message']?.toString(),
         );
       }

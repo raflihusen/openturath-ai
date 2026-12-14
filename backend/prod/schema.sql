@@ -305,6 +305,7 @@ CREATE TABLE IF NOT EXISTS install_referral_claims (
 );
 CREATE INDEX IF NOT EXISTS idx_inst_ref_referrer ON install_referral_claims(referrer_email COLLATE NOCASE, created_at_utc);
 CREATE INDEX IF NOT EXISTS idx_inst_ref_device ON install_referral_claims(referee_device_id);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_inst_ref_device ON install_referral_claims(referee_device_id) WHERE referee_device_id IS NOT NULL AND referee_device_id != '';
 
 -- 10. AUDIT & LOG HISTORIS
 CREATE TABLE IF NOT EXISTS audit_logs (

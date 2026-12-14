@@ -91,6 +91,8 @@ class ExclusiveActivationDialog extends StatelessWidget {
     final lower = raw.trim().toLowerCase();
     return lower.startsWith('ai ') ||
         lower.startsWith('akses ') ||
+        lower.startsWith('bonus ') ||
+        lower.startsWith('install ') ||
         lower.startsWith('voucher ') ||
         lower.startsWith('paket ') ||
         lower.startsWith('masa coba') ||

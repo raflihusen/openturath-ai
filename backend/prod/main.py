@@ -1136,6 +1136,7 @@ def _compute_authoritative_entitlements(
 
     entitlements: dict[str, dict[str, Any]] = {}
     entitlement_exp_dt: dict[str, datetime.datetime] = {}
+    active_promo_voucher_scopes: set[str] = set()
 
     def _consider_entitlement(
         canonical_scope: str,
@@ -1217,6 +1218,9 @@ def _compute_authoritative_entitlements(
             st_dt = parse_iso_utc(g["starts_at_utc"]) or now_dt
             st_iso = st_dt.isoformat()
             src = (g["source_reference"] or g["id"] or "").strip()
+            src_u = src.upper()
+            if norm_kind == "voucher" and not src_u.startswith("REF_INSTALL:") and not src_u.startswith("REF_INVITER:"):
+                active_promo_voucher_scopes.add(sc)
             order_plan = order_plan_map.get(src)
             if sc in PRIVATE_EXCLUSIVE_SCOPES and exp_raw is None:
                 plan_val = "permanent"
@@ -1276,8 +1280,10 @@ def _compute_authoritative_entitlements(
     # 3. VIP authoritative entitlements
     unlocked_private_agents = _build_unlocked_private_agents()
     bonus_summary = compute_user_bonus_summary(
-        db, email_clean=email_clean, user_ids=user_ids, now_dt=now_dt
+        db, email_clean=email_clean, user_ids=user_ids, now_dt=now_dt, is_vip=is_vip
     )
+    for vs in (bonus_summary.pop("activeVoucherScopes", None) or []):
+        active_promo_voucher_scopes.add(vs)
     if is_vip:
         vip_exp_str = "2099-12-31T23:59:59Z"
         vip_exp_dt = datetime.datetime(2099, 12, 31, 23, 59, 59, tzinfo=datetime.timezone.utc)
@@ -1294,6 +1300,7 @@ def _compute_authoritative_entitlements(
             "entitlements": entitlements,
             "unlocked_private_agents": unlocked_private_agents,
             "bonusSummary": bonus_summary,
+            "activePromoVoucherScopes": sorted(active_promo_voucher_scopes),
             "replaceEntitlements": True,
             "sourceOfTruth": "vps_sqlite",
             "provisioningReady": provisioning_ready,
@@ -1335,6 +1342,7 @@ def _compute_authoritative_entitlements(
             "entitlements": entitlements,
             "unlocked_private_agents": unlocked_private_agents,
             "bonusSummary": bonus_summary,
+            "activePromoVoucherScopes": sorted(active_promo_voucher_scopes),
             "replaceEntitlements": True,
             "sourceOfTruth": "vps_sqlite",
             "provisioningReady": provisioning_ready,
@@ -2696,7 +2704,11 @@ def _check_voucher_anti_downgrade(
         )
 
     # 2. Check if user already has an active non-referral promo voucher covering this scope
+    promo_scopes = set(status_summary.get("activePromoVoucherScopes") or [])
+
     def _non_ref_voucher_exp(scope_key: str) -> datetime.datetime | None:
+        if scope_key in promo_scopes:
+            return now_dt + datetime.timedelta(seconds=1)
         ent = ents.get(scope_key)
         if not ent or ent.get("status") != "active" or ent.get("kind") != "voucher":
             return None
@@ -3024,6 +3036,7 @@ def _redeem_voucher_core(
         "permanent": permanent_grant,
         "isPrivateScholar": is_public_private,
         "unlocked_private_agents": refreshed_summary.get("unlocked_private_agents") or [],
+        "bonusSummary": refreshed_summary.get("bonusSummary"),
         "provisioningReady": pending_cnt == 0,
         "email": email,
     }
@@ -3198,10 +3211,12 @@ def _resolve_referral_caller(
 ) -> dict[str, Any]:
     if authorization and authorization.strip():
         return verify_bearer_token(authorization, db, unauthenticated_status=401)
+    if is_strict_bearer_enforced():
+        return verify_bearer_token(None, db, unauthenticated_status=401)
     clean_email = (compat_email or "").strip().lower()
     if clean_email and "@" in clean_email and "." in clean_email.split("@")[-1]:
-        check_rate_limit(request, f"{rate_scope}_compat_ip", max_requests=30, window_seconds=60)
-        check_email_rate_limit(f"{rate_scope}_compat", clean_email, max_requests=20, window_seconds=60)
+        check_rate_limit(request, f"{rate_scope}_compat_ip", max_requests=20, window_seconds=60)
+        check_email_rate_limit(f"{rate_scope}_compat", clean_email, max_requests=15, window_seconds=60)
         return {
             "provider": "desktop_webview_compat",
             "uid": None,
@@ -3451,44 +3466,60 @@ def claim_install_referral_endpoint(
     db: sqlite3.Connection = Depends(get_db),
 ):
     verified = _resolve_referral_caller(request, authorization, req.email, db, rate_scope="referral_install_claim")
+    if verified.get("provider") == "desktop_webview_compat":
+        check_rate_limit(request, "referral_install_claim_compat_ip", max_requests=5, window_seconds=3600)
     email = (verified.get("email") or "").strip().lower()
     uid = str(verified.get("uid") or f"user_{email}")
     check_uid_rate_limit("referral_install_claim", uid, max_requests=10, window_seconds=900)
+    check_rate_limit(request, "referral_install_claim_ip", max_requests=20, window_seconds=600)
 
     raw_code = req.code.strip().upper().replace(" ", "")
-    buyer_uids = get_user_identifiers(email, db, uid=uid)
-    dev_id = (req.device_id or "").strip()[:120] or None
-
-    v_res = validate_install_referral_for_user(
-        db,
-        code=raw_code,
-        referee_email=email,
-        referee_user_ids=buyer_uids,
-        device_id=dev_id,
-    )
-    if not v_res.get("valid"):
-        reason = str(v_res.get("reason") or "invalid_referral")
-        status_code = 409 if reason in ("already_claimed_install", "already_paid_user", "device_used") else 400
+    if raw_code.startswith("OTR") and not raw_code.startswith("OTR-") and len(raw_code) > 3:
+        raw_code = f"OTR-{raw_code[3:]}"
+    dev_id = (req.device_id or "").strip()[:120]
+    if len(dev_id) < 4:
         raise HTTPException(
-            status_code=status_code,
-            detail={"error": {"code": reason, "message": str(v_res.get("message") or "Kode referral tidak valid.")}},
+            status_code=400,
+            detail={
+                "error": {
+                    "code": "device_required",
+                    "message": "Identitas perangkat wajib disertakan untuk mengklaim bonus referral pasang aplikasi.",
+                }
+            },
         )
 
+    buyer_uids = get_user_identifiers(email, db, uid=uid)
     c = db.cursor()
     now_dt = _now_utc()
     now_iso = now_dt.isoformat()
-    ref_code = str(v_res["code"])
-    ref_email = str(v_res["referrer_email"])
-    ref_uid = str(v_res["referrer_user_id"] or f"user_{ref_email}")
-    ref_bonus = int(v_res["referee_bonus_days"])
-    inviter_bonus = int(v_res["referrer_bonus_days"])
-    inviter_is_vip = bool(v_res.get("referrer_is_vip"))
-    inviter_capped = bool(v_res.get("referrer_capped"))
-
-    claim_id = f"instref_{hashlib.sha256(f'{email}_{ref_code}_{now_iso}'.encode()).hexdigest()[:16]}"
 
     _begin_immediate(db)
     try:
+        v_res = validate_install_referral_for_user(
+            db,
+            code=raw_code,
+            referee_email=email,
+            referee_user_ids=buyer_uids,
+            device_id=dev_id,
+        )
+        if not v_res.get("valid"):
+            db.rollback()
+            reason = str(v_res.get("reason") or "invalid_referral")
+            status_code = 409 if reason in ("already_claimed_install", "already_paid_user", "device_used") else 400
+            raise HTTPException(
+                status_code=status_code,
+                detail={"error": {"code": reason, "message": str(v_res.get("message") or "Kode referral tidak valid.")}},
+            )
+
+        ref_code = str(v_res["code"])
+        ref_email = str(v_res["referrer_email"])
+        ref_uid = str(v_res["referrer_user_id"] or f"user_{ref_email}")
+        ref_bonus = int(v_res["referee_bonus_days"])
+        inviter_bonus = int(v_res["referrer_bonus_days"])
+        inviter_is_vip = bool(v_res.get("referrer_is_vip"))
+        inviter_capped = bool(v_res.get("referrer_capped"))
+        claim_id = f"instref_{hashlib.sha256(f'{email}_{ref_code}_{now_iso}'.encode()).hexdigest()[:16]}"
+
         inviter_uids = get_user_identifiers(ref_email, db, uid=ref_uid)
         inviter_mode = "vip_noop" if inviter_is_vip else ("capped" if inviter_capped else "granted_trial")
         inviter_target_grant: sqlite3.Row | None = None
@@ -3504,13 +3535,22 @@ def claim_install_referral_endpoint(
                     """,
                     tuple(inviter_uids),
                 ).fetchall()
+                # Prefer non-Tahawwulat bundle grants first, then other non-Tahawwulat active grants.
+                # Never extend fiqh_tahawwulat gratis from install referrals.
+                best_tier = -1
                 best_exp: datetime.datetime | None = None
                 for ig in ig_rows:
                     sc_norm = normalize_canonical_scope(ig["scope"])
                     if sc_norm in PRIVATE_EXCLUSIVE_SCOPES:
                         continue
+                    if sc_norm == "fiqh_tahawwulat" or sc_norm.startswith("fiqh_tahawwulat"):
+                        continue
                     exp_dt_i = parse_iso_utc(ig["expires_at_utc"])
-                    if exp_dt_i and exp_dt_i > now_dt and (best_exp is None or exp_dt_i > best_exp):
+                    if not exp_dt_i or exp_dt_i <= now_dt:
+                        continue
+                    tier = 2 if sc_norm in (ALL_AI_SCOPES | ALL_SPECIALISTS_SCOPES) else 1
+                    if tier > best_tier or (tier == best_tier and (best_exp is None or exp_dt_i < best_exp)):
+                        best_tier = tier
                         best_exp = exp_dt_i
                         inviter_target_grant = ig
                 if inviter_target_grant is not None:
@@ -3536,7 +3576,8 @@ def claim_install_referral_endpoint(
                 f"SELECT scope, expires_at_utc FROM access_grants WHERE user_id IN ({ph_b}) AND is_active = 1",
                 tuple(buyer_uids),
             ).fetchall():
-                if normalize_canonical_scope(bg["scope"]) in PRIVATE_EXCLUSIVE_SCOPES:
+                sc_b = normalize_canonical_scope(bg["scope"])
+                if sc_b in PRIVATE_EXCLUSIVE_SCOPES or sc_b == "fiqh_tahawwulat":
                     continue
                 b_exp = parse_iso_utc(bg["expires_at_utc"])
                 if b_exp and b_exp > base_referee_dt:
@@ -3588,16 +3629,23 @@ def claim_install_referral_endpoint(
                     (inv_new_exp_iso, now_iso, inviter_target_grant["id"]),
                 )
                 if u_inv:
-                    c.execute(
-                        "UPDATE users SET subscription_expiry_utc = ?, updated_at_utc = ? WHERE id = ?",
-                        (inv_new_exp_iso, now_iso, inv_user_id),
-                    )
+                    cur_inv_dt = parse_iso_utc(u_inv["subscription_expiry_utc"])
+                    if not cur_inv_dt or (prev_exp + datetime.timedelta(days=inviter_bonus)) > cur_inv_dt:
+                        c.execute(
+                            "UPDATE users SET subscription_expiry_utc = ?, updated_at_utc = ? WHERE id = ?",
+                            (inv_new_exp_iso, now_iso, inv_user_id),
+                        )
             else:
-                inv_new_exp_iso = (now_dt + datetime.timedelta(days=inviter_bonus)).isoformat()
+                # Grants 19 specialist AIs (+all_specialists, isolating fiqh_tahawwulat paid plans)
+                inv_scope = "all_specialists"
+                inv_new_exp_dt = now_dt + datetime.timedelta(days=inviter_bonus)
+                inv_new_exp_iso = inv_new_exp_dt.isoformat()
                 if u_inv:
+                    cur_inv_dt = parse_iso_utc(u_inv["subscription_expiry_utc"])
+                    eff_inv_exp = inv_new_exp_iso if (not cur_inv_dt or inv_new_exp_dt > cur_inv_dt) else cur_inv_dt.isoformat()
                     c.execute(
                         "UPDATE users SET subscription_expiry_utc = ?, updated_at_utc = ? WHERE id = ?",
-                        (inv_new_exp_iso, now_iso, inv_user_id),
+                        (eff_inv_exp, now_iso, inv_user_id),
                     )
                 else:
                     c.execute(
@@ -3611,15 +3659,15 @@ def claim_install_referral_endpoint(
                     """
                     INSERT INTO access_grants (
                         id, user_id, scope, kind, source_reference, starts_at_utc, expires_at_utc, is_active, created_at_utc, updated_at_utc
-                    ) VALUES (?, ?, 'all_access', 'voucher', ?, ?, ?, 1, ?, ?)
+                    ) VALUES (?, ?, ?, 'voucher', ?, ?, ?, 1, ?, ?)
                     """,
-                    (f"grant_inviter_{claim_id}", inv_user_id, f"REF_INVITER:{claim_id}", now_iso, inv_new_exp_iso, now_iso, now_iso),
+                    (f"grant_inviter_{claim_id}", inv_user_id, inv_scope, f"REF_INVITER:{claim_id}", now_iso, inv_new_exp_iso, now_iso, now_iso),
                 )
                 reserve_seats_for_scope_atomic(
                     db,
                     user_id=inv_user_id,
                     email=ref_email,
-                    scope="all_access",
+                    scope=inv_scope,
                     is_vip=False,
                     outbox_prefix=f"outbox_iinv_{claim_id}",
                     in_existing_tx=True,
@@ -3634,11 +3682,30 @@ def claim_install_referral_endpoint(
         raise
     except sqlite3.IntegrityError as exc:
         db.rollback()
+        err_l = str(exc).lower()
+        code_err = "device_used" if "device" in err_l else "already_claimed_install"
+        msg_err = (
+            "Perangkat ini sudah pernah mengklaim bonus pasang aplikasi."
+            if code_err == "device_used"
+            else "Akun ini sudah pernah mengklaim bonus pasang aplikasi dari kode referral."
+        )
         raise HTTPException(
             status_code=409,
-            detail={"error": {"code": "already_claimed_install", "message": "Akun ini sudah pernah mengklaim bonus pasang aplikasi dari kode referral."}},
+            detail={"error": {"code": code_err, "message": msg_err}},
         ) from exc
+    except Exception:
+        try:
+            db.rollback()
+        except Exception:
+            pass
+        raise
 
+    refreshed_summary = _compute_authoritative_entitlements(email_clean=email, db=db, uid=referee_user_id)
+    success_msg = (
+        f"Berhasil! Anda dan {v_res['referrer_first_name']} sama-sama mendapat +{ref_bonus} hari akses."
+        if inviter_bonus > 0
+        else f"Berhasil! Anda mendapat +{ref_bonus} hari akses tambahan dari kode {ref_code}."
+    )
     return {
         "success": True,
         "code": ref_code,
@@ -3647,7 +3714,8 @@ def claim_install_referral_endpoint(
         "referrer_bonus_days": inviter_bonus,
         "expiryIso": referee_new_exp_iso,
         "serviceTitle": f"Bonus Pasang Aplikasi (+{ref_bonus} Hari)",
-        "message": f"Berhasil! Anda dan {v_res['referrer_first_name']} sama-sama mendapat +{ref_bonus} hari akses.",
+        "bonusSummary": refreshed_summary.get("bonusSummary"),
+        "message": success_msg,
     }
 
 
@@ -3710,8 +3778,8 @@ def referral_landing_route(code: str, db: sqlite3.Connection = Depends(get_db)):
         f"<title>{sender_label} — OpenTurath AI</title>"
         "</head><body style='font-family:sans-serif;max-width:560px;margin:48px auto;padding:20px;color:#111;background:#fff;'>"
         f"<p style='font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#666'>{sender_label}</p>"
-        "<h1>Ekstra +7 hingga +30 Hari di OpenTurath AI</h1>"
-        f"<p>Salin kode referral berikut lalu tempel di halaman Langganan aplikasi:</p>"
+        "<h1>Ekstra +3 Hari Langsung (+10 Hari dengan TURATH7) di OpenTurath AI</h1>"
+        f"<p>1. Klaim <strong>TURATH7</strong> (+7 hari) &amp; masukkan kode referral di bawah (+3 hari pasang aplikasi untuk Anda &amp; teman) di menu Tukar Kode.<br>2. Dapatkan lagi ekstra <strong>+7 s/d +30 hari</strong> saat berlangganan pertama kali:</p>"
         f"<div style='padding:16px;border:1.5px solid #111;font-size:24px;font-weight:700;letter-spacing:2px;text-align:center'>{escape_tg(clean_code)}</div>"
         "<p style='margin-top:20px'><a href='https://openturath.id/id/unduh' style='display:inline-block;padding:12px 20px;background:#111;color:#fff;text-decoration:none'>Unduh OpenTurath AI</a></p>"
         "</body></html>"

@@ -531,18 +531,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       email: email,
                       memberId: _memberIdFor(userModel?.uid ?? ''),
                       summary: membership,
-                      bonusItems: userModel?.bonusItems ?? const [],
-                      totalBonusDays: userModel?.totalBonusDays ?? 0,
+                      bonusItems: (userModel?.isVip == true)
+                          ? const []
+                          : (userModel?.bonusItems ?? const []),
+                      totalBonusDays: (userModel?.isVip == true)
+                          ? 0
+                          : (userModel?.totalBonusDays ?? 0),
                       isDark: isDark,
                       onManage: () => _openSubscription(userModel),
-                      onRedeem: () => RedeemCodeSheet.show(
-                        context,
-                        onSuccess: () {
-                          if (mounted) setState(() {});
-                          _loadReferralProfile();
-                        },
-                        onOpenSubscription: () => _openSubscription(userModel),
-                      ),
+                      onRedeem: () async {
+                        final detected =
+                            await ReferralService.detectClipboardReferralCode();
+                        final clipCandidate = (detected != null &&
+                                detected.isNotEmpty &&
+                                detected != _referralProfile?.code)
+                            ? detected
+                            : null;
+                        if (!context.mounted) return;
+                        await RedeemCodeSheet.show(
+                          context,
+                          clipboardReferralCandidate: clipCandidate,
+                          onSuccess: () {
+                            if (mounted) setState(() {});
+                            _loadReferralProfile();
+                          },
+                          onOpenSubscription: () => _openSubscription(userModel),
+                        );
+                      },
                       onViewAccess: membership.isOpen &&
                               membership.agentIds.isNotEmpty
                           ? () => _showAccessPortfolio(userModel, membership)

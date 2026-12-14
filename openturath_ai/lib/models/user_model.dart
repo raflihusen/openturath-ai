@@ -138,6 +138,29 @@ class BonusBenefitItem {
         'count': count,
         if (expiresAt != null) 'expiresAt': expiresAt!.toIso8601String(),
       };
+
+  static ({List<BonusBenefitItem> items, int totalBonusDays}) parseSummary(
+    dynamic rawSummary, {
+    dynamic fallbackItems,
+    dynamic fallbackTotal,
+  }) {
+    final rawItems =
+        rawSummary is Map ? rawSummary['items'] : fallbackItems;
+    final items = rawItems is List
+        ? rawItems
+            .whereType<Map>()
+            .map((e) => BonusBenefitItem.fromMap(Map<String, dynamic>.from(e)))
+            .where((b) => b.bonusDays > 0)
+            .toList(growable: false)
+        : const <BonusBenefitItem>[];
+    final rawTotal = rawSummary is Map
+        ? (rawSummary['totalBonusDays'] ?? rawSummary['total_bonus_days'])
+        : fallbackTotal;
+    final total = rawTotal is num
+        ? rawTotal.toInt()
+        : items.fold<int>(0, (acc, item) => acc + item.bonusDays);
+    return (items: items, totalBonusDays: total);
+  }
 }
 
 class UserModel {
@@ -433,23 +456,13 @@ class UserModel {
             .toList(growable: false)
         : const <Map<String, dynamic>>[];
 
-    final rawBonusSummary = data['bonusSummary'] ?? data['bonus_summary'];
-    final rawBonusItems = rawBonusSummary is Map
-        ? rawBonusSummary['items']
-        : data['bonus_items'];
-    final parsedBonusItems = rawBonusItems is List
-        ? rawBonusItems
-            .whereType<Map>()
-            .map((e) => BonusBenefitItem.fromMap(Map<String, dynamic>.from(e)))
-            .where((b) => b.bonusDays > 0)
-            .toList(growable: false)
-        : const <BonusBenefitItem>[];
-    final rawTotalBonus = rawBonusSummary is Map
-        ? (rawBonusSummary['totalBonusDays'] ?? rawBonusSummary['total_bonus_days'])
-        : data['total_bonus_days'];
-    final parsedTotalBonus = rawTotalBonus is num
-        ? rawTotalBonus.toInt()
-        : parsedBonusItems.fold<int>(0, (acc, item) => acc + item.bonusDays);
+    final parsedBonus = BonusBenefitItem.parseSummary(
+      data['bonusSummary'] ?? data['bonus_summary'],
+      fallbackItems: data['bonus_items'],
+      fallbackTotal: data['total_bonus_days'],
+    );
+    final parsedBonusItems = parsedBonus.items;
+    final parsedTotalBonus = parsedBonus.totalBonusDays;
 
     return UserModel(
       uid: uid,

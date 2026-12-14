@@ -494,3 +494,162 @@ def test_install_referral_3days_both_sides_turath7_stacking_and_bonus_summary(is
     assert a2_types["install_referral_earned"]["count"] == 2
     conn.close()
 
+
+def test_install_referral_hardening_expiry_vip_tahawwulat_isolation_and_upgrade(isolated_env, monkeypatch: pytest.MonkeyPatch):
+    db_path = isolated_env["db_path"]
+    fulfillment = isolated_env["fulfillment"]
+    client: TestClient = isolated_env["client"]
+    now_dt = datetime.datetime.now(datetime.timezone.utc)
+
+    conn = sqlite3.connect(str(db_path))
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    for code, scope, days in (("TURATH7", "all_access", 7), ("COBA7H", "all_access", 7)):
+        conn.execute(
+            "INSERT OR IGNORE INTO redeem_codes (code, promo_family, duration_days, entitlement_scope, max_uses, current_uses, is_active) VALUES (?, 'trial_7hari', ?, ?, 5000, 0, 1)",
+            (code, days, scope),
+        )
+    conn.commit()
+
+    # 1. Missing device_id rejected cleanly (400 device_required)
+    tok_inv = _create_session(db_path, "uid_inv_hard", "inv_hard@gmail.com")
+    code_inv = client.get("/api/v1/referral/me", headers={"Authorization": f"Bearer {tok_inv}"}).json()["code"]
+    tok_new = _create_session(db_path, "uid_new_hard", "new_hard@gmail.com")
+    missing_dev = client.post(
+        "/api/v1/referral/claim-install",
+        json={"code": code_inv},
+        headers={"Authorization": f"Bearer {tok_new}"},
+    )
+    assert missing_dev.status_code == 400
+    assert missing_dev.json()["detail"]["error"]["code"] == "device_required"
+
+    # 2. When OT_STRICT_BEARER=1, unauthenticated compat email is blocked (401)
+    monkeypatch.setenv("OT_STRICT_BEARER", "1")
+    unauth_claim = client.post(
+        "/api/v1/referral/claim-install",
+        json={"code": code_inv, "email": "fake_spam@gmail.com", "device_id": "dev-fake-1"},
+    )
+    assert unauth_claim.status_code == 401
+    monkeypatch.delenv("OT_STRICT_BEARER", raising=False)
+
+    # 3. Redeeming TURATH7 directly returns bonusSummary & blocks stacking COBA7H even after OTR- install
+    r_t7 = client.post(
+        "/api/redeem-code",
+        json={"code": "TURATH7", "device_id": "dev-hard-b1"},
+        headers={"Authorization": f"Bearer {tok_new}"},
+    )
+    assert r_t7.status_code == 200
+    assert r_t7.json()["bonusSummary"]["totalBonusDays"] == 7
+    assert r_t7.json()["bonusSummary"]["items"][0]["code"] == "TURATH7"
+
+    # Hyphenless OTR... normalization works and returns bonusSummary totaling 10d
+    r_c_inst = client.post(
+        "/api/v1/referral/claim-install",
+        json={"code": code_inv.replace("-", ""), "device_id": "dev-hard-b1"},
+        headers={"Authorization": f"Bearer {tok_new}"},
+    )
+    assert r_c_inst.status_code == 200, r_c_inst.text
+    assert r_c_inst.json()["bonusSummary"]["totalBonusDays"] == 10
+
+    # Day 9 simulation: user started 10d trial (TURATH7 + OTR-) 8 days ago -> TURATH7 ended yesterday,
+    # grant_instref still has ~2d left. Both bonuses MUST stay visible in bonusSummary AND COBA7H MUST STILL be blocked!
+    d0 = (now_dt - datetime.timedelta(days=8)).isoformat()
+    conn.execute(
+        "UPDATE access_grants SET starts_at_utc = ?, expires_at_utc = ? WHERE source_reference = 'TURATH7' AND user_id = 'uid_new_hard'",
+        (d0, (now_dt - datetime.timedelta(days=1)).isoformat()),
+    )
+    conn.execute(
+        "UPDATE access_grants SET starts_at_utc = ?, expires_at_utc = ? WHERE source_reference LIKE 'REF_INSTALL:%' AND user_id = 'uid_new_hard'",
+        (d0, (now_dt + datetime.timedelta(days=2)).isoformat()),
+    )
+    conn.execute(
+        "UPDATE install_referral_claims SET created_at_utc = ? WHERE lower(referee_email) = 'new_hard@gmail.com'",
+        (d0,),
+    )
+    conn.commit()
+    st_day9 = client.get("/api/user-status", headers={"Authorization": f"Bearer {tok_new}"}).json()
+    assert st_day9["bonusSummary"]["totalBonusDays"] == 10
+    day9_types = {it["type"] for it in st_day9["bonusSummary"]["items"]}
+    assert {"voucher", "install_referral_received"}.issubset(day9_types)
+
+    r_coba = client.post(
+        "/api/redeem-code",
+        json={"code": "COBA7H", "device_id": "dev-hard-b1"},
+        headers={"Authorization": f"Bearer {tok_new}"},
+    )
+    assert r_coba.status_code == 409
+    assert r_coba.json()["reason"] == "trial_active"
+
+    # Restore current 10d remaining expiry cleanly before upgrade assertion
+    conn.execute(
+        "UPDATE access_grants SET starts_at_utc = ?, expires_at_utc = ? WHERE source_reference LIKE 'REF_INSTALL:%' AND user_id = 'uid_new_hard'",
+        (now_dt.isoformat(), (now_dt + datetime.timedelta(days=10)).isoformat()),
+    )
+    conn.commit()
+
+    # 4. Upgrade while ~10d trial still active -> Semua AI (all_specialists) 1m preserves remaining ~10d (~40d total)
+    conn.execute(
+        """
+        INSERT INTO orders (id, user_id, customer_name, customer_email, product_id, plan, amount_idr, status, source, gateway, created_at_utc, updated_at_utc)
+        VALUES ('OT-UPG-1', 'uid_new_hard', 'NewHard', 'new_hard@gmail.com', 'all_specialists', 'tholib_1m', 299000, 'pending', 'app', 'midtrans', ?, ?)
+        """,
+        (now_dt.isoformat(), now_dt.isoformat()),
+    )
+    conn.commit()
+    fulfillment.fulfill_paid_order_atomic(
+        db=conn, order_id="OT-UPG-1", gross_amount_val=299000.0, transaction_id="tx-upg-1",
+        payment_type="qris", signature_hash="", raw_payload={}, on_notify=lambda _: None,
+    )
+    upg_exp = conn.execute("SELECT expires_at_utc FROM access_grants WHERE id = 'grant_OT-UPG-1'").fetchone()["expires_at_utc"]
+    upg_days = (datetime.datetime.fromisoformat(upg_exp) - now_dt).total_seconds() / 86400.0
+    assert 39.5 <= upg_days <= 40.5, f"Expected ~40d (10d trial + 30d Semua AI), got {upg_days}"
+
+    # 5. Inviter with ONLY fiqh_tahawwulat paid grant NEVER gets fiqh_tahawwulat extended gratis;
+    # instead receives all_specialists +3d separate trial grant!
+    tok_tah = _create_session(db_path, "uid_tah_inv", "tah_inv@gmail.com")
+    tah_exp = (now_dt + datetime.timedelta(days=30)).isoformat()
+    conn.execute(
+        "INSERT INTO access_grants (id, user_id, scope, kind, source_reference, starts_at_utc, expires_at_utc, is_active, created_at_utc, updated_at_utc) VALUES ('g_tah_only', 'uid_tah_inv', 'fiqh_tahawwulat', 'payment', 'OT-TAH-1', ?, ?, 1, ?, ?)",
+        (now_dt.isoformat(), tah_exp, now_dt.isoformat(), now_dt.isoformat()),
+    )
+    conn.commit()
+    code_tah = client.get("/api/v1/referral/me", headers={"Authorization": f"Bearer {tok_tah}"}).json()["code"]
+    tok_f_tah = _create_session(db_path, "uid_f_tah", "f_tah@gmail.com")
+    r_f_tah = client.post(
+        "/api/v1/referral/claim-install",
+        json={"code": code_tah, "device_id": "dev-f-tah-1"},
+        headers={"Authorization": f"Bearer {tok_f_tah}"},
+    )
+    assert r_f_tah.status_code == 200
+    assert conn.execute("SELECT expires_at_utc FROM access_grants WHERE id = 'g_tah_only'").fetchone()["expires_at_utc"] == tah_exp
+    spec_grant = conn.execute("SELECT scope, expires_at_utc FROM access_grants WHERE user_id = 'uid_tah_inv' AND scope = 'all_specialists'").fetchone()
+    assert spec_grant is not None
+
+    # 6. Expired bonus NEVER stays shown as active bonus on /api/user-status
+    conn.execute(
+        "UPDATE access_grants SET expires_at_utc = ? WHERE user_id = 'uid_f_tah'",
+        ((now_dt - datetime.timedelta(days=2)).isoformat(),),
+    )
+    conn.commit()
+    st_expired = client.get("/api/user-status", headers={"Authorization": f"Bearer {tok_f_tah}"}).json()
+    assert st_expired["bonusSummary"]["totalBonusDays"] == 0
+    assert st_expired["bonusSummary"]["items"] == []
+
+    # 7. VIP inviter -> referrer_bonus_days == 0, honest referee-only message, and VIP /api/user-status has empty bonusSummary
+    tok_vip = _create_session(db_path, "uid_vip_inv", "vip_inv@gmail.com", is_vip=True)
+    code_vip = client.get("/api/v1/referral/me", headers={"Authorization": f"Bearer {tok_vip}"}).json()["code"]
+    tok_fv = _create_session(db_path, "uid_f_vip", "f_vip@gmail.com")
+    r_fv = client.post(
+        "/api/v1/referral/claim-install",
+        json={"code": code_vip, "device_id": "dev-f-vip-1"},
+        headers={"Authorization": f"Bearer {tok_fv}"},
+    )
+    assert r_fv.status_code == 200
+    assert r_fv.json()["referrer_bonus_days"] == 0
+    assert "sama-sama" not in r_fv.json()["message"].lower()
+    st_vip = client.get("/api/user-status", headers={"Authorization": f"Bearer {tok_vip}"}).json()
+    assert st_vip["bonusSummary"]["totalBonusDays"] == 0
+    assert st_vip["bonusSummary"]["items"] == []
+    conn.close()
+
+

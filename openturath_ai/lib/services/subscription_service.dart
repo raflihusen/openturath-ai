@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/localization.dart';
 import '../core/constants.dart';
+import '../models/user_model.dart';
 import 'agent_service.dart';
 import 'auth_service.dart';
 import 'device_service.dart';
@@ -69,10 +70,10 @@ class SubscriptionService {
     };
     if (reason == 'is_referral_code') {
       return Loc.isArabic
-          ? 'هذا رمز دعوة صديق — يُرجى لصقه في صفحة الاشتراك للاستفادة من الأيام الإضافية عند الشراء.'
+          ? 'هذا رمز دعوة صديق — أدخله بحقل الإحالة (OTR-...) للحصول على +٣ أيام فورًا وأيام إضافية عند الاشتراك.'
           : (Loc.language == 'en'
-              ? 'This is a friend referral code — please paste it on the Subscription page at checkout for bonus days.'
-              : 'Ini kode referral teman — silakan tempel di halaman Langganan agar bonus ekstra hari masuk saat pembelian.');
+              ? 'This is a friend referral code — use the OTR-... format to claim +3 days right away and extra days on subscription.'
+              : 'Ini kode referral teman — gunakan format OTR-... untuk langsung klaim +3 hari pasang aplikasi & ekstra hari saat langganan.');
     }
     if (byReason != null) return Loc.tr(byReason);
     if (serverMessage != null && serverMessage.isNotEmpty) {
@@ -237,6 +238,9 @@ class SubscriptionService {
           if (privAgents != null) {
             AgentService.setUnlockedPrivateAgentsFromMaps(privAgents);
           }
+          final parsedBonus = BonusBenefitItem.parseSummary(
+            data['bonusSummary'] ?? data['bonus_summary'],
+          );
           if ((expiryDate != null || isPermanent) && rawKey.isNotEmpty) {
             await AuthService.applyActiveGrant(
               email,
@@ -246,9 +250,14 @@ class SubscriptionService {
               planTitle: data['serviceTitle'] as String?,
               planOverride: isPermanent ? 'permanent' : null,
               unlockedPrivateAgents: privAgents,
+              bonusItems:
+                  parsedBonus.items.isNotEmpty ? parsedBonus.items : null,
+              totalBonusDays: parsedBonus.totalBonusDays > 0
+                  ? parsedBonus.totalBonusDays
+                  : null,
               isPaidSubscription: isPaidGrant,
             );
-            unawaited(AuthService.syncUserStatusWithVps(email));
+            unawaited(_syncUserStatus(email));
           } else {
             await AuthService.syncUserStatusWithVps(email);
             if (AuthService().cachedCurrentUser == null) {

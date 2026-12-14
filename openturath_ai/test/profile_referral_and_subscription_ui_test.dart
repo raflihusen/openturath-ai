@@ -15,6 +15,7 @@ import 'package:openturath_ai/screens/subscription_screen.dart';
 import 'package:openturath_ai/services/auth_service.dart';
 import 'package:openturath_ai/services/referral_service.dart';
 import 'package:openturath_ai/widgets/openturath_brand.dart';
+import 'package:openturath_ai/widgets/redeem_code_sheet.dart';
 
 void main() {
   setUp(() {
@@ -457,5 +458,222 @@ void main() {
     expect(errRes.success, isFalse);
     expect(errRes.errorCode, 'already_claimed_install');
     expect(errRes.message, contains('mengklaim bonus referral'));
+  });
+
+  testWidgets(
+      'ProfileScreen never shows bonus breakdown box for VIP users',
+      (tester) async {
+    addTearDown(tester.view.reset);
+    tester.view.physicalSize = const Size(900, 1000);
+    tester.view.devicePixelRatio = 1;
+    AppConfig.localeNotifier.value = 'id';
+
+    AuthService.previewUser = UserModel(
+      uid: 'u_vip_clean',
+      name: 'VIP Scholar',
+      email: 'vip@openturath.id',
+      photoUrl: '',
+      plan: 'vip',
+      questionsUsed: 0,
+      isVip: true,
+      totalBonusDays: 3,
+      bonusItems: const [
+        BonusBenefitItem(type: 'install_referral_earned', bonusDays: 3),
+      ],
+    );
+
+    await tester.pumpWidget(MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.lightTheme,
+      locale: const Locale('id'),
+      supportedLocales: Loc.supportedLocales,
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      builder: (context, child) => LocaleScope(child: child!),
+      home: const ProfileScreen(),
+    ));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.byKey(const ValueKey('profile-bonus-breakdown')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'RedeemCodeSheet claims +3d install bonus even when opened from SubscriptionScreen and falls back on 409',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    AuthService.previewUser = null;
+    await AuthService.establishVerifiedWebUser(
+      'santrisub@openturath.id',
+      displayName: 'Santri Sub',
+    );
+    addTearDown(() async {
+      await AuthService.revokeActiveGrant('santrisub@openturath.id');
+    });
+
+    // 1. Fresh code with hyphenless input from SubscriptionScreen (onReferralApplied != null)
+    var claimInstallCalls = 0;
+    final freshClient = MockClient((req) async {
+      if (req.url.path == '/api/v1/referral/claim-install') {
+        claimInstallCalls++;
+        final body = jsonDecode(req.body) as Map<String, dynamic>;
+        expect(body['code'], 'OTR-AHMAD9');
+        expect(body['device_id'], 'dev-sub-test-1');
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'code': 'OTR-AHMAD9',
+            'referrer_first_name': 'Ahmad',
+            'referee_bonus_days': 3,
+            'referrer_bonus_days': 3,
+            'expiryIso': DateTime.now()
+                .add(const Duration(days: 3))
+                .toIso8601String(),
+            'serviceTitle': 'Bonus Pasang Aplikasi (+3 Hari)',
+            'bonusSummary': {
+              'totalBonusDays': 3,
+              'items': [
+                {
+                  'type': 'install_referral_received',
+                  'code': 'OTR-AHMAD9',
+                  'partnerName': 'Ahmad',
+                  'bonusDays': 3,
+                },
+              ],
+            },
+          }),
+          200,
+        );
+      }
+      return http.Response('{}', 404);
+    });
+
+    ReferralValidationResult? appliedResult;
+    var successCalled = false;
+    await tester.pumpWidget(MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.lightTheme,
+      locale: const Locale('id'),
+      supportedLocales: Loc.supportedLocales,
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      builder: (context, child) => LocaleScope(child: child!),
+      home: Builder(
+        builder: (ctx) => Scaffold(
+          body: ElevatedButton(
+            onPressed: () => RedeemCodeSheet.show(
+              ctx,
+              agentId: 'all_specialists',
+              plan: 'tholib_1m',
+              bonusDaysHint: 7,
+              referralService: ReferralService(client: freshClient),
+              deviceIdProvider: () async => 'dev-sub-test-1',
+              onReferralApplied: (res) => appliedResult = res,
+              onSuccess: () => successCalled = true,
+            ),
+            child: const Text('open-sheet-1'),
+          ),
+        ),
+      ),
+    ));
+
+    await tester.tap(find.text('open-sheet-1'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'otrahmaD9');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(claimInstallCalls, 1);
+    expect(appliedResult, isNotNull);
+    expect(appliedResult!.code, 'OTR-AHMAD9');
+    expect(successCalled, isTrue);
+    expect(find.text('Bonus Pasang Aplikasi (+3 Hari)'), findsOneWidget);
+    expect(AuthService().cachedCurrentUser?.totalBonusDays, 3);
+    expect(AuthService().cachedCurrentUser?.bonusItems.single.code, 'OTR-AHMAD9');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'RedeemCodeSheet falls back cleanly to checkout validation when install claim returns 409',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    AuthService.previewUser = null;
+    await AuthService.establishVerifiedWebUser(
+      'santri_fallback@openturath.id',
+      displayName: 'Santri Fallback',
+    );
+    addTearDown(() async {
+      await AuthService.revokeActiveGrant('santri_fallback@openturath.id');
+    });
+
+    // When claimInstallReferral returns 409 already_claimed_install, seamlessly validates for checkout
+    var validateCalls = 0;
+    final fallbackClient = MockClient((req) async {
+      if (req.url.path == '/api/v1/referral/claim-install') {
+        return http.Response(
+          jsonEncode({
+            'detail': {
+              'error': {
+                'code': 'already_claimed_install',
+                'message': 'Sudah pernah diklaim.',
+              }
+            }
+          }),
+          409,
+        );
+      }
+      if (req.url.path == '/api/v1/referral/validate') {
+        validateCalls++;
+        return http.Response(
+          jsonEncode({
+            'valid': true,
+            'code': 'OTR-AHMAD9',
+            'referrer_first_name': 'Ahmad',
+            'bonus_days': 7,
+          }),
+          200,
+        );
+      }
+      return http.Response('{}', 404);
+    });
+
+    ReferralValidationResult? fallbackApplied;
+    await tester.pumpWidget(MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.lightTheme,
+      locale: const Locale('id'),
+      supportedLocales: Loc.supportedLocales,
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      builder: (context, child) => LocaleScope(child: child!),
+      home: Builder(
+        builder: (ctx) => Scaffold(
+          body: ElevatedButton(
+            onPressed: () => RedeemCodeSheet.show(
+              ctx,
+              agentId: 'all_specialists',
+              plan: 'tholib_1m',
+              bonusDaysHint: 7,
+              referralService: ReferralService(client: fallbackClient),
+              deviceIdProvider: () async => 'dev-sub-test-2',
+              onReferralApplied: (res) => fallbackApplied = res,
+            ),
+            child: const Text('open-sheet-2'),
+          ),
+        ),
+      ),
+    ));
+
+    await tester.tap(find.text('open-sheet-2'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'OTR-AHMAD9');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(validateCalls, 1);
+    expect(fallbackApplied, isNotNull);
+    expect(fallbackApplied!.code, 'OTR-AHMAD9');
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 3));
   });
 }

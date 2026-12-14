@@ -15,6 +15,8 @@ import sqlite3
 from typing import Any, Callable
 
 from prod.constants import (
+    ALL_AI_SCOPES,
+    ALL_SPECIALISTS_SCOPES,
     PRIVATE_EXCLUSIVE_SCOPES,
     REFERRAL_CODE_PREFIX,
     REFERRAL_CREDIT_EXPIRY_DAYS,
@@ -201,6 +203,7 @@ def ensure_runtime_schema(conn: sqlite3.Connection) -> None:
         )""",
         "CREATE INDEX IF NOT EXISTS idx_inst_ref_referrer ON install_referral_claims(referrer_email COLLATE NOCASE, created_at_utc)",
         "CREATE INDEX IF NOT EXISTS idx_inst_ref_device ON install_referral_claims(referee_device_id)",
+        "CREATE UNIQUE INDEX IF NOT EXISTS uq_inst_ref_device ON install_referral_claims(referee_device_id) WHERE referee_device_id IS NOT NULL AND referee_device_id != ''",
         """INSERT OR IGNORE INTO redeem_codes (
             code, promo_family, duration_days, duration_minutes, entitlement_scope,
             max_uses, current_uses, is_active, expires_at_utc, bypass_device_limit, permanent_grant
@@ -586,18 +589,92 @@ def compute_user_bonus_summary(
     email_clean: str,
     user_ids: list[str],
     now_dt: datetime.datetime,
+    is_vip: bool = False,
 ) -> dict[str, Any]:
-    """Builds transparent itemized bonus-day breakdown separate from expiry date for Profile UI."""
+    """Builds transparent itemized bonus-day breakdown separate from expiry date for Profile UI.
+
+    Only returns bonuses attached to currently active, unbroken non-VIP access so expired
+    accounts and VIP accounts never display stale or irrelevant bonus counts.
+    """
+    if is_vip or (email_clean and is_user_vip(db, email=email_clean)):
+        return {"totalBonusDays": 0, "items": []}
+
     c = db.cursor()
+    active_starts: list[datetime.datetime] = []
+    active_exps: list[datetime.datetime] = []
+    has_active_ref_install_grant = False
+    has_active_ref_inviter_grant = False
+
+    if user_ids:
+        ph = ",".join("?" for _ in user_ids)
+        ag_rows = c.execute(
+            f"""
+            SELECT scope, kind, source_reference, starts_at_utc, expires_at_utc
+            FROM access_grants
+            WHERE user_id IN ({ph}) AND is_active = 1
+            """,
+            tuple(user_ids),
+        ).fetchall()
+        for r in ag_rows:
+            sc_norm = normalize_canonical_scope(r["scope"])
+            if sc_norm in PRIVATE_EXCLUSIVE_SCOPES:
+                continue
+            raw_kind = (r["kind"] or "").strip().lower()
+            if "vip" in raw_kind:
+                return {"totalBonusDays": 0, "items": []}
+            exp_dt = parse_iso_utc(r["expires_at_utc"]) if r["expires_at_utc"] else None
+            if r["expires_at_utc"] is not None and (not exp_dt or exp_dt <= now_dt):
+                continue
+            st_dt = parse_iso_utc(r["starts_at_utc"]) or now_dt
+            active_starts.append(st_dt)
+            if exp_dt:
+                active_exps.append(exp_dt)
+            src_u = str(r["source_reference"] or "").strip().upper()
+            if src_u.startswith("REF_INSTALL:"):
+                has_active_ref_install_grant = True
+            elif src_u.startswith("REF_INVITER:"):
+                has_active_ref_inviter_grant = True
+
+    if email_clean:
+        for o in c.execute(
+            """
+            SELECT id, product_id, plan, updated_at_utc, created_at_utc
+            FROM orders
+            WHERE lower(customer_email) = ? AND lower(status) IN ('paid', 'settlement', 'success')
+            """,
+            (email_clean,),
+        ).fetchall():
+            if normalize_canonical_scope(o["product_id"]) in PRIVATE_EXCLUSIVE_SCOPES:
+                continue
+            revoked = c.execute(
+                "SELECT 1 FROM access_grants WHERE source_reference = ? AND is_active = 0 LIMIT 1",
+                (o["id"],),
+            ).fetchone()
+            if revoked:
+                continue
+            paid_dt = parse_iso_utc(o["updated_at_utc"]) or parse_iso_utc(o["created_at_utc"])
+            if not paid_dt:
+                continue
+            exp_dt = paid_dt + datetime.timedelta(days=duration_days_for_plan(o["plan"]))
+            if exp_dt > now_dt:
+                active_starts.append(paid_dt)
+                active_exps.append(exp_dt)
+
+    if not active_starts:
+        return {"totalBonusDays": 0, "items": []}
+
+    earliest_active_start = min(active_starts)
+    max_active_exp = max(active_exps) if active_exps else now_dt
     items: list[dict[str, Any]] = []
     total_days = 0
+    active_voucher_scopes: set[str] = set()
 
-    # 1. Active promo vouchers (e.g. TURATH7 = +7 hari) excluding REF_INSTALL / REF_INVITER markers
+    # 1. Promo vouchers belonging to the currently active access window (e.g. TURATH7 = +7 hari)
     if user_ids:
         ph = ",".join("?" for _ in user_ids)
         v_rows = c.execute(
             f"""
-            SELECT ag.source_reference, ag.starts_at_utc, ag.expires_at_utc, rc.duration_days
+            SELECT ag.scope, ag.source_reference, ag.starts_at_utc, ag.expires_at_utc, rc.duration_days
             FROM access_grants ag
             LEFT JOIN redeem_codes rc ON rc.code = ag.source_reference COLLATE NOCASE
             WHERE ag.user_id IN ({ph})
@@ -613,14 +690,25 @@ def compute_user_bonus_summary(
             if not src or upper_src.startswith("REF_INSTALL:") or upper_src.startswith("REF_INVITER:") or upper_src in seen_vouchers:
                 continue
             exp_dt = parse_iso_utc(r["expires_at_utc"])
-            if not exp_dt or exp_dt <= now_dt:
+            st_dt = parse_iso_utc(r["starts_at_utc"]) or now_dt
+            if not exp_dt:
+                continue
+            # Include if still running OR seamlessly overlapped inside current extended trial/period
+            is_still_running = exp_dt > now_dt
+            overlaps_active_window = (
+                max_active_exp > now_dt
+                and exp_dt >= (earliest_active_start - datetime.timedelta(hours=1))
+                and st_dt <= max_active_exp
+            )
+            if not (is_still_running or overlaps_active_window):
                 continue
             seen_vouchers.add(upper_src)
+            v_sc = normalize_canonical_scope(r["scope"])
+            if v_sc:
+                active_voucher_scopes.add(v_sc)
             days = int(r["duration_days"] or 0)
-            if days <= 0 and r["starts_at_utc"]:
-                st_dt = parse_iso_utc(r["starts_at_utc"])
-                if st_dt:
-                    days = max(1, (exp_dt - st_dt).days)
+            if days <= 0:
+                days = max(1, (exp_dt - st_dt).days)
             if days <= 0:
                 days = 7 if upper_src == "TURATH7" else 1
             total_days += days
@@ -634,12 +722,12 @@ def compute_user_bonus_summary(
             })
 
     if email_clean:
-        # 2. Install referral received by this user (+3 hari)
+        # 2. Install referral received by this user (+3 hari) inside current unbroken period
         inst_rec = c.execute(
             """
             SELECT irc.code, irc.referrer_email, irc.referee_bonus_days, irc.created_at_utc, rc.first_name
             FROM install_referral_claims irc
-            LEFT JOIN referral_codes rc ON rc.code = irc.code COLLATE NOCASE
+            LEFT JOIN referral_codes rc ON rc.owner_email = irc.referrer_email COLLATE NOCASE
             WHERE lower(irc.referee_email) = ?
             LIMIT 1
             """,
@@ -647,84 +735,154 @@ def compute_user_bonus_summary(
         ).fetchone()
         if inst_rec and int(inst_rec["referee_bonus_days"] or 0) > 0:
             days = int(inst_rec["referee_bonus_days"])
-            total_days += days
-            items.append({
-                "type": "install_referral_received",
-                "code": str(inst_rec["code"]),
-                "partnerName": str(inst_rec["first_name"] or ""),
-                "bonusDays": days,
-                "count": 1,
-                "createdAt": inst_rec["created_at_utc"],
-            })
+            claim_dt = parse_iso_utc(inst_rec["created_at_utc"])
+            contiguous = bool(
+                has_active_ref_install_grant
+                or (claim_dt and (claim_dt + datetime.timedelta(days=days + 1)) >= earliest_active_start)
+            )
+            if contiguous:
+                total_days += days
+                items.append({
+                    "type": "install_referral_received",
+                    "code": str(inst_rec["code"]),
+                    "partnerName": str(inst_rec["first_name"] or ""),
+                    "bonusDays": days,
+                    "count": 1,
+                    "createdAt": inst_rec["created_at_utc"],
+                })
 
-        # 3. Install referrals earned by inviting friends (+3 hari per friend)
-        inst_earned = c.execute(
+        # 3. Install referrals earned by inviting friends (+3 hari per friend) in active period
+        inst_earned_rows = c.execute(
             """
-            SELECT COUNT(*) AS cnt, COALESCE(SUM(referrer_bonus_days), 0) AS days, MAX(created_at_utc) AS latest
+            SELECT id, referrer_bonus_days, referrer_reward_mode, created_at_utc
             FROM install_referral_claims
             WHERE lower(referrer_email) = ? AND referrer_bonus_days > 0
+            ORDER BY created_at_utc ASC
             """,
             (email_clean,),
-        ).fetchone()
-        if inst_earned and int(inst_earned["days"] or 0) > 0:
-            days = int(inst_earned["days"])
-            total_days += days
+        ).fetchall()
+        active_inst_days = 0
+        active_inst_cnt = 0
+        latest_inst_at: str | None = None
+        for ir in inst_earned_rows:
+            rdays = int(ir["referrer_bonus_days"] or 0)
+            rmode = (ir["referrer_reward_mode"] or "").strip().lower()
+            cdt = parse_iso_utc(ir["created_at_utc"])
+            if not cdt:
+                continue
+            if rmode == "granted_trial":
+                # Separate trial grant (e.g. all_specialists while only holding fiqh_tahawwulat or no sub):
+                # only show if grant_inviter_<id> is actually still active & unexpired.
+                ig_row = c.execute(
+                    "SELECT expires_at_utc, is_active FROM access_grants WHERE id = ? LIMIT 1",
+                    (f"grant_inviter_{ir['id']}",),
+                ).fetchone()
+                ig_exp = parse_iso_utc(ig_row["expires_at_utc"]) if ig_row else None
+                if not ig_row or int(ig_row["is_active"] or 0) != 1 or (ig_exp is not None and ig_exp <= now_dt):
+                    continue
+                active_inst_days += rdays
+                active_inst_cnt += 1
+                latest_inst_at = ir["created_at_utc"]
+            else:
+                in_current_window = (
+                    cdt >= (earliest_active_start - datetime.timedelta(days=1))
+                    or (cdt + datetime.timedelta(days=rdays + 1)) >= earliest_active_start
+                )
+                if in_current_window or has_active_ref_inviter_grant:
+                    active_inst_days += rdays
+                    active_inst_cnt += 1
+                    latest_inst_at = ir["created_at_utc"]
+        if active_inst_days > 0:
+            total_days += active_inst_days
             items.append({
                 "type": "install_referral_earned",
                 "code": "",
                 "partnerName": "",
-                "bonusDays": days,
-                "count": int(inst_earned["cnt"] or 0),
-                "createdAt": inst_earned["latest"],
+                "bonusDays": active_inst_days,
+                "count": active_inst_cnt,
+                "createdAt": latest_inst_at,
             })
 
-        # 4. Subscription referral received as buyer
+        # 4. Subscription referral received as buyer (only while their order grant is active)
         sub_rec = c.execute(
             """
-            SELECT rr.code, rr.referee_bonus_days, rr.created_at_utc, rc.first_name
+            SELECT rr.code, rr.order_id, rr.referee_bonus_days, rr.created_at_utc, rc.first_name
             FROM referral_redemptions rr
-            LEFT JOIN referral_codes rc ON rc.code = rr.code COLLATE NOCASE
+            LEFT JOIN referral_codes rc ON rc.owner_email = rr.referrer_email COLLATE NOCASE
             WHERE lower(rr.referee_email) = ? AND rr.status != 'revoked' AND rr.referee_bonus_days > 0
             LIMIT 1
             """,
             (email_clean,),
         ).fetchone()
         if sub_rec:
-            days = int(sub_rec["referee_bonus_days"])
-            total_days += days
-            items.append({
-                "type": "subscription_referral_received",
-                "code": str(sub_rec["code"]),
-                "partnerName": str(sub_rec["first_name"] or ""),
-                "bonusDays": days,
-                "count": 1,
-                "createdAt": sub_rec["created_at_utc"],
-            })
+            sub_order_grant = c.execute(
+                "SELECT expires_at_utc, is_active FROM access_grants WHERE id = ? LIMIT 1",
+                (f"grant_{sub_rec['order_id']}",),
+            ).fetchone()
+            sub_exp_dt = parse_iso_utc(sub_order_grant["expires_at_utc"]) if sub_order_grant else None
+            sub_active = bool(
+                sub_order_grant
+                and int(sub_order_grant["is_active"] or 0) == 1
+                and (sub_exp_dt is None or sub_exp_dt > now_dt)
+            )
+            sub_dt = parse_iso_utc(sub_rec["created_at_utc"])
+            if sub_active or (sub_dt and sub_dt >= (earliest_active_start - datetime.timedelta(days=1))):
+                days = int(sub_rec["referee_bonus_days"])
+                total_days += days
+                items.append({
+                    "type": "subscription_referral_received",
+                    "code": str(sub_rec["code"]),
+                    "partnerName": str(sub_rec["first_name"] or ""),
+                    "bonusDays": days,
+                    "count": 1,
+                    "createdAt": sub_rec["created_at_utc"],
+                })
 
-        # 5. Subscription referral earned as inviter
-        sub_earned = c.execute(
+        # 5. Subscription referral earned as inviter inside current unbroken period
+        sub_earned_rows = c.execute(
             """
-            SELECT COUNT(*) AS cnt, COALESCE(SUM(referrer_bonus_days), 0) AS days, MAX(credited_at_utc) AS latest
+            SELECT referrer_bonus_days, credited_at_utc, referrer_grant_id
             FROM referral_redemptions
             WHERE lower(referrer_email) = ? AND status = 'credited' AND referrer_bonus_days > 0
+            ORDER BY credited_at_utc ASC
             """,
             (email_clean,),
-        ).fetchone()
-        if sub_earned and int(sub_earned["days"] or 0) > 0:
-            days = int(sub_earned["days"])
-            total_days += days
+        ).fetchall()
+        active_sub_days = 0
+        active_sub_cnt = 0
+        latest_sub_at: str | None = None
+        for sr in sub_earned_rows:
+            sdays = int(sr["referrer_bonus_days"] or 0)
+            cdt = parse_iso_utc(sr["credited_at_utc"])
+            grant_still_active = False
+            if sr["referrer_grant_id"]:
+                rg = c.execute(
+                    "SELECT expires_at_utc, is_active FROM access_grants WHERE id = ? LIMIT 1",
+                    (sr["referrer_grant_id"],),
+                ).fetchone()
+                rg_exp = parse_iso_utc(rg["expires_at_utc"]) if rg else None
+                grant_still_active = bool(
+                    rg and int(rg["is_active"] or 0) == 1 and (rg_exp is None or rg_exp > now_dt)
+                )
+            if grant_still_active or (cdt and cdt >= (earliest_active_start - datetime.timedelta(days=1))):
+                active_sub_days += sdays
+                active_sub_cnt += 1
+                latest_sub_at = sr["credited_at_utc"]
+        if active_sub_days > 0:
+            total_days += active_sub_days
             items.append({
                 "type": "subscription_referral_earned",
                 "code": "",
                 "partnerName": "",
-                "bonusDays": days,
-                "count": int(sub_earned["cnt"] or 0),
-                "createdAt": sub_earned["latest"],
+                "bonusDays": active_sub_days,
+                "count": active_sub_cnt,
+                "createdAt": latest_sub_at,
             })
 
     return {
         "totalBonusDays": total_days,
         "items": items,
+        "activeVoucherScopes": sorted(active_voucher_scopes),
     }
 
 
@@ -1077,10 +1235,19 @@ def fulfill_paid_order_atomic(
         if user_ids:
             ph = ",".join("?" for _ in user_ids)
             for g in c.execute(
-                f"SELECT scope, expires_at_utc FROM access_grants WHERE user_id IN ({ph}) AND is_active = 1 AND id != ?",
+                f"SELECT scope, kind, expires_at_utc FROM access_grants WHERE user_id IN ({ph}) AND is_active = 1 AND id != ?",
                 (*user_ids, grant_id),
             ).fetchall():
-                if normalize_canonical_scope(g["scope"]) == canonical_scope:
+                g_scope = normalize_canonical_scope(g["scope"])
+                g_kind = (g["kind"] or "").strip().lower()
+                same_scope = (g_scope == canonical_scope)
+                # Preserve remaining active trial/voucher days (e.g. TURATH7 + install referral) when buying Semua AI
+                trial_bundle_upgrade = (
+                    canonical_scope in ALL_SPECIALISTS_SCOPES
+                    and g_kind in ("voucher", "trial")
+                    and g_scope in (ALL_AI_SCOPES | ALL_SPECIALISTS_SCOPES)
+                )
+                if same_scope or trial_bundle_upgrade:
                     g_exp = parse_iso_utc(g["expires_at_utc"])
                     if g_exp and g_exp > base_dt:
                         base_dt = g_exp

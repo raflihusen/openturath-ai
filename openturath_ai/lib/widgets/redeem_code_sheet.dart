@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -31,6 +32,9 @@ class RedeemCodeSheet extends StatefulWidget {
   final ValueChanged<ReferralValidationResult>? onReferralApplied;
   final VoidCallback? onReferralRemoved;
   final VoidCallback? onOpenSubscription;
+  final ReferralService? referralService;
+  final SubscriptionService? subscriptionService;
+  final Future<String?> Function()? deviceIdProvider;
 
   const RedeemCodeSheet({
     super.key,
@@ -47,6 +51,9 @@ class RedeemCodeSheet extends StatefulWidget {
     this.onReferralApplied,
     this.onReferralRemoved,
     this.onOpenSubscription,
+    this.referralService,
+    this.subscriptionService,
+    this.deviceIdProvider,
   });
 
   static Future<void> show(
@@ -64,6 +71,9 @@ class RedeemCodeSheet extends StatefulWidget {
     ValueChanged<ReferralValidationResult>? onReferralApplied,
     VoidCallback? onReferralRemoved,
     VoidCallback? onOpenSubscription,
+    ReferralService? referralService,
+    SubscriptionService? subscriptionService,
+    Future<String?> Function()? deviceIdProvider,
   }) {
     return showAdaptiveSheet(
       context: context,
@@ -83,6 +93,9 @@ class RedeemCodeSheet extends StatefulWidget {
         onReferralApplied: onReferralApplied,
         onReferralRemoved: onReferralRemoved,
         onOpenSubscription: onOpenSubscription,
+        referralService: referralService,
+        subscriptionService: subscriptionService,
+        deviceIdProvider: deviceIdProvider,
       ),
     );
   }
@@ -93,8 +106,10 @@ class RedeemCodeSheet extends StatefulWidget {
 
 class _RedeemCodeSheetState extends State<RedeemCodeSheet> {
   final TextEditingController _codeController = TextEditingController();
-  final SubscriptionService _subscriptionService = SubscriptionService();
-  final ReferralService _referralService = ReferralService();
+  late final SubscriptionService _subscriptionService =
+      widget.subscriptionService ?? SubscriptionService();
+  late final ReferralService _referralService =
+      widget.referralService ?? ReferralService();
   bool _isLoading = false;
   bool _isNetworkError = false;
   bool _isFixingFirewall = false;
@@ -128,8 +143,19 @@ class _RedeemCodeSheetState extends State<RedeemCodeSheet> {
     return buf.toString();
   }
 
+  static final RegExp _referralNoHyphenPattern =
+      RegExp(r'^OTR([A-Z0-9]{4,10})$');
+
   bool _looksLikeReferralCode(String normalizedUpper) {
-    return normalizedUpper.startsWith('OTR-');
+    return normalizedUpper.startsWith('OTR-') ||
+        _referralNoHyphenPattern.hasMatch(normalizedUpper);
+  }
+
+  String _normalizeReferralInput(String upper) {
+    if (upper.startsWith('OTR-')) return upper;
+    final m = _referralNoHyphenPattern.firstMatch(upper);
+    if (m != null) return 'OTR-${m.group(1)}';
+    return upper;
   }
 
   Future<void> _handleSubmit([String? overrideRaw]) async {
@@ -142,93 +168,126 @@ class _RedeemCodeSheetState extends State<RedeemCodeSheet> {
 
     final upper = code.toUpperCase();
     if (_looksLikeReferralCode(upper)) {
-      await _handleReferralCode(upper);
+      await _handleReferralCode(_normalizeReferralInput(upper));
       return;
     }
     await _handleVoucherCode(code);
   }
 
+  Future<String?> _resolveDeviceId() async {
+    if (widget.deviceIdProvider != null) {
+      return await widget.deviceIdProvider!();
+    }
+    try {
+      final fp = await DeviceService().getDeviceFingerprint();
+      return fp.deviceId;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _handleReferralCode(String upperCode) async {
+    final normalizedCode = _normalizeReferralInput(upperCode);
     setState(() {
       _isLoading = true;
       _isNetworkError = false;
       _inlineError = null;
     });
 
-    // Jika dibuka dari Profil (luar checkout langganan), coba klaim bonus pasang aplikasi (+3 hari kedua pihak)
-    if (widget.onReferralApplied == null) {
-      String? deviceId;
-      try {
-        final fp = await DeviceService().getDeviceFingerprint();
-        deviceId = fp.deviceId;
-      } catch (_) {}
-
-      final claimRes = await _referralService.claimInstallReferral(
-        upperCode,
-        deviceId: deviceId,
+    // Selalu coba klaim bonus pasang aplikasi (+3 hari kedua pihak) terlebih dahulu,
+    // baik saat dibuka dari Profil maupun dari halaman Langganan.
+    final deviceId = await _resolveDeviceId();
+    final claimRes = await _referralService.claimInstallReferral(
+      normalizedCode,
+      deviceId: deviceId,
+    );
+    if (!mounted) return;
+    if (claimRes.success) {
+      await ReferralService.savePendingReferralCode(
+        claimRes.code,
+        referrerName: claimRes.referrerFirstName,
       );
-      if (!mounted) return;
-      if (claimRes.success) {
-        await ReferralService.savePendingReferralCode(
-          claimRes.code,
-          referrerName: claimRes.referrerFirstName,
-        );
-        final email = (AuthService.activeWebUserEmail ??
-                AuthService().cachedCurrentUser?.email ??
-                AuthService().currentUser?.email ??
-                '')
-            .trim()
-            .toLowerCase();
-        if (email.isNotEmpty) {
+      final expDt = claimRes.expiryIso != null
+          ? DateTime.tryParse(claimRes.expiryIso!)
+          : null;
+      final email = (AuthService.activeWebUserEmail ??
+              AuthService().cachedCurrentUser?.email ??
+              AuthService().currentUser?.email ??
+              '')
+          .trim()
+          .toLowerCase();
+      if (email.isNotEmpty) {
+        if (expDt != null) {
+          await AuthService.applyActiveGrant(
+            email,
+            expiry: expDt,
+            durationDays: claimRes.refereeBonusDays,
+            agentId: 'all_access',
+            planTitle: claimRes.serviceTitle,
+            bonusItems:
+                claimRes.bonusItems.isNotEmpty ? claimRes.bonusItems : null,
+            totalBonusDays:
+                claimRes.totalBonusDays > 0 ? claimRes.totalBonusDays : null,
+          );
+          unawaited(AuthService.syncUserStatusWithVps(email));
+        } else {
           await AuthService.syncUserStatusWithVps(email);
         }
-        if (!mounted) return;
-        setState(() => _isLoading = false);
-        final nav = Navigator.of(context);
-        final expDt = claimRes.expiryIso != null
-            ? DateTime.tryParse(claimRes.expiryIso!)
-            : null;
-        widget.onSuccess?.call();
-        nav.pop();
-        ExclusiveActivationDialog.show(
-          nav.context,
-          serviceTitle: claimRes.serviceTitle ??
-              (Loc.isArabic
-                  ? 'مكافأة التثبيت والدعوة (+3 أيام لكما معًا)'
-                  : (Loc.language == 'en'
-                      ? 'Install Referral (+${claimRes.refereeBonusDays}d for both)'
-                      : 'Bonus Ajak & Pasang (+${claimRes.refereeBonusDays} Hari Bersama)')),
-          durationDays: claimRes.refereeBonusDays,
-          expiryDate: expDt,
-          agentId: 'all_access',
-          showValidity: expDt != null,
-          code: claimRes.code,
+      }
+      if (!mounted) return;
+      if (widget.onReferralApplied != null) {
+        widget.onReferralApplied!.call(
+          ReferralValidationResult(
+            valid: true,
+            code: claimRes.code,
+            referrerFirstName: claimRes.referrerFirstName,
+            bonusDays: widget.bonusDaysHint ?? 7,
+          ),
         );
-        return;
       }
+      setState(() => _isLoading = false);
+      final nav = Navigator.of(context);
+      widget.onSuccess?.call();
+      nav.pop();
+      ExclusiveActivationDialog.show(
+        nav.context,
+        serviceTitle: claimRes.serviceTitle ??
+            (Loc.isArabic
+                ? 'مكافأة التثبيت والدعوة (+3 أيام لكما معًا)'
+                : (Loc.language == 'en'
+                    ? 'Install Referral (+${claimRes.refereeBonusDays}d for both)'
+                    : 'Bonus Ajak & Pasang (+${claimRes.refereeBonusDays} Hari Bersama)')),
+        durationDays: claimRes.refereeBonusDays,
+        expiryDate: expDt,
+        agentId: 'all_access',
+        showValidity: expDt != null,
+        code: claimRes.code,
+      );
+      return;
+    }
 
-      // Bila sudah pernah klaim bonus install / sudah pernah bayar, tetap izinkan tempel kode untuk checkout
-      final canFallbackToValidate =
-          claimRes.errorCode == 'already_claimed_install' ||
-              claimRes.errorCode == 'device_used' ||
-              claimRes.errorCode == 'already_paid_user';
-      if (!canFallbackToValidate) {
-        setState(() {
-          _isLoading = false;
-          _inlineError = claimRes.message ??
-              (Loc.isArabic
-                  ? 'رمز الدعوة غير صالح.'
-                  : (Loc.language == 'en'
-                      ? 'Invalid referral code.'
-                      : 'Kode referral tidak valid.'));
-          _isNetworkError = claimRes.errorCode == 'network_error';
-        });
-        return;
-      }
+    // Bila sudah pernah klaim bonus install / device terpakai / sudah pernah bayar,
+    // lanjutkan validasi sebagai kode referral checkout (+7 s/d +30 hari pembelian pertama).
+    final canFallbackToValidate =
+        claimRes.errorCode == 'already_claimed_install' ||
+            claimRes.errorCode == 'device_used' ||
+            claimRes.errorCode == 'already_paid_user';
+    if (!canFallbackToValidate) {
+      setState(() {
+        _isLoading = false;
+        _inlineError = claimRes.message ??
+            (Loc.isArabic
+                ? 'رمز الدعوة غير صالح.'
+                : (Loc.language == 'en'
+                    ? 'Invalid referral code.'
+                    : 'Kode referral tidak valid.'));
+        _isNetworkError = claimRes.errorCode == 'network_error';
+      });
+      return;
     }
 
     final res = await _referralService.validateReferralCode(
-      upperCode,
+      normalizedCode,
       agentId: widget.agentId,
       plan: widget.plan,
     );
@@ -329,6 +388,10 @@ class _RedeemCodeSheetState extends State<RedeemCodeSheet> {
         showValidity: expiryDate != null,
         code: code,
       );
+    } else if (result['code'] == 'is_referral_code' ||
+        result['reason'] == 'is_referral_code') {
+      await _handleReferralCode(_normalizeReferralInput(code.toUpperCase()));
+      return;
     } else {
       final errMsg = result['message']?.toString().trim();
       setState(() {

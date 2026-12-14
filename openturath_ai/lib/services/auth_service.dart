@@ -1308,21 +1308,11 @@ class AuthService {
             .toList(growable: false)
         : const <Map<String, dynamic>>[];
 
-    final rawBonusSummary = data['bonusSummary'] ?? data['bonus_summary'];
-    final rawBonusItems = rawBonusSummary is Map ? rawBonusSummary['items'] : null;
-    final parsedBonusItems = rawBonusItems is List
-        ? rawBonusItems
-            .whereType<Map>()
-            .map((e) => BonusBenefitItem.fromMap(Map<String, dynamic>.from(e)))
-            .where((b) => b.bonusDays > 0)
-            .toList(growable: false)
-        : const <BonusBenefitItem>[];
-    final rawTotalBonus = rawBonusSummary is Map
-        ? (rawBonusSummary['totalBonusDays'] ?? rawBonusSummary['total_bonus_days'])
-        : null;
-    final parsedTotalBonus = rawTotalBonus is num
-        ? rawTotalBonus.toInt()
-        : parsedBonusItems.fold<int>(0, (sum, item) => sum + item.bonusDays);
+    final parsedBonus = BonusBenefitItem.parseSummary(
+      data['bonusSummary'] ?? data['bonus_summary'],
+    );
+    final parsedBonusItems = parsedBonus.items;
+    final parsedTotalBonus = parsedBonus.totalBonusDays;
 
     final shouldReplace = forceReplace || granularEntitlements != null;
     final refNow = now ?? DateTime.now();
