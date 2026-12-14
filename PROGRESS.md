@@ -15,7 +15,7 @@
   - **1 AI Satuan** (per bidang): `Rp 49.000` (1 bln) · `Rp 249.000` (6 bln) · `Rp 499.000` (12 bln)
 
 ### Task Aktif Saat Ini
-1. **Sistem Referral Pasang Aplikasi (+3 Hari Dua Arah), Penumpukan `TURATH7` (10 Hari), Rincian Bonus Terpisah di Profil, & Audit Hardening Menyeluruh (SELESAI — 14 Desember 2026 — Lokal & Belum Deploy ke VPS):**
+1. **Sistem Referral Pasang Aplikasi (+3 Hari Dua Arah), Penumpukan `TURATH7` (10 Hari), Rincian Bonus Terpisah di Profil, & Audit Hardening Menyeluruh (SELESAI & LIVE DI VPS — 14 Desember 2026):**
    - **Konstanta & Skema Backend (`backend/prod/constants.py`, `backend/prod/schema.sql`, `backend/prod/fulfillment.py`):**
      - Menambahkan `REFERRAL_INSTALL_BONUS_DAYS = 3` dan batas rolling `REFERRAL_INSTALL_MAX_365D = 20`.
      - Menambahkan tabel `install_referral_claims` beserta indeks `idx_inst_ref_referrer`, `idx_inst_ref_device`, dan unique partial index `uq_inst_ref_device` (migrasi runtime otomatis di `ensure_runtime_schema`).
