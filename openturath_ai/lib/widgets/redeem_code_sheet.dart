@@ -7,6 +7,8 @@ import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
 import '../core/localization.dart';
+import '../services/auth_service.dart';
+import '../services/device_service.dart';
 import '../services/referral_service.dart';
 import '../services/subscription_service.dart';
 import '../services/windows_firewall_service.dart';
@@ -152,6 +154,78 @@ class _RedeemCodeSheetState extends State<RedeemCodeSheet> {
       _isNetworkError = false;
       _inlineError = null;
     });
+
+    // Jika dibuka dari Profil (luar checkout langganan), coba klaim bonus pasang aplikasi (+3 hari kedua pihak)
+    if (widget.onReferralApplied == null) {
+      String? deviceId;
+      try {
+        final fp = await DeviceService().getDeviceFingerprint();
+        deviceId = fp.deviceId;
+      } catch (_) {}
+
+      final claimRes = await _referralService.claimInstallReferral(
+        upperCode,
+        deviceId: deviceId,
+      );
+      if (!mounted) return;
+      if (claimRes.success) {
+        await ReferralService.savePendingReferralCode(
+          claimRes.code,
+          referrerName: claimRes.referrerFirstName,
+        );
+        final email = (AuthService.activeWebUserEmail ??
+                AuthService().cachedCurrentUser?.email ??
+                AuthService().currentUser?.email ??
+                '')
+            .trim()
+            .toLowerCase();
+        if (email.isNotEmpty) {
+          await AuthService.syncUserStatusWithVps(email);
+        }
+        if (!mounted) return;
+        setState(() => _isLoading = false);
+        final nav = Navigator.of(context);
+        final expDt = claimRes.expiryIso != null
+            ? DateTime.tryParse(claimRes.expiryIso!)
+            : null;
+        widget.onSuccess?.call();
+        nav.pop();
+        ExclusiveActivationDialog.show(
+          nav.context,
+          serviceTitle: claimRes.serviceTitle ??
+              (Loc.isArabic
+                  ? 'مكافأة التثبيت والدعوة (+3 أيام لكما معًا)'
+                  : (Loc.language == 'en'
+                      ? 'Install Referral (+${claimRes.refereeBonusDays}d for both)'
+                      : 'Bonus Ajak & Pasang (+${claimRes.refereeBonusDays} Hari Bersama)')),
+          durationDays: claimRes.refereeBonusDays,
+          expiryDate: expDt,
+          agentId: 'all_access',
+          showValidity: expDt != null,
+          code: claimRes.code,
+        );
+        return;
+      }
+
+      // Bila sudah pernah klaim bonus install / sudah pernah bayar, tetap izinkan tempel kode untuk checkout
+      final canFallbackToValidate =
+          claimRes.errorCode == 'already_claimed_install' ||
+              claimRes.errorCode == 'device_used' ||
+              claimRes.errorCode == 'already_paid_user';
+      if (!canFallbackToValidate) {
+        setState(() {
+          _isLoading = false;
+          _inlineError = claimRes.message ??
+              (Loc.isArabic
+                  ? 'رمز الدعوة غير صالح.'
+                  : (Loc.language == 'en'
+                      ? 'Invalid referral code.'
+                      : 'Kode referral tidak valid.'));
+          _isNetworkError = claimRes.errorCode == 'network_error';
+        });
+        return;
+      }
+    }
 
     final res = await _referralService.validateReferralCode(
       upperCode,

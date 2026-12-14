@@ -99,6 +99,47 @@ class ModuleEntitlement {
       };
 }
 
+class BonusBenefitItem {
+  final String type;
+  final String code;
+  final String partnerName;
+  final int bonusDays;
+  final int count;
+  final DateTime? expiresAt;
+
+  const BonusBenefitItem({
+    required this.type,
+    this.code = '',
+    this.partnerName = '',
+    required this.bonusDays,
+    this.count = 1,
+    this.expiresAt,
+  });
+
+  factory BonusBenefitItem.fromMap(Map<String, dynamic> map) {
+    final rawDays = map['bonusDays'] ?? map['bonus_days'];
+    final rawCount = map['count'];
+    final rawExp = map['expiresAt'] ?? map['expires_at_utc'];
+    return BonusBenefitItem(
+      type: (map['type'] ?? '').toString(),
+      code: (map['code'] ?? '').toString(),
+      partnerName: (map['partnerName'] ?? map['partner_name'] ?? '').toString(),
+      bonusDays: rawDays is num ? rawDays.toInt() : int.tryParse('$rawDays') ?? 0,
+      count: rawCount is num ? rawCount.toInt() : int.tryParse('$rawCount') ?? 1,
+      expiresAt: rawExp != null ? DateTime.tryParse(rawExp.toString()) : null,
+    );
+  }
+
+  Map<String, dynamic> toJsonMap() => {
+        'type': type,
+        if (code.isNotEmpty) 'code': code,
+        if (partnerName.isNotEmpty) 'partnerName': partnerName,
+        'bonusDays': bonusDays,
+        'count': count,
+        if (expiresAt != null) 'expiresAt': expiresAt!.toIso8601String(),
+      };
+}
+
 class UserModel {
   final String uid;
   final String name;
@@ -109,6 +150,8 @@ class UserModel {
   final DateTime? subscriptionExpiry; // Legacy global expiry fallback
   final Map<String, ModuleEntitlement> entitlements;
   final List<Map<String, dynamic>> unlockedPrivateAgents;
+  final List<BonusBenefitItem> bonusItems;
+  final int totalBonusDays;
   final bool _explicitVip;
 
   bool get isVip => _explicitVip || isVipEmail(email);
@@ -128,6 +171,8 @@ class UserModel {
     this.subscriptionExpiry,
     this.entitlements = const {},
     this.unlockedPrivateAgents = const [],
+    this.bonusItems = const [],
+    this.totalBonusDays = 0,
     bool isVip = false,
   }) : _explicitVip = isVip;
 
@@ -388,6 +433,24 @@ class UserModel {
             .toList(growable: false)
         : const <Map<String, dynamic>>[];
 
+    final rawBonusSummary = data['bonusSummary'] ?? data['bonus_summary'];
+    final rawBonusItems = rawBonusSummary is Map
+        ? rawBonusSummary['items']
+        : data['bonus_items'];
+    final parsedBonusItems = rawBonusItems is List
+        ? rawBonusItems
+            .whereType<Map>()
+            .map((e) => BonusBenefitItem.fromMap(Map<String, dynamic>.from(e)))
+            .where((b) => b.bonusDays > 0)
+            .toList(growable: false)
+        : const <BonusBenefitItem>[];
+    final rawTotalBonus = rawBonusSummary is Map
+        ? (rawBonusSummary['totalBonusDays'] ?? rawBonusSummary['total_bonus_days'])
+        : data['total_bonus_days'];
+    final parsedTotalBonus = rawTotalBonus is num
+        ? rawTotalBonus.toInt()
+        : parsedBonusItems.fold<int>(0, (acc, item) => acc + item.bonusDays);
+
     return UserModel(
       uid: uid,
       name: data['name']?.toString() ?? '',
@@ -398,6 +461,8 @@ class UserModel {
       subscriptionExpiry: expiry,
       entitlements: parsedEntitlements,
       unlockedPrivateAgents: parsedPrivateAgents,
+      bonusItems: parsedBonusItems,
+      totalBonusDays: parsedTotalBonus,
       isVip: data['is_vip'] == true ||
           isVipEmail(rawEmail) ||
           ['vip', 'admin', 'guru', 'special']
@@ -436,6 +501,10 @@ class UserModel {
         'entitlements': entitlements.map((k, v) => MapEntry(k, v.toJsonMap())),
         if (unlockedPrivateAgents.isNotEmpty)
           'unlocked_private_agents': unlockedPrivateAgents,
+        if (bonusItems.isNotEmpty) ...{
+          'bonus_items': bonusItems.map((e) => e.toJsonMap()).toList(),
+          'total_bonus_days': totalBonusDays,
+        },
       };
 
   UserModel copyWith({
@@ -444,6 +513,8 @@ class UserModel {
     DateTime? subscriptionExpiry,
     Map<String, ModuleEntitlement>? entitlements,
     List<Map<String, dynamic>>? unlockedPrivateAgents,
+    List<BonusBenefitItem>? bonusItems,
+    int? totalBonusDays,
   }) {
     return UserModel(
       uid: uid,
@@ -456,6 +527,8 @@ class UserModel {
       entitlements: entitlements ?? this.entitlements,
       unlockedPrivateAgents:
           unlockedPrivateAgents ?? this.unlockedPrivateAgents,
+      bonusItems: bonusItems ?? this.bonusItems,
+      totalBonusDays: totalBonusDays ?? this.totalBonusDays,
       isVip: isVip,
     );
   }

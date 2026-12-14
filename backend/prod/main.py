@@ -47,6 +47,8 @@ from prod.constants import (
     PRIVATE_EXCLUSIVE_SCOPES,
     PRIVATE_PUBLIC_NOTEBOOKS,
     REFERRAL_CODE_PREFIX,
+    REFERRAL_INSTALL_BONUS_DAYS,
+    REFERRAL_INSTALL_MAX_365D,
     REFERRAL_MAX_ROLLING_365D,
     REFERRAL_MIN_AMOUNT_IDR,
     RESERVED_REFERRAL_WORDS,
@@ -77,12 +79,14 @@ from prod.ed25519_utils import (
 )
 from prod.fulfillment import (
     PAID_ORDER_STATUSES,
+    compute_user_bonus_summary,
     enqueue_refund_revocations_atomic,
     ensure_runtime_schema,
     fulfill_paid_order_atomic,
     get_or_create_referral_code,
     get_user_identifiers,
     normalize_midtrans_status,
+    validate_install_referral_for_user,
     validate_referral_for_order,
 )
 from prod.seat_allocator import (
@@ -1271,6 +1275,9 @@ def _compute_authoritative_entitlements(
 
     # 3. VIP authoritative entitlements
     unlocked_private_agents = _build_unlocked_private_agents()
+    bonus_summary = compute_user_bonus_summary(
+        db, email_clean=email_clean, user_ids=user_ids, now_dt=now_dt
+    )
     if is_vip:
         vip_exp_str = "2099-12-31T23:59:59Z"
         vip_exp_dt = datetime.datetime(2099, 12, 31, 23, 59, 59, tzinfo=datetime.timezone.utc)
@@ -1286,6 +1293,7 @@ def _compute_authoritative_entitlements(
             "serviceTitle": "Akses VIP Permanen (Seluruh Modul)",
             "entitlements": entitlements,
             "unlocked_private_agents": unlocked_private_agents,
+            "bonusSummary": bonus_summary,
             "replaceEntitlements": True,
             "sourceOfTruth": "vps_sqlite",
             "provisioningReady": provisioning_ready,
@@ -1326,6 +1334,7 @@ def _compute_authoritative_entitlements(
             "serviceTitle": service_title,
             "entitlements": entitlements,
             "unlocked_private_agents": unlocked_private_agents,
+            "bonusSummary": bonus_summary,
             "replaceEntitlements": True,
             "sourceOfTruth": "vps_sqlite",
             "provisioningReady": provisioning_ready,
@@ -1342,6 +1351,7 @@ def _compute_authoritative_entitlements(
         "serviceTitle": "Belum Ada Akses Aktif",
         "entitlements": {},
         "unlocked_private_agents": [],
+        "bonusSummary": bonus_summary,
         "replaceEntitlements": True,
         "sourceOfTruth": "vps_sqlite",
         "provisioningReady": provisioning_ready,
@@ -2685,10 +2695,20 @@ def _check_voucher_anti_downgrade(
             "Akun Anda sudah memiliki langganan aktif dengan masa berlaku lebih panjang dari voucher ini.",
         )
 
-    # 2. Check if user already has an active voucher trial covering this scope
-    v_all_ai = _active_exp("all_ai", "voucher")
-    v_all_spec = _active_exp("all_specialists", "voucher")
-    v_same = _active_exp(norm_scope, "voucher")
+    # 2. Check if user already has an active non-referral promo voucher covering this scope
+    def _non_ref_voucher_exp(scope_key: str) -> datetime.datetime | None:
+        ent = ents.get(scope_key)
+        if not ent or ent.get("status") != "active" or ent.get("kind") != "voucher":
+            return None
+        src = str(ent.get("source") or "").strip().upper()
+        if src.startswith("REF_INSTALL:") or src.startswith("REF_INVITER:"):
+            return None
+        dt = parse_iso_utc(ent.get("expiry"))
+        return dt if (dt and dt > now_dt) else None
+
+    v_all_ai = _non_ref_voucher_exp("all_ai")
+    v_all_spec = _non_ref_voucher_exp("all_specialists")
+    v_same = _non_ref_voucher_exp(norm_scope)
     voucher_active = bool(
         v_all_ai
         or v_same
@@ -2866,6 +2886,28 @@ def _redeem_voucher_core(
                 (canonical_code, device_id),
             ).fetchone():
                 raise HTTPException(status_code=409, detail={"error": {"code": "device_used", "reason": "device_used", "message": "Perangkat ini sudah pernah menukarkan kode voucher tersebut."}})
+
+        # Preserve any active +3d install-referral days when redeeming TURATH7 afterwards
+        if not permanent_grant and not is_public_private and all_uids:
+            ph_ref = ",".join("?" for _ in all_uids)
+            ref_rows = c.execute(
+                f"""
+                SELECT expires_at_utc FROM access_grants
+                WHERE user_id IN ({ph_ref})
+                  AND is_active = 1
+                  AND lower(kind) IN ('voucher', 'trial')
+                  AND (upper(source_reference) LIKE 'REF_INSTALL:%' OR upper(source_reference) LIKE 'REF_INVITER:%')
+                """,
+                tuple(all_uids),
+            ).fetchall()
+            max_ref_exp: datetime.datetime | None = None
+            for rr in ref_rows:
+                rdt = parse_iso_utc(rr["expires_at_utc"])
+                if rdt and rdt > now_dt and (max_ref_exp is None or rdt > max_ref_exp):
+                    max_ref_exp = rdt
+            if max_ref_exp is not None:
+                exp_dt = exp_dt + (max_ref_exp - now_dt)
+                exp_iso = exp_dt.isoformat()
 
     is_vip = is_user_vip(db, email=email, uid=uid)
     _begin_immediate(db)
@@ -3135,6 +3177,12 @@ class ReferralRenameRequest(BaseModel):
     email: str | None = None
 
 
+class InstallReferralClaimRequest(BaseModel):
+    code: str
+    email: str | None = None
+    device_id: str | None = None
+
+
 class ReferralEventRequest(BaseModel):
     code: str
     event_type: str = "landing_view"
@@ -3248,6 +3296,12 @@ def get_my_referral_profile(
 
     pending_cnt = sum(1 for h in history_rows if h["status"] == "pending_settlement")
     credited_cnt = sum(1 for h in history_rows if h["status"] == "credited")
+    inst_row = c.execute(
+        "SELECT COUNT(*), COALESCE(SUM(referrer_bonus_days), 0) FROM install_referral_claims WHERE lower(referrer_email) = ?",
+        (email,),
+    ).fetchone()
+    install_claims_count = int((inst_row[0] if inst_row else 0) or 0)
+    install_bonus_days = int((inst_row[1] if inst_row else 0) or 0)
     is_vip = is_user_vip(db, email=email, uid=uid)
 
     return {
@@ -3268,6 +3322,8 @@ def get_my_referral_profile(
             "total_claims": len(history_rows),
             "pending_count": pending_cnt,
             "credited_count": credited_cnt,
+            "install_claims_count": install_claims_count,
+            "install_bonus_days": install_bonus_days,
         },
         "history": [
             {
@@ -3383,6 +3439,215 @@ def validate_referral_code_endpoint(
         "referrer_first_name": res["referrer_first_name"],
         "bonus_days": res["referee_bonus_days"],
         "bonuses": {"tholib_1m": 7, "tholib_6m": 14, "bahits_1y": 30},
+    }
+
+
+@app.post("/v1/referral/claim-install")
+@app.post("/api/v1/referral/claim-install")
+def claim_install_referral_endpoint(
+    req: InstallReferralClaimRequest,
+    request: Request,
+    authorization: str | None = Header(None),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    verified = _resolve_referral_caller(request, authorization, req.email, db, rate_scope="referral_install_claim")
+    email = (verified.get("email") or "").strip().lower()
+    uid = str(verified.get("uid") or f"user_{email}")
+    check_uid_rate_limit("referral_install_claim", uid, max_requests=10, window_seconds=900)
+
+    raw_code = req.code.strip().upper().replace(" ", "")
+    buyer_uids = get_user_identifiers(email, db, uid=uid)
+    dev_id = (req.device_id or "").strip()[:120] or None
+
+    v_res = validate_install_referral_for_user(
+        db,
+        code=raw_code,
+        referee_email=email,
+        referee_user_ids=buyer_uids,
+        device_id=dev_id,
+    )
+    if not v_res.get("valid"):
+        reason = str(v_res.get("reason") or "invalid_referral")
+        status_code = 409 if reason in ("already_claimed_install", "already_paid_user", "device_used") else 400
+        raise HTTPException(
+            status_code=status_code,
+            detail={"error": {"code": reason, "message": str(v_res.get("message") or "Kode referral tidak valid.")}},
+        )
+
+    c = db.cursor()
+    now_dt = _now_utc()
+    now_iso = now_dt.isoformat()
+    ref_code = str(v_res["code"])
+    ref_email = str(v_res["referrer_email"])
+    ref_uid = str(v_res["referrer_user_id"] or f"user_{ref_email}")
+    ref_bonus = int(v_res["referee_bonus_days"])
+    inviter_bonus = int(v_res["referrer_bonus_days"])
+    inviter_is_vip = bool(v_res.get("referrer_is_vip"))
+    inviter_capped = bool(v_res.get("referrer_capped"))
+
+    claim_id = f"instref_{hashlib.sha256(f'{email}_{ref_code}_{now_iso}'.encode()).hexdigest()[:16]}"
+
+    _begin_immediate(db)
+    try:
+        inviter_uids = get_user_identifiers(ref_email, db, uid=ref_uid)
+        inviter_mode = "vip_noop" if inviter_is_vip else ("capped" if inviter_capped else "granted_trial")
+        inviter_target_grant: sqlite3.Row | None = None
+
+        if not inviter_is_vip and not inviter_capped and inviter_bonus > 0:
+            if inviter_uids:
+                ph_i = ",".join("?" for _ in inviter_uids)
+                ig_rows = c.execute(
+                    f"""
+                    SELECT id, scope, kind, expires_at_utc
+                    FROM access_grants
+                    WHERE user_id IN ({ph_i}) AND is_active = 1
+                    """,
+                    tuple(inviter_uids),
+                ).fetchall()
+                best_exp: datetime.datetime | None = None
+                for ig in ig_rows:
+                    sc_norm = normalize_canonical_scope(ig["scope"])
+                    if sc_norm in PRIVATE_EXCLUSIVE_SCOPES:
+                        continue
+                    exp_dt_i = parse_iso_utc(ig["expires_at_utc"])
+                    if exp_dt_i and exp_dt_i > now_dt and (best_exp is None or exp_dt_i > best_exp):
+                        best_exp = exp_dt_i
+                        inviter_target_grant = ig
+                if inviter_target_grant is not None:
+                    inviter_mode = "extended_active"
+
+        c.execute(
+            """
+            INSERT INTO install_referral_claims (
+                id, code, referrer_email, referee_email, referee_user_id,
+                referee_device_id, referee_bonus_days, referrer_bonus_days,
+                referrer_reward_mode, created_at_utc
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (claim_id, ref_code, ref_email, email, uid, dev_id, ref_bonus, inviter_bonus, inviter_mode, now_iso),
+        )
+
+        u_ref = c.execute("SELECT id, subscription_expiry_utc FROM users WHERE lower(email) = ?", (email,)).fetchone()
+        referee_user_id = u_ref["id"] if u_ref else uid
+        base_referee_dt = now_dt
+        if buyer_uids:
+            ph_b = ",".join("?" for _ in buyer_uids)
+            for bg in c.execute(
+                f"SELECT scope, expires_at_utc FROM access_grants WHERE user_id IN ({ph_b}) AND is_active = 1",
+                tuple(buyer_uids),
+            ).fetchall():
+                if normalize_canonical_scope(bg["scope"]) in PRIVATE_EXCLUSIVE_SCOPES:
+                    continue
+                b_exp = parse_iso_utc(bg["expires_at_utc"])
+                if b_exp and b_exp > base_referee_dt:
+                    base_referee_dt = b_exp
+        referee_new_exp_dt = base_referee_dt + datetime.timedelta(days=ref_bonus)
+        referee_new_exp_iso = referee_new_exp_dt.isoformat()
+
+        if u_ref:
+            c.execute(
+                "UPDATE users SET subscription_expiry_utc = ?, updated_at_utc = ? WHERE id = ?",
+                (referee_new_exp_iso, now_iso, referee_user_id),
+            )
+        else:
+            c.execute(
+                """
+                INSERT INTO users (id, email, name, role, is_vip, plan, subscription_expiry_utc, created_at_utc, updated_at_utc)
+                VALUES (?, ?, ?, 'subscriber', 0, 'trial', ?, ?, ?)
+                """,
+                (referee_user_id, email, email.split("@")[0], referee_new_exp_iso, now_iso, now_iso),
+            )
+
+        referee_grant_id = f"grant_instref_{referee_user_id}"
+        c.execute(
+            """
+            INSERT OR REPLACE INTO access_grants (
+                id, user_id, scope, kind, source_reference, starts_at_utc, expires_at_utc, is_active, created_at_utc, updated_at_utc
+            ) VALUES (?, ?, 'all_access', 'voucher', ?, ?, ?, 1, ?, ?)
+            """,
+            (referee_grant_id, referee_user_id, f"REF_INSTALL:{ref_code}", now_iso, referee_new_exp_iso, now_iso, now_iso),
+        )
+        reserve_seats_for_scope_atomic(
+            db,
+            user_id=referee_user_id,
+            email=email,
+            scope="all_access",
+            is_vip=False,
+            outbox_prefix=f"outbox_iref_{claim_id}",
+            in_existing_tx=True,
+        )
+
+        if not inviter_is_vip and not inviter_capped and inviter_bonus > 0:
+            u_inv = c.execute("SELECT id, subscription_expiry_utc FROM users WHERE lower(email) = ?", (ref_email,)).fetchone()
+            inv_user_id = u_inv["id"] if u_inv else ref_uid
+            if inviter_mode == "extended_active" and inviter_target_grant is not None:
+                prev_exp = parse_iso_utc(inviter_target_grant["expires_at_utc"]) or now_dt
+                inv_new_exp_iso = (prev_exp + datetime.timedelta(days=inviter_bonus)).isoformat()
+                c.execute(
+                    "UPDATE access_grants SET expires_at_utc = ?, updated_at_utc = ? WHERE id = ?",
+                    (inv_new_exp_iso, now_iso, inviter_target_grant["id"]),
+                )
+                if u_inv:
+                    c.execute(
+                        "UPDATE users SET subscription_expiry_utc = ?, updated_at_utc = ? WHERE id = ?",
+                        (inv_new_exp_iso, now_iso, inv_user_id),
+                    )
+            else:
+                inv_new_exp_iso = (now_dt + datetime.timedelta(days=inviter_bonus)).isoformat()
+                if u_inv:
+                    c.execute(
+                        "UPDATE users SET subscription_expiry_utc = ?, updated_at_utc = ? WHERE id = ?",
+                        (inv_new_exp_iso, now_iso, inv_user_id),
+                    )
+                else:
+                    c.execute(
+                        """
+                        INSERT INTO users (id, email, name, role, is_vip, plan, subscription_expiry_utc, created_at_utc, updated_at_utc)
+                        VALUES (?, ?, ?, 'subscriber', 0, 'trial', ?, ?, ?)
+                        """,
+                        (inv_user_id, ref_email, ref_email.split("@")[0], inv_new_exp_iso, now_iso, now_iso),
+                    )
+                c.execute(
+                    """
+                    INSERT INTO access_grants (
+                        id, user_id, scope, kind, source_reference, starts_at_utc, expires_at_utc, is_active, created_at_utc, updated_at_utc
+                    ) VALUES (?, ?, 'all_access', 'voucher', ?, ?, ?, 1, ?, ?)
+                    """,
+                    (f"grant_inviter_{claim_id}", inv_user_id, f"REF_INVITER:{claim_id}", now_iso, inv_new_exp_iso, now_iso, now_iso),
+                )
+                reserve_seats_for_scope_atomic(
+                    db,
+                    user_id=inv_user_id,
+                    email=ref_email,
+                    scope="all_access",
+                    is_vip=False,
+                    outbox_prefix=f"outbox_iinv_{claim_id}",
+                    in_existing_tx=True,
+                )
+
+        c.execute(
+            "INSERT INTO referral_events (code, event_type, created_at_utc) VALUES (?, 'install_claim_ok', ?)",
+            (ref_code, now_iso),
+        )
+        db.commit()
+    except HTTPException:
+        raise
+    except sqlite3.IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail={"error": {"code": "already_claimed_install", "message": "Akun ini sudah pernah mengklaim bonus pasang aplikasi dari kode referral."}},
+        ) from exc
+
+    return {
+        "success": True,
+        "code": ref_code,
+        "referrer_first_name": v_res["referrer_first_name"],
+        "referee_bonus_days": ref_bonus,
+        "referrer_bonus_days": inviter_bonus,
+        "expiryIso": referee_new_exp_iso,
+        "serviceTitle": f"Bonus Pasang Aplikasi (+{ref_bonus} Hari)",
+        "message": f"Berhasil! Anda dan {v_res['referrer_first_name']} sama-sama mendapat +{ref_bonus} hari akses.",
     }
 
 

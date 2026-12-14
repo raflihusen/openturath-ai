@@ -531,10 +531,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       email: email,
                       memberId: _memberIdFor(userModel?.uid ?? ''),
                       summary: membership,
+                      bonusItems: userModel?.bonusItems ?? const [],
+                      totalBonusDays: userModel?.totalBonusDays ?? 0,
                       isDark: isDark,
                       onManage: () => _openSubscription(userModel),
                       onRedeem: () => RedeemCodeSheet.show(
                         context,
+                        onSuccess: () {
+                          if (mounted) setState(() {});
+                          _loadReferralProfile();
+                        },
                         onOpenSubscription: () => _openSubscription(userModel),
                       ),
                       onViewAccess: membership.isOpen &&
@@ -1241,11 +1247,15 @@ class _MembershipPass extends StatelessWidget {
       required this.onManage,
       this.onRedeem,
       this.onViewAccess,
+      this.bonusItems = const [],
+      this.totalBonusDays = 0,
       this.memberId = ''});
   final String holderName;
   final String email;
   final String memberId;
   final MembershipPassSummary summary;
+  final List<BonusBenefitItem> bonusItems;
+  final int totalBonusDays;
   final bool isDark;
   final VoidCallback onManage;
   final VoidCallback? onRedeem;
@@ -1350,6 +1360,14 @@ class _MembershipPass extends StatelessWidget {
             ),
           ),
         ),
+        if (bonusItems.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          _BonusBreakdownBox(
+            items: bonusItems,
+            totalDays: totalBonusDays,
+            isDark: isDark,
+          ),
+        ],
         ...[
           const SizedBox(height: 16),
           Divider(height: 1, color: OTColors.borderSubtle(isDark)),
@@ -1378,6 +1396,161 @@ class _MembershipPass extends StatelessWidget {
           ],
         ],
       ]),
+    );
+  }
+}
+
+class _BonusBreakdownBox extends StatelessWidget {
+  const _BonusBreakdownBox({
+    required this.items,
+    required this.totalDays,
+    required this.isDark,
+  });
+
+  final List<BonusBenefitItem> items;
+  final int totalDays;
+  final bool isDark;
+
+  String _describeItem(BonusBenefitItem item) {
+    final code = item.code.trim();
+    final partner = item.partnerName.trim();
+    switch (item.type) {
+      case 'voucher':
+        if (code.isNotEmpty) {
+          return Loc.isArabic
+              ? 'قسيمة تجريبية ($code)'
+              : (Loc.language == 'en'
+                  ? 'Promo trial voucher ($code)'
+                  : 'Bonus voucher coba ($code)');
+        }
+        return Loc.isArabic
+            ? 'قسيمة تجريبية'
+            : (Loc.language == 'en' ? 'Trial voucher' : 'Bonus voucher coba');
+      case 'install_referral_received':
+        final fromTxt = partner.isNotEmpty ? partner : code;
+        return Loc.isArabic
+            ? 'مكافأة التثبيت (رمز $fromTxt)'
+            : (Loc.language == 'en'
+                ? 'Install bonus from friend ($fromTxt)'
+                : 'Bonus pasang aplikasi (kode $fromTxt)');
+      case 'install_referral_earned':
+        final c = item.count > 0 ? item.count : 1;
+        return Loc.isArabic
+            ? 'مكافأة دعوة $c ${c == 1 ? 'صديق' : 'أصدقاء'} للتثبيت'
+            : (Loc.language == 'en'
+                ? '$c ${c == 1 ? 'friend' : 'friends'} installed with your code'
+                : 'Bonus $c teman pasang pakai kode Anda');
+      case 'subscription_referral_received':
+        final fromTxt = code.isNotEmpty ? code : partner;
+        return Loc.isArabic
+            ? 'مكافأة الاشتراك برمز $fromTxt'
+            : (Loc.language == 'en'
+                ? 'First-plan referral bonus ($fromTxt)'
+                : 'Bonus langganan dari kode ($fromTxt)');
+      case 'subscription_referral_earned':
+        final c = item.count > 0 ? item.count : 1;
+        return Loc.isArabic
+            ? 'مكافأة اشتراك $c ${c == 1 ? 'صديق' : 'أصدقاء'}'
+            : (Loc.language == 'en'
+                ? '$c ${c == 1 ? 'friend' : 'friends'} subscribed via your code'
+                : 'Bonus $c teman berlangganan');
+      default:
+        return Loc.isArabic
+            ? 'مكافأة وصول إضافية'
+            : (Loc.language == 'en'
+                ? 'Extra access bonus'
+                : 'Bonus tambahan akses');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = OTColors.textPrimary(isDark);
+    final muted = OTColors.textSecondary(isDark);
+    final subtle = OTColors.surfaceSubtle(isDark);
+    final border = OTColors.borderSubtle(isDark);
+    final headerText = Loc.isArabic
+        ? 'تفاصيل مكافآت الوصول'
+        : (Loc.language == 'en'
+            ? 'Your Bonus Access Breakdown'
+            : 'Rincian Bonus Akses Anda');
+    final unitDay =
+        Loc.isArabic ? 'ي' : (Loc.language == 'en' ? 'd' : ' Hari');
+    final sumDays = totalDays > 0
+        ? totalDays
+        : items.fold<int>(0, (sum, e) => sum + e.bonusDays);
+
+    return Container(
+      key: const ValueKey('profile-bonus-breakdown'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: subtle,
+        borderRadius: OTRadius.inputBorder,
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.card_giftcard_outlined, size: 16, color: ink),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  headerText,
+                  style: OTTypography.captionMedium(color: ink),
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                decoration: BoxDecoration(
+                  color: ink,
+                  borderRadius: OTRadius.chipBorder,
+                ),
+                child: Text(
+                  '+$sumDays$unitDay',
+                  style: OTTypography.captionMedium(
+                    color: OTColors.canvas(isDark),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) const SizedBox(height: 6),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  constraints: const BoxConstraints(minWidth: 58),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: OTColors.surface(isDark),
+                    borderRadius: OTRadius.xsBorder,
+                    border: Border.all(color: border),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    '+${items[i].bonusDays}$unitDay',
+                    style: OTTypography.captionMedium(color: ink),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    _describeItem(items[i]),
+                    style: OTTypography.caption(color: muted),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

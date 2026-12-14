@@ -19,6 +19,8 @@ from prod.constants import (
     REFERRAL_CODE_PREFIX,
     REFERRAL_CREDIT_EXPIRY_DAYS,
     REFERRAL_HOLD_DAYS,
+    REFERRAL_INSTALL_BONUS_DAYS,
+    REFERRAL_INSTALL_MAX_365D,
     REFERRAL_MAX_ROLLING_365D,
     REFERRAL_MIN_AMOUNT_IDR,
     RESERVED_REFERRAL_WORDS,
@@ -185,6 +187,20 @@ def ensure_runtime_schema(conn: sqlite3.Connection) -> None:
             created_at_utc TEXT NOT NULL
         )""",
         "CREATE INDEX IF NOT EXISTS idx_ref_events_code_type ON referral_events(code COLLATE NOCASE, event_type)",
+        """CREATE TABLE IF NOT EXISTS install_referral_claims (
+            id TEXT PRIMARY KEY,
+            code TEXT NOT NULL COLLATE NOCASE REFERENCES referral_codes(code) ON UPDATE CASCADE,
+            referrer_email TEXT NOT NULL COLLATE NOCASE,
+            referee_email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            referee_user_id TEXT NOT NULL,
+            referee_device_id TEXT,
+            referee_bonus_days INTEGER NOT NULL DEFAULT 3,
+            referrer_bonus_days INTEGER NOT NULL DEFAULT 3,
+            referrer_reward_mode TEXT NOT NULL,
+            created_at_utc TEXT NOT NULL
+        )""",
+        "CREATE INDEX IF NOT EXISTS idx_inst_ref_referrer ON install_referral_claims(referrer_email COLLATE NOCASE, created_at_utc)",
+        "CREATE INDEX IF NOT EXISTS idx_inst_ref_device ON install_referral_claims(referee_device_id)",
         """INSERT OR IGNORE INTO redeem_codes (
             code, promo_family, duration_days, duration_minutes, entitlement_scope,
             max_uses, current_uses, is_active, expires_at_utc, bypass_device_limit, permanent_grant
@@ -473,6 +489,242 @@ def validate_referral_for_order(
         "referrer_credit_idr": rewards["referrer_credit_idr"],
         "rolling_used": rolling_used,
         "rolling_limit": max_rolling,
+    }
+
+
+def validate_install_referral_for_user(
+    db: sqlite3.Connection,
+    *,
+    code: str,
+    referee_email: str,
+    referee_user_ids: list[str],
+    device_id: str | None = None,
+) -> dict[str, Any]:
+    """Validates a share/install referral claim (+3 days to both new installer & referrer)."""
+    raw_code = (code or "").strip().upper()
+    if not raw_code:
+        return {"valid": False, "reason": "empty_code", "message": "Kode referral kosong."}
+
+    c = db.cursor()
+    ref_row = c.execute(
+        "SELECT * FROM referral_codes WHERE code = ? COLLATE NOCASE",
+        (raw_code,),
+    ).fetchone()
+    if not ref_row:
+        return {"valid": False, "reason": "not_found", "message": "Kode referral tidak ditemukan."}
+    if int(ref_row["is_active"] or 0) != 1:
+        return {"valid": False, "reason": "inactive", "message": "Kode referral ini sudah dinonaktifkan."}
+
+    ref_email = (ref_row["owner_email"] or "").strip().lower()
+    email_clean = (referee_email or "").strip().lower()
+    if not email_clean or "@" not in email_clean:
+        return {"valid": False, "reason": "invalid_email", "message": "Email akun wajib valid."}
+
+    if ref_email == email_clean or (ref_row["owner_user_id"] in referee_user_ids):
+        return {
+            "valid": False,
+            "reason": "self_referral",
+            "message": "Anda tidak dapat menggunakan kode referral milik akun sendiri.",
+        }
+
+    existing_install = c.execute(
+        "SELECT 1 FROM install_referral_claims WHERE lower(referee_email) = ? LIMIT 1",
+        (email_clean,),
+    ).fetchone()
+    if existing_install:
+        return {
+            "valid": False,
+            "reason": "already_claimed_install",
+            "message": "Akun ini sudah pernah mengklaim bonus pasang aplikasi dari kode referral.",
+        }
+
+    if has_user_ever_paid(db, email_clean, referee_user_ids):
+        return {
+            "valid": False,
+            "reason": "already_paid_user",
+            "message": "Bonus pasang aplikasi hanya berlaku untuk pengguna baru sebelum berlangganan.",
+        }
+
+    dev_clean = (device_id or "").strip()[:120]
+    if dev_clean:
+        dev_used = c.execute(
+            "SELECT 1 FROM install_referral_claims WHERE referee_device_id = ? LIMIT 1",
+            (dev_clean,),
+        ).fetchone()
+        if dev_used:
+            return {
+                "valid": False,
+                "reason": "device_used",
+                "message": "Perangkat ini sudah pernah mengklaim bonus pasang aplikasi.",
+            }
+
+    now_dt = _now_utc()
+    cutoff_365_iso = (now_dt - datetime.timedelta(days=365)).isoformat()
+    inst_used_row = c.execute(
+        "SELECT COUNT(*) FROM install_referral_claims WHERE lower(referrer_email) = ? AND created_at_utc >= ?",
+        (ref_email, cutoff_365_iso),
+    ).fetchone()
+    inst_used = int(inst_used_row[0] or 0) if inst_used_row else 0
+    referrer_is_vip = is_user_vip(db, email=ref_email, uid=ref_row["owner_user_id"])
+
+    return {
+        "valid": True,
+        "code": ref_row["code"],
+        "referrer_email": ref_email,
+        "referrer_user_id": ref_row["owner_user_id"],
+        "referrer_first_name": ref_row["first_name"] or _extract_first_name(None, ref_email),
+        "referrer_is_vip": referrer_is_vip,
+        "referrer_capped": inst_used >= REFERRAL_INSTALL_MAX_365D,
+        "referee_bonus_days": REFERRAL_INSTALL_BONUS_DAYS,
+        "referrer_bonus_days": 0 if (referrer_is_vip or inst_used >= REFERRAL_INSTALL_MAX_365D) else REFERRAL_INSTALL_BONUS_DAYS,
+    }
+
+
+def compute_user_bonus_summary(
+    db: sqlite3.Connection,
+    *,
+    email_clean: str,
+    user_ids: list[str],
+    now_dt: datetime.datetime,
+) -> dict[str, Any]:
+    """Builds transparent itemized bonus-day breakdown separate from expiry date for Profile UI."""
+    c = db.cursor()
+    items: list[dict[str, Any]] = []
+    total_days = 0
+
+    # 1. Active promo vouchers (e.g. TURATH7 = +7 hari) excluding REF_INSTALL / REF_INVITER markers
+    if user_ids:
+        ph = ",".join("?" for _ in user_ids)
+        v_rows = c.execute(
+            f"""
+            SELECT ag.source_reference, ag.starts_at_utc, ag.expires_at_utc, rc.duration_days
+            FROM access_grants ag
+            LEFT JOIN redeem_codes rc ON rc.code = ag.source_reference COLLATE NOCASE
+            WHERE ag.user_id IN ({ph})
+              AND ag.is_active = 1
+              AND lower(ag.kind) IN ('voucher', 'trial')
+            """,
+            tuple(user_ids),
+        ).fetchall()
+        seen_vouchers: set[str] = set()
+        for r in v_rows:
+            src = str(r["source_reference"] or "").strip()
+            upper_src = src.upper()
+            if not src or upper_src.startswith("REF_INSTALL:") or upper_src.startswith("REF_INVITER:") or upper_src in seen_vouchers:
+                continue
+            exp_dt = parse_iso_utc(r["expires_at_utc"])
+            if not exp_dt or exp_dt <= now_dt:
+                continue
+            seen_vouchers.add(upper_src)
+            days = int(r["duration_days"] or 0)
+            if days <= 0 and r["starts_at_utc"]:
+                st_dt = parse_iso_utc(r["starts_at_utc"])
+                if st_dt:
+                    days = max(1, (exp_dt - st_dt).days)
+            if days <= 0:
+                days = 7 if upper_src == "TURATH7" else 1
+            total_days += days
+            items.append({
+                "type": "voucher",
+                "code": upper_src,
+                "partnerName": "",
+                "bonusDays": days,
+                "count": 1,
+                "expiresAt": r["expires_at_utc"],
+            })
+
+    if email_clean:
+        # 2. Install referral received by this user (+3 hari)
+        inst_rec = c.execute(
+            """
+            SELECT irc.code, irc.referrer_email, irc.referee_bonus_days, irc.created_at_utc, rc.first_name
+            FROM install_referral_claims irc
+            LEFT JOIN referral_codes rc ON rc.code = irc.code COLLATE NOCASE
+            WHERE lower(irc.referee_email) = ?
+            LIMIT 1
+            """,
+            (email_clean,),
+        ).fetchone()
+        if inst_rec and int(inst_rec["referee_bonus_days"] or 0) > 0:
+            days = int(inst_rec["referee_bonus_days"])
+            total_days += days
+            items.append({
+                "type": "install_referral_received",
+                "code": str(inst_rec["code"]),
+                "partnerName": str(inst_rec["first_name"] or ""),
+                "bonusDays": days,
+                "count": 1,
+                "createdAt": inst_rec["created_at_utc"],
+            })
+
+        # 3. Install referrals earned by inviting friends (+3 hari per friend)
+        inst_earned = c.execute(
+            """
+            SELECT COUNT(*) AS cnt, COALESCE(SUM(referrer_bonus_days), 0) AS days, MAX(created_at_utc) AS latest
+            FROM install_referral_claims
+            WHERE lower(referrer_email) = ? AND referrer_bonus_days > 0
+            """,
+            (email_clean,),
+        ).fetchone()
+        if inst_earned and int(inst_earned["days"] or 0) > 0:
+            days = int(inst_earned["days"])
+            total_days += days
+            items.append({
+                "type": "install_referral_earned",
+                "code": "",
+                "partnerName": "",
+                "bonusDays": days,
+                "count": int(inst_earned["cnt"] or 0),
+                "createdAt": inst_earned["latest"],
+            })
+
+        # 4. Subscription referral received as buyer
+        sub_rec = c.execute(
+            """
+            SELECT rr.code, rr.referee_bonus_days, rr.created_at_utc, rc.first_name
+            FROM referral_redemptions rr
+            LEFT JOIN referral_codes rc ON rc.code = rr.code COLLATE NOCASE
+            WHERE lower(rr.referee_email) = ? AND rr.status != 'revoked' AND rr.referee_bonus_days > 0
+            LIMIT 1
+            """,
+            (email_clean,),
+        ).fetchone()
+        if sub_rec:
+            days = int(sub_rec["referee_bonus_days"])
+            total_days += days
+            items.append({
+                "type": "subscription_referral_received",
+                "code": str(sub_rec["code"]),
+                "partnerName": str(sub_rec["first_name"] or ""),
+                "bonusDays": days,
+                "count": 1,
+                "createdAt": sub_rec["created_at_utc"],
+            })
+
+        # 5. Subscription referral earned as inviter
+        sub_earned = c.execute(
+            """
+            SELECT COUNT(*) AS cnt, COALESCE(SUM(referrer_bonus_days), 0) AS days, MAX(credited_at_utc) AS latest
+            FROM referral_redemptions
+            WHERE lower(referrer_email) = ? AND status = 'credited' AND referrer_bonus_days > 0
+            """,
+            (email_clean,),
+        ).fetchone()
+        if sub_earned and int(sub_earned["days"] or 0) > 0:
+            days = int(sub_earned["days"])
+            total_days += days
+            items.append({
+                "type": "subscription_referral_earned",
+                "code": "",
+                "partnerName": "",
+                "bonusDays": days,
+                "count": int(sub_earned["cnt"] or 0),
+                "createdAt": sub_earned["latest"],
+            })
+
+    return {
+        "totalBonusDays": total_days,
+        "items": items,
     }
 
 

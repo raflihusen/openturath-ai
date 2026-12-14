@@ -280,27 +280,30 @@ Future<void> showReferralDetailModal({
 
           final examples = Loc.isArabic
               ? const [
+                  ('تثبيت التطبيق وإدخال الرمز', 'صديقك +٣ أيام', 'أنت +٣ أيام'),
                   ('اشترك صديقك لمدة شهر', 'صديقك +٧ أيام', 'أنت +٧ أيام'),
                   ('اشترك صديقك لمدة ٦ أشهر', 'صديقك +١٤ يومًا', 'أنت +١٤ يومًا'),
                   ('اشترك صديقك لمدة سنة', 'صديقك +٣٠ يومًا', 'أنت +٣٠ يومًا'),
                 ]
               : (Loc.language == 'en'
                   ? const [
+                      ('Friend installs & enters code', 'Friend +3d', 'You +3d'),
                       ('Friend gets 1 Month', 'Friend +7d', 'You +7d'),
                       ('Friend gets 6 Months', 'Friend +14d', 'You +14d'),
                       ('Friend gets 1 Year', 'Friend +30d', 'You +30d'),
                     ]
                   : const [
+                      ('Teman pasang & pakai kode', 'Teman +3 hari', 'Anda +3 hari'),
                       ('Teman beli 1 Bulan', 'Teman +7 hari', 'Anda +7 hari'),
                       ('Teman beli 6 Bulan', 'Teman +14 hari', 'Anda +14 hari'),
                       ('Teman beli 1 Tahun', 'Teman +30 hari', 'Anda +30 hari'),
                     ]);
 
           final footnoteText = Loc.isArabic
-              ? 'لست مشتركًا بعد؟ يُحفظ تلقائيًا كرصيد أيام إضافية عند بدئك. يُفعّل بعد ٧ أيام من الدفع.'
+              ? 'باستخدام رمز التجربة TURATH7 مع رمزك، يحصل المستخدم الجديد على ١٠ أيام تجربة فورًا.'
               : (Loc.language == 'en'
-                  ? 'Not subscribed yet? Saved automatically as extra-day credit when you start. Activates 7 days after payment.'
-                  : 'Belum langganan? Tersimpan otomatis jadi saldo ekstra hari saat Anda mulai. Aktif 7 hari setelah bayar.');
+                  ? 'Combined with TURATH7 (7-day trial), new users get 10 days right away. Subscription credit activates 7 days after payment.'
+                  : 'Digabung dengan TURATH7 (7 hari), pengguna baru langsung dapat 10 hari akses! Hadiah langganan aktif 7 hari pasca-bayar.');
 
           final shareButtonLabel = Loc.isArabic
               ? 'مشاركة البطاقة والرسالة'
@@ -311,19 +314,21 @@ Future<void> showReferralDetailModal({
               ? 'نسخ النص فقط'
               : (Loc.language == 'en' ? 'Copy text only' : 'Salin teks saja');
 
+          final installClaims = profile?.installClaimsCount ?? 0;
           final usedCount = profile?.rolling365dUsed ?? 0;
           final limitCount = profile?.rolling365dLimit ?? 12;
           final nearLimitThreshold =
               limitCount > 2 ? limitCount - 2 : limitCount;
           final String quotaLine;
-          if (usedCount <= 0) {
+          if (usedCount <= 0 && installClaims <= 0) {
             quotaLine = 'openturath.id';
           } else if (usedCount < nearLimitThreshold) {
+            final totalFriends = installClaims + usedCount;
             quotaLine = Loc.isArabic
-                ? 'openturath.id · $usedCount انضموا هذا العام'
+                ? 'openturath.id · $totalFriends انضموا بدعوتك'
                 : (Loc.language == 'en'
-                    ? 'openturath.id · $usedCount ${usedCount == 1 ? 'friend' : 'friends'} joined this year'
-                    : 'openturath.id · $usedCount teman bergabung tahun ini');
+                    ? 'openturath.id · $totalFriends ${totalFriends == 1 ? 'friend' : 'friends'} joined'
+                    : 'openturath.id · $totalFriends teman bergabung');
           } else {
             quotaLine = Loc.isArabic
                 ? 'openturath.id · حصة المكافآت: $usedCount/$limitCount هذا العام'
@@ -1118,8 +1123,8 @@ class ReferralShareCard extends StatelessWidget {
         ? 'أيام إضافية'
         : (Loc.language == 'en' ? 'EXTRA DAYS' : 'TAMBAHAN HARI');
     final daysValue = Loc.isArabic
-        ? '+٧ – ٣٠ يومًا'
-        : (Loc.language == 'en' ? '+7 – 30 days' : '+7 – 30 hari');
+        ? '+٣ – ٣٠ يومًا'
+        : (Loc.language == 'en' ? '+3 – 30 days' : '+3 – 30 hari');
     final daysHint = Loc.isArabic
         ? 'تُضاف لك تلقائيًا'
         : (Loc.language == 'en'

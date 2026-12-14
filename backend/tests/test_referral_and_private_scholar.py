@@ -409,3 +409,88 @@ def test_referral_idempotency_rolling_cap_hold_and_clawback(isolated_env):
     assert res_cred["credit_bonus_days"] == 7
     assert conn.execute("SELECT status FROM referral_credits WHERE id = ?", (cred_row["id"],)).fetchone()["status"] == "consumed"
     conn.close()
+
+
+def test_install_referral_3days_both_sides_turath7_stacking_and_bonus_summary(isolated_env):
+    db_path = isolated_env["db_path"]
+    client: TestClient = isolated_env["client"]
+    conn = sqlite3.connect(str(db_path))
+    conn.row_factory = sqlite3.Row
+    now_dt = datetime.datetime.now(datetime.timezone.utc)
+    conn.execute(
+        "INSERT OR IGNORE INTO redeem_codes (code, promo_family, duration_days, entitlement_scope, max_uses, current_uses, is_active) VALUES ('TURATH7', 'trial_7hari', 7, 'all_access', 5000, 0, 1)"
+    )
+    conn.commit()
+
+    # Inviter A creates code
+    tok_a = _create_session(db_path, "uid_inv_a", "inviter_a@gmail.com")
+    me_a = client.get("/api/v1/referral/me", headers={"Authorization": f"Bearer {tok_a}"}).json()
+    code_a = me_a["code"]
+
+    # Case 1: New User B redeems TURATH7 (+7d), then claims A's code via /api/v1/referral/claim-install (+3d = 10d total)
+    tok_b = _create_session(db_path, "uid_new_b", "new_b@gmail.com")
+    r_turath = client.post(
+        "/api/redeem-code",
+        json={"code": "TURATH7", "device_id": "dev-b-1"},
+        headers={"Authorization": f"Bearer {tok_b}"},
+    )
+    assert r_turath.status_code == 200, r_turath.text
+
+    r_claim = client.post(
+        "/api/v1/referral/claim-install",
+        json={"code": code_a, "device_id": "dev-b-1"},
+        headers={"Authorization": f"Bearer {tok_b}"},
+    )
+    assert r_claim.status_code == 200, r_claim.text
+    claim_json = r_claim.json()
+    assert claim_json["referee_bonus_days"] == 3
+    assert claim_json["referrer_bonus_days"] == 3
+
+    exp_b = datetime.datetime.fromisoformat(claim_json["expiryIso"].replace("Z", "+00:00"))
+    days_remaining_b = (exp_b - now_dt).total_seconds() / 86400.0
+    assert 9.8 <= days_remaining_b <= 10.2, f"Expected ~10 days (TURATH7 7d + install 3d), got {days_remaining_b}"
+
+    # Verify /api/user-status exposes separated bonusSummary items for both B and A
+    st_b = client.get("/api/user-status", headers={"Authorization": f"Bearer {tok_b}"}).json()
+    b_types = {it["type"]: it for it in st_b["bonusSummary"]["items"]}
+    assert b_types["voucher"]["code"] == "TURATH7"
+    assert b_types["voucher"]["bonusDays"] == 7
+    assert b_types["install_referral_received"]["bonusDays"] == 3
+    assert b_types["install_referral_received"]["code"] == code_a
+
+    st_a = client.get("/api/user-status", headers={"Authorization": f"Bearer {tok_a}"}).json()
+    a_types = {it["type"]: it for it in st_a["bonusSummary"]["items"]}
+    assert a_types["install_referral_earned"]["bonusDays"] == 3
+    assert a_types["install_referral_earned"]["count"] == 1
+
+    # Duplicate claim / same device / self-referral must be rejected
+    assert client.post("/api/v1/referral/claim-install", json={"code": code_a, "device_id": "dev-b-other"}, headers={"Authorization": f"Bearer {tok_b}"}).status_code == 409
+    tok_c = _create_session(db_path, "uid_new_c", "new_c@gmail.com")
+    assert client.post("/api/v1/referral/claim-install", json={"code": code_a, "device_id": "dev-b-1"}, headers={"Authorization": f"Bearer {tok_c}"}).status_code == 409
+    assert client.post("/api/v1/referral/claim-install", json={"code": code_a, "device_id": "dev-a-1"}, headers={"Authorization": f"Bearer {tok_a}"}).status_code == 400
+
+    # Case 2 (Reverse order): New User D claims A's referral (+3d) FIRST, THEN redeems TURATH7 (+7d) -> still ~10 days!
+    tok_d = _create_session(db_path, "uid_new_d", "new_d@gmail.com")
+    r_d_ref = client.post(
+        "/api/v1/referral/claim-install",
+        json={"code": code_a, "device_id": "dev-d-1"},
+        headers={"Authorization": f"Bearer {tok_d}"},
+    )
+    assert r_d_ref.status_code == 200, r_d_ref.text
+    r_d_turath = client.post(
+        "/api/redeem-code",
+        json={"code": "TURATH7", "device_id": "dev-d-1"},
+        headers={"Authorization": f"Bearer {tok_d}"},
+    )
+    assert r_d_turath.status_code == 200, r_d_turath.text
+    exp_d = datetime.datetime.fromisoformat(r_d_turath.json()["expiryIso"].replace("Z", "+00:00"))
+    days_remaining_d = (exp_d - now_dt).total_seconds() / 86400.0
+    assert 9.8 <= days_remaining_d <= 10.2, f"Expected ~10 days (reverse order), got {days_remaining_d}"
+
+    # Referrer A now has +6 days total (3d + 3d from 2 install friends)
+    st_a2 = client.get("/api/user-status", headers={"Authorization": f"Bearer {tok_a}"}).json()
+    a2_types = {it["type"]: it for it in st_a2["bonusSummary"]["items"]}
+    assert a2_types["install_referral_earned"]["bonusDays"] == 6
+    assert a2_types["install_referral_earned"]["count"] == 2
+    conn.close()
+

@@ -6,8 +6,8 @@
 
 ---
 
-## 0. Ringkasan Status Terkini (Snapshot 10 Desember 2026 — BACA INI DULU)
-- **Versi & Branch Aktif:** `feature/rekonstruksi-arsitektur-sederhana`.
+## 0. Ringkasan Status Terkini (Snapshot 14 Desember 2026 — BACA INI DULU)
+- **Versi & Branch Aktif:** `feature/rekonstruksi-arsitektur-sederhana` (aplikasi utama **OpenTurath AI**; cabang Hasyimian terpisah tetap utuh tanpa menodai basis kode utama).
 - **Arsitektur Produksi:** **100% VPS Mandiri (`https://maktabah.openturath.id`) + Direct Release (APK Android / DMG macOS / EXE Windows)** tanpa Google Play Store. Otoritas akun (`/api/user-status`), harga (`/api/v1/catalog/offers`), daftar agen aktif (`/api/v1/config/agents`), penugasan URL notebook (`/api/getAgentUrl`), webhook Midtrans, dan sharing/reaper 24 Master Notebook (milik `hus180402@gmail.com`) berada di VPS.
 - **Harga Produksi Resmi:**
   - **Fikih Tahawwulat** (5 AI): `Rp 299.000` (1 bln) · `Rp 1.499.000` (6 bln) · `Rp 1.999.000` (12 bln)
@@ -15,7 +15,23 @@
   - **1 AI Satuan** (per bidang): `Rp 49.000` (1 bln) · `Rp 249.000` (6 bln) · `Rp 499.000` (12 bln)
 
 ### Task Aktif Saat Ini
-1. **Redesign Kartu, Penyatuan Input Voucher & Referral, & Live-Preview Share Kartu PNG Referral (SELESAI — 10 Desember 2026):**
+1. **Sistem Referral Pasang Aplikasi (+3 Hari Dua Arah), Penumpukan `TURATH7` (10 Hari), & Rincian Bonus Terpisah di Profil (SELESAI — 14 Desember 2026 — Lokal & Belum Deploy ke VPS):**
+   - **Konstanta & Skema Backend (`backend/prod/constants.py`, `backend/prod/schema.sql`, `backend/prod/fulfillment.py`):**
+     - Menambahkan `REFERRAL_INSTALL_BONUS_DAYS = 3` dan batas rolling `REFERRAL_INSTALL_MAX_365D = 20`.
+     - Menambahkan tabel `install_referral_claims` beserta indeks `idx_inst_ref_referrer` dan `idx_inst_ref_device` (termasuk migrasi runtime otomatis di `ensure_runtime_schema`).
+     - Menambahkan `validate_install_referral_for_user` (blokir self-referral, duplikasi email `already_claimed_install`, pengguna yang sudah pernah berlangganan berbayar `has_user_ever_paid`, penyalahgunaan `device_used`, serta batas rolling 365 hari) dan `compute_user_bonus_summary` untuk menyusun rincian item bonus terstruktur (`voucher`, `install_referral_received`, `install_referral_earned`, `subscription_referral_received`, `subscription_referral_earned`).
+   - **Endpoint Claim Install, `bonusSummary`, & Penumpukan `TURATH7` (`backend/prod/main.py`):**
+     - Menambahkan `POST /v1/referral/claim-install` dan `POST /api/v1/referral/claim-install`: memberikan `+3 hari` `all_access` secara atomik kepada pemasang baru dan `+3 hari` kepada pengundang (memperpanjang grant aktif atau membuka `all_access` baru + alokasi kursi; `vip_noop` untuk VIP).
+     - Memperbarui `_check_voucher_anti_downgrade` dan `_redeem_voucher_core` agar bonus install (`REF_INSTALL:` / `REF_INVITER:`) **tidak memblokir** voucher promo `TURATH7` (7 hari), sehingga klaim `TURATH7` + kode `OTR-...` selalu terakumulasi bersih menjadi **10 hari (`7 + 3`)** pada urutan klaim mana pun.
+     - Menyertakan `bonusSummary` dalam respons `_compute_authoritative_entitlements` (`/api/user-status`) dan statistik `install_claims_count` / `install_bonus_days` di `/api/v1/referral/me`.
+   - **Model, Layanan, Alur Tukar Kode, & Kartu Profil Terpisah (`openturath_ai/lib/...`):**
+     - `UserModel` (`user_model.dart`) & `AuthService.applyVpsStatusData` (`auth_service.dart`): mem-parsing dan menyimpan `BonusBenefitItem` (`bonusItems` + `totalBonusDays`) dari payload `bonusSummary`.
+     - `ReferralService.claimInstallReferral` & `RedeemCodeSheet` (`referral_service.dart`, `redeem_code_sheet.dart`): saat kode `OTR-...` dimasukkan di jendela *"Gunakan voucher atau referral"* dari Profil/Beranda, langsung mengklaim bonus pasang `+3 hari`, menyinkronkan status VPS, menampilkan `ExclusiveActivationDialog`, serta tetap menyimpan kode referral untuk checkout jika relevan.
+     - `ProfileScreen` (`_MembershipPass` & `_BonusBreakdownBox`): menambahkan kotak rincian **`Rincian Bonus Akses Anda`** (`ValueKey('profile-bonus-breakdown')`) yang **terpisah jelas di bawah baris tanggal berlaku** (`ValueKey('access-list-row')`), lengkap dengan badge total (`+10 Hari`, dll.) dan daftar sumber setiap bonus (`TURATH7`, kode teman yang dipakai, serta jumlah teman yang memasang/berlangganan).
+     - `ReferralWidgets` & `buildInviteMessage` (`referral_widgets.dart`, `referral_service.dart`): menonjolkan kombinasi `TURATH7` (+7 hari) + kode pribadi `OTR-...` (+3 hari pasang aplikasi = 10 hari) beserta bonus langganan pertama `+7 s/d +30 hari` pada modal *"Contoh Nyata"*, kartu Bagikan (`+3 – 30 hari`), dan pesan undangan ID/EN/AR.
+   - **Verifikasi:** `flutter analyze --no-pub` (0 isu), `flutter test --no-pub test/profile_referral_and_subscription_ui_test.dart test/referral_and_private_scholar_test.dart test/membership_pass_state_test.dart test/hardening_and_redeem_test.dart test/exclusive_activation_dialog_test.dart` (35 lulus), dan `pytest -v backend/tests/` (11 lulus termasuk `test_install_referral_3days_both_sides_turath7_stacking_and_bonus_summary`).
+
+2. **Redesign Kartu, Penyatuan Input Voucher & Referral, & Live-Preview Share Kartu PNG Referral (SELESAI — 10 Desember 2026):**
    - **Token Desain Obsidian (`openturath_ai/lib/core/design/ot_colors.dart`):** Menambahkan palet monokrom obsidian terstandarisasi (`obsidianCanvas`, `obsidianCard`, `obsidianGlass`, `obsidianGlassElevated`, `obsidianInk`, `obsidianMuted`, `obsidianSubtle`, `obsidianBorder`, `obsidianRim`) tanpa warna oranye/emas/neon.
    - **Widget Referral Baru (`openturath_ai/lib/widgets/referral_widgets.dart` & `lib/screens/profile_screen.dart`):**
      - **Kartu Pengaturan (`ReferralSpotlightCard`):** Kartu obsidian sudut melengkung lebar dengan **logo asli `OpenTurathMark`**, pola geometris Rub el Hizb halus, top specular rim light, chip kode, dan tombol panah bulat.
@@ -32,7 +48,7 @@
    - **Pengujian (`test/profile_referral_and_subscription_ui_test.dart`):** Diperbarui untuk menguji penyembunyian `0/12`, penyatuan modal voucher & referral di `SubscriptionScreen`, modal `Contoh Nyata`, live-preview `Bagikan`, dan `buildInviteMessage`.
    - **Mekanisme Backend:** Tetap utuh berbasis **ekstra hari akses** dengan batas rolling 365 hari `REFERRAL_MAX_ROLLING_365D = 12` (tanpa memotong tagihan Midtrans).
 
-2. **Rencana Rilis Linux & GitHub Actions (Agenda Berikutnya):**
+3. **Rencana Rilis Linux & GitHub Actions (Agenda Berikutnya):**
    - GitHub Actions hanya untuk **Windows + Linux** (macOS DMG & Android APK tetap dibuild lokal di Mac).
    - Format utama Ubuntu 22.04/24.04 adalah **`.deb` + repo APT bertanda tangan** (AppImage + FUSE bentrok dengan sandbox userns Ubuntu 24.04).
    - Wajib melewati **Gate Fase 0** terlebih dahulu (uji login Google di CEF / WebKitGTK / WPE / Companion, 2FA, passkey, keyboard Arab, 5 tab di RAM 4 GB, dan verifikasi `clearSession()`).

@@ -935,6 +935,8 @@ class AuthService {
     int? durationDays,
     Map<String, ModuleEntitlement>? customEntitlements,
     List<Map<String, dynamic>>? unlockedPrivateAgents,
+    List<BonusBenefitItem>? bonusItems,
+    int? totalBonusDays,
     String? planOverride,
     bool isPaidSubscription = false,
     bool replaceEntitlements = false,
@@ -1067,6 +1069,18 @@ class AuthService {
       subscriptionExpiry: maxActiveExpiry,
       entitlements: entMap,
       unlockedPrivateAgents: effectivePrivateAgents,
+      bonusItems: bonusItems ??
+          (replaceEntitlements
+              ? const <BonusBenefitItem>[]
+              : (_activeWebUser?.bonusItems ??
+                  _userCache['web_$cleanEmail']?.bonusItems ??
+                  const <BonusBenefitItem>[])),
+      totalBonusDays: totalBonusDays ??
+          (replaceEntitlements
+              ? 0
+              : (_activeWebUser?.totalBonusDays ??
+                  _userCache['web_$cleanEmail']?.totalBonusDays ??
+                  0)),
       isVip: isVip,
     );
 
@@ -1294,6 +1308,22 @@ class AuthService {
             .toList(growable: false)
         : const <Map<String, dynamic>>[];
 
+    final rawBonusSummary = data['bonusSummary'] ?? data['bonus_summary'];
+    final rawBonusItems = rawBonusSummary is Map ? rawBonusSummary['items'] : null;
+    final parsedBonusItems = rawBonusItems is List
+        ? rawBonusItems
+            .whereType<Map>()
+            .map((e) => BonusBenefitItem.fromMap(Map<String, dynamic>.from(e)))
+            .where((b) => b.bonusDays > 0)
+            .toList(growable: false)
+        : const <BonusBenefitItem>[];
+    final rawTotalBonus = rawBonusSummary is Map
+        ? (rawBonusSummary['totalBonusDays'] ?? rawBonusSummary['total_bonus_days'])
+        : null;
+    final parsedTotalBonus = rawTotalBonus is num
+        ? rawTotalBonus.toInt()
+        : parsedBonusItems.fold<int>(0, (sum, item) => sum + item.bonusDays);
+
     final shouldReplace = forceReplace || granularEntitlements != null;
     final refNow = now ?? DateTime.now();
 
@@ -1305,6 +1335,8 @@ class AuthService {
         agentId: resolvedPlan.isNotEmpty ? resolvedPlan : null,
         customEntitlements: granularEntitlements,
         unlockedPrivateAgents: unlockedPrivateAgents,
+        bonusItems: parsedBonusItems,
+        totalBonusDays: parsedTotalBonus,
         isPaidSubscription: hasPaid,
         replaceEntitlements: shouldReplace,
         isVipOverride: true,
@@ -1325,6 +1357,8 @@ class AuthService {
                   : (resolvedPlan.isNotEmpty ? resolvedPlan : null),
           customEntitlements: granularEntitlements,
           unlockedPrivateAgents: unlockedPrivateAgents,
+          bonusItems: parsedBonusItems,
+          totalBonusDays: parsedTotalBonus,
           isPaidSubscription: hasPaid,
           replaceEntitlements: shouldReplace,
         );

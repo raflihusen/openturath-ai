@@ -62,6 +62,8 @@ class ReferralProfile {
     required this.totalClaims,
     required this.pendingCount,
     required this.creditedCount,
+    this.installClaimsCount = 0,
+    this.installBonusDays = 0,
     this.history = const [],
   });
 
@@ -80,6 +82,8 @@ class ReferralProfile {
   final int totalClaims;
   final int pendingCount;
   final int creditedCount;
+  final int installClaimsCount;
+  final int installBonusDays;
   final List<ReferralHistoryItem> history;
 
   factory ReferralProfile.fromMap(Map<String, dynamic> map) {
@@ -105,6 +109,9 @@ class ReferralProfile {
       totalClaims: (stats['total_claims'] as num?)?.toInt() ?? 0,
       pendingCount: (stats['pending_count'] as num?)?.toInt() ?? 0,
       creditedCount: (stats['credited_count'] as num?)?.toInt() ?? 0,
+      installClaimsCount:
+          (stats['install_claims_count'] as num?)?.toInt() ?? 0,
+      installBonusDays: (stats['install_bonus_days'] as num?)?.toInt() ?? 0,
       history: rawHist
           .whereType<Map>()
           .map((e) => ReferralHistoryItem.fromMap(Map<String, dynamic>.from(e)))
@@ -127,6 +134,30 @@ class ReferralValidationResult {
   final String code;
   final String referrerFirstName;
   final int bonusDays;
+  final String? errorCode;
+  final String? message;
+}
+
+class InstallReferralClaimResult {
+  const InstallReferralClaimResult({
+    required this.success,
+    this.code = '',
+    this.referrerFirstName = '',
+    this.refereeBonusDays = 0,
+    this.referrerBonusDays = 0,
+    this.expiryIso,
+    this.serviceTitle,
+    this.errorCode,
+    this.message,
+  });
+
+  final bool success;
+  final String code;
+  final String referrerFirstName;
+  final int refereeBonusDays;
+  final int referrerBonusDays;
+  final String? expiryIso;
+  final String? serviceTitle;
   final String? errorCode;
   final String? message;
 }
@@ -218,20 +249,20 @@ class ReferralService {
         return 'جرّب OpenTurath AI، أشمل ذكاء اصطناعي إسلامي للبحث في كتب التراث، مع النصوص والمراجع الأصلية وبأعلى جودة في الإجابات:\n$officialWebsiteUrl';
       }
       return 'جرّب OpenTurath AI، أشمل ذكاء اصطناعي إسلامي للبحث في كتب التراث، مع النصوص والمراجع الأصلية وبأعلى جودة في الإجابات:\n$officialWebsiteUrl\n\n'
-          'استخدم رمزي $cleanCode عند أول اشتراك لتحصل على 7 إلى 30 يومًا إضافيًا.';
+          'استخدم رمز التجربة TURATH7 (٧ أيام) وأدخل رمزي $cleanCode بعد التثبيت لنحصل سويًا على +٣ أيام إضافية (ليصبح مجموعك ١٠ أيام)، بالإضافة إلى 7 إلى 30 يومًا عند أول اشتراك.';
     }
     if (language == 'en') {
       if (!hasCode) {
         return 'Try OpenTurath AI, the most comprehensive Islamic AI for researching classical texts, complete with original Arabic citations and top-quality answers:\n$officialWebsiteUrl';
       }
       return 'Try OpenTurath AI, the most comprehensive Islamic AI for researching classical texts, complete with original Arabic citations and top-quality answers:\n$officialWebsiteUrl\n\n'
-          'Use my code $cleanCode on your first subscription to get 7 to 30 extra days.';
+          'Redeem TURATH7 (7-day trial) and enter my code $cleanCode after installing so we both get +3 extra days (10 days total for you!), plus +7 to +30 days on your first subscription.';
     }
     if (!hasCode) {
       return 'Coba OpenTurath AI, AI Islami paling komprehensif buat bantu cari rujukan kitab, lengkap dengan teks ibarah dan kualitas jawaban terbaik:\n$officialWebsiteUrl';
     }
     return 'Coba OpenTurath AI, AI Islami paling komprehensif buat bantu cari rujukan kitab, lengkap dengan teks ibarah dan kualitas jawaban terbaik:\n$officialWebsiteUrl\n\n'
-        'Kalau mau langganan, pakai kode $cleanCode biar dapat tambahan 7 sampai 30 hari akses.';
+        'Klaim kode TURATH7 (7 hari) dan masukkan kode $cleanCode setelah pasang aplikasi supaya kita sama-sama dapat +3 hari akses tambahan (total 10 hari buat kamu!), ditambah +7 s/d +30 hari kalau berlangganan.';
   }
 
   static String _resolveActiveEmail() {
@@ -371,6 +402,76 @@ class ReferralService {
       valid: false,
       errorCode: 'network_error',
       message: 'Gagal memvalidasi kode referral. Periksa koneksi Anda.',
+    );
+  }
+
+  Future<InstallReferralClaimResult> claimInstallReferral(
+    String code, {
+    String? deviceId,
+  }) async {
+    final token = await AuthService.readAuthoritativeBearerToken();
+    final email = _resolveActiveEmail();
+    final hasToken = token != null && token.isNotEmpty;
+    if (!hasToken && email.isEmpty) {
+      return const InstallReferralClaimResult(
+        success: false,
+        errorCode: 'unauthenticated',
+        message: 'Silakan masuk terlebih dahulu sebelum memakai kode referral.',
+      );
+    }
+    try {
+      final resp = await _client
+          .post(
+            Uri.parse('$_baseUrl/api/v1/referral/claim-install'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              if (hasToken) 'Authorization': 'Bearer $token',
+              'User-Agent': 'OpenTurathApp/1.0',
+            },
+            body: jsonEncode({
+              'code': code.trim().toUpperCase(),
+              if (deviceId != null && deviceId.trim().isNotEmpty)
+                'device_id': deviceId.trim(),
+              if (!hasToken) 'email': email,
+            }),
+          )
+          .timeout(const Duration(seconds: 12));
+      final data = jsonDecode(resp.body);
+      if (resp.statusCode == 200 && data is Map && data['success'] == true) {
+        return InstallReferralClaimResult(
+          success: true,
+          code: (data['code'] ?? code).toString(),
+          referrerFirstName:
+              (data['referrer_first_name'] ?? 'Sahabat').toString(),
+          refereeBonusDays:
+              (data['referee_bonus_days'] as num?)?.toInt() ?? 3,
+          referrerBonusDays:
+              (data['referrer_bonus_days'] as num?)?.toInt() ?? 3,
+          expiryIso: data['expiryIso']?.toString(),
+          serviceTitle: data['serviceTitle']?.toString(),
+          message: data['message']?.toString(),
+        );
+      }
+      if (data is Map) {
+        final detail = data['detail'];
+        final err = detail is Map && detail['error'] is Map
+            ? Map<String, dynamic>.from(detail['error'] as Map)
+            : null;
+        return InstallReferralClaimResult(
+          success: false,
+          errorCode: err?['code']?.toString(),
+          message: (err?['message'] ??
+                  data['message'] ??
+                  'Kode referral tidak dapat diklaim.')
+              .toString(),
+        );
+      }
+    } catch (_) {}
+    return const InstallReferralClaimResult(
+      success: false,
+      errorCode: 'network_error',
+      message: 'Gagal memproses kode referral. Periksa koneksi Anda.',
     );
   }
 }

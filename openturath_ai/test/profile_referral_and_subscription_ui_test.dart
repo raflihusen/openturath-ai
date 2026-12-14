@@ -1,6 +1,10 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:openturath_ai/core/app_config.dart';
 import 'package:openturath_ai/core/constants.dart';
 import 'package:openturath_ai/core/localization.dart';
@@ -120,6 +124,9 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Contoh Nyata'), findsOneWidget);
+        expect(find.text('Teman pasang & pakai kode'), findsOneWidget);
+        expect(find.text('Teman +3 hari'), findsOneWidget);
+        expect(find.text('Anda +3 hari'), findsOneWidget);
         expect(find.text('Teman beli 1 Bulan'), findsOneWidget);
         expect(find.text('Teman +7 hari'), findsOneWidget);
         expect(find.text('Anda +7 hari'), findsOneWidget);
@@ -183,9 +190,13 @@ void main() {
         expect(tester.takeException(), isNull);
 
         // Tutup modal Bagikan, lalu tutup modal detail.
-        await tester.tap(find.byIcon(Icons.close_rounded).last);
+        final closeShareIcon = find.byIcon(Icons.close_rounded).last;
+        await tester.ensureVisible(closeShareIcon);
+        await tester.tap(closeShareIcon);
         await tester.pumpAndSettle();
-        await tester.tap(find.byIcon(Icons.close_rounded).last);
+        final closeDetailIcon = find.byIcon(Icons.close_rounded).last;
+        await tester.ensureVisible(closeDetailIcon);
+        await tester.tap(closeDetailIcon);
         await tester.pumpAndSettle();
       }
     }
@@ -232,5 +243,219 @@ void main() {
     );
     expect(find.byType(TextField), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  test('UserModel.fromMap parses bonusSummary items and roundtrips totalBonusDays',
+      () {
+    final user = UserModel.fromMap('u_bonus_1', {
+      'name': 'Santri Baru',
+      'email': 'santri@openturath.id',
+      'plan': 'trial',
+      'bonusSummary': {
+        'totalBonusDays': 10,
+        'items': [
+          {
+            'type': 'voucher',
+            'code': 'TURATH7',
+            'bonusDays': 7,
+            'count': 1,
+            'expiresAt': '2027-01-20T00:00:00Z',
+          },
+          {
+            'type': 'install_referral_received',
+            'code': 'OTR-BUDI77',
+            'partnerName': 'Budi',
+            'bonusDays': 3,
+            'count': 1,
+            'expiresAt': '2027-01-20T00:00:00Z',
+          },
+        ],
+      },
+    });
+
+    expect(user.totalBonusDays, 10);
+    expect(user.bonusItems, hasLength(2));
+    expect(user.bonusItems[0].type, 'voucher');
+    expect(user.bonusItems[0].code, 'TURATH7');
+    expect(user.bonusItems[0].bonusDays, 7);
+    expect(user.bonusItems[1].type, 'install_referral_received');
+    expect(user.bonusItems[1].code, 'OTR-BUDI77');
+    expect(user.bonusItems[1].partnerName, 'Budi');
+    expect(user.bonusItems[1].bonusDays, 3);
+
+    final serialized = user.toJsonMap();
+    final reparsed = UserModel.fromMap('u_bonus_1', serialized);
+    expect(reparsed.totalBonusDays, 10);
+    expect(reparsed.bonusItems, hasLength(2));
+    expect(reparsed.bonusItems[1].code, 'OTR-BUDI77');
+  });
+
+  testWidgets(
+      'ProfileScreen renders separated Bonus Breakdown card below expiry date row',
+      (tester) async {
+    addTearDown(tester.view.reset);
+    tester.view.physicalSize = const Size(900, 1000);
+    tester.view.devicePixelRatio = 1;
+    AppConfig.localeNotifier.value = 'id';
+
+    final expiry = DateTime(2027, 2, 1);
+    AuthService.previewUser = UserModel(
+      uid: 'u_profile_bonus',
+      name: 'Ahmad',
+      email: 'ahmad@openturath.id',
+      photoUrl: '',
+      plan: 'all_access',
+      questionsUsed: 0,
+      subscriptionExpiry: expiry,
+      entitlements: {
+        'all_access': ModuleEntitlement(
+          plan: 'all_access',
+          status: 'active',
+          expiry: expiry,
+          paymentStatus: 'voucher_trial',
+        ),
+      },
+      totalBonusDays: 13,
+      bonusItems: const [
+        BonusBenefitItem(
+          type: 'voucher',
+          code: 'TURATH7',
+          bonusDays: 7,
+        ),
+        BonusBenefitItem(
+          type: 'install_referral_received',
+          code: 'OTR-ZAKI88',
+          bonusDays: 3,
+        ),
+        BonusBenefitItem(
+          type: 'install_referral_earned',
+          bonusDays: 3,
+          count: 1,
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.lightTheme,
+      locale: const Locale('id'),
+      supportedLocales: Loc.supportedLocales,
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      builder: (context, child) => LocaleScope(child: child!),
+      home: const ProfileScreen(),
+    ));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    final expiryRow = find.byKey(const ValueKey('access-list-row'));
+    final bonusBox = find.byKey(const ValueKey('profile-bonus-breakdown'));
+    expect(expiryRow, findsOneWidget);
+    expect(bonusBox, findsOneWidget);
+
+    // Dipisahkan jelas secara visual di bawah baris tanggal berlaku.
+    expect(
+      tester.getRect(bonusBox).top,
+      greaterThanOrEqualTo(tester.getRect(expiryRow).bottom),
+    );
+
+    expect(
+      find.descendant(
+        of: bonusBox,
+        matching: find.text('Rincian Bonus Akses Anda'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: bonusBox, matching: find.text('+13 Hari')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: bonusBox,
+        matching: find.text('Bonus voucher coba (TURATH7)'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: bonusBox,
+        matching: find.text('Bonus pasang aplikasi (kode OTR-ZAKI88)'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: bonusBox,
+        matching: find.text('Bonus 1 teman pasang pakai kode Anda'),
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  test('ReferralService.claimInstallReferral handles 200 success and 409 error',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    AuthService.previewUser = UserModel(
+      uid: 'u_new_install',
+      name: 'New User',
+      email: 'newuser@openturath.id',
+      photoUrl: '',
+      plan: AppConstants.planTrial,
+      questionsUsed: 0,
+    );
+
+    final okClient = MockClient((req) async {
+      expect(req.method, 'POST');
+      expect(req.url.path, '/api/v1/referral/claim-install');
+      final body = jsonDecode(req.body) as Map<String, dynamic>;
+      expect(body['code'], 'OTR-BUDI77');
+      expect(body['device_id'], 'dev-linux-123');
+      expect(body['email'], 'newuser@openturath.id');
+      return http.Response(
+        jsonEncode({
+          'success': true,
+          'code': 'OTR-BUDI77',
+          'referrer_first_name': 'Budi',
+          'referee_bonus_days': 3,
+          'referrer_bonus_days': 3,
+          'expiryIso': '2027-01-10T00:00:00Z',
+          'serviceTitle': 'Semua AI (kecuali Tahawwulat)',
+        }),
+        200,
+      );
+    });
+
+    final okService = ReferralService(client: okClient);
+    final okRes = await okService.claimInstallReferral(
+      'otr-budi77',
+      deviceId: 'dev-linux-123',
+    );
+    expect(okRes.success, isTrue);
+    expect(okRes.code, 'OTR-BUDI77');
+    expect(okRes.referrerFirstName, 'Budi');
+    expect(okRes.refereeBonusDays, 3);
+    expect(okRes.referrerBonusDays, 3);
+    expect(okRes.serviceTitle, 'Semua AI (kecuali Tahawwulat)');
+
+    final errClient = MockClient((req) async {
+      return http.Response(
+        jsonEncode({
+          'detail': {
+            'error': {
+              'code': 'already_claimed_install',
+              'message': 'Anda sudah pernah mengklaim bonus referral pasang aplikasi.',
+            },
+          },
+        }),
+        409,
+      );
+    });
+
+    final errService = ReferralService(client: errClient);
+    final errRes = await errService.claimInstallReferral('OTR-BUDI77');
+    expect(errRes.success, isFalse);
+    expect(errRes.errorCode, 'already_claimed_install');
+    expect(errRes.message, contains('mengklaim bonus referral'));
   });
 }

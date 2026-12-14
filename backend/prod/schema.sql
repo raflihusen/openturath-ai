@@ -291,6 +291,21 @@ CREATE TABLE IF NOT EXISTS referral_events (
 );
 CREATE INDEX IF NOT EXISTS idx_ref_events_code_type ON referral_events(code COLLATE NOCASE, event_type);
 
+CREATE TABLE IF NOT EXISTS install_referral_claims (
+    id TEXT PRIMARY KEY,
+    code TEXT NOT NULL COLLATE NOCASE REFERENCES referral_codes(code) ON UPDATE CASCADE,
+    referrer_email TEXT NOT NULL COLLATE NOCASE,
+    referee_email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    referee_user_id TEXT NOT NULL,
+    referee_device_id TEXT,
+    referee_bonus_days INTEGER NOT NULL DEFAULT 3,
+    referrer_bonus_days INTEGER NOT NULL DEFAULT 3,
+    referrer_reward_mode TEXT NOT NULL,        -- 'extended_active', 'granted_trial', 'vip_noop', 'capped'
+    created_at_utc TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_inst_ref_referrer ON install_referral_claims(referrer_email COLLATE NOCASE, created_at_utc);
+CREATE INDEX IF NOT EXISTS idx_inst_ref_device ON install_referral_claims(referee_device_id);
+
 -- 10. AUDIT & LOG HISTORIS
 CREATE TABLE IF NOT EXISTS audit_logs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
