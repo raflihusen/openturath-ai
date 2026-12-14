@@ -32,9 +32,16 @@
      - `ProfileScreen` (`_MembershipPass` & `_BonusBreakdownBox`): meneruskan deteksi clipboard ke `RedeemCodeSheet`, menyembunyikan rincian bonus untuk VIP, dan menampilkan **`Rincian Bonus Akses Anda`** terpisah jelas di bawah tanggal berlaku (`ValueKey('profile-bonus-breakdown')`).
    - **Verifikasi:** `flutter analyze --no-pub` (0 isu), `flutter test --no-pub` 6 file terkait referral/profil/redeem/auth (`41 tests passed`), `py_compile backend/prod/*.py` (sukses), dan `pytest -v backend/tests/` (`12 passed` termasuk `test_install_referral_3days_both_sides_turath7_stacking_and_bonus_summary` dan `test_install_referral_hardening_expiry_vip_tahawwulat_isolation_and_upgrade`).
    - **Build Lokal (14 Desember 2026):**
-     - `app-release-latest.apk` (`77.8 MB`): SHA-256 `eab13e73c948dc72f71dc97d99833d7251aea871a098438935b4367e6e178a1c`
-     - `OpenTurath_AI_macOS.dmg` (Universal arm64+x86_64, `136.8 MB` `.app`): SHA-256 `eecf1c46a16e7a348e6355840d7cbb62a78133e60e89c85e9c5046273bbd905e`
-   - **GitHub Actions Desktop (Windows & Linux):** Fix `choco install unzip` ditambahkan ke `.github/workflows/release_all_platforms.yml` untuk runner `windows-latest`.
+     - `app-release-latest.apk` (`77.8 MB` / `77831077` bytes): SHA-256 `eab13e73c948dc72f71dc97d99833d7251aea871a098438935b4367e6e178a1c`
+     - `OpenTurath_AI_macOS.dmg` (`53M` DMG / `55625780` bytes, Universal arm64+x86_64 `136.8 MB` `.app`): SHA-256 `eecf1c46a16e7a348e6355840d7cbb62a78133e60e89c85e9c5046273bbd905e`
+   - **GitHub Actions Desktop (Windows & Linux, Run `49311444770`):** Fix `choco install unzip` ditambahkan ke `.github/workflows/release_all_platforms.yml` untuk runner `windows-latest`; seluruh job validasi & build hijau:
+     - `OpenTurath_AI_Windows_Setup.exe` (`58446826` bytes): SHA-256 `59ccbea6bfcc8f3b8568df71970bbfa570af84dde2cd1bd79426db8510e87f8c`
+     - `OpenTurath_AI_Linux_amd64.deb` (`21744600` bytes): SHA-256 `913c1c95726f76908f6ecf3a13680af58c2cdfe7fb7e575404df83a9e3c5fd4a`
+     - `OpenTurath_AI_Linux_x86_64.AppImage` (`24795640` bytes): SHA-256 `1ae1b570524de64cc5ae42fae12f331458c57e9c96dc0617ff09222bd130f1d5`
+     - `OpenTurath_AI_Linux_x86_64.tar.gz` (`25876503` bytes): SHA-256 `0c8ce6928f173bf6513c7bda79dc19325d5a0b12607e6d3e2da4c1031babccde`
+   - **Rilis Website & OTA Publik (`v2.0.0` build `93`):**
+     - Seluruh 6 installer terunggah ke `/var/www/openturath-site/` pada VPS `43.156.83.60` dan terverifikasi HTTP `200` dengan ukuran byte persis di `https://openturath.id/`.
+     - Manifes OTA tertandatangani Ed25519 (`key_id: T4jQXpDHpmvT`) aktif di `/home/ubuntu/openturath-backend/prod/update_manifest.json` dan terverifikasi via `https://maktabah.openturath.id/api/v1/config/update` (`latest_version: 2.0.0`, `latest_version_code: 93`, `min_supported_version_code: 91`, mencakup Android, macOS, Windows, dan Linux `.deb`/`.AppImage`/`.tar.gz`).
 
 2. **Redesign Kartu, Penyatuan Input Voucher & Referral, & Live-Preview Share Kartu PNG Referral (SELESAI — 10 Desember 2026):**
    - **Token Desain Obsidian (`openturath_ai/lib/core/design/ot_colors.dart`):** Menambahkan palet monokrom obsidian terstandarisasi (`obsidianCanvas`, `obsidianCard`, `obsidianGlass`, `obsidianGlassElevated`, `obsidianInk`, `obsidianMuted`, `obsidianSubtle`, `obsidianBorder`, `obsidianRim`) tanpa warna oranye/emas/neon.
