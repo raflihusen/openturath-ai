@@ -31,6 +31,10 @@
      - `ExclusiveActivationDialog._isSelfContainedTitle` (`exclusive_activation_dialog.dart`) mendukung awalan `Bonus ` / `Install ` tanpa awalan *"AI "* ganda.
      - `ProfileScreen` (`_MembershipPass` & `_BonusBreakdownBox`): meneruskan deteksi clipboard ke `RedeemCodeSheet`, menyembunyikan rincian bonus untuk VIP, dan menampilkan **`Rincian Bonus Akses Anda`** terpisah jelas di bawah tanggal berlaku (`ValueKey('profile-bonus-breakdown')`).
    - **Verifikasi:** `flutter analyze --no-pub` (0 isu), `flutter test --no-pub` 6 file terkait referral/profil/redeem/auth (`41 tests passed`), `py_compile backend/prod/*.py` (sukses), dan `pytest -v backend/tests/` (`12 passed` termasuk `test_install_referral_3days_both_sides_turath7_stacking_and_bonus_summary` dan `test_install_referral_hardening_expiry_vip_tahawwulat_isolation_and_upgrade`).
+   - **Build Lokal (14 Desember 2026):**
+     - `app-release-latest.apk` (`77.8 MB`): SHA-256 `eab13e73c948dc72f71dc97d99833d7251aea871a098438935b4367e6e178a1c`
+     - `OpenTurath_AI_macOS.dmg` (Universal arm64+x86_64, `136.8 MB` `.app`): SHA-256 `eecf1c46a16e7a348e6355840d7cbb62a78133e60e89c85e9c5046273bbd905e`
+   - **GitHub Actions Desktop (Windows & Linux):** Fix `choco install unzip` ditambahkan ke `.github/workflows/release_all_platforms.yml` untuk runner `windows-latest`.
 
 2. **Redesign Kartu, Penyatuan Input Voucher & Referral, & Live-Preview Share Kartu PNG Referral (SELESAI — 10 Desember 2026):**
    - **Token Desain Obsidian (`openturath_ai/lib/core/design/ot_colors.dart`):** Menambahkan palet monokrom obsidian terstandarisasi (`obsidianCanvas`, `obsidianCard`, `obsidianGlass`, `obsidianGlassElevated`, `obsidianInk`, `obsidianMuted`, `obsidianSubtle`, `obsidianBorder`, `obsidianRim`) tanpa warna oranye/emas/neon.
