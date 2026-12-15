@@ -164,9 +164,87 @@ const notebookSkinScript = r'''
     html[data-theme="dark"], html.dark-theme, html.dark { --ot-canvas: #151515; background-color: #151515 !important; }
     html body textarea, html body button, html body input { font-family: var(--ot-sans) !important; }
     ::selection { background: var(--ot-selection-bg); }
-    html body ::-webkit-scrollbar { width: 8px; height: 8px; }
-    html body ::-webkit-scrollbar-thumb { background: var(--ot-line); border-radius: 8px; }
-    html body ::-webkit-scrollbar-track { background: transparent; }
+    /* Scrollbar tunggal yang rapi: hanya pada panel gulir utama desktop & tabel/textarea.
+       Di layar sentuh (mobile), biarkan scrollbar overlay bawaan OS agar tidak muncul bar ganda permanen. */
+    @media (hover: hover) and (pointer: fine) {
+      html body .ot-chat-transcript::-webkit-scrollbar,
+      html body .chat-panel-content::-webkit-scrollbar,
+      html body table-element-view::-webkit-scrollbar,
+      html body textarea::-webkit-scrollbar { width: 6px; height: 6px; }
+      html body .ot-chat-transcript::-webkit-scrollbar-thumb,
+      html body .chat-panel-content::-webkit-scrollbar-thumb,
+      html body table-element-view::-webkit-scrollbar-thumb,
+      html body textarea::-webkit-scrollbar-thumb { background: var(--ot-line); border-radius: 6px; }
+      html body .ot-chat-transcript::-webkit-scrollbar-track,
+      html body .chat-panel-content::-webkit-scrollbar-track,
+      html body table-element-view::-webkit-scrollbar-track,
+      html body textarea::-webkit-scrollbar-track { background: transparent; }
+    }
+    @media (hover: none), (pointer: coarse) {
+      html body .message-content::-webkit-scrollbar,
+      html body .message-text-content::-webkit-scrollbar {
+        width: 0 !important;
+        height: 0 !important;
+        display: none !important;
+      }
+    }
+
+    /* ── Eliminasi scroll ganda & celah kosong raksasa di dalam balon pesan ── */
+    html body .chat-panel-content,
+    html body .ot-chat-transcript {
+      scrollbar-gutter: auto !important;
+      overflow-anchor: auto !important;
+      scroll-behavior: auto !important;
+    }
+    html body .chat-message-pair,
+    html body .chat-message-pair:last-of-type,
+    html body.luminous-ui .chat-message-pair:last-of-type {
+      min-block-size: 0 !important;
+      min-height: 0 !important;
+      padding-inline: 0 !important;
+    }
+    html body .to-user-container,
+    html body .from-user-container,
+    html body .to-user-message-card-content,
+    html body .from-user-message-card-content,
+    html body .to-user-message-inner-content,
+    html body .from-user-message-inner-content,
+    html body .message-content,
+    html body .message-text-content,
+    html body .rendered-markdown,
+    html body labs-tailwind-doc-viewer,
+    html body element-list-renderer,
+    html body labs-tailwind-structural-element-view-v2,
+    html body paragraph-element-view {
+      overflow: visible !important;
+      overflow-x: visible !important;
+      overflow-y: visible !important;
+      max-height: none !important;
+      min-block-size: 0 !important;
+      min-height: 0 !important;
+    }
+    /* NotebookLM menyetel white-space: pre-wrap pada .message-text-content (untuk prompt teks polos).
+       Di dalam jawaban HTML/Markdown, pre-wrap mengubah setiap newline antar-tag menjadi ruang kosong 30-120px
+       dan menjatuhkan teks ke bawah bullet. Pulihkan ke normal untuk jawaban; pertahankan pre-wrap untuk prompt & kode. */
+    html body .to-user-message-card-content .message-text-content,
+    html body .to-user-message-card-content labs-tailwind-doc-viewer,
+    html body .to-user-message-card-content element-list-renderer,
+    html body .to-user-message-card-content labs-tailwind-structural-element-view-v2,
+    html body .to-user-message-card-content paragraph-element-view,
+    html body .to-user-message-card-content ul,
+    html body .to-user-message-card-content ol,
+    html body .to-user-message-card-content li,
+    html body .to-user-message-card-content .paragraph,
+    html body .to-user-message-card-content p {
+      white-space: normal !important;
+    }
+    html body .to-user-message-card-content pre,
+    html body .to-user-message-card-content pre code {
+      white-space: pre-wrap !important;
+    }
+    html body .from-user-message-card-content .message-text-content {
+      white-space: pre-wrap !important;
+    }
 
     /* ── Kolom baca: sejajar dengan kolom tanya ── */
     html body chat-message.individual-message {
@@ -176,6 +254,13 @@ const notebookSkinScript = r'''
       margin-inline: auto !important;
       padding-inline: 16px !important;
       box-sizing: border-box !important;
+    }
+    html body .to-user-container {
+      padding-inline-end: 0 !important;
+      padding-block-end: 12px !important;
+    }
+    html body .to-user-message-inner-content {
+      padding-inline: 0 !important;
     }
 
     /* ── Pertanyaan: permukaan tonal, sudut ujung bawah dirapatkan (seperti chat native) ── */
@@ -216,18 +301,6 @@ const notebookSkinScript = r'''
       font-family: var(--ot-sans) !important;
       color: var(--ot-ink) !important;
     }
-    html body .to-user-message-card-content.ot-dir-rtl .paragraph:not(.ot-mode),
-    html body .to-user-message-card-content.ot-dir-rtl .paragraph:not(.ot-mode) :where(span:not(.mat-icon):not(.mdc-button__label):not([class*="citation" i]), b, strong, i, em, u),
-    html body .to-user-message-card-content.ot-dir-rtl p,
-    html body .to-user-message-card-content.ot-dir-rtl p :where(span:not(.mat-icon):not(.mdc-button__label):not([class*="citation" i]), b, strong, i, em, u),
-    html body .to-user-message-card-content.ot-dir-rtl li:not(.ot-mode),
-    html body .to-user-message-card-content.ot-dir-rtl li:not(.ot-mode) > :where(span:not(.mat-icon):not(.mdc-button__label):not([class*="citation" i]), b, strong, i, em, u) {
-      font-family: var(--ot-arabic) !important;
-      line-height: 1.92 !important;
-      letter-spacing: 0 !important;
-      font-synthesis: none !important;
-      color: var(--ot-ink) !important;
-    }
     html body .to-user-message-card-content .paragraph:not(.table-paragraph):not(.ot-mode),
     html body .to-user-message-card-content .paragraph:not(.table-paragraph):not(.ot-mode) :where(span:not(.mat-icon):not(.mdc-button__label):not([class*="citation" i]), b, strong, i, em, a, u),
     html body .to-user-message-card-content p:not(.table-paragraph),
@@ -240,6 +313,18 @@ const notebookSkinScript = r'''
       font-size: var(--ot-font-size, 15px) !important;
       line-height: 1.7 !important;
     }
+    html body .to-user-message-card-content.ot-dir-rtl .paragraph:not(.table-paragraph):not(.ot-mode),
+    html body .to-user-message-card-content.ot-dir-rtl .paragraph:not(.table-paragraph):not(.ot-mode) :where(span:not(.mat-icon):not(.mdc-button__label):not([class*="citation" i]), b, strong, i, em, u),
+    html body .to-user-message-card-content.ot-dir-rtl p:not(.table-paragraph),
+    html body .to-user-message-card-content.ot-dir-rtl p:not(.table-paragraph) :where(span:not(.mat-icon):not(.mdc-button__label):not([class*="citation" i]), b, strong, i, em, u),
+    html body .to-user-message-card-content.ot-dir-rtl li:not(.ot-mode),
+    html body .to-user-message-card-content.ot-dir-rtl li:not(.ot-mode) > :where(span:not(.mat-icon):not(.mdc-button__label):not([class*="citation" i]), b, strong, i, em, u) {
+      font-family: var(--ot-arabic) !important;
+      line-height: 1.92 !important;
+      letter-spacing: 0 !important;
+      font-synthesis: none !important;
+      color: var(--ot-ink) !important;
+    }
     html body .to-user-message-card-content b,
     html body .to-user-message-card-content strong { font-weight: 600 !important; }
     html body .to-user-message-card-content :is(h1, h2, h3, h4) {
@@ -247,10 +332,20 @@ const notebookSkinScript = r'''
       font-weight: 600 !important;
       letter-spacing: -.01em !important;
       color: var(--ot-ink) !important;
+      margin-block: 16px 6px !important;
     }
-    html body .to-user-message-card-content h1 { font-size: calc(var(--ot-font-size, 15px) * 1.24) !important; line-height: 1.35 !important; }
-    html body .to-user-message-card-content h2 { font-size: calc(var(--ot-font-size, 15px) * 1.16) !important; line-height: 1.4 !important; }
-    html body .to-user-message-card-content :is(h3, h4) { font-size: calc(var(--ot-font-size, 15px) * 1.08) !important; line-height: 1.45 !important; }
+    html body .to-user-message-card-content.ot-dir-rtl :is(h1, h2, h3, h4) {
+      font-family: var(--ot-arabic) !important;
+      letter-spacing: 0 !important;
+      line-height: 1.7 !important;
+    }
+    html body .to-user-message-card-content .paragraph.heading1,
+    html body .to-user-message-card-content h1 { font-size: calc(var(--ot-font-size, 15px) * 1.24) !important; line-height: 1.4 !important; margin-block: 18px 8px !important; font-weight: 600 !important; }
+    html body .to-user-message-card-content .paragraph.heading2,
+    html body .to-user-message-card-content h2 { font-size: calc(var(--ot-font-size, 15px) * 1.16) !important; line-height: 1.45 !important; margin-block: 16px 6px !important; font-weight: 600 !important; }
+    html body .to-user-message-card-content .paragraph.heading3,
+    html body .to-user-message-card-content .paragraph.heading4,
+    html body .to-user-message-card-content :is(h3, h4) { font-size: calc(var(--ot-font-size, 15px) * 1.08) !important; line-height: 1.5 !important; margin-block: 14px 6px !important; font-weight: 600 !important; }
     html body .to-user-message-card-content :is(h1, h2, h3, h4) :is(span, b, strong, i, em) {
       font-size: inherit !important;
       line-height: inherit !important;
@@ -261,9 +356,45 @@ const notebookSkinScript = r'''
       text-decoration-color: var(--ot-line-strong) !important;
       text-underline-offset: 3px !important;
     }
-    html body .to-user-message-card-content ul { list-style-type: disc !important; }
-    html body .to-user-message-card-content ul ul { list-style-type: "–  " !important; }
-    html body .to-user-message-card-content li::marker { color: var(--ot-faint) !important; }
+    /* Seragamkan list di semua versi NotebookLM (luminous-ui & klasik):
+       matikan bullet pseudo-element ::before bawaan luminous-ui agar tidak bentrok dengan ::marker native,
+       dan rapikan spasi antar paragraf & sub-list tanpa celah kosong berlebih. */
+    html body .to-user-message-card-content .paragraph:not(.list-item):not(.table-paragraph):not(.ot-section):not(.ot-mode):not(.heading1):not(.heading2):not(.heading3):not(.heading4) {
+      margin-block: 0 10px !important;
+    }
+    html body .to-user-message-card-content .paragraph:empty,
+    html body .to-user-message-card-content p:empty {
+      display: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    html body .to-user-message-card-content ul li,
+    html body .to-user-message-card-content ul li.list-item {
+      list-style-type: disc !important;
+      list-style-position: outside !important;
+    }
+    html body .to-user-message-card-content ul ul li,
+    html body .to-user-message-card-content ul ul li.list-item {
+      list-style-type: circle !important;
+      list-style-position: outside !important;
+    }
+    html body .to-user-message-card-content ol li,
+    html body .to-user-message-card-content ol li.list-item {
+      list-style-type: decimal !important;
+      list-style-position: outside !important;
+    }
+    html body .to-user-message-card-content li.list-item::before,
+    html body .to-user-message-card-content li.list-item.ordered::before,
+    html body .to-user-message-card-content li.list-item.ordered-list-item::before {
+      content: none !important;
+      display: none !important;
+    }
+    html body .to-user-message-card-content li::marker,
+    html body .to-user-message-card-content li.list-item::marker {
+      display: inline !important;
+      content: normal !important;
+      color: var(--ot-faint) !important;
+    }
 
     /* Kepala bagian ("A. JAWABAN LANGSUNG:") menjadi label kapital kecil dengan garis tipis. */
     html body .to-user-message-card-content .paragraph.ot-section {
@@ -336,18 +467,34 @@ const notebookSkinScript = r'''
       font-synthesis: none !important;
     }
 
-    /* Penataan list stabil tanpa bullet/nomor menggantung atau lompat saat streaming */
+    /* Penataan list stabil tanpa bullet/nomor menggantung, tumpang-tindih, atau jatuh ke baris berbeda */
     html body .to-user-message-card-content ul,
     html body .to-user-message-card-content ol {
       padding-inline-start: 22px !important;
-      margin-block: 10px !important;
+      padding-inline-end: 0 !important;
+      margin-block: 6px 10px !important;
     }
-    html body .to-user-message-card-content li {
-      margin-block: 8px !important;
+    html body .to-user-message-card-content li ul,
+    html body .to-user-message-card-content li ol {
+      padding-inline-start: 20px !important;
+      margin-block: 6px 2px !important;
+    }
+    html body .to-user-message-card-content li,
+    html body .to-user-message-card-content li.list-item,
+    html body .to-user-message-card-content li.paragraph.list-item {
+      padding-inline-start: 0 !important;
+      padding-inline-end: 0 !important;
+      margin-block: 0 6px !important;
     }
     html body .to-user-message-card-content li > .paragraph:first-child,
     html body .to-user-message-card-content li > p:first-child {
-      margin-top: 0 !important;
+      display: inline !important;
+      margin: 0 !important;
+    }
+    html body .to-user-message-card-content li > .ot-ibarah-lead {
+      display: inline !important;
+      margin: 0 !important;
+      padding: 0 !important;
     }
 
     /* Kutipan ibarah Arab di tengah jawaban non-Arab: aksen garis editorial minimalis tanpa badge melayang */
@@ -411,18 +558,17 @@ const notebookSkinScript = r'''
       direction: ltr !important;
       text-align: left !important;
     }
-    html body .to-user-message-card-content li.ot-ibarah-item {
+    html body .to-user-message-card-content li.ot-ibarah-item,
+    html body .to-user-message-card-content ul li.ot-ibarah-item,
+    html body .to-user-message-card-content ol li.ot-ibarah-item {
       list-style: none !important;
+      list-style-type: none !important;
     }
-    html body .to-user-message-card-content.ot-dir-ltr li.ot-ibarah-item {
-      margin-left: -18px !important;
-      margin-right: 0 !important;
+    html body .to-user-message-card-content li.ot-ibarah-item::before,
+    html body .to-user-message-card-content li.ot-ibarah-item::marker {
+      content: none !important;
+      display: none !important;
     }
-    html body .to-user-message-card-content.ot-dir-rtl li.ot-ibarah-item {
-      margin-right: -18px !important;
-      margin-left: 0 !important;
-    }
-    html body .to-user-message-card-content li.ot-ibarah-item::marker { content: "" !important; }
 
     /* Pastikan list di kartu LTR selalu rata kiri dengan bullet di kiri */
     html body .to-user-message-card-content.ot-dir-ltr ul,
@@ -1183,9 +1329,14 @@ const notebookSkinScript = r'''
       }
 
       el.textContent = '';
-      for (const g of groups) {
-        const wrap = document.createElement('div');
-        wrap.className = g.kind === 'ibarah' ? 'ot-ibarah' : 'ot-ibarah-trans ot-ltr-block';
+      const isListItemHost = el.tagName === 'LI';
+      for (let gi = 0; gi < groups.length; gi++) {
+        const g = groups[gi];
+        const useInlineLead = isListItemHost && gi === 0 && g.kind === 'prose';
+        const wrap = document.createElement(useInlineLead ? 'span' : 'div');
+        wrap.className = g.kind === 'ibarah'
+          ? 'ot-ibarah'
+          : (useInlineLead ? 'ot-ibarah-lead ot-ltr-block' : 'ot-ibarah-trans ot-ltr-block');
         wrap.setAttribute('dir', g.kind === 'ibarah' ? 'rtl' : 'ltr');
         for (const node of g.nodes) wrap.appendChild(node);
         el.appendChild(wrap);
@@ -1480,6 +1631,12 @@ const notebookSkinScript = r'''
       const cardDone = !!box.querySelector('chat-actions, .chat-actions');
       const card = box.querySelector('.to-user-message-card-content');
       const isWholeArabicCard = !!(card && card.__otIsRtl);
+      if (card && typeof card.__otIsRtl === 'boolean') {
+        const listDir = isWholeArabicCard ? 'rtl' : 'ltr';
+        card.querySelectorAll('ul, ol').forEach(list => {
+          if (list.getAttribute('dir') !== listDir) list.setAttribute('dir', listDir);
+        });
+      }
       box.querySelectorAll('.to-user-message-card-content .paragraph, .to-user-message-card-content p, .to-user-message-card-content blockquote').forEach(el => processBlock(el, cardDone));
       box.querySelectorAll('.to-user-message-card-content li').forEach(li => {
         if (!li.querySelector('.paragraph, p, ul, ol')) {

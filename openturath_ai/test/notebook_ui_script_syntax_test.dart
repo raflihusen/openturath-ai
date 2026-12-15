@@ -308,4 +308,42 @@ void notebookSkinTests() {
     expect(notebookSkinScript.contains('a.ot-yt-link'), isTrue);
     expect(notebookSkinScript.contains(':has('), isFalse);
   });
+
+  test(
+      'eliminasi scroll ganda, ruang kosong pre-wrap, bullet terpisah, dan lompatan scroll',
+      () {
+    // 1. Tidak ada scrollbar global 8px yang memaksa inner scrollbar di .message-text-content
+    expect(notebookSkinScript.contains('html body ::-webkit-scrollbar'), isFalse);
+    expect(notebookSkinScript.contains('html body .message-text-content'), isTrue);
+    expect(notebookSkinScript.contains('overflow-y: visible !important;'), isTrue);
+    expect(notebookSkinScript.contains('scrollbar-gutter: auto !important;'), isTrue);
+
+    // 2. Pulihkan white-space: normal pada jawaban HTML/Markdown agar newline tidak menjadi celah 100px
+    expect(
+      notebookSkinScript.contains('html body .to-user-message-card-content .message-text-content'),
+      isTrue,
+    );
+    expect(notebookSkinScript.contains('white-space: normal !important;'), isTrue);
+    expect(
+      notebookSkinScript.contains('html body .from-user-message-card-content .message-text-content'),
+      isTrue,
+    );
+    expect(notebookSkinScript.contains('min-block-size: 0 !important;'), isTrue);
+
+    // 3. Penyatuan bullet list (matikan ::before luminous-ui, pertahankan inline lead pada <li>)
+    expect(
+      notebookSkinScript.contains('html body .to-user-message-card-content li.list-item::before'),
+      isTrue,
+    );
+    expect(notebookSkinScript.contains('ot-ibarah-lead'), isTrue);
+    expect(notebookSkinScript.contains('display: inline !important;'), isTrue);
+
+    // 4. Anti lompat-lompat: ensureStyles ter-guard, overflow-anchor: auto, scroll-behavior: auto, distFromBottom guard
+    expect(notebookUiScript.contains('if (style.textContent !== cssText)'), isTrue);
+    expect(notebookUiScript.contains('overflow-anchor: auto !important;'), isTrue);
+    expect(notebookUiScript.contains('scroll-behavior: auto !important;'), isTrue);
+    expect(notebookUiScript.contains('distFromBottom'), isTrue);
+    expect(notebookUiScript.contains('onlyInsideAnswers'), isTrue);
+    expect(notebookSkinScript.contains(':has('), isFalse);
+  });
 }

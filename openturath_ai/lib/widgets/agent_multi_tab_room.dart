@@ -997,6 +997,12 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
             line-height: 1.4 !important;
           }
           [lang="ar"], .arabic, .ot-rtl-block, .ot-ibarah, .ot-ibarah-trans,
+          html body .to-user-message-card-content.ot-dir-rtl .paragraph:not(.table-paragraph):not(.ot-mode),
+          html body .to-user-message-card-content.ot-dir-rtl .paragraph:not(.table-paragraph):not(.ot-mode) :where(span:not(.mat-icon):not(.mdc-button__label):not([class*="citation" i]), b, strong, i, em, u),
+          html body .to-user-message-card-content.ot-dir-rtl p:not(.table-paragraph),
+          html body .to-user-message-card-content.ot-dir-rtl p:not(.table-paragraph) :where(span:not(.mat-icon):not(.mdc-button__label):not([class*="citation" i]), b, strong, i, em, u),
+          html body .to-user-message-card-content.ot-dir-rtl li:not(.ot-mode),
+          html body .to-user-message-card-content.ot-dir-rtl li:not(.ot-mode) > :where(span:not(.mat-icon):not(.mdc-button__label):not([class*="citation" i]), b, strong, i, em, u),
           html body .to-user-message-card-content .ot-rtl-block,
           html body .to-user-message-card-content .ot-rtl-block *,
           html body .to-user-message-card-content .ot-ibarah,
@@ -1004,7 +1010,7 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
           html body .to-user-message-card-content .ot-ibarah-trans,
           html body .to-user-message-card-content .ot-ibarah-trans * {
             font-size: ${basePx}px !important;
-            line-height: 1.88 !important;
+            line-height: 1.92 !important;
           }
         `""";
 
@@ -1133,6 +1139,7 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
           if (document.body) {
             document.body.classList.toggle('dark', $isDark);
             document.body.classList.toggle('dark-theme', $isDark);
+            document.body.classList.toggle('emoji-keyboard--dark_theme', $isDark);
             document.body.setAttribute('data-theme', ${isDark ? "'dark'" : "'light'"});
             document.body.style.colorScheme = ${isDark ? "'dark'" : "'light'"};
           }
@@ -1155,7 +1162,7 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
 
     return UserScript(
       source:
-          'window._otLang = "${Loc.language}";\n$_turatsMasterScript\n$notebookUiScript\n$themeInitScript',
+          'window._otLang = "${Loc.language}";\nwindow._otIsDark = $isDark;\n$_turatsMasterScript\n$notebookUiScript\n$themeInitScript',
       injectionTime: UserScriptInjectionTime.AT_DOCUMENT_START,
       forMainFrameOnly: true,
     );
@@ -1406,7 +1413,7 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
         forceDark: isDark ? ForceDark.ON : ForceDark.OFF,
         forceDarkStrategy:
             ForceDarkStrategy.PREFER_WEB_THEME_OVER_USER_AGENT_DARKENING,
-        algorithmicDarkeningAllowed: true,
+        algorithmicDarkeningAllowed: isDark,
       );
 
   @override
@@ -1452,6 +1459,7 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
             if (document.body) {
               document.body.classList.toggle('dark', $isDark);
               document.body.classList.toggle('dark-theme', $isDark);
+              document.body.classList.toggle('emoji-keyboard--dark_theme', $isDark);
               document.body.setAttribute('data-theme', ${isDark ? "'dark'" : "'light'"});
               document.body.style.colorScheme = ${isDark ? "'dark'" : "'light'"};
             }
@@ -1536,6 +1544,7 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
   Future<void> _recoverMissingInput() async {
     final controller = widget.session.webController;
     if (!mounted || controller == null) return;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     try {
       final url = await controller.getUrl();
       if (url == null || !NotebookNavigation.notebook(url.uriValue)) return;
@@ -1543,7 +1552,9 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
         source: 'window.otNotebook?.inputReady() === true',
       );
       if (inputReady != true) {
-        await controller.evaluateJavascript(source: notebookUiScript);
+        await controller.evaluateJavascript(
+          source: 'window._otIsDark = $isDark;\n$notebookUiScript',
+        );
       }
     } catch (_) {
       // Navigasi atau penutupan tab dapat membatalkan pemeriksaan ini.

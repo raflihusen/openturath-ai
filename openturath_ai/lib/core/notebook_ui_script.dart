@@ -221,6 +221,7 @@ const _notebookCleanupScript = r'''
       if (document.body) {
         document.body.classList.toggle('dark-theme', isDark);
         document.body.classList.toggle('dark', isDark);
+        document.body.classList.toggle('emoji-keyboard--dark_theme', isDark);
         document.body.setAttribute('data-theme', isDark ? 'dark' : 'light');
         document.body.style.colorScheme = isDark ? 'dark' : 'light';
       }
@@ -237,7 +238,7 @@ const _notebookCleanupScript = r'''
       style.id = 'ot-conversation-ui';
       (document.head || document.documentElement).appendChild(style);
     }
-    style.textContent = `
+    const cssText = `
       /* Sembunyikan SEMUA bilah header/navigasi/top-bar NotebookLM dan Google */
       body > header,
       top-bar, .top-bar, [class*="top-bar" i],
@@ -447,6 +448,10 @@ const _notebookCleanupScript = r'''
         max-height: none !important;
         flex: 1 1 0px !important;
         overflow-y: auto !important;
+        overflow-x: hidden !important;
+        scrollbar-gutter: auto !important;
+        overflow-anchor: auto !important;
+        scroll-behavior: auto !important;
         -webkit-overflow-scrolling: touch !important;
         box-sizing: border-box !important;
         padding-bottom: 24px !important;
@@ -468,10 +473,35 @@ const _notebookCleanupScript = r'''
         min-height: 0 !important;
         flex: 1 1 0px !important;
         overflow-y: auto !important;
+        overflow-x: hidden !important;
+        scrollbar-gutter: auto !important;
+        overflow-anchor: auto !important;
+        scroll-behavior: auto !important;
         -webkit-overflow-scrolling: touch !important;
         box-sizing: border-box !important;
         padding-top: 8px !important;
         padding-bottom: 24px !important;
+      }
+      /* Cegah scroll ganda bersarang: elemen di dalam .ot-chat-transcript atau balon pesan tidak boleh membuat scroller sendiri */
+      .ot-chat-transcript .chat-view,
+      .ot-chat-transcript .conversation-container,
+      .ot-chat-transcript .message-list,
+      .ot-chat-transcript [role="log"] {
+        overflow-y: visible !important;
+        height: auto !important;
+        flex: 0 0 auto !important;
+      }
+      .message-content,
+      .message-text-content,
+      .to-user-message-inner-content,
+      .from-user-message-inner-content {
+        overflow-y: visible !important;
+        overflow-x: visible !important;
+        max-height: none !important;
+      }
+      .chat-message-pair:last-of-type {
+        min-block-size: 0 !important;
+        min-height: 0 !important;
       }
       .chat-panel-content::before, .chat-panel-content::after,
       .chat-view::before, .chat-view::after,
@@ -773,6 +803,9 @@ const _notebookCleanupScript = r'''
         visibility: hidden !important;
       }
     `;
+    if (style.textContent !== cssText) {
+      style.textContent = cssText;
+    }
   }
 
   function removeTopToolbars() {
@@ -927,7 +960,9 @@ const _notebookCleanupScript = r'''
     });
 
     // 2. Deteksi kartu sampul berbasis teks spesifik "0 sumber · [tanggal]" / "X sources · [date]"
-    document.querySelectorAll('span, p, div, small').forEach(el => {
+    // Lewati pindaian penuh span/p/div saat pesan obrolan sudah tampil agar tidak memicu reflow tiap 800ms.
+    const hasMessagesAlready = !!document.querySelector('.to-user-container, .from-user-container, .chat-message-pair');
+    if (!hasMessagesAlready) document.querySelectorAll('span, p, div, small').forEach(el => {
       if (isComposerOrInput(el) || isMessageOrBubble(el)) return;
       if (el.children.length > 2) return;
       const txt = (el.textContent || '').trim();
@@ -1039,31 +1074,33 @@ const _notebookCleanupScript = r'''
       }
     });
 
-    // Sembunyikan emoji cover / Ka'bah (🕋) jika berdiri sendiri di luar obrolan
-    document.querySelectorAll('span, div, p, [role="img"]').forEach(el => {
-      if (isComposerOrInput(el) || isMessageOrBubble(el)) return;
-      if (el.children.length === 0) {
-        const t = (el.textContent || '').trim();
-        if (t === '🕋' || (t.includes('🕋') && t.length <= 4)) {
-          el.style.setProperty('display', 'none', 'important');
+    // Sembunyikan emoji cover / Ka'bah (🕋) dan pesan loading hanya saat belum ada obrolan aktif
+    if (!hasMessagesAlready) {
+      document.querySelectorAll('span, div, p, [role="img"]').forEach(el => {
+        if (isComposerOrInput(el) || isMessageOrBubble(el)) return;
+        if (el.children.length === 0) {
+          const t = (el.textContent || '').trim();
+          if (t === '🕋' || (t.includes('🕋') && t.length <= 4)) {
+            el.style.setProperty('display', 'none', 'important');
+          }
         }
-      }
-    });
+      });
 
-    // Sembunyikan pesan loading hanya pada leaf node
-    document.querySelectorAll('app-loading-screen, .loading-container, div, p, span, h1, h2, h3, h4, h5').forEach(el => {
-      if (isComposerOrInput(el) || isMessageOrBubble(el) || el.querySelector(MESSAGE_GUARD)) return;
-      if (el.matches('app-loading-screen, .loading-container')) {
-        el.style.setProperty('display', 'none', 'important');
-        return;
-      }
-      if (el.children.length === 0) {
-        const txt = (el.textContent || '').trim().toLowerCase();
-        if (txt && txt.length < 35 && (txt === 'loading notebook...' || txt === 'memuat notebook...' || txt === 'loading notebook' || txt === 'memuat notebook' || txt.includes('loading notebook') || txt.includes('memuat notebook'))) {
+      // Sembunyikan pesan loading hanya pada leaf node
+      document.querySelectorAll('app-loading-screen, .loading-container, div, p, span, h1, h2, h3, h4, h5').forEach(el => {
+        if (isComposerOrInput(el) || isMessageOrBubble(el) || el.querySelector(MESSAGE_GUARD)) return;
+        if (el.matches('app-loading-screen, .loading-container')) {
           el.style.setProperty('display', 'none', 'important');
+          return;
         }
-      }
-    });
+        if (el.children.length === 0) {
+          const txt = (el.textContent || '').trim().toLowerCase();
+          if (txt && txt.length < 35 && (txt === 'loading notebook...' || txt === 'memuat notebook...' || txt === 'loading notebook' || txt === 'memuat notebook' || txt.includes('loading notebook') || txt.includes('memuat notebook'))) {
+            el.style.setProperty('display', 'none', 'important');
+          }
+        }
+      });
+    }
   }
 
   function dismissPopups() {
@@ -1368,19 +1405,24 @@ const _notebookCleanupScript = r'''
         composer.querySelectorAll('mat-label, .mat-mdc-floating-label, [data-placeholder]').forEach(label => {
           if (/^ajukan pertanyaan atau buat konten[.\s]*$/i.test(text(label))) label.style.setProperty('display', 'none', 'important');
         });
-        composer.style.setProperty('margin-left', 'auto', 'important');
-        composer.style.setProperty('margin-right', 'auto', 'important');
-        composer.style.setProperty('align-self', 'center', 'important');
-        composer.style.setProperty('left', 'auto', 'important');
-        composer.style.setProperty('right', 'auto', 'important');
-        composer.style.setProperty('transform', 'none', 'important');
-        composer.style.setProperty('max-width', '720px', 'important');
-        composer.style.setProperty('width', 'calc(100% - 32px)', 'important');
+        const setImp = (el, prop, val) => {
+          if (el.style.getPropertyValue(prop) !== val || el.style.getPropertyPriority(prop) !== 'important') {
+            el.style.setProperty(prop, val, 'important');
+          }
+        };
+        setImp(composer, 'margin-left', 'auto');
+        setImp(composer, 'margin-right', 'auto');
+        setImp(composer, 'align-self', 'center');
+        setImp(composer, 'left', 'auto');
+        setImp(composer, 'right', 'auto');
+        setImp(composer, 'transform', 'none');
+        setImp(composer, 'max-width', '720px');
+        setImp(composer, 'width', 'calc(100% - 32px)');
         composer.querySelectorAll('form, .chat-input-container, .query-box-container, [class*="query-box" i], [class*="pill" i]').forEach(child => {
-          child.style.setProperty('margin-left', 'auto', 'important');
-          child.style.setProperty('margin-right', 'auto', 'important');
-          child.style.setProperty('align-self', 'center', 'important');
-          child.style.setProperty('max-width', '720px', 'important');
+          setImp(child, 'margin-left', 'auto');
+          setImp(child, 'margin-right', 'auto');
+          setImp(child, 'align-self', 'center');
+          setImp(child, 'max-width', '720px');
         });
       }
     }
@@ -1392,24 +1434,29 @@ const _notebookCleanupScript = r'''
       if (!composerPaths.has(node)) node.classList.remove('ot-chat-composer-path');
       if (!transcriptPaths.has(node)) node.classList.remove('ot-chat-transcript-path');
     });
-    path.forEach(node => node.classList.add('ot-chat-path'));
-    transcripts.forEach(node => node.classList.add('ot-chat-transcript'));
+    path.forEach(node => { if (!node.classList.contains('ot-chat-path')) node.classList.add('ot-chat-path'); });
+    transcripts.forEach(node => { if (!node.classList.contains('ot-chat-transcript')) node.classList.add('ot-chat-transcript'); });
     const limitActive = !!document.documentElement?.classList?.contains('ot-flutter-limit-active');
-    composerPaths.forEach(node => {
-      node.classList.add('ot-chat-composer-path');
-      if (limitActive) {
-        node.style.removeProperty('display');
-      } else {
-        node.style.setProperty('display', 'flex', 'important');
+    const setImpPath = (el, prop, val) => {
+      if (el.style.getPropertyValue(prop) !== val || el.style.getPropertyPriority(prop) !== 'important') {
+        el.style.setProperty(prop, val, 'important');
       }
-      node.style.setProperty('flex-direction', 'column', 'important');
-      node.style.setProperty('align-items', 'center', 'important');
-      node.style.setProperty('width', '100%', 'important');
-      node.style.setProperty('margin-left', 'auto', 'important');
-      node.style.setProperty('margin-right', 'auto', 'important');
+    };
+    composerPaths.forEach(node => {
+      if (!node.classList.contains('ot-chat-composer-path')) node.classList.add('ot-chat-composer-path');
+      if (limitActive) {
+        if (node.style.getPropertyValue('display')) node.style.removeProperty('display');
+      } else {
+        setImpPath(node, 'display', 'flex');
+      }
+      setImpPath(node, 'flex-direction', 'column');
+      setImpPath(node, 'align-items', 'center');
+      setImpPath(node, 'width', '100%');
+      setImpPath(node, 'margin-left', 'auto');
+      setImpPath(node, 'margin-right', 'auto');
     });
-    transcriptPaths.forEach(node => node.classList.add('ot-chat-transcript-path'));
-    if (composer) composer.classList.add('ot-chat-composer');
+    transcriptPaths.forEach(node => { if (!node.classList.contains('ot-chat-transcript-path')) node.classList.add('ot-chat-transcript-path'); });
+    if (composer && !composer.classList.contains('ot-chat-composer')) composer.classList.add('ot-chat-composer');
     if (composer) composer.classList.toggle('ot-chat-composer-empty', emptyConversation);
     document.querySelectorAll('.ot-chat-composer-empty').forEach(node => {
       if (node !== composer) node.classList.remove('ot-chat-composer-empty');
@@ -1419,7 +1466,7 @@ const _notebookCleanupScript = r'''
     // Pastikan DOM bersih dari elemen spacer buatan masa lalu
     removeLegacySpacers();
 
-    const height = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    const height = Math.round(window.visualViewport ? window.visualViewport.height : window.innerHeight);
     const value = height + 'px';
     if (document.documentElement.style.getPropertyValue('--ot-chat-height') !== value) {
       document.documentElement.style.setProperty('--ot-chat-height', value);
@@ -1428,8 +1475,16 @@ const _notebookCleanupScript = r'''
 
   let layoutFrame = 0;
   let layoutTimer = 0;
-  function scheduleConversationLayout() {
+  function scheduleConversationLayout(records) {
     if (window._otBackgroundPaused || layoutFrame || layoutTimer) return;
+    if (Array.isArray(records) && records.length > 0 &&
+        document.querySelector('.ot-chat-composer') &&
+        document.querySelector('.ot-chat-transcript')) {
+      const onlyInsideAnswers = records.every(r =>
+        r.target && r.target.nodeType === 1 && r.target.closest?.('.to-user-message-card-content, .thinking-chain')
+      );
+      if (onlyInsideAnswers) return;
+    }
     layoutTimer = setTimeout(() => {
       layoutTimer = 0;
       if (window._otBackgroundPaused || layoutFrame) return;
@@ -1439,8 +1494,8 @@ const _notebookCleanupScript = r'''
       });
     }, 150);
   }
-  window.addEventListener('resize', scheduleConversationLayout);
-  window.visualViewport?.addEventListener('resize', scheduleConversationLayout);
+  window.addEventListener('resize', () => scheduleConversationLayout());
+  window.visualViewport?.addEventListener('resize', () => scheduleConversationLayout());
   const composerObserver = new MutationObserver(scheduleConversationLayout);
   composerObserver.observe(document.documentElement, {
     subtree: true, childList: true, attributes: true, attributeFilter: ['placeholder', 'disabled', 'aria-disabled']
@@ -1805,22 +1860,32 @@ let userPausedFollow = false;
 let followScheduled = false;
 
 function chatScrollHost() {
-  const candidates = document.querySelectorAll('.ot-chat-transcript, .chat-panel-content, .chat-view, .conversation-container, .message-list, [role="log"], mat-sidenav-content, main');
+  const primary = document.querySelector('.ot-chat-transcript, .chat-panel-content');
+  if (primary && primary.scrollHeight > primary.clientHeight + 8) return primary;
+  const candidates = document.querySelectorAll('.chat-view, .conversation-container, .message-list, [role="log"], mat-sidenav-content, main');
   for (const candidate of candidates) {
+    if (candidate.closest('.ot-chat-transcript')) continue;
     if (candidate.scrollHeight > candidate.clientHeight + 24) return candidate;
   }
-  return document.scrollingElement;
+  return primary || document.scrollingElement;
 }
 
-function followLatestAnswer() {
-  if (userPausedFollow || followScheduled) return;
+function followLatestAnswer(force = false) {
+  if ((!force && userPausedFollow) || followScheduled) return;
   followScheduled = true;
   requestAnimationFrame(() => {
     followScheduled = false;
-    if (!userPausedFollow) {
-      const host = chatScrollHost();
-      if (host) host.scrollTop = host.scrollHeight;
+    const host = chatScrollHost();
+    if (!host) return;
+    if (!force) {
+      if (userPausedFollow) return;
+      const distFromBottom = host.scrollHeight - host.scrollTop - host.clientHeight;
+      if (distFromBottom > 180) {
+        userPausedFollow = true;
+        return;
+      }
     }
+    host.scrollTop = host.scrollHeight;
   });
 }
 
@@ -1831,17 +1896,27 @@ document.addEventListener('touchstart', event => {
 document.addEventListener('wheel', event => {
   if (event.deltaY < 0) userPausedFollow = true;
 }, {passive: true, capture: true});
+window.addEventListener('scroll', event => {
+  const host = chatScrollHost();
+  if (!host || (event.target !== host && event.target !== document)) return;
+  const distFromBottom = host.scrollHeight - host.scrollTop - host.clientHeight;
+  if (distFromBottom > 120) {
+    userPausedFollow = true;
+  } else if (distFromBottom < 36) {
+    userPausedFollow = false;
+  }
+}, {passive: true, capture: true});
 document.addEventListener('click', event => {
   if (event.target.closest?.('.submit-button, button[type="submit"], button[aria-label*="send" i], button[aria-label*="kirim" i], .send-button, form button')) {
     userPausedFollow = false;
-    setTimeout(followLatestAnswer, 50);
-    setTimeout(followLatestAnswer, 250);
+    setTimeout(() => followLatestAnswer(true), 50);
+    setTimeout(() => followLatestAnswer(true), 250);
   }
 }, true);
 document.addEventListener('keydown', event => {
   if (event.key === 'Enter' && !event.shiftKey && event.target?.closest?.('textarea, [contenteditable="true"], [role="textbox"]')) {
     userPausedFollow = false;
-    setTimeout(followLatestAnswer, 80);
+    setTimeout(() => followLatestAnswer(true), 80);
   }
 }, true);
 
