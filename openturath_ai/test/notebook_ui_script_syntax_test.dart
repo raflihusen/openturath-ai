@@ -328,7 +328,10 @@ void notebookSkinTests() {
       notebookSkinScript.contains('html body .from-user-message-card-content .message-text-content'),
       isTrue,
     );
-    expect(notebookSkinScript.contains('min-block-size: 0 !important;'), isTrue);
+    expect(notebookSkinScript.contains('min-block-size: auto !important;'), isTrue);
+    expect(notebookSkinScript.contains('flex: 0 0 auto !important;'), isTrue);
+    expect(notebookSkinScript.contains('flex-shrink: 0 !important;'), isTrue);
+    expect(notebookSkinScript.contains('min-block-size: 0 !important;'), isFalse);
 
     // 3. Penyatuan bullet list (matikan ::before luminous-ui, pertahankan inline lead pada <li>)
     expect(

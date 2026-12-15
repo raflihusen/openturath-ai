@@ -189,20 +189,35 @@ const notebookSkinScript = r'''
       }
     }
 
-    /* ── Eliminasi scroll ganda & celah kosong raksasa di dalam balon pesan ── */
+    /* ── Eliminasi scroll ganda, celah kosong raksasa, & cegah flex-shrink menumpuk antar pesan ── */
     html body .chat-panel-content,
     html body .ot-chat-transcript {
       scrollbar-gutter: auto !important;
       overflow-anchor: auto !important;
       scroll-behavior: auto !important;
     }
+    /* KRITIS: .chat-panel-content adalah flex-column. Setiap .chat-message-pair & pembungkus pesan
+       WAJIB flex: 0 0 auto + min-height: auto (DILARANG min-height: 0 tanpa flex-shrink: 0)
+       agar Flexbox tidak pernah mengecilkan balon pesan lalu menumpuk teks di atas pesan berikutnya. */
     html body .chat-message-pair,
     html body .chat-message-pair:last-of-type,
     html body.luminous-ui .chat-message-pair:last-of-type {
-      min-block-size: 0 !important;
-      min-height: 0 !important;
+      flex: 0 0 auto !important;
+      flex-shrink: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      min-inline-size: 0 !important;
+      height: auto !important;
+      block-size: auto !important;
+      min-block-size: auto !important;
+      min-height: auto !important;
+      max-height: none !important;
       padding-inline: 0 !important;
+      box-sizing: border-box !important;
     }
+    html body chat-message,
+    html body chat-message.individual-message,
     html body .to-user-container,
     html body .from-user-container,
     html body .to-user-message-card-content,
@@ -216,12 +231,20 @@ const notebookSkinScript = r'''
     html body element-list-renderer,
     html body labs-tailwind-structural-element-view-v2,
     html body paragraph-element-view {
+      flex: 0 0 auto !important;
+      flex-shrink: 0 !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      min-inline-size: 0 !important;
+      height: auto !important;
+      block-size: auto !important;
       overflow: visible !important;
       overflow-x: visible !important;
       overflow-y: visible !important;
       max-height: none !important;
-      min-block-size: 0 !important;
-      min-height: 0 !important;
+      min-block-size: auto !important;
+      min-height: auto !important;
+      box-sizing: border-box !important;
     }
     /* NotebookLM menyetel white-space: pre-wrap pada .message-text-content (untuk prompt teks polos).
        Di dalam jawaban HTML/Markdown, pre-wrap mengubah setiap newline antar-tag menjadi ruang kosong 30-120px

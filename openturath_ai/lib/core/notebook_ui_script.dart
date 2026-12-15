@@ -495,13 +495,23 @@ const _notebookCleanupScript = r'''
       .message-text-content,
       .to-user-message-inner-content,
       .from-user-message-inner-content {
+        flex: 0 0 auto !important;
+        flex-shrink: 0 !important;
+        height: auto !important;
+        min-block-size: auto !important;
+        min-height: auto !important;
         overflow-y: visible !important;
         overflow-x: visible !important;
         max-height: none !important;
       }
+      .chat-message-pair,
       .chat-message-pair:last-of-type {
-        min-block-size: 0 !important;
-        min-height: 0 !important;
+        flex: 0 0 auto !important;
+        flex-shrink: 0 !important;
+        height: auto !important;
+        block-size: auto !important;
+        min-block-size: auto !important;
+        min-height: auto !important;
       }
       .chat-panel-content::before, .chat-panel-content::after,
       .chat-view::before, .chat-view::after,
