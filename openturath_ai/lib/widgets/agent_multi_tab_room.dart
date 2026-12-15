@@ -410,10 +410,10 @@ class _AgentMultiTabRoomState extends State<AgentMultiTabRoom> {
                             color: textSecondary)),
                     Expanded(
                       child: Slider(
-                        value: session.fontScale.clamp(0.85, 1.6),
+                        value: session.fontScale.clamp(0.85, 2.0),
                         min: 0.85,
-                        max: 1.6,
-                        divisions: 5,
+                        max: 2.0,
+                        divisions: 7,
                         activeColor: textPrimary,
                         inactiveColor: OTColors.border(isDark),
                         onChanged: (val) {
@@ -986,15 +986,15 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
           html body .to-user-message-card-content table td *,
           html body .to-user-message-card-content .paragraph.table-paragraph,
           html body .to-user-message-card-content .paragraph.table-paragraph * {
-            font-size: clamp(12px, calc(${basePx}px * 0.86), 16.5px) !important;
-            line-height: 1.55 !important;
+            font-size: clamp(12px, calc(${basePx}px * 0.88), 24px) !important;
+            line-height: 1.65 !important;
           }
           html body .to-user-message-card-content table th,
           html body .to-user-message-card-content table th *,
           html body .to-user-message-card-content th .paragraph.table-paragraph,
           html body .to-user-message-card-content th .paragraph.table-paragraph * {
-            font-size: clamp(11px, calc(${basePx}px * 0.76), 13.5px) !important;
-            line-height: 1.4 !important;
+            font-size: clamp(11px, calc(${basePx}px * 0.80), 21px) !important;
+            line-height: 1.5 !important;
           }
           [lang="ar"], .arabic, .ot-rtl-block, .ot-ibarah, .ot-ibarah-trans,
           html body .to-user-message-card-content.ot-dir-rtl .paragraph:not(.table-paragraph):not(.ot-mode),

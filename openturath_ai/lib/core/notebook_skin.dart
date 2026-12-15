@@ -511,8 +511,8 @@ const notebookSkinScript = r'''
       padding-inline-end: 0 !important;
       margin-block: 0 6px !important;
     }
-    html body .to-user-message-card-content li > .paragraph:first-child,
-    html body .to-user-message-card-content li > p:first-child {
+    html body .to-user-message-card-content li > .paragraph:first-child:not(.ot-ibarah):not(.ot-ibarah-host),
+    html body .to-user-message-card-content li > p:first-child:not(.ot-ibarah):not(.ot-ibarah-host) {
       display: inline !important;
       margin: 0 !important;
     }
@@ -522,8 +522,12 @@ const notebookSkinScript = r'''
       padding: 0 !important;
     }
 
-    /* Kutipan ibarah Arab di tengah jawaban non-Arab: aksen garis editorial minimalis tanpa badge melayang */
+    /* Kutipan ibarah Arab di tengah jawaban non-Arab maupun kartu full-Arab:
+       WAJIB display: block agar kotak selalu rapi persegi (tidak pernah menjadi sorotan inline bergerigi). */
     html body .to-user-message-card-content .ot-ibarah {
+      display: block !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
       position: relative !important;
       margin-block: 10px 6px !important;
       padding: 12px 16px !important;
@@ -667,8 +671,8 @@ const notebookSkinScript = r'''
     html body .to-user-message-card-content .paragraph.table-paragraph,
     html body .to-user-message-card-content .paragraph.table-paragraph * {
       margin: 0 !important;
-      font-size: clamp(12px, calc(var(--ot-font-size, 15px) * 0.86), 16.5px) !important;
-      line-height: 1.55 !important;
+      font-size: clamp(12px, calc(var(--ot-font-size, 15px) * 0.88), 24px) !important;
+      line-height: 1.65 !important;
       text-transform: none !important;
       letter-spacing: 0 !important;
     }
@@ -676,11 +680,11 @@ const notebookSkinScript = r'''
     html body .to-user-message-card-content table th *,
     html body .to-user-message-card-content th .paragraph.table-paragraph,
     html body .to-user-message-card-content th .paragraph.table-paragraph * {
-      font-size: clamp(11px, calc(var(--ot-font-size, 15px) * 0.76), 13.5px) !important;
+      font-size: clamp(11px, calc(var(--ot-font-size, 15px) * 0.80), 21px) !important;
       font-weight: 600 !important;
       letter-spacing: .04em !important;
       color: var(--ot-muted) !important;
-      line-height: 1.4 !important;
+      line-height: 1.5 !important;
     }
 
     /* Rujukan di dalam jawaban. */
@@ -1189,16 +1193,57 @@ const notebookSkinScript = r'''
       cell.setAttribute('dir', cellRtl ? 'rtl' : 'ltr');
     });
 
+    // Pemindai kedalaman kutipan Arab: akurat walau ada tanda kutip bersarang «... «...» ...» maupun ﴿...﴾.
+    function countQuotedArabicChars(str) {
+      if (!str) return 0;
+      let quoted = '';
+      let gDepth = 0;
+      let qDepth = 0;
+      let inDbl = false;
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        if (ch === '«') { gDepth++; continue; }
+        if (ch === '»') { if (gDepth > 0) gDepth--; continue; }
+        if (ch === '﴿') { qDepth++; continue; }
+        if (ch === '﴾') { if (qDepth > 0) qDepth--; continue; }
+        if (gDepth === 0 && qDepth === 0 && (ch === '"' || ch === '“' || ch === '”')) {
+          if (ch === '“') { inDbl = true; continue; }
+          if (ch === '”') { inDbl = false; continue; }
+          inDbl = !inDbl;
+          continue;
+        }
+        if (gDepth > 0 || qDepth > 0 || inDbl) quoted += ch;
+      }
+      return (quoted.match(AR) || []).length;
+    }
+
+    // Pisahkan atribusi/metadata sumber di akhir kutipan (baik baris baru maupun sebaris setelah »/﴾),
+    // mis. "محاضرة: ... معرف الفيديو: ... الرابط: https://..." atau "(مغني المحتاج ج ١، ص ٤٧٨)" atau "[النحل: ٤٣]".
+    const INLINE_TRAILING_ATTR = /^[\s.\-–—،؛:]*((?:محاضرة|المحاضرة|درس|الدرس|معر[ّ]?ف\s+الفيديو|الرابط|رابط\s+الفيديو|المصدر|المرجع|الكتاب|الجزء|الصفحة|القناة|الشيخ|المتحدث|فيديو)\s*[:：]|[\(\[][^\)\]]*[\)\]])/;
+    function stripTrailingArabicAttribution(str) {
+      const cleaned = stripNoiseForLangDetect(str || '');
+      const bodyLines = cleaned.split('\n').filter(line => !IBARAH_META_LINE.test(line.trim()));
+      let body = bodyLines.join(' ').trim();
+      const lastClose = Math.max(body.lastIndexOf('»'), body.lastIndexOf('﴾'), body.lastIndexOf('”'), body.lastIndexOf('"'));
+      if (lastClose > 0 && lastClose < body.length - 1) {
+        const tail = body.slice(lastClose + 1).trim();
+        if (!tail || INLINE_TRAILING_ATTR.test(tail) || (tail.match(AR) || []).length <= 4) {
+          body = body.slice(0, lastClose + 1).trim();
+        }
+      }
+      body = body.replace(/(?:\([^)]*[\u0621-\u064A][^)]*\)|\[[^\]]*[\u0621-\u064A][^\]]*\])[\s.]*$/g, '').trim();
+      return body;
+    }
+
     function isIbarahSegment(txt) {
       const trimmed = (txt || '').trim();
       if (!trimmed || TRANS_PREFIX.test(trimmed)) return false;
-      // Kutipan Arab eksplisit di awal baris (termasuk bernomor ٦. «...» / 1. «...») selalu ibarah
-      const qMatch = STARTS_QUOTED_ARABIC.exec(trimmed);
-      if (qMatch) {
-        const inner = qMatch[1] || qMatch[2] || qMatch[3] || '';
-        const innerAr = (inner.match(AR) || []).length;
-        const innerLa = (inner.match(LAT) || []).length;
-        if (innerAr >= 10 && innerAr > innerLa * 2) return true;
+      // Kutipan Arab eksplisit di awal baris (termasuk bernomor ٦. «...» dan bersarang «... «...» ...») selalu ibarah
+      if (/^(?:(?:[-–•]|[0-9٠-٩]+[\.\-\)]|[أ-ي][\.\-\)])\s*)?[«﴿"“]/.test(trimmed)) {
+        const quotedAr = countQuotedArabicChars(trimmed);
+        const bodyNoNoise = stripTrailingArabicAttribution(trimmed);
+        const la = (bodyNoNoise.match(LAT) || []).length;
+        if (quotedAr >= 10 && quotedAr > la * 2) return true;
       }
       const cleaned = stripNoiseForLangDetect(trimmed);
       const ar = (cleaned.match(AR) || []).length;
@@ -1212,23 +1257,17 @@ const notebookSkinScript = r'''
       return hasQuoteMarks || isSubstantialArabic;
     }
 
-    // Di kartu full-Arab, hanya kutipan nash/matan utuh yang berdiri sendiri (blockquote atau >=72% isi Arab diapit kutipan)
-    // yang diberi kotak .ot-ibarah — prosa Arab yang sekadar menyebut «judul kitab» atau "istilah" tetap polos mengalir.
+    // Di kartu full-Arab, hanya kutipan nash/matan utuh yang berdiri sendiri (blockquote atau >=72% isi Arab diapit kutipan
+    // setelah membuang atribusi sumber sebaris seperti محاضرة / معرف الفيديو / الرابط / (اسم الكتاب))
+    // yang diberi kotak .ot-ibarah — prosa Arab yang sekadar menyebut «judul kitab» tetap polos mengalir.
     function isStandaloneArabicQuote(el, trimmed) {
       if (!trimmed) return false;
       if (el.tagName === 'BLOCKQUOTE' || !!el.closest('blockquote')) return true;
-      const bodyLines = trimmed.split('\n').filter(line => !IBARAH_META_LINE.test(line.trim()));
-      const body = bodyLines.join(' ').replace(/\([^)]*[\u0621-\u064A][^)]*\)\s*$/g, '').trim();
+      const body = stripTrailingArabicAttribution(trimmed);
       if (!body) return false;
       const bodyAr = (body.match(AR) || []).length;
       if (bodyAr < 16) return false;
-      const quoteRe = /«([^»]+)»|﴿([^﴾]+)﴾|["“]([^"”]+)["”]/g;
-      let quotedAr = 0;
-      let m;
-      while ((m = quoteRe.exec(body)) !== null) {
-        const inner = m[1] || m[2] || m[3] || '';
-        quotedAr += (inner.match(AR) || []).length;
-      }
+      const quotedAr = countQuotedArabicChars(body);
       return quotedAr >= 16 && (quotedAr / bodyAr) >= 0.72;
     }
 
@@ -1629,6 +1668,14 @@ const notebookSkinScript = r'''
         // Di kartu full-Arab, hanya kutipan nash/matan utuh berdiri sendiri yang diberi kotak .ot-ibarah
         const standaloneQuote = !hasListChild && !isTableCell && isStandaloneArabicQuote(el, trimmed);
         toggle(el, 'ot-ibarah', standaloneQuote);
+        const item = el.closest('li');
+        if (item) {
+          if (standaloneQuote) {
+            toggle(item, 'ot-ibarah-item', true);
+          } else if (!item.querySelector('.ot-ibarah')) {
+            toggle(item, 'ot-ibarah-item', false);
+          }
+        }
       }
 
       let section = false;

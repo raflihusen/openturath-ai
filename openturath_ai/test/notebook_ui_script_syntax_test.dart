@@ -156,9 +156,13 @@ void notebookSkinTests() {
     expect(notebookFontsScript.contains('font-family:"OT Outfit"'), isTrue);
     expect(
         notebookFontsScript.contains('font-family:"OT LotusHusen"'), isTrue);
+    expect(notebookFontsScript.contains('size-adjust:122%'), isTrue);
     expect(notebookFontsScript.contains('data:font/woff2;base64,'), isTrue);
     expect(notebookSkinScript.contains('"OT Outfit"'), isTrue);
     expect(notebookSkinScript.contains('"OT LotusHusen"'), isTrue);
+    expect(notebookSkinScript.contains('function countQuotedArabicChars'), isTrue);
+    expect(notebookSkinScript.contains('function stripTrailingArabicAttribution'), isTrue);
+    expect(notebookSkinScript.contains(':not(.ot-ibarah):not(.ot-ibarah-host)'), isTrue);
     expect(notebookUiScript.contains(notebookFontsScript), isTrue);
   });
 
