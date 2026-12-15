@@ -128,7 +128,7 @@ void main() {
     });
 
     testWidgets(
-        'Minimalist Beranda hides Pilih bidang category grid and shows Akses cepat / Ruang aktif + Catatan',
+        'Subscription-aware Beranda shows owned VIP AIs, Ruang terbuka strip, and Catatan without Pilih bidang',
         (tester) async {
       await AppConfig.setLocale('id');
       AgentSessionManager.instance.closeAll();
@@ -152,21 +152,143 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
-      // Grid kategori "Pilih bidang" yang membingungkan sudah dihapus
       expect(find.text('Pilih bidang'), findsNothing);
-      // Diganti Akses cepat 1-klik dan jalan pintas Catatan
-      expect(find.text('Akses cepat'), findsOneWidget);
+      expect(find.text('AI Anda'), findsOneWidget);
       expect(find.text('Catatan'), findsOneWidget);
+      expect(find.textContaining('VIP ·'), findsOneWidget);
 
-      // Saat ada tab aktif terbuka, bagian beralih menjadi Ruang aktif
+      // Saat ada tab aktif terbuka, strip Ruang terbuka tampil tanpa menyembunyikan AI Anda
       final syafii =
           AgentModel.defaultAgents.firstWhere((a) => a.id == 'fiqh_syafii');
       AgentSessionManager.instance.openAgent(syafii, user: auth.stubUser);
       await tester.pump();
-      expect(find.text('Ruang aktif'), findsOneWidget);
-      expect(find.text('Akses cepat'), findsNothing);
+      expect(find.text('Ruang terbuka'), findsOneWidget);
+      expect(find.text('AI Anda'), findsOneWidget);
 
       AgentSessionManager.instance.closeAll();
+      await tester.pumpWidget(const SizedBox());
+      await auth.disposeStub();
+      await tester.pump(const Duration(seconds: 16));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'Single Tahawwulat subscriber sees dedicated hero card and sub-AI chips without unsubscribed disciplines',
+        (tester) async {
+      await AppConfig.setLocale('id');
+      AgentSessionManager.instance.closeAll();
+      final future = DateTime.now().add(const Duration(days: 30));
+      final auth = _StubDashboardAuth()
+        ..stubUser = UserModel(
+          uid: 'u-tahawwulat',
+          name: 'Peneliti',
+          email: 'peneliti@openturath.id',
+          photoUrl: '',
+          plan: 'free',
+          questionsUsed: 0,
+          entitlements: {
+            'fiqh_tahawwulat': ModuleEntitlement(
+              plan: 'fiqh_tahawwulat_1m',
+              status: 'active',
+              expiry: future,
+            ),
+          },
+        );
+      final agents = _StubDashboardAgents(AgentModel.defaultAgents);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: DashboardScreen(authService: auth, agentService: agents),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text('AI Anda'), findsOneWidget);
+      expect(find.text('1 AI aktif'), findsOneWidget);
+      expect(find.text('AI Fikih Tahawwulat'), findsWidgets);
+      expect(find.text('Al-Muhaqqiq'), findsOneWidget);
+      expect(find.text('Al-Bayan'), findsOneWidget);
+      // Bidang yang tidak dilanggani tidak muncul di AI Anda
+      expect(find.text("AI Fikih Syafi'i"), findsNothing);
+      expect(find.text('AI Hadis'), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+      await auth.disposeStub();
+      await tester.pump(const Duration(seconds: 16));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'all_specialists subscriber sees owned disciplines and strictly excludes Fikih Tahawwulat',
+        (tester) async {
+      await AppConfig.setLocale('id');
+      AgentSessionManager.instance.closeAll();
+      final future = DateTime.now().add(const Duration(days: 30));
+      final auth = _StubDashboardAuth()
+        ..stubUser = UserModel(
+          uid: 'u-all-spec',
+          name: 'Tholib',
+          email: 'tholib@openturath.id',
+          photoUrl: '',
+          plan: 'all_specialists',
+          questionsUsed: 0,
+          entitlements: {
+            'all_specialists': ModuleEntitlement(
+              plan: 'all_specialists_1m',
+              status: 'active',
+              expiry: future,
+            ),
+          },
+        );
+      final agents = _StubDashboardAgents(AgentModel.defaultAgents);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: DashboardScreen(authService: auth, agentService: agents),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text('AI Anda'), findsOneWidget);
+      expect(find.textContaining('Semua AI ·'), findsOneWidget);
+      expect(find.text("AI Fikih Syafi'i"), findsWidgets);
+      expect(find.text('AI Fikih Tahawwulat'), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+      await auth.disposeStub();
+      await tester.pump(const Duration(seconds: 16));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'User without active subscription sees calm empty card with subscription CTA',
+        (tester) async {
+      await AppConfig.setLocale('id');
+      AgentSessionManager.instance.closeAll();
+      final auth = _StubDashboardAuth()
+        ..stubUser = UserModel(
+          uid: 'u-free',
+          name: 'Baru',
+          email: 'baru@openturath.id',
+          photoUrl: '',
+          plan: 'free',
+          questionsUsed: 0,
+        );
+      final agents = _StubDashboardAgents(AgentModel.defaultAgents);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: DashboardScreen(authService: auth, agentService: agents),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text('Belum ada bidang AI aktif'), findsOneWidget);
+      expect(find.text('Lihat paket langganan'), findsOneWidget);
+
       await tester.pumpWidget(const SizedBox());
       await auth.disposeStub();
       await tester.pump(const Duration(seconds: 16));

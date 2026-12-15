@@ -38,6 +38,7 @@ import '../widgets/update_ready_dialog.dart';
 import '../widgets/specialist_card.dart';
 import '../widgets/library_bottom_sheet.dart';
 import '../widgets/tahqiq_khazanah_dialog.dart';
+import '../core/entitlement_keys.dart';
 import '../core/product_pricing.dart';
 import 'main_shell_screen.dart';
 import '../services/bookmark_service.dart';
@@ -305,58 +306,75 @@ class _DashboardScreenState extends State<DashboardScreen>
     }
   }
 
-  /// Memilih hingga 4 asisten aktif untuk akses cepat saat belum ada tab terbuka.
-  /// Memprioritaskan sesi terakhir, Fikih Tahawwulat, lalu disiplin inti yang aktif.
-  List<AgentModel> _pickQuickAccessAgents(UserModel user) {
-    final result = <AgentModel>[];
-    final seenIds = <String>{};
+  /// Menyaring & mengurutkan seluruh AI aktif yang benar-benar dimiliki oleh
+  /// pengguna berdasarkan langganan/entitlement aktifnya (`user.hasAccessToAgent`).
+  List<AgentModel> _resolveOwnedAgents(UserModel user) {
+    final owned = <AgentModel>[];
+    final seen = <String>{};
 
-    void tryAdd(AgentModel? candidate) {
-      if (candidate == null || result.length >= 4) return;
-      if (!candidate.isActive) return;
-      if (!seenIds.add(candidate.id)) return;
-      result.add(candidate);
+    for (final a in _agents) {
+      if (!a.isActive) continue;
+      if (a.kind == CorpusKind.scholar && a.isComingSoon) continue;
+      if (virtualBundleAgentIds.contains(a.id.trim().toLowerCase())) continue;
+      if (!user.hasAccessToAgent(a.id)) continue;
+      if (seen.add(a.id)) owned.add(a);
     }
 
-    final activeDisciplines = _agents
-        .where((a) => a.kind == CorpusKind.discipline && a.isActive)
-        .toList();
+    if (owned.length <= 1) return owned;
 
     final last = _resolveLastOpened();
-    tryAdd(last);
+    final lastRootId = last != null ? (_parentOf(last)?.id ?? last.id) : null;
+    final openRootIds = <String>{
+      for (final tab in AgentSessionManager.instance.tabs)
+        _parentOf(tab.agent)?.id ?? tab.agent.id,
+    };
 
-    const preferredIds = [
-      'fiqh_tahawwulat',
-      'fiqh_syafii',
-      'hadits',
-      'tafsir',
-      'ushul_fiqh',
-      'aqidah',
-    ];
-    for (final id in preferredIds) {
-      if (result.length >= 4) break;
-      final match = activeDisciplines.where((a) => a.id == id).firstOrNull;
-      if (match == null) continue;
-      // Hindari duplikasi induk Fikih Tahawwulat bila sub-AI-nya sudah jadi urutan pertama.
-      if (id == 'fiqh_tahawwulat' &&
-          last != null &&
-          _parentOf(last)?.id == 'fiqh_tahawwulat') {
-        continue;
-      }
-      if (user.hasAccessToAgent(match.id) || id == 'fiqh_tahawwulat') {
-        tryAdd(match);
-      }
+    const priorityOrder = <String, int>{
+      'fiqh_tahawwulat': 0,
+      'fiqh_syafii': 1,
+      'hadits': 2,
+      'tafsir': 3,
+      'ushul_fiqh': 4,
+      'aqidah': 5,
+      'nahwu_sharaf': 6,
+      'fiqh_muqaran': 7,
+      'tarikh': 8,
+      'tasawwuf': 9,
+    };
+
+    int rankOf(AgentModel a) {
+      if (a.id == lastRootId) return -200;
+      if (openRootIds.contains(a.id)) return -100 + (priorityOrder[a.id] ?? 50);
+      return priorityOrder[a.id] ?? (100 + a.sortOrder);
     }
 
-    for (final a in activeDisciplines) {
-      if (result.length >= 4) break;
-      if (user.hasAccessToAgent(a.id)) tryAdd(a);
+    owned.sort((a, b) => rankOf(a).compareTo(rankOf(b)));
+    return owned;
+  }
+
+  IconData _iconForField(String fieldId) {
+    switch (fieldId) {
+      case 'fiqh_tahawwulat':
+        return Icons.explore_outlined;
+      case 'fiqh':
+        return Icons.balance_outlined;
+      case 'hadith':
+        return Icons.menu_book_outlined;
+      case 'tafsir':
+        return Icons.import_contacts_outlined;
+      case 'aqidah':
+        return Icons.verified_outlined;
+      case 'usul':
+        return Icons.account_tree_outlined;
+      case 'lughah':
+        return Icons.translate_rounded;
+      case 'tarikh':
+        return Icons.history_edu_outlined;
+      case 'tasawwuf':
+        return Icons.spa_outlined;
+      default:
+        return Icons.auto_stories_outlined;
     }
-    for (final a in activeDisciplines) {
-      if (result.length >= 4) break;
-      tryAdd(a);
-    }
-    return result;
   }
 
   void _openAgentEntry(AgentModel agent, UserModel? user) {
@@ -384,6 +402,14 @@ class _DashboardScreenState extends State<DashboardScreen>
     }
   }
 
+  void _openSubscriptionPage(UserModel user) {
+    NavigationGuard.safePushNamed(
+      context,
+      AppRoutes.subscription,
+      arguments: {'user': user},
+    );
+  }
+
   Widget _buildFocusedStudySection(
     BuildContext context, {
     required UserModel user,
@@ -391,8 +417,9 @@ class _DashboardScreenState extends State<DashboardScreen>
     required Color textPrimary,
     required Color textSecondary,
   }) {
-    final border = OTColors.border(isDark);
+    final surface = OTColors.surface(isDark);
     final subtle = OTColors.surfaceSubtle(isDark);
+    final border = OTColors.border(isDark);
 
     String tr(String id, String en, String ar) {
       if (Loc.isArabic) return ar;
@@ -405,63 +432,198 @@ class _DashboardScreenState extends State<DashboardScreen>
       builder: (context, _) {
         final mgr = AgentSessionManager.instance;
         final openTabs = mgr.tabs;
-        final hasOpenTabs = openTabs.isNotEmpty;
-        final quickAgents = hasOpenTabs
-            ? const <AgentModel>[]
-            : _pickQuickAccessAgents(user);
+        final openRootIds = <String>{
+          for (final tab in openTabs) _parentOf(tab.agent)?.id ?? tab.agent.id,
+        };
+        final ownedAgents = _resolveOwnedAgents(user);
+        final hasAllSpecialists =
+            (user.entitlements['all_specialists']?.isActive == true &&
+                    user.entitlements['all_specialists']?.isPremium == true) ||
+                (user.entitlements['all_disciplines']?.isActive == true &&
+                    user.entitlements['all_disciplines']?.isPremium == true);
 
-        if (!hasOpenTabs && quickAgents.isEmpty) {
-          return const SizedBox.shrink();
+        String? ownershipBadge;
+        if (ownedAgents.isNotEmpty) {
+          if (user.isVip) {
+            ownershipBadge = 'VIP · ${ownedAgents.length} AI';
+          } else if (hasAllSpecialists && ownedAgents.length >= 6) {
+            ownershipBadge = tr(
+              'Semua AI · ${ownedAgents.length}',
+              'All AI · ${ownedAgents.length}',
+              'كل الذكاء الاصطناعي · ${ownedAgents.length}',
+            );
+          } else {
+            ownershipBadge = tr(
+              '${ownedAgents.length} AI aktif',
+              '${ownedAgents.length} active AI',
+              '${ownedAgents.length} مساعد نشط',
+            );
+          }
         }
-
-        final heading = hasOpenTabs
-            ? tr('Ruang aktif', 'Active sessions', 'الجلسات النشطة')
-            : tr('Akses cepat', 'Quick access', 'وصول سريع');
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      heading,
-                      style: ScholarlyFonts.outfit(
-                        fontSize: OTFontSize.s16,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.2,
-                        color: textPrimary,
+            // ── Strip ringkas tab terbuka (tidak menyembunyikan daftar AI langganan) ──
+            if (openTabs.isNotEmpty) ...[
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        tr('Ruang terbuka', 'Open sessions', 'الجلسات المفتوحة'),
+                        style: ScholarlyFonts.outfit(
+                          fontSize: OTFontSize.s12,
+                          fontWeight: FontWeight.w600,
+                          color: textSecondary,
+                        ),
                       ),
-                    ),
-                    if (hasOpenTabs) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: subtle,
+                      const SizedBox(width: 6),
+                      Text(
+                        Loc.ltr(
+                            '${openTabs.length}/${AgentSessionManager.maxTabs}'),
+                        style: OTTypography.caption(color: textSecondary)
+                            .copyWith(fontSize: OTFontSize.s11),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                child: Row(
+                  children: [
+                    for (var i = 0; i < openTabs.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      Material(
+                        color: i == mgr.activeIndex ? surface : subtle,
+                        shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: border),
+                          side: BorderSide(
+                            color: i == mgr.activeIndex
+                                ? textPrimary.withValues(alpha: 0.35)
+                                : border,
+                            width: i == mgr.activeIndex ? 1.2 : 1.0,
+                          ),
                         ),
-                        child: Text(
-                          Loc.ltr(
-                              '${openTabs.length}/${AgentSessionManager.maxTabs}'),
-                          style: OTTypography.caption(color: textSecondary)
-                              .copyWith(
-                            fontSize: OTFontSize.s11,
-                            fontWeight: FontWeight.w600,
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () {
+                            mgr.selectTab(i);
+                            mgr.openAgent(openTabs[i].agent, user: user);
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 7,
+                                  height: 7,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: i == mgr.activeIndex
+                                        ? textPrimary
+                                        : Colors.transparent,
+                                    border: Border.all(
+                                      color: i == mgr.activeIndex
+                                          ? textPrimary
+                                          : textSecondary.withValues(
+                                              alpha: 0.55),
+                                      width: 1.3,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                ConstrainedBox(
+                                  constraints:
+                                      const BoxConstraints(maxWidth: 210),
+                                  child: Text(
+                                    Loc.text(openTabs[i].agent.title),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: ScholarlyFonts.outfit(
+                                      fontSize: OTFontSize.s12,
+                                      fontWeight: i == mgr.activeIndex
+                                          ? FontWeight.w600
+                                          : FontWeight.w500,
+                                      color: textPrimary,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 13,
+                                  color: textSecondary,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ],
                   ],
                 ),
+              ),
+              const SizedBox(height: 20),
+            ],
+
+            // ── Header Utama: AI Langganan Anda ──
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        tr('AI Anda', 'Your AI', 'مساعدوك'),
+                        style: ScholarlyFonts.outfit(
+                          fontSize: OTFontSize.s16,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.2,
+                          color: textPrimary,
+                        ),
+                      ),
+                      if (ownershipBadge != null) ...[
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: subtle,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: border),
+                            ),
+                            child: Text(
+                              ownershipBadge,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: OTTypography.caption(color: textSecondary)
+                                  .copyWith(
+                                fontSize: OTFontSize.s11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
                 GestureDetector(
                   onTap: _openAllAssistants,
                   child: Row(
@@ -487,207 +649,44 @@ class _DashboardScreenState extends State<DashboardScreen>
               ],
             ),
             const SizedBox(height: 12),
-            if (hasOpenTabs)
-              OTBentoTile(
-                padding: EdgeInsets.zero,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (var i = 0; i < openTabs.length; i++) ...[
-                      if (i > 0)
-                        Divider(height: 1, thickness: 1, color: border),
-                      InkWell(
-                        onTap: () {
-                          mgr.selectTab(i);
-                          mgr.openAgent(openTabs[i].agent, user: user);
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: OTSpacing.lg,
-                            vertical: 14,
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 8,
-                                height: 8,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: i == mgr.activeIndex
-                                      ? textPrimary
-                                      : Colors.transparent,
-                                  border: Border.all(
-                                    color: i == mgr.activeIndex
-                                        ? textPrimary
-                                        : textSecondary.withValues(alpha: 0.45),
-                                    width: 1.4,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: OTSpacing.md),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      Loc.text(openTabs[i].agent.title),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: ScholarlyFonts.outfit(
-                                        fontSize: OTFontSize.s14,
-                                        fontWeight: FontWeight.w600,
-                                        color: textPrimary,
-                                      ),
-                                    ),
-                                    if (openTabs[i]
-                                        .agent
-                                        .subtitleAcademic
-                                        .trim()
-                                        .isNotEmpty) ...[
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        openTabs[i].agent.subtitleAcademic,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: OTTypography.caption(
-                                          color: textSecondary,
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                              if (i == mgr.activeIndex) ...[
-                                const SizedBox(width: OTSpacing.sm),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: subtle,
-                                    borderRadius:
-                                        BorderRadius.circular(OTRadius.chip),
-                                    border: Border.all(color: border),
-                                  ),
-                                  child: Text(
-                                    tr('Aktif', 'Active', 'نشط'),
-                                    style: OTTypography.caption(
-                                      color: textSecondary,
-                                    ).copyWith(
-                                      fontSize: OTFontSize.s11,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                              const SizedBox(width: OTSpacing.sm),
-                              Icon(
-                                Icons.arrow_forward_rounded,
-                                size: 16,
-                                color: textSecondary,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+
+            // ── Konten Adaptif Sesuai Jumlah AI yang Dilanggani ──
+            if (ownedAgents.isEmpty)
+              _buildNoSubscriptionCard(
+                user: user,
+                isDark: isDark,
+                surface: surface,
+                subtle: subtle,
+                border: border,
+                textPrimary: textPrimary,
+                textSecondary: textSecondary,
+                tr: tr,
+              )
+            else if (ownedAgents.length == 1)
+              _buildSingleSubscribedHeroCard(
+                agent: ownedAgents.first,
+                user: user,
+                isOpen: openRootIds.contains(ownedAgents.first.id),
+                isDark: isDark,
+                surface: surface,
+                subtle: subtle,
+                border: border,
+                textPrimary: textPrimary,
+                textSecondary: textSecondary,
+                tr: tr,
               )
             else
-              LayoutBuilder(
-                builder: (context, box) {
-                  final useTwoCols = box.maxWidth >= 600 &&
-                      MediaQuery.textScalerOf(context).scale(14) <= 18;
-                  if (!useTwoCols) {
-                    return OTBentoTile(
-                      padding: EdgeInsets.zero,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          for (var i = 0; i < quickAgents.length; i++) ...[
-                            if (i > 0)
-                              Divider(height: 1, thickness: 1, color: border),
-                            _buildQuickAgentRow(
-                              agent: quickAgents[i],
-                              user: user,
-                              textPrimary: textPrimary,
-                              textSecondary: textSecondary,
-                            ),
-                          ],
-                        ],
-                      ),
-                    );
-                  }
-                  return GridView.builder(
-                    physics: const NeverScrollableScrollPhysics(),
-                    shrinkWrap: true,
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
-                      mainAxisExtent:
-                          MediaQuery.textScalerOf(context).scale(78),
-                    ),
-                    itemCount: quickAgents.length,
-                    itemBuilder: (context, index) {
-                      final agent = quickAgents[index];
-                      return OTReveal(
-                        index: index + 2,
-                        child: OTBentoTile(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: OTSpacing.lg,
-                            vertical: 14,
-                          ),
-                          onTap: () => _openAgentEntry(agent, user),
-                          semanticLabel: Loc.text(agent.title),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      Loc.text(agent.title),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: ScholarlyFonts.outfit(
-                                        fontSize: OTFontSize.s14,
-                                        fontWeight: FontWeight.w600,
-                                        color: textPrimary,
-                                      ),
-                                    ),
-                                    if (agent.subtitleAcademic
-                                        .trim()
-                                        .isNotEmpty) ...[
-                                      const SizedBox(height: 3),
-                                      Text(
-                                        agent.subtitleAcademic,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: OTTypography.caption(
-                                          color: textSecondary,
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: OTSpacing.sm),
-                              Icon(
-                                Icons.arrow_forward_rounded,
-                                size: 16,
-                                color: textSecondary,
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  );
-                },
+              _buildSubscribedAgentsGrid(
+                ownedAgents: ownedAgents,
+                openRootIds: openRootIds,
+                user: user,
+                isDark: isDark,
+                surface: surface,
+                subtle: subtle,
+                border: border,
+                textPrimary: textPrimary,
+                textSecondary: textSecondary,
+                tr: tr,
               ),
           ],
         );
@@ -695,56 +694,596 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
-  Widget _buildQuickAgentRow({
-    required AgentModel agent,
+  Widget _buildNoSubscriptionCard({
     required UserModel user,
+    required bool isDark,
+    required Color surface,
+    required Color subtle,
+    required Color border,
     required Color textPrimary,
     required Color textSecondary,
+    required String Function(String id, String en, String ar) tr,
   }) {
-    return InkWell(
-      onTap: () => _openAgentEntry(agent, user),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: OTSpacing.lg,
-          vertical: 14,
+    return Container(
+      padding: const EdgeInsets.all(OTSpacing.xl),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [surface, subtle],
         ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    Loc.text(agent.title),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: ScholarlyFonts.outfit(
-                      fontSize: OTFontSize.s14,
-                      fontWeight: FontWeight.w600,
-                      color: textPrimary,
-                    ),
-                  ),
-                  if (agent.subtitleAcademic.trim().isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      agent.subtitleAcademic,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: OTTypography.caption(color: textSecondary),
-                    ),
-                  ],
-                ],
-              ),
+        borderRadius: OTRadius.cardBorder,
+        border: Border.all(color: border, width: 1.0),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: surface,
+              borderRadius: BorderRadius.circular(OTRadius.chip),
+              border: Border.all(color: border),
             ),
-            const SizedBox(width: OTSpacing.sm),
-            Icon(
-              Icons.arrow_forward_rounded,
-              size: 16,
+            child: Icon(
+              Icons.auto_stories_outlined,
+              size: 19,
+              color: textPrimary,
+            ),
+          ),
+          const SizedBox(height: OTSpacing.md),
+          Text(
+            tr(
+              'Belum ada bidang AI aktif',
+              'No active AI disciplines yet',
+              'لا توجد مجالات نشطة بعد',
+            ),
+            style: ScholarlyFonts.newsreader(
+              fontSize: OTFontSize.s20,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.2,
+              color: textPrimary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            tr(
+              'Aktifkan bidang keilmuan atau gunakan kode voucher agar AI yang Anda langgani tampil langsung di Beranda.',
+              'Activate a discipline or redeem an access code so your subscribed AIs appear right here on Home.',
+              'فعّل أحد المجالات العلمية أو استخدم رمز التفعيل لتظهر مساعداتك المشترك بها هنا مباشرة.',
+            ),
+            style: ScholarlyFonts.outfit(
+              fontSize: OTFontSize.s14,
+              height: 1.5,
               color: textSecondary,
             ),
+          ),
+          const SizedBox(height: OTSpacing.lg),
+          Wrap(
+            spacing: OTSpacing.sm,
+            runSpacing: OTSpacing.sm,
+            children: [
+              FilledButton.icon(
+                onPressed: () => _openSubscriptionPage(user),
+                icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                label: Text(
+                  tr(
+                    'Lihat paket langganan',
+                    'View plans',
+                    'عرض الباقات',
+                  ),
+                ),
+              ),
+              OutlinedButton(
+                onPressed: _openAllAssistants,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: textPrimary,
+                  side: BorderSide(color: border),
+                ),
+                child: Text(
+                  tr('Jelajahi AI', 'Browse AI', 'تصفح المساعدات'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSingleSubscribedHeroCard({
+    required AgentModel agent,
+    required UserModel user,
+    required bool isOpen,
+    required bool isDark,
+    required Color surface,
+    required Color subtle,
+    required Color border,
+    required Color textPrimary,
+    required Color textSecondary,
+    required String Function(String id, String en, String ar) tr,
+  }) {
+    final subs = agent.id == 'fiqh_tahawwulat'
+        ? (agent.subAgents ?? const <SubAgentModel>[])
+        : const <SubAgentModel>[];
+
+    return OTReveal(
+      index: 2,
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [surface, subtle],
+          ),
+          borderRadius: OTRadius.cardBorder,
+          border: Border.all(
+            color: textPrimary.withValues(alpha: isDark ? 0.18 : 0.14),
+            width: 1.2,
+          ),
+        ),
+        padding: const EdgeInsets.all(OTSpacing.xl),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: surface,
+                    borderRadius: BorderRadius.circular(OTRadius.chip),
+                    border: Border.all(color: border),
+                  ),
+                  child: Icon(
+                    _iconForField(agent.fieldId),
+                    size: 19,
+                    color: textPrimary,
+                  ),
+                ),
+                const SizedBox(width: OTSpacing.sm),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: surface,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: border),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: textPrimary,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        isOpen
+                            ? tr('Sedang dibuka', 'Open now', 'مفتوح الآن')
+                            : tr('Langganan aktif', 'Active subscription',
+                                'اشتراك نشط'),
+                        style: OTTypography.caption(color: textPrimary)
+                            .copyWith(
+                          fontSize: OTFontSize.s11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Spacer(),
+                if (agent.titleArabic.trim().isNotEmpty && !Loc.isArabic)
+                  Flexible(
+                    child: Text(
+                      agent.titleArabic,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textDirection: TextDirection.rtl,
+                      style: ScholarlyFonts.scheherazadeNew(
+                        fontSize: OTFontSize.s20,
+                        color: textSecondary.withValues(alpha: 0.72),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: OTSpacing.md),
+            Text(
+              Loc.text(agent.title),
+              style: ScholarlyFonts.newsreader(
+                fontSize: OTFontSize.s22,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.3,
+                color: textPrimary,
+              ),
+            ),
+            if (agent.subtitleAcademic.trim().isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                agent.subtitleAcademic,
+                style: ScholarlyFonts.outfit(
+                  fontSize: OTFontSize.s12,
+                  fontWeight: FontWeight.w500,
+                  color: textSecondary,
+                ),
+              ),
+            ],
+            if (agent.description.trim().isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                Loc.text(agent.description),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: ScholarlyFonts.outfit(
+                  fontSize: OTFontSize.s14,
+                  height: 1.5,
+                  color: textSecondary,
+                ),
+              ),
+            ],
+            if (subs.isNotEmpty) ...[
+              const SizedBox(height: OTSpacing.md),
+              Divider(height: 1, thickness: 1, color: border),
+              const SizedBox(height: OTSpacing.md),
+              Text(
+                tr(
+                  'Pilih ruang kajian',
+                  'Choose a study space',
+                  'اختر مساحة البحث',
+                ),
+                style: OTTypography.caption(color: textSecondary).copyWith(
+                  fontSize: OTFontSize.s11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 10),
+              ValueListenableBuilder<FeatureFlags>(
+                valueListenable: FeatureFlagsService.notifier,
+                builder: (context, flags, _) => Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final sub in subs)
+                      Builder(builder: (context) {
+                        final isSoon =
+                            gateSubAgent(sub.id, flags) == SubAgentGate.comingSoon;
+                        final subName =
+                            Loc.isArabic && sub.nameArabic.isNotEmpty
+                                ? sub.nameArabic
+                                : sub.name;
+                        return Opacity(
+                          opacity: isSoon ? 0.55 : 1.0,
+                          child: Material(
+                            color: surface,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(OTRadius.chip),
+                              side: BorderSide(color: border),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: () => _openNotebook(
+                                  agent.forSubAgent(sub), user),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 9,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      subName,
+                                      style: ScholarlyFonts.outfit(
+                                        fontSize: OTFontSize.s12,
+                                        fontWeight: FontWeight.w600,
+                                        color: textPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Icon(
+                                      isSoon
+                                          ? Icons.schedule_rounded
+                                          : Icons.arrow_forward_rounded,
+                                      size: 14,
+                                      color: textSecondary,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                  ],
+                ),
+              ),
+            ] else ...[
+              const SizedBox(height: OTSpacing.lg),
+              Wrap(
+                spacing: OTSpacing.sm,
+                runSpacing: OTSpacing.sm,
+                children: [
+                  FilledButton.icon(
+                    onPressed: () => _openAgentEntry(agent, user),
+                    icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                    label: Text(
+                      tr('Buka ruang AI', 'Open AI room', 'فتح مساحة المساعد'),
+                    ),
+                  ),
+                  if (agent.catalogId != null)
+                    OutlinedButton.icon(
+                      onPressed: () =>
+                          showResearchLibrary(context, agent: agent),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: textPrimary,
+                        side: BorderSide(color: border),
+                      ),
+                      icon: const Icon(Icons.menu_book_outlined, size: 16),
+                      label: Text(AppCopy.referenceBooks),
+                    ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildSubscribedAgentsGrid({
+    required List<AgentModel> ownedAgents,
+    required Set<String> openRootIds,
+    required UserModel user,
+    required bool isDark,
+    required Color surface,
+    required Color subtle,
+    required Color border,
+    required Color textPrimary,
+    required Color textSecondary,
+    required String Function(String id, String en, String ar) tr,
+  }) {
+    const maxVisible = 6;
+    final visibleAgents = ownedAgents.take(maxVisible).toList(growable: false);
+    final hiddenCount = ownedAgents.length - visibleAgents.length;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LayoutBuilder(
+          builder: (context, box) {
+            final largeText = MediaQuery.textScalerOf(context).scale(14) > 18;
+            final int crossAxisCount;
+            if (largeText || box.maxWidth < 500) {
+              crossAxisCount = 1;
+            } else if (box.maxWidth >= 780 &&
+                (visibleAgents.length == 3 || visibleAgents.length >= 6)) {
+              crossAxisCount = 3;
+            } else {
+              crossAxisCount = 2;
+            }
+
+            final cardExtent = MediaQuery.textScalerOf(context).scale(146);
+
+            return GridView.builder(
+              physics: const NeverScrollableScrollPhysics(),
+              shrinkWrap: true,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: crossAxisCount,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                mainAxisExtent: cardExtent,
+              ),
+              itemCount: visibleAgents.length,
+              itemBuilder: (context, index) {
+                final agent = visibleAgents[index];
+                final isOpen = openRootIds.contains(agent.id);
+                final subCount = agent.id == 'fiqh_tahawwulat'
+                    ? (agent.subAgents?.length ?? 0)
+                    : 0;
+                final statusText = isOpen
+                    ? tr('Sedang dibuka', 'Open now', 'مفتوح الآن')
+                    : (subCount > 0
+                        ? tr('$subCount ruang kajian',
+                            '$subCount study spaces', '$subCount مساحات')
+                        : tr('Aktif', 'Active', 'نشط'));
+
+                return OTReveal(
+                  index: (index % 6) + 2,
+                  child: Semantics(
+                    button: true,
+                    label: Loc.text(agent.title),
+                    child: Material(
+                      color: surface,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: OTRadius.cardBorder,
+                        side: BorderSide(
+                          color: isOpen
+                              ? textPrimary.withValues(alpha: 0.35)
+                              : border,
+                          width: isOpen ? 1.2 : 1.0,
+                        ),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => _openAgentEntry(agent, user),
+                        child: Padding(
+                          padding: const EdgeInsets.all(OTSpacing.lg),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 32,
+                                    height: 32,
+                                    decoration: BoxDecoration(
+                                      color: subtle,
+                                      borderRadius:
+                                          BorderRadius.circular(OTRadius.chip),
+                                      border: Border.all(color: border),
+                                    ),
+                                    child: Icon(
+                                      _iconForField(agent.fieldId),
+                                      size: 16,
+                                      color: textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(width: OTSpacing.sm),
+                                  if (agent.titleArabic.trim().isNotEmpty &&
+                                      !Loc.isArabic)
+                                    Expanded(
+                                      child: Text(
+                                        agent.titleArabic,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        textAlign: TextAlign.end,
+                                        textDirection: TextDirection.rtl,
+                                        style: ScholarlyFonts.scheherazadeNew(
+                                          fontSize: OTFontSize.s16,
+                                          color: textSecondary.withValues(
+                                              alpha: 0.68),
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    const Spacer(),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                Loc.text(agent.title),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: ScholarlyFonts.outfit(
+                                  fontSize: OTFontSize.s16,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: -0.1,
+                                  color: textPrimary,
+                                ),
+                              ),
+                              if (agent.subtitleAcademic.trim().isNotEmpty) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  agent.subtitleAcademic,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: OTTypography.caption(
+                                      color: textSecondary),
+                                ),
+                              ],
+                              const Spacer(),
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 6,
+                                    height: 6,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: isOpen
+                                          ? textPrimary
+                                          : textSecondary.withValues(
+                                              alpha: 0.45),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      statusText,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: OTTypography.caption(
+                                        color: isOpen
+                                            ? textPrimary
+                                            : textSecondary,
+                                      ).copyWith(
+                                        fontSize: OTFontSize.s11,
+                                        fontWeight: isOpen
+                                            ? FontWeight.w600
+                                            : FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                  Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 15,
+                                    color: textSecondary,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+        ),
+        if (hiddenCount > 0) ...[
+          const SizedBox(height: 10),
+          Material(
+            color: subtle,
+            shape: RoundedRectangleBorder(
+              borderRadius: OTRadius.inputBorder,
+              side: BorderSide(color: border),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: _openAllAssistants,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: OTSpacing.lg,
+                  vertical: 12,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        tr(
+                          '+$hiddenCount AI lainnya dalam langganan Anda',
+                          '+$hiddenCount more AIs in your subscription',
+                          '+$hiddenCount مساعدات أخرى في اشتراكك',
+                        ),
+                        style: ScholarlyFonts.outfit(
+                          fontSize: OTFontSize.s12,
+                          fontWeight: FontWeight.w500,
+                          color: textSecondary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      AppCopy.seeAll,
+                      style: ScholarlyFonts.outfit(
+                        fontSize: OTFontSize.s12,
+                        fontWeight: FontWeight.w600,
+                        color: textPrimary,
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 16,
+                      color: textPrimary,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 
