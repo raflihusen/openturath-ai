@@ -88,7 +88,7 @@ const notebookSkinScript = r'''
   const CSS = `
     /* ── Token: satu sumber dengan OTColors (tanpa light-dark() agar kompatibel dengan WebView/Safari lama) ── */
     html body, html body.luminous-ui {
-      --ot-sans: "OT Outfit", "OT LotusHusen", "Outfit", "Inter", "SF Pro Text", -apple-system, system-ui, "Segoe UI", sans-serif;
+      --ot-sans: "OT Source Sans", "OT LotusHusen", "Source Sans 3", "Inter", "SF Pro Text", -apple-system, system-ui, "Segoe UI", sans-serif;
       --ot-arabic: "OT LotusHusen", "LotusHusenApp", "Geeza Pro", "Noto Naskh Arabic", "Amiri", serif;
       --ot-canvas: #F6F6F6;
       --ot-surface: #FFFFFF;
