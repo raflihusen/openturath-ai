@@ -88,8 +88,8 @@ const notebookSkinScript = r'''
   const CSS = `
     /* ── Token: satu sumber dengan OTColors (tanpa light-dark() agar kompatibel dengan WebView/Safari lama) ── */
     html body, html body.luminous-ui {
-      --ot-sans: "OT Outfit", "OT Scheherazade", "Outfit", "Inter", "SF Pro Text", -apple-system, system-ui, "Segoe UI", sans-serif;
-      --ot-arabic: "OT Scheherazade", "Scheherazade New", "Geeza Pro", "Noto Naskh Arabic", "Amiri", serif;
+      --ot-sans: "OT Outfit", "OT LotusHusen", "Outfit", "Inter", "SF Pro Text", -apple-system, system-ui, "Segoe UI", sans-serif;
+      --ot-arabic: "OT LotusHusen", "LotusHusenApp", "Geeza Pro", "Noto Naskh Arabic", "Amiri", serif;
       --ot-canvas: #F6F6F6;
       --ot-surface: #FFFFFF;
       --ot-subtle: #EDEDED;
@@ -346,6 +346,7 @@ const notebookSkinScript = r'''
       line-height: 1.92 !important;
       letter-spacing: 0 !important;
       font-synthesis: none !important;
+      font-feature-settings: "ccmp" 1, "rlig" 1, "mark" 1, "mkmk" 1, "kern" 1 !important;
       color: var(--ot-ink) !important;
     }
     html body .to-user-message-card-content b,
@@ -482,6 +483,7 @@ const notebookSkinScript = r'''
       line-height: 1.92 !important;
       letter-spacing: 0 !important;
       font-synthesis: none !important;
+      font-feature-settings: "ccmp" 1, "rlig" 1, "mark" 1, "mkmk" 1, "kern" 1 !important;
     }
     html body .to-user-message-card-content .ot-rtl-block * {
       font-family: var(--ot-arabic) !important;
@@ -537,6 +539,7 @@ const notebookSkinScript = r'''
       line-height: 1.92 !important;
       letter-spacing: 0 !important;
       font-synthesis: none !important;
+      font-feature-settings: "ccmp" 1, "rlig" 1, "mark" 1, "mkmk" 1, "kern" 1 !important;
     }
     html body .to-user-message-card-content .ot-ibarah * {
       font-family: var(--ot-arabic) !important;

@@ -17,18 +17,20 @@ ARABIC = ("U+0020-007E,U+00A0,U+00AB,U+00BB,U+0600-06FF,U+0750-077F,U+08A0-08FF,
 SOURCES = [
     ("OT Outfit", 400, "NativeOutfit.ttf", LATIN),
     ("OT Outfit", 600, "NativeOutfit-600.ttf", LATIN),
-    ("OT Scheherazade", 400, "NativeArabic.ttf", ARABIC),
+    ("OT LotusHusen", 400, "LotusHusenApp-Regular.ttf", None),
+    ("OT LotusHusen", "600 700", "LotusHusenApp-Bold.ttf", None),
 ]
 
 def woff2_b64(path, unicodes):
-    opts = subset.Options()
-    opts.flavor = "woff2"
-    opts.layout_features = ["*"]
-    opts.notdef_outline = True
     font = TTFont(str(FONTS / path))
-    sub = subset.Subsetter(opts)
-    sub.populate(unicodes=subset.parse_unicodes(unicodes))
-    sub.subset(font)
+    if unicodes is not None:
+        opts = subset.Options()
+        opts.flavor = "woff2"
+        opts.layout_features = ["*"]
+        opts.notdef_outline = True
+        sub = subset.Subsetter(opts)
+        sub.populate(unicodes=subset.parse_unicodes(unicodes))
+        sub.subset(font)
     font.flavor = "woff2"
     buf = io.BytesIO()
     font.save(buf)
@@ -42,7 +44,7 @@ for family, weight, path, unicodes in SOURCES:
 css = "".join(faces)
 dart = f"""// GENERATED oleh tool/make_notebook_fonts.py. Jangan diubah tangan.
 //
-// Font aplikasi (Outfit 400/600 dan Scheherazade New) sebagai @font-face
+// Font aplikasi (Outfit 400/600 dan LotusHusenApp Regular/Bold) sebagai @font-face
 // berisi data URI, disuntikkan ke halaman NotebookLM agar jawaban memakai
 // huruf yang sama dengan aplikasi.
 const notebookFontsScript = r'''

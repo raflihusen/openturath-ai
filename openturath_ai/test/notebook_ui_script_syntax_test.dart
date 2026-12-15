@@ -155,9 +155,10 @@ void notebookSkinTests() {
   test('font aplikasi tertanam di halaman dan skin memakainya', () {
     expect(notebookFontsScript.contains('font-family:"OT Outfit"'), isTrue);
     expect(
-        notebookFontsScript.contains('font-family:"OT Scheherazade"'), isTrue);
+        notebookFontsScript.contains('font-family:"OT LotusHusen"'), isTrue);
     expect(notebookFontsScript.contains('data:font/woff2;base64,'), isTrue);
     expect(notebookSkinScript.contains('"OT Outfit"'), isTrue);
+    expect(notebookSkinScript.contains('"OT LotusHusen"'), isTrue);
     expect(notebookUiScript.contains(notebookFontsScript), isTrue);
   });
 
