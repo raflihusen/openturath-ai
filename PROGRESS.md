@@ -15,7 +15,16 @@
   - **1 AI Satuan** (per bidang): `Rp 49.000` (1 bln) · `Rp 249.000` (6 bln) · `Rp 499.000` (12 bln)
 
 ### Task Aktif Saat Ini
-0. **Pop-up YouTube In-App Anti-`Redirect Notice` (Opsi 1A) & Redesain Beranda Minimalis Terfokus (Opsi 2C) (SELESAI — 16 Desember 2026):**
+0. **Persiapan Al-Khassah / Ultra V10 (600 Sumber), Audit Live 24 Master VPS, & Hardening SSH (BERJALAN DI VPS — 16 Desember 2026):**
+   - **Hardening SSH VPS `43.156.83.60`:** Memasang `/etc/ssh/sshd_config.d/01-openturath-hardening.conf` (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no`, `PubkeyAuthentication yes`), terverifikasi via `sshd -t` dan uji login kunci SSH baru (`6` kunci terotorisasi).
+   - **Temuan Kritis Audit Live 24 Master (`hus180402@gmail.com`, total `2.140` sumber):**
+     - Terdeteksi **3 Master produksi dengan sumber nyaris kosong** di `constants.py` akibat konsolidasi 20 Nov yang tidak tuntas (`08_FIKIH_MUQARAN` `19788f89` hanya `6` sumber vs `40` di `890bec2a`; `18_AQIDAH` `4387f271` hanya `1` sumber vs `56` di `bc6bad2e`; `19_THABAQAT` `09bf9e55` hanya `3` sumber vs `204` di `f7b8e849`).
+     - Terdeteksi **5 berkas > 5 MB hilang** dari live `06.1_AL_MUHAQQIQ` (`f9354b96`, 29 sumber): `06_K_مؤلفات_الحبيب_أبي_بكر_03.txt` (24 kitab), `06_V_البدر_المنير_01..02.txt`, dan `06_V_القناة_الرسمية_01,03.txt`. Kelima berkas (27 MB) telah disalin ke `/home/ubuntu/openturath-khassah-v10/staging/06_TAHAWWULAT_EXTRA/` untuk dipecah aman `≤ 3,2 MB` / `≤ 380rb` kata.
+   - **Pipeline Streaming VPS & Skrip Sesi Ultra (`scripts/khassah_ultra_pipeline.py`, `scripts/push_ultra_session.sh`):**
+     - Dibangun dan diuji unit *zero-loss* (`diff=0`, pemisahan ketat antar-disiplin, kunci ganda `Restricted Invite-Only` + `Chat Only` + `Allow Copies = OFF`, *429 circuit breaker*, dan `Semaphore(2)` agar aman di VPS 2-core / 3.6 GB RAM / 15 GB disk tersisa).
+     - Worker latar belakang VPS (`/home/ubuntu/openturath-khassah-v10/scripts/run_pilot1_pull_and_pack.sh`, `nice 19`, `ionice -c 3`) sedang menarik & memaketkan Pilot 1 (**Jami' al-Hadits `02+10+17`** dan **Muhaqqiq Tahawwulat × Hadits `06+02+10+17`**), siap langsung diunggah ke akun Ultra begitu `storage_state_ultra.json` dikirim via `scripts/push_ultra_session.sh`.
+
+1. **Pop-up YouTube In-App Anti-`Redirect Notice` (Opsi 1A) & Redesain Beranda Minimalis Terfokus (Opsi 2C) (SELESAI — 16 Desember 2026):**
    - **Perbaikan Bug Fatal Tautan YouTube (`Redirect Notice` halaman putih):**
      - **Akar Masalah:** NotebookLM membungkus tautan eksternal dalam `https://www.google.com/url?q=https://youtu.be/...`, sementara `mergeBrokenYouTubeAnchors` di `notebook_skin.dart` belum meng-unwrap `?q=` dan `shouldOverrideUrlLoading` di `agent_multi_tab_room.dart` meloloskan seluruh `.google.com` pada main frame.
      - **Unwrapper & Parser 3 Lapis (`lib/core/notebook_navigation.dart`, `lib/core/notebook_skin.dart`, `lib/widgets/agent_multi_tab_room.dart`):** Menambahkan `YouTubeLinkTarget`, `isGoogleRedirector`, `unwrapGoogleRedirect` (hingga 3 lapis), `parseYouTubeStartSeconds`, dan `extractYouTubeTarget` (mendukung `youtu.be`, `watch?v=`, `shorts`, `live`, `embed`, dan timestamp `?t=`/`&start=`/`#t=`), serta `unwrapGoogleRedirectUrl` + pencegat klik fase *capture* (`otOpenYouTube`) di `notebook_skin.dart`, plus pencegatan sebelum `isGoogleEcosystem` di `shouldOverrideUrlLoading` dan `onCreateWindow`. Pembersihan handler `otOpenYouTube` turut ditambahkan pada `AgentSessionTab.disposeWebResources()`.
