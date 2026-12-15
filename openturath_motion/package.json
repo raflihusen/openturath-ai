@@ -32,6 +32,7 @@
     "lint": "eslint src && tsc",
     "render:jejak": "remotion render src/index.ts OpenTurathJejakIlmu out/OpenTurath_Jejak_Ilmu_30s_9x16.mp4 --codec=h264 --crf=17 --gl=angle --concurrency=1 --audio-codec=aac --audio-bitrate=320k --disable-shared-memory-capture --disallow-parallel-encoding --image-format=jpeg --jpeg-quality=95",
     "render:product": "remotion render src/index.ts OpenTurathProductFilm out/OpenTurath_Product_Film_30s_9x16.mp4 --codec=h264 --crf=17 --concurrency=3 --audio-codec=aac --audio-bitrate=320k --disable-shared-memory-capture --disallow-parallel-encoding --image-format=jpeg --jpeg-quality=95",
-    "render:18ilmu": "remotion render src/index.ts OpenTurath18Ilmu out/OpenTurath_18_Ilmu_30s_9x16.mp4 --codec=h264 --crf=17 --concurrency=3 --audio-codec=aac --audio-bitrate=320k --disable-shared-memory-capture --disallow-parallel-encoding --image-format=jpeg --jpeg-quality=95"
+    "render:18ilmu": "remotion render src/index.ts OpenTurath18Ilmu out/OpenTurath_18_Ilmu_30s_9x16.mp4 --codec=h264 --crf=17 --concurrency=3 --audio-codec=aac --audio-bitrate=320k --disable-shared-memory-capture --disallow-parallel-encoding --image-format=jpeg --jpeg-quality=95",
+    "render:deepdive": "remotion render src/index.ts OpenTurathDeepDive9x16 out/OpenTurath_Product_DeepDive_56s_9x16_60fps.mp4 --codec=h264 --crf=16 --pixel-format=yuv420p --concurrency=3 --audio-codec=aac --audio-bitrate=320k --disable-shared-memory-capture --disallow-parallel-encoding --image-format=jpeg --jpeg-quality=96"
   }
 }

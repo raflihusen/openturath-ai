@@ -1,3 +1,12 @@
+import { DeepDiveFilm } from "./deepdive/DeepDiveFilm";
+import { Act1ColdOpen as DeepDiveAct1 } from "./deepdive/Act1ColdOpen";
+import { Act2Comparison as DeepDiveAct2 } from "./deepdive/Act2Comparison";
+import { Act3MacroIbarah as DeepDiveAct3 } from "./deepdive/Act3MacroIbarah";
+import { Act4FiveTabsDesktop as DeepDiveAct4 } from "./deepdive/Act4FiveTabsDesktop";
+import { Act5TahawwulatYouTube as DeepDiveAct5 } from "./deepdive/Act5TahawwulatYouTube";
+import { Act6MultiPlatform as DeepDiveAct6 } from "./deepdive/Act6MultiPlatform";
+import { Act7Finale as DeepDiveAct7 } from "./deepdive/Act7Finale";
+import { ACTS, FPS as DEEPDIVE_FPS, HEIGHT as DEEPDIVE_H, TOTAL_FRAMES as DEEPDIVE_TOTAL, WIDTH as DEEPDIVE_W } from "./deepdive/tokens";
 import { ManuscriptFilm } from "./manuscript/ManuscriptFilm";
 import { AktifKembaliFilm } from "./aktifkembali/AktifKembaliFilm";
 import { Act1MarginStatement } from "./manuscript/Act1MarginStatement";
@@ -36,6 +45,72 @@ const V = { width: 1080, height: 1920, fps: 30 } as const;
 
 export const RemotionRoot: React.FC = () => (
   <>
+    <Folder name="DeepDive">
+      <Composition
+        id="OpenTurathDeepDive9x16"
+        component={DeepDiveFilm}
+        durationInFrames={DEEPDIVE_TOTAL}
+        width={DEEPDIVE_W}
+        height={DEEPDIVE_H}
+        fps={DEEPDIVE_FPS}
+      />
+      <Composition
+        id="DeepDive-01-ColdOpen"
+        component={DeepDiveAct1}
+        durationInFrames={ACTS.act1.duration}
+        width={DEEPDIVE_W}
+        height={DEEPDIVE_H}
+        fps={DEEPDIVE_FPS}
+      />
+      <Composition
+        id="DeepDive-02-Comparison"
+        component={DeepDiveAct2}
+        durationInFrames={ACTS.act2.duration}
+        width={DEEPDIVE_W}
+        height={DEEPDIVE_H}
+        fps={DEEPDIVE_FPS}
+      />
+      <Composition
+        id="DeepDive-03-MacroIbarah"
+        component={DeepDiveAct3}
+        durationInFrames={ACTS.act3.duration}
+        width={DEEPDIVE_W}
+        height={DEEPDIVE_H}
+        fps={DEEPDIVE_FPS}
+      />
+      <Composition
+        id="DeepDive-04-FiveTabsDesktop"
+        component={DeepDiveAct4}
+        durationInFrames={ACTS.act4.duration}
+        width={DEEPDIVE_W}
+        height={DEEPDIVE_H}
+        fps={DEEPDIVE_FPS}
+      />
+      <Composition
+        id="DeepDive-05-TahawwulatYouTube"
+        component={DeepDiveAct5}
+        durationInFrames={ACTS.act5.duration}
+        width={DEEPDIVE_W}
+        height={DEEPDIVE_H}
+        fps={DEEPDIVE_FPS}
+      />
+      <Composition
+        id="DeepDive-06-MultiPlatform"
+        component={DeepDiveAct6}
+        durationInFrames={ACTS.act6.duration}
+        width={DEEPDIVE_W}
+        height={DEEPDIVE_H}
+        fps={DEEPDIVE_FPS}
+      />
+      <Composition
+        id="DeepDive-07-Finale"
+        component={DeepDiveAct7}
+        durationInFrames={ACTS.act7.duration}
+        width={DEEPDIVE_W}
+        height={DEEPDIVE_H}
+        fps={DEEPDIVE_FPS}
+      />
+    </Folder>
     <Composition
       id="OpenTurathAktifKembali9x16"
       component={AktifKembaliFilm}
