@@ -51,6 +51,7 @@ import '../services/native_agent_launcher.dart';
 import '../widgets/app_error_state.dart';
 import '../widgets/app_loader.dart';
 import '../widgets/library_bottom_sheet.dart';
+import '../widgets/youtube_popup_player.dart';
 import 'notebook_backend_chat_tab.dart';
 import 'browser_companion_chat_tab.dart';
 import '../core/localization.dart';
@@ -1175,6 +1176,46 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
   DateTime? _lastProgressAt;
   int _lastWebProgress = -1;
   int _readySamples = 0;
+  bool _isOpeningYouTube = false;
+  bool _isVideoOverlayOpen = false;
+
+  Future<void> _handleExternalOrYouTubeUri(
+    Uri rawUri, {
+    String? initialTitle,
+  }) async {
+    final cleanUri = NotebookNavigation.unwrapGoogleRedirect(rawUri);
+    final scheme = cleanUri.scheme.toLowerCase();
+    if (scheme != 'http' && scheme != 'https') return;
+    if (NotebookNavigation.isUpsellDestination(cleanUri)) return;
+
+    final ytTarget = NotebookNavigation.extractYouTubeTarget(cleanUri);
+    if (ytTarget != null && mounted && context.mounted) {
+      if (_isOpeningYouTube) return;
+      _isOpeningYouTube = true;
+      if (AppPlatform.isWindows && !_isVideoOverlayOpen) {
+        setState(() => _isVideoOverlayOpen = true);
+      }
+      try {
+        await YouTubePopupPlayer.show(
+          context,
+          target: ytTarget,
+          initialTitle: initialTitle,
+        );
+      } finally {
+        _isOpeningYouTube = false;
+        if (mounted && _isVideoOverlayOpen) {
+          setState(() => _isVideoOverlayOpen = false);
+        }
+      }
+      return;
+    }
+
+    try {
+      if (await canLaunchUrl(cleanUri)) {
+        await launchUrl(cleanUri, mode: LaunchMode.externalApplication);
+      }
+    } catch (_) {}
+  }
 
   void _stopReadinessTimers() {
     _readinessTimer?.cancel();
@@ -2368,7 +2409,9 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
       color: canvas,
       child: Stack(
         children: [
-          InAppWebView(
+          Offstage(
+            offstage: AppPlatform.isWindows && _isVideoOverlayOpen,
+            child: InAppWebView(
             webViewEnvironment: DesktopWebViewRuntime.environment,
             keepAlive: session.keepAlive,
             initialUrlRequest: URLRequest(url: initialUri),
@@ -2377,22 +2420,17 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
             initialSettings: _buildWebViewSettings(isDark),
             onCreateWindow: (controller, createWindowAction) async {
               final targetUrl = createWindowAction.request.url;
-              if (targetUrl != null &&
-                  !NotebookNavigation.isUpsellDestination(targetUrl.uriValue)) {
-                if (NotebookNavigation.signInFlow(targetUrl.uriValue) ||
-                    NotebookNavigation.allowed(targetUrl.uriValue)) {
-                  await controller.loadUrl(
-                      urlRequest: URLRequest(url: targetUrl));
-                  return false;
-                }
-                final scheme = targetUrl.scheme.toLowerCase();
-                if (scheme == 'http' || scheme == 'https') {
-                  try {
-                    if (await canLaunchUrl(targetUrl.uriValue)) {
-                      await launchUrl(targetUrl.uriValue,
-                          mode: LaunchMode.externalApplication);
-                    }
-                  } catch (_) {}
+              if (targetUrl != null) {
+                final cleanUri =
+                    NotebookNavigation.unwrapGoogleRedirect(targetUrl.uriValue);
+                if (!NotebookNavigation.isUpsellDestination(cleanUri)) {
+                  if (NotebookNavigation.signInFlow(cleanUri) ||
+                      NotebookNavigation.allowed(cleanUri)) {
+                    await controller.loadUrl(
+                        urlRequest: URLRequest(url: WebUri.uri(cleanUri)));
+                    return false;
+                  }
+                  unawaited(_handleExternalOrYouTubeUri(cleanUri));
                 }
               }
               return false;
@@ -2720,6 +2758,34 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
                 },
               );
               controller.addJavaScriptHandler(
+                handlerName: 'otOpenYouTube',
+                callback: (args) async {
+                  if (!mounted ||
+                      args.isEmpty ||
+                      AgentSessionManager.instance.activeTab != session) {
+                    return false;
+                  }
+                  final trusted = await _isTrustedNotebookOrigin(controller);
+                  if (!trusted || !mounted || !context.mounted) return false;
+                  final payload = args.first;
+                  String rawUrl = '';
+                  String? label;
+                  if (payload is Map) {
+                    rawUrl = (payload['url']?.toString() ?? '').trim();
+                    final rawLabel = (payload['label']?.toString() ?? '').trim();
+                    if (rawLabel.isNotEmpty) label = rawLabel;
+                  } else if (payload is String) {
+                    rawUrl = payload.trim();
+                  }
+                  final parsed = Uri.tryParse(rawUrl);
+                  if (parsed == null) return false;
+                  unawaited(
+                    _handleExternalOrYouTubeUri(parsed, initialTitle: label),
+                  );
+                  return true;
+                },
+              );
+              controller.addJavaScriptHandler(
                 handlerName: 'otDismissMenu',
                 callback: (args) async {
                   if (!mounted || !session.isMenuOpen) return false;
@@ -2977,7 +3043,36 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
               }
 
               // 2b. Blokir halaman penawaran/upgrade Google (mis. tombol "ترقية" / "Upgrade")
-              if (NotebookNavigation.isUpsellDestination(uri.uriValue)) {
+              final rawUri = uri.uriValue;
+              if (NotebookNavigation.isUpsellDestination(rawUri)) {
+                return NavigationActionPolicy.CANCEL;
+              }
+
+              // 2c. Cegat pembungkus Google Redirect (`google.com/url?q=...`) SEBELUM
+              // cek isGoogleEcosystem agar halaman putih "Redirect Notice" tidak
+              // pernah menggantikan percakapan AI.
+              if (NotebookNavigation.isGoogleRedirector(rawUri)) {
+                final cleanUri =
+                    NotebookNavigation.unwrapGoogleRedirect(rawUri);
+                if (NotebookNavigation.isUpsellDestination(cleanUri)) {
+                  return NavigationActionPolicy.CANCEL;
+                }
+                if (NotebookNavigation.signInFlow(cleanUri) ||
+                    NotebookNavigation.allowed(cleanUri)) {
+                  unawaited(controller.loadUrl(
+                      urlRequest: URLRequest(url: WebUri.uri(cleanUri))));
+                  return NavigationActionPolicy.CANCEL;
+                }
+                if (cleanUri != rawUri) {
+                  unawaited(_handleExternalOrYouTubeUri(cleanUri));
+                }
+                return NavigationActionPolicy.CANCEL;
+              }
+
+              // 2d. Tautan video YouTube langsung dibuka di pop-up in-app tanpa
+              // meninggalkan halaman percakapan AI.
+              if (NotebookNavigation.extractYouTubeTarget(rawUri) != null) {
+                unawaited(_handleExternalOrYouTubeUri(rawUri));
                 return NavigationActionPolicy.CANCEL;
               }
 
@@ -2993,9 +3088,9 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
                   host == 'accounts.youtube.com';
 
               if (isGoogleEcosystem ||
-                  NotebookNavigation.signInFlow(uri.uriValue) ||
-                  NotebookNavigation.allowed(uri.uriValue)) {
-                if (NotebookNavigation.allowed(uri.uriValue)) {
+                  NotebookNavigation.signInFlow(rawUri) ||
+                  NotebookNavigation.allowed(rawUri)) {
+                if (NotebookNavigation.allowed(rawUri)) {
                   if (session.isGoogleAuthPage && mounted) {
                     setState(() {
                       session.isGoogleAuthPage = false;
@@ -3010,14 +3105,10 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
 
               // 4. Jika tautan eksternal diklik di main frame (misal referensi di luar Google),
               // buka di browser bawaan sistem agar tidak mengganggu ruang percakapan asisten.
-              try {
-                if (await canLaunchUrl(uri.uriValue)) {
-                  await launchUrl(uri.uriValue,
-                      mode: LaunchMode.externalApplication);
-                }
-              } catch (_) {}
+              unawaited(_handleExternalOrYouTubeUri(rawUri));
               return NavigationActionPolicy.CANCEL;
             },
+          ),
           ),
 
           // Penutup transparan saat menu titik tiga sedang terbuka (khususnya untuk sentuhan Android / Flutter layer)

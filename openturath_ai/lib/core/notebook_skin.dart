@@ -1417,15 +1417,35 @@ const notebookSkinScript = r'''
       return true;
     }
 
-    // 4. Normalisasi cerdas tautan YouTube berspasi di DOM setelah jawaban selesai streaming (cardDone).
-    //    Menghapus spasi sebelum/sesudah '/' (mis. "youtu.be / VAjMypi4X7c") dan menjadikannya
-    //    <a class="ot-yt-link" dir="ltr" href="https://..."> agar bisa diklik & disalin dengan benar.
-    function parseYouTubeCandidate(raw) {
-      if (typeof window.__otNormalizeYouTubeUrlCandidate === 'function') {
-        return window.__otNormalizeYouTubeUrlCandidate(raw);
+    // 4. Normalisasi cerdas tautan YouTube berspasi & pembungkus Google Redirect di DOM.
+    //    Membersihkan `google.com/url?q=...` serta menghapus spasi sebelum/sesudah '/'
+    //    (mis. "youtu.be / VAjMypi4X7c") agar selalu menjadi tautan YouTube utuh.
+    function unwrapGoogleRedirectUrl(raw) {
+      if (!raw) return raw;
+      let current = String(raw).trim();
+      for (let depth = 0; depth < 3; depth++) {
+        try {
+          const u = new URL(/^https?:\/\//i.test(current) ? current : 'https://' + current);
+          const host = u.hostname.toLowerCase();
+          const path = u.pathname.toLowerCase();
+          if (!/^(www\.)?google\.[a-z.]{2,6}$/.test(host) || (path !== '/url' && path !== '/url/')) break;
+          const target = (u.searchParams.get('q') || u.searchParams.get('url') || u.searchParams.get('u') || '').trim();
+          if (!target || !/^https?:\/\//i.test(target)) break;
+          current = target;
+        } catch (_) {
+          break;
+        }
       }
-      if (!raw) return null;
-      let body = raw;
+      return current;
+    }
+
+    function parseYouTubeCandidate(raw) {
+      const unwrapped = unwrapGoogleRedirectUrl(raw);
+      if (typeof window.__otNormalizeYouTubeUrlCandidate === 'function') {
+        return window.__otNormalizeYouTubeUrlCandidate(unwrapped);
+      }
+      if (!unwrapped) return null;
+      let body = unwrapped;
       let trailing = '';
       while (body.length > 0 && /[.,;:!?)'"»”\]،؛]$/.test(body)) {
         trailing = body.slice(-1) + trailing;
@@ -1455,8 +1475,12 @@ const notebookSkinScript = r'''
 
     function mergeBrokenYouTubeAnchors(blk) {
       blk.querySelectorAll('a').forEach(a => {
-        if (a.classList.contains('ot-yt-link')) return;
-        const href = (a.getAttribute('href') || '').trim();
+        const rawHref = (a.getAttribute('href') || '').trim();
+        const href = unwrapGoogleRedirectUrl(rawHref);
+        if (href && href !== rawHref) {
+          a.setAttribute('href', href);
+        }
+        if (a.classList.contains('ot-yt-link') && href === rawHref) return;
         const aTxt = (a.textContent || '').trim();
         let isYtAnchor = false;
         try {
@@ -2032,6 +2056,62 @@ const notebookSkinScript = r'''
       });
     }, true);
   })();
+  /* Pencegat klik tautan YouTube di fase capture: membersihkan Google Redirect
+     dan mengirim langsung ke pemutar pop-up Flutter tanpa memindahkan halaman AI. */
+  (function installYouTubeClickInterceptor() {
+    if (window.__otYouTubeClickHooked) return;
+    window.__otYouTubeClickHooked = true;
+    const YT_CLICK_HOSTS = new Set([
+      'youtu.be', 'www.youtu.be',
+      'youtube.com', 'www.youtube.com',
+      'm.youtube.com', 'music.youtube.com',
+      'youtube-nocookie.com', 'www.youtube-nocookie.com',
+    ]);
+    function unwrapRedirect(raw) {
+      let cur = String(raw || '').trim();
+      for (let i = 0; i < 3; i++) {
+        try {
+          const u = new URL(/^https?:\/\//i.test(cur) ? cur : 'https://' + cur);
+          const h = u.hostname.toLowerCase();
+          const p = u.pathname.toLowerCase();
+          if (!/^(www\.)?google\.[a-z.]{2,6}$/.test(h) || (p !== '/url' && p !== '/url/')) break;
+          const q = (u.searchParams.get('q') || u.searchParams.get('url') || u.searchParams.get('u') || '').trim();
+          if (!q || !/^https?:\/\//i.test(q)) break;
+          cur = q;
+        } catch (_) {
+          break;
+        }
+      }
+      return cur;
+    }
+    window.addEventListener('click', function (e) {
+      const target = e.target;
+      if (!target || typeof target.closest !== 'function') return;
+      const anchor = target.closest('a[href]');
+      if (!anchor) return;
+      const rawHref = (anchor.getAttribute('href') || anchor.href || '').trim();
+      if (!rawHref) return;
+      const cleanHref = unwrapRedirect(rawHref);
+      let isYt = false;
+      try {
+        const parsed = new URL(cleanHref);
+        isYt = YT_CLICK_HOSTS.has(parsed.hostname.toLowerCase());
+      } catch (_) {}
+      if (!isYt) return;
+      const bridge = window.flutter_inappwebview;
+      if (!bridge || typeof bridge.callHandler !== 'function') return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+      try {
+        bridge.callHandler('otOpenYouTube', {
+          url: cleanHref,
+          label: (anchor.textContent || '').trim(),
+        });
+      } catch (_) {}
+    }, true);
+  })();
+
   /* Dipanggil aplikasi saat bahasa aplikasi berganti: label di halaman ikut berganti
      tanpa memuat ulang. Disimpan di sessionStorage agar tahan muat ulang halaman. */
   window.otSetLang = function (code) {

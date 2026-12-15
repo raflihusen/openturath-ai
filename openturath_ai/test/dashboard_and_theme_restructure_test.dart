@@ -1,11 +1,49 @@
+import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:openturath_ai/core/app_config.dart';
+import 'package:openturath_ai/core/constants.dart';
 import 'package:openturath_ai/core/hijri_date_utils.dart';
 import 'package:openturath_ai/models/agent_model.dart';
 import 'package:openturath_ai/models/bookmark_model.dart';
+import 'package:openturath_ai/models/user_model.dart';
+import 'package:openturath_ai/screens/dashboard_screen.dart';
+import 'package:openturath_ai/services/agent_service.dart';
 import 'package:openturath_ai/services/agent_session_manager.dart';
+import 'package:openturath_ai/services/auth_service.dart';
+
+class _StubDashboardAuth extends AuthService {
+  final _ctrl = StreamController<UserModel?>.broadcast();
+  UserModel? stubUser;
+
+  @override
+  bool get hasAuthenticatedSession => stubUser != null;
+
+  @override
+  UserModel? get cachedCurrentUser => stubUser;
+
+  @override
+  Stream<UserModel?> get userStream => _ctrl.stream;
+
+  @override
+  Future<UserModel?> getCurrentUserModel() async => stubUser;
+
+  Future<void> disposeStub() => _ctrl.close();
+}
+
+class _StubDashboardAgents extends AgentService {
+  final List<AgentModel> stubAgents;
+  _StubDashboardAgents(this.stubAgents);
+
+  @override
+  Future<List<AgentModel>> getAgents({
+    FirebaseFirestore? firestore,
+    bool forceRefresh = false,
+  }) async =>
+      stubAgents;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -87,6 +125,52 @@ void main() {
         'AgentSessionManager maxTabs is limited to 3 to prevent Android WebView memory bloat',
         () {
       expect(AgentSessionManager.maxTabs, 3);
+    });
+
+    testWidgets(
+        'Minimalist Beranda hides Pilih bidang category grid and shows Akses cepat / Ruang aktif + Catatan',
+        (tester) async {
+      await AppConfig.setLocale('id');
+      AgentSessionManager.instance.closeAll();
+      final auth = _StubDashboardAuth()
+        ..stubUser = UserModel(
+          uid: 'u-minimalist',
+          name: 'Santri',
+          email: 'santri@openturath.id',
+          photoUrl: '',
+          plan: AppConstants.planTrial,
+          isVip: true,
+          questionsUsed: 0,
+        );
+      final agents = _StubDashboardAgents(AgentModel.defaultAgents);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: DashboardScreen(authService: auth, agentService: agents),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      // Grid kategori "Pilih bidang" yang membingungkan sudah dihapus
+      expect(find.text('Pilih bidang'), findsNothing);
+      // Diganti Akses cepat 1-klik dan jalan pintas Catatan
+      expect(find.text('Akses cepat'), findsOneWidget);
+      expect(find.text('Catatan'), findsOneWidget);
+
+      // Saat ada tab aktif terbuka, bagian beralih menjadi Ruang aktif
+      final syafii =
+          AgentModel.defaultAgents.firstWhere((a) => a.id == 'fiqh_syafii');
+      AgentSessionManager.instance.openAgent(syafii, user: auth.stubUser);
+      await tester.pump();
+      expect(find.text('Ruang aktif'), findsOneWidget);
+      expect(find.text('Akses cepat'), findsNothing);
+
+      AgentSessionManager.instance.closeAll();
+      await tester.pumpWidget(const SizedBox());
+      await auth.disposeStub();
+      await tester.pump(const Duration(seconds: 16));
+      expect(tester.takeException(), isNull);
     });
   });
 }

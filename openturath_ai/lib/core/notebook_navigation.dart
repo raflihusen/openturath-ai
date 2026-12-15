@@ -1,5 +1,38 @@
 import 'google_connection_flow.dart';
 
+/// Target tautan YouTube yang sudah bersih dari pembungkus Google Redirect.
+class YouTubeLinkTarget {
+  final String videoId;
+  final int startSeconds;
+  final Uri canonicalUri;
+
+  const YouTubeLinkTarget({
+    required this.videoId,
+    required this.canonicalUri,
+    this.startSeconds = 0,
+  });
+
+  /// URL embed `youtube-nocookie.com` lengkap dengan origin resmi untuk
+  /// mencegah galat YouTube Error 153 pada WebView tersemat.
+  Uri get embedUri => Uri.https(
+        'www.youtube-nocookie.com',
+        '/embed/$videoId',
+        {
+          'autoplay': '1',
+          'playsinline': '1',
+          'rel': '0',
+          'modestbranding': '1',
+          'enablejsapi': '1',
+          'origin': 'https://openturath.id',
+          if (startSeconds > 0) 'start': '$startSeconds',
+        },
+      );
+
+  /// URL thumbnail resolusi standar untuk tampilan cadangan bila embed dibatasi.
+  Uri get thumbnailUri =>
+      Uri.https('i.ytimg.com', '/vi/$videoId/hqdefault.jpg');
+}
+
 class NotebookNavigation {
   // Google redirects the legacy host here. Use the destination directly so
   // unavailable legacy DNS routes cannot prevent the redirect from starting.
@@ -153,5 +186,118 @@ class NotebookNavigation {
       'continue': targetContinue,
       if (cleanEmail.isNotEmpty) 'Email': cleanEmail,
     }).toString();
+  }
+
+  static final RegExp _googleRedirectHostRe =
+      RegExp(r'^(www\.)?google\.[a-z.]{2,6}$');
+  static final RegExp _youtubeVideoIdRe = RegExp(r'^[A-Za-z0-9_-]{11}$');
+  static const Set<String> _youtubeHosts = {
+    'youtu.be',
+    'www.youtu.be',
+    'youtube.com',
+    'www.youtube.com',
+    'm.youtube.com',
+    'music.youtube.com',
+    'youtube-nocookie.com',
+    'www.youtube-nocookie.com',
+  };
+
+  /// Benar jika URL adalah halaman perantara Google (`www.google.com/url?q=...`)
+  /// yang memicu halaman putih "Redirect Notice" bila dimuat di main frame WebView.
+  static bool isGoogleRedirector(Uri uri) {
+    final scheme = uri.scheme.toLowerCase();
+    if (scheme != 'http' && scheme != 'https') return false;
+    final host = uri.host.toLowerCase();
+    if (!_googleRedirectHostRe.hasMatch(host)) return false;
+    final path = uri.path.toLowerCase();
+    return path == '/url' || path == '/url/';
+  }
+
+  /// Membuka bungkusan `google.com/url?q=...` (hingga 3 lapis) agar tujuan asli
+  /// (mis. `https://youtu.be/...`) dapat ditangani langsung tanpa halaman Redirect Notice.
+  static Uri unwrapGoogleRedirect(Uri uri) {
+    var current = uri;
+    for (var depth = 0; depth < 3; depth++) {
+      if (!isGoogleRedirector(current)) break;
+      final rawTarget = (current.queryParameters['q'] ??
+              current.queryParameters['url'] ??
+              current.queryParameters['u'] ??
+              '')
+          .trim();
+      if (rawTarget.isEmpty) break;
+      final parsed = Uri.tryParse(rawTarget);
+      if (parsed == null) break;
+      final scheme = parsed.scheme.toLowerCase();
+      if ((scheme != 'http' && scheme != 'https') || parsed.host.isEmpty) {
+        break;
+      }
+      current = parsed;
+    }
+    return current;
+  }
+
+  /// Mengonversi parameter waktu YouTube (`120`, `90s`, `1m30s`, `1h2m3s`) ke detik.
+  static int parseYouTubeStartSeconds(String? raw) {
+    final value = (raw ?? '').trim().toLowerCase();
+    if (value.isEmpty) return 0;
+    final plain = int.tryParse(value);
+    if (plain != null) return plain > 0 ? plain : 0;
+    final match =
+        RegExp(r'^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$').firstMatch(value);
+    if (match == null) return 0;
+    final h = int.tryParse(match.group(1) ?? '') ?? 0;
+    final m = int.tryParse(match.group(2) ?? '') ?? 0;
+    final s = int.tryParse(match.group(3) ?? '') ?? 0;
+    final total = h * 3600 + m * 60 + s;
+    return total > 0 ? total : 0;
+  }
+
+  /// Mengekstrak target video YouTube dari URL mentah maupun yang terbungkus
+  /// Google Redirect. Mengembalikan `null` jika bukan tautan video YouTube valid.
+  static YouTubeLinkTarget? extractYouTubeTarget(Uri uri) {
+    final clean = unwrapGoogleRedirect(uri);
+    final scheme = clean.scheme.toLowerCase();
+    if (scheme != 'http' && scheme != 'https') return null;
+    final host = clean.host.toLowerCase();
+    if (!_youtubeHosts.contains(host)) return null;
+
+    String? videoId;
+    final segments =
+        clean.pathSegments.where((s) => s.trim().isNotEmpty).toList();
+    if (host == 'youtu.be' || host == 'www.youtu.be') {
+      if (segments.isNotEmpty) videoId = segments.first.trim();
+    } else {
+      final first = segments.isNotEmpty ? segments.first.toLowerCase() : '';
+      if (first == 'watch' || segments.isEmpty) {
+        videoId = clean.queryParameters['v']?.trim();
+      } else if (const {'shorts', 'embed', 'live', 'v'}.contains(first) &&
+          segments.length >= 2) {
+        videoId = segments[1].trim();
+      }
+    }
+
+    if (videoId == null || !_youtubeVideoIdRe.hasMatch(videoId)) {
+      return null;
+    }
+
+    var startRaw = clean.queryParameters['t'] ?? clean.queryParameters['start'];
+    if ((startRaw == null || startRaw.trim().isEmpty) &&
+        clean.fragment.isNotEmpty) {
+      final fragMatch =
+          RegExp(r'(?:^|&)t=([0-9hms]+)', caseSensitive: false)
+              .firstMatch(clean.fragment);
+      startRaw = fragMatch?.group(1);
+    }
+    final startSeconds = parseYouTubeStartSeconds(startRaw);
+    final canonicalUri = Uri.https(
+      'youtu.be',
+      '/$videoId',
+      startSeconds > 0 ? {'t': '$startSeconds'} : null,
+    );
+    return YouTubeLinkTarget(
+      videoId: videoId,
+      startSeconds: startSeconds,
+      canonicalUri: canonicalUri,
+    );
   }
 }

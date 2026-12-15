@@ -3,13 +3,12 @@ import '../widgets/ot_ink_card.dart';
 import '../core/design/ot_expressive.dart';
 import '../widgets/desktop_shortcuts.dart';
 import '../widgets/adaptive_sheet.dart';
+import '../widgets/tahawwulat_ai_picker.dart';
 import '../core/localization.dart';
-import '../core/arabic_ui_labels.dart';
 import '../core/localized_legal.dart';
 import '../core/adab_icons.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../core/design/native_design.dart';
 import '../core/scholarly_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -306,15 +305,448 @@ class _DashboardScreenState extends State<DashboardScreen>
     }
   }
 
-  static const List<({String fieldId, String name, int specialistCount})>
-      _curatedDisciplines = [
-    (fieldId: 'fiqh', name: 'Fikih', specialistCount: 6),
-    (fieldId: 'hadith', name: 'Hadis', specialistCount: 1),
-    (fieldId: 'tafsir', name: 'Tafsir', specialistCount: 1),
-    (fieldId: 'aqidah', name: 'Akidah', specialistCount: 1),
-    (fieldId: 'usul', name: 'Usul Fikih', specialistCount: 1),
-    (fieldId: 'lughah', name: 'Bahasa Arab', specialistCount: 1),
-  ];
+  /// Memilih hingga 4 asisten aktif untuk akses cepat saat belum ada tab terbuka.
+  /// Memprioritaskan sesi terakhir, Fikih Tahawwulat, lalu disiplin inti yang aktif.
+  List<AgentModel> _pickQuickAccessAgents(UserModel user) {
+    final result = <AgentModel>[];
+    final seenIds = <String>{};
+
+    void tryAdd(AgentModel? candidate) {
+      if (candidate == null || result.length >= 4) return;
+      if (!candidate.isActive) return;
+      if (!seenIds.add(candidate.id)) return;
+      result.add(candidate);
+    }
+
+    final activeDisciplines = _agents
+        .where((a) => a.kind == CorpusKind.discipline && a.isActive)
+        .toList();
+
+    final last = _resolveLastOpened();
+    tryAdd(last);
+
+    const preferredIds = [
+      'fiqh_tahawwulat',
+      'fiqh_syafii',
+      'hadits',
+      'tafsir',
+      'ushul_fiqh',
+      'aqidah',
+    ];
+    for (final id in preferredIds) {
+      if (result.length >= 4) break;
+      final match = activeDisciplines.where((a) => a.id == id).firstOrNull;
+      if (match == null) continue;
+      // Hindari duplikasi induk Fikih Tahawwulat bila sub-AI-nya sudah jadi urutan pertama.
+      if (id == 'fiqh_tahawwulat' &&
+          last != null &&
+          _parentOf(last)?.id == 'fiqh_tahawwulat') {
+        continue;
+      }
+      if (user.hasAccessToAgent(match.id) || id == 'fiqh_tahawwulat') {
+        tryAdd(match);
+      }
+    }
+
+    for (final a in activeDisciplines) {
+      if (result.length >= 4) break;
+      if (user.hasAccessToAgent(a.id)) tryAdd(a);
+    }
+    for (final a in activeDisciplines) {
+      if (result.length >= 4) break;
+      tryAdd(a);
+    }
+    return result;
+  }
+
+  void _openAgentEntry(AgentModel agent, UserModel? user) {
+    final subs = agent.subAgents;
+    if (agent.id == 'fiqh_tahawwulat' && subs != null && subs.isNotEmpty) {
+      TahawwulatAiPicker.show(
+        context,
+        agents: subs,
+        isSoon: (sub) =>
+            gateSubAgent(sub.id, FeatureFlagsService.current) ==
+            SubAgentGate.comingSoon,
+        onSelect: (sub) => _openNotebook(agent.forSubAgent(sub), user),
+      );
+      return;
+    }
+    _openNotebook(agent, user);
+  }
+
+  void _openAllAssistants() {
+    final shell = MainShellController.of(context);
+    if (shell != null) {
+      shell.switchTab(1);
+    } else {
+      NavigationGuard.safePushNamed(context, AppRoutes.specialistList);
+    }
+  }
+
+  Widget _buildFocusedStudySection(
+    BuildContext context, {
+    required UserModel user,
+    required bool isDark,
+    required Color textPrimary,
+    required Color textSecondary,
+  }) {
+    final border = OTColors.border(isDark);
+    final subtle = OTColors.surfaceSubtle(isDark);
+
+    String tr(String id, String en, String ar) {
+      if (Loc.isArabic) return ar;
+      if (Loc.language == 'en') return en;
+      return id;
+    }
+
+    return ListenableBuilder(
+      listenable: AgentSessionManager.instance,
+      builder: (context, _) {
+        final mgr = AgentSessionManager.instance;
+        final openTabs = mgr.tabs;
+        final hasOpenTabs = openTabs.isNotEmpty;
+        final quickAgents = hasOpenTabs
+            ? const <AgentModel>[]
+            : _pickQuickAccessAgents(user);
+
+        if (!hasOpenTabs && quickAgents.isEmpty) {
+          return const SizedBox.shrink();
+        }
+
+        final heading = hasOpenTabs
+            ? tr('Ruang aktif', 'Active sessions', 'الجلسات النشطة')
+            : tr('Akses cepat', 'Quick access', 'وصول سريع');
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      heading,
+                      style: ScholarlyFonts.outfit(
+                        fontSize: OTFontSize.s16,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
+                        color: textPrimary,
+                      ),
+                    ),
+                    if (hasOpenTabs) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: subtle,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: border),
+                        ),
+                        child: Text(
+                          Loc.ltr(
+                              '${openTabs.length}/${AgentSessionManager.maxTabs}'),
+                          style: OTTypography.caption(color: textSecondary)
+                              .copyWith(
+                            fontSize: OTFontSize.s11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                GestureDetector(
+                  onTap: _openAllAssistants,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        AppCopy.seeAll,
+                        style: ScholarlyFonts.outfit(
+                          fontSize: OTFontSize.s12,
+                          fontWeight: FontWeight.w600,
+                          color: textPrimary,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 16,
+                        color: textPrimary,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (hasOpenTabs)
+              OTBentoTile(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < openTabs.length; i++) ...[
+                      if (i > 0)
+                        Divider(height: 1, thickness: 1, color: border),
+                      InkWell(
+                        onTap: () {
+                          mgr.selectTab(i);
+                          mgr.openAgent(openTabs[i].agent, user: user);
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: OTSpacing.lg,
+                            vertical: 14,
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: i == mgr.activeIndex
+                                      ? textPrimary
+                                      : Colors.transparent,
+                                  border: Border.all(
+                                    color: i == mgr.activeIndex
+                                        ? textPrimary
+                                        : textSecondary.withValues(alpha: 0.45),
+                                    width: 1.4,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: OTSpacing.md),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      Loc.text(openTabs[i].agent.title),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: ScholarlyFonts.outfit(
+                                        fontSize: OTFontSize.s14,
+                                        fontWeight: FontWeight.w600,
+                                        color: textPrimary,
+                                      ),
+                                    ),
+                                    if (openTabs[i]
+                                        .agent
+                                        .subtitleAcademic
+                                        .trim()
+                                        .isNotEmpty) ...[
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        openTabs[i].agent.subtitleAcademic,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: OTTypography.caption(
+                                          color: textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                              if (i == mgr.activeIndex) ...[
+                                const SizedBox(width: OTSpacing.sm),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: subtle,
+                                    borderRadius:
+                                        BorderRadius.circular(OTRadius.chip),
+                                    border: Border.all(color: border),
+                                  ),
+                                  child: Text(
+                                    tr('Aktif', 'Active', 'نشط'),
+                                    style: OTTypography.caption(
+                                      color: textSecondary,
+                                    ).copyWith(
+                                      fontSize: OTFontSize.s11,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(width: OTSpacing.sm),
+                              Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 16,
+                                color: textSecondary,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              )
+            else
+              LayoutBuilder(
+                builder: (context, box) {
+                  final useTwoCols = box.maxWidth >= 600 &&
+                      MediaQuery.textScalerOf(context).scale(14) <= 18;
+                  if (!useTwoCols) {
+                    return OTBentoTile(
+                      padding: EdgeInsets.zero,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (var i = 0; i < quickAgents.length; i++) ...[
+                            if (i > 0)
+                              Divider(height: 1, thickness: 1, color: border),
+                            _buildQuickAgentRow(
+                              agent: quickAgents[i],
+                              user: user,
+                              textPrimary: textPrimary,
+                              textSecondary: textSecondary,
+                            ),
+                          ],
+                        ],
+                      ),
+                    );
+                  }
+                  return GridView.builder(
+                    physics: const NeverScrollableScrollPhysics(),
+                    shrinkWrap: true,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      mainAxisExtent:
+                          MediaQuery.textScalerOf(context).scale(78),
+                    ),
+                    itemCount: quickAgents.length,
+                    itemBuilder: (context, index) {
+                      final agent = quickAgents[index];
+                      return OTReveal(
+                        index: index + 2,
+                        child: OTBentoTile(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: OTSpacing.lg,
+                            vertical: 14,
+                          ),
+                          onTap: () => _openAgentEntry(agent, user),
+                          semanticLabel: Loc.text(agent.title),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      Loc.text(agent.title),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: ScholarlyFonts.outfit(
+                                        fontSize: OTFontSize.s14,
+                                        fontWeight: FontWeight.w600,
+                                        color: textPrimary,
+                                      ),
+                                    ),
+                                    if (agent.subtitleAcademic
+                                        .trim()
+                                        .isNotEmpty) ...[
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        agent.subtitleAcademic,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: OTTypography.caption(
+                                          color: textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: OTSpacing.sm),
+                              Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 16,
+                                color: textSecondary,
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildQuickAgentRow({
+    required AgentModel agent,
+    required UserModel user,
+    required Color textPrimary,
+    required Color textSecondary,
+  }) {
+    return InkWell(
+      onTap: () => _openAgentEntry(agent, user),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: OTSpacing.lg,
+          vertical: 14,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    Loc.text(agent.title),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ScholarlyFonts.outfit(
+                      fontSize: OTFontSize.s14,
+                      fontWeight: FontWeight.w600,
+                      color: textPrimary,
+                    ),
+                  ),
+                  if (agent.subtitleAcademic.trim().isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      agent.subtitleAcademic,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: OTTypography.caption(color: textSecondary),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: OTSpacing.sm),
+            Icon(
+              Icons.arrow_forward_rounded,
+              size: 16,
+              color: textSecondary,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => DesktopShortcuts(
@@ -633,145 +1065,14 @@ class _DashboardScreenState extends State<DashboardScreen>
                             },
                           ),
                         ] else ...[
-                          // ── Bidang kajian: pintu masuk utama ke studi ──
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                AppCopy.chooseField,
-                                style: ScholarlyFonts.outfit(
-                                  fontSize: OTFontSize.s16,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: -0.2,
-                                  color: textPrimary,
-                                ),
-                              ),
-                              GestureDetector(
-                                onTap: () {
-                                  final shell = MainShellController.of(context);
-                                  if (shell != null) {
-                                    shell.switchTab(1);
-                                  } else {
-                                    NavigationGuard.safePushNamed(
-                                        context, AppRoutes.specialistList);
-                                  }
-                                },
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      AppCopy.seeAll,
-                                      style: ScholarlyFonts.outfit(
-                                        fontSize: OTFontSize.s12,
-                                        fontWeight: FontWeight.w600,
-                                        color: textPrimary,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 2),
-                                    Icon(Icons.chevron_right_rounded,
-                                        size: 16, color: textPrimary),
-                                  ],
-                                ),
-                              ),
-                            ],
+                          // ── Beranda Minimalis Terfokus: Ruang aktif / Akses cepat 1-klik ──
+                          _buildFocusedStudySection(
+                            context,
+                            user: user,
+                            isDark: isDark,
+                            textPrimary: textPrimary,
+                            textSecondary: textSecondary,
                           ),
-
-                          const SizedBox(height: 14),
-
-                          // Setiap bidang tampil sebagai kartu direktori keilmuan adaptif berkelas.
-                          LayoutBuilder(
-                              builder: (context, box) => GridView.builder(
-                                    physics:
-                                        const NeverScrollableScrollPhysics(),
-                                    shrinkWrap: true,
-                                    gridDelegate:
-                                        SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount:
-                                          MediaQuery.textScalerOf(context)
-                                                      .scale(14) >
-                                                  18
-                                              ? 1
-                                              : box.maxWidth >= 700
-                                                  ? 3
-                                                  : box.maxWidth >= 340
-                                                      ? 2
-                                                      : 1,
-                                      crossAxisSpacing: 12,
-                                      mainAxisSpacing: 12,
-                                      mainAxisExtent:
-                                          MediaQuery.textScalerOf(context)
-                                              .scale(144),
-                                    ),
-                                    itemCount: _curatedDisciplines.length,
-                                    itemBuilder: (context, index) {
-                                      final disc = _curatedDisciplines[index];
-                                      // Jumlah dihitung dari daftar asisten aktif, bukan angka semu.
-                                      final members = _agents
-                                          .where((agent) =>
-                                              agent.kind ==
-                                                  CorpusKind.discipline &&
-                                              agent.fieldId == disc.fieldId)
-                                          .toList();
-                                      final activeMembers = members
-                                          .where((agent) => agent.isActive)
-                                          .toList();
-                                      final countText = activeMembers.isNotEmpty
-                                          ? AppCopy.assistantsAvailableCount(
-                                              activeMembers.length)
-                                          : Loc.tr('comingSoonLabel');
-                                      final discLabel = Loc.isArabic
-                                          ? Loc.text(disc.name)
-                                          : 'AI ${Loc.text(disc.name)}';
-                                      return OTReveal(
-                                        index: index + 2,
-                                        child: OTInkCard(
-                                          watermark: ArabicUiLabels.forField(
-                                              disc.fieldId,
-                                              NativeCopy.values[
-                                                          'field_${disc.fieldId}']
-                                                      ?[2] ??
-                                                  ''),
-                                          semanticLabel: discLabel,
-                                          onTap: () {
-                                            final shell =
-                                                MainShellController.of(context);
-                                            if (shell != null) {
-                                              shell.switchTab(1,
-                                                  fieldId: disc.fieldId);
-                                            } else {
-                                              NavigationGuard.safePushNamed(
-                                                context,
-                                                AppRoutes.specialistList,
-                                                arguments: disc.fieldId,
-                                              );
-                                            }
-                                          },
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(discLabel,
-                                                  maxLines: 2,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: ScholarlyFonts.outfit(
-                                                      fontSize: OTFontSize.s20,
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                      color:
-                                                          OTExpressive.white)),
-                                              const SizedBox(height: 8),
-                                              Text(countText,
-                                                  style: OTTypography.caption(
-                                                      color: OTExpressive
-                                                          .whiteMuted)),
-                                            ],
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  )),
                           Builder(builder: (context) {
                             final scholars = _agents
                                 .where((a) =>
@@ -1206,14 +1507,22 @@ class _RecentNoteTileState extends State<_RecentNoteTile> {
   Widget build(BuildContext context) {
     Loc.watch(context);
     final note = _latest;
-    if (note == null) return const SizedBox.shrink();
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primary = OTColors.textPrimary(isDark);
     final secondary = OTColors.textSecondary(isDark);
-    final title = note.title.trim().isNotEmpty
-        ? note.title.trim()
-        : note.fullAnswer.trim();
+    final hasNote = note != null;
+    final label = hasNote ? Loc.tr('recentNote') : AppCopy.navSaved;
+    final headline = hasNote
+        ? (note.title.trim().isNotEmpty
+            ? note.title.trim()
+            : note.fullAnswer.trim())
+        : (Loc.isArabic
+            ? 'احفظ الفوائد والعبارات المهمة من جلساتك'
+            : (Loc.language == 'en'
+                ? 'Save excerpts and key notes from your AI studies'
+                : 'Simpan kutipan dan ibarah penting dari percakapan AI'));
     return OTBentoTile(
-      semanticLabel: '${Loc.tr('recentNote')}: $title',
+      semanticLabel: '$label: $headline',
       onTap: () => MainShellController.of(context)?.switchTab(2),
       child: Row(
         children: [
@@ -1223,18 +1532,18 @@ class _RecentNoteTileState extends State<_RecentNoteTile> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(Loc.tr('recentNote'),
+                Text(label,
                     style: ScholarlyFonts.outfit(
                         fontSize: OTFontSize.s12, color: secondary)),
                 const SizedBox(height: 2),
                 Text(
-                  title,
+                  headline,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: ScholarlyFonts.outfit(
-                    fontSize: OTFontSize.s16,
-                    fontWeight: FontWeight.w600,
-                    color: OTColors.textPrimary(isDark),
+                    fontSize: hasNote ? OTFontSize.s16 : OTFontSize.s14,
+                    fontWeight: hasNote ? FontWeight.w600 : FontWeight.w500,
+                    color: hasNote ? primary : secondary,
                   ),
                 ),
               ],

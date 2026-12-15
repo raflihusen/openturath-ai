@@ -355,4 +355,29 @@ void notebookSkinTests() {
     expect(notebookUiScript.contains('onlyInsideAnswers'), isTrue);
     expect(notebookSkinScript.contains(':has('), isFalse);
   });
+
+  test(
+      'pencegat klik YouTube dan unwrapper Google Redirect terpasang di notebookSkinScript dan valid secara sintaks JS',
+      () async {
+    expect(notebookSkinScript.contains('function unwrapGoogleRedirectUrl'), isTrue);
+    expect(notebookSkinScript.contains('installYouTubeClickInterceptor'), isTrue);
+    expect(notebookSkinScript.contains("callHandler('otOpenYouTube'"), isTrue);
+    expect(notebookSkinScript.contains(':has('), isFalse);
+
+    final tempDir = await Directory.systemTemp.createTemp('ot_skin_test');
+    final tempFile = File('${tempDir.path}/skin_script.js');
+    await tempFile.writeAsString(notebookSkinScript);
+    try {
+      final result = await Process.run('node', ['-c', tempFile.path]);
+      expect(
+        result.exitCode,
+        equals(0),
+        reason: 'notebookSkinScript JS Syntax Error: ${result.stderr}',
+      );
+    } on ProcessException {
+      return;
+    } finally {
+      await tempDir.delete(recursive: true);
+    }
+  });
 }

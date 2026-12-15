@@ -6,7 +6,7 @@
 
 ---
 
-## 0. Ringkasan Status Terkini (Snapshot 14 Desember 2026 — BACA INI DULU)
+## 0. Ringkasan Status Terkini (Snapshot 16 Desember 2026 — BACA INI DULU)
 - **Versi & Branch Aktif:** `feature/rekonstruksi-arsitektur-sederhana` (aplikasi utama **OpenTurath AI**; cabang Hasyimian terpisah tetap utuh tanpa menodai basis kode utama).
 - **Arsitektur Produksi:** **100% VPS Mandiri (`https://maktabah.openturath.id`) + Direct Release (APK Android / DMG macOS / EXE Windows)** tanpa Google Play Store. Otoritas akun (`/api/user-status`), harga (`/api/v1/catalog/offers`), daftar agen aktif (`/api/v1/config/agents`), penugasan URL notebook (`/api/getAgentUrl`), webhook Midtrans, dan sharing/reaper 24 Master Notebook (milik `hus180402@gmail.com`) berada di VPS.
 - **Harga Produksi Resmi:**
@@ -15,6 +15,17 @@
   - **1 AI Satuan** (per bidang): `Rp 49.000` (1 bln) · `Rp 249.000` (6 bln) · `Rp 499.000` (12 bln)
 
 ### Task Aktif Saat Ini
+0. **Pop-up YouTube In-App Anti-`Redirect Notice` (Opsi 1A) & Redesain Beranda Minimalis Terfokus (Opsi 2C) (SELESAI — 16 Desember 2026):**
+   - **Perbaikan Bug Fatal Tautan YouTube (`Redirect Notice` halaman putih):**
+     - **Akar Masalah:** NotebookLM membungkus tautan eksternal dalam `https://www.google.com/url?q=https://youtu.be/...`, sementara `mergeBrokenYouTubeAnchors` di `notebook_skin.dart` belum meng-unwrap `?q=` dan `shouldOverrideUrlLoading` di `agent_multi_tab_room.dart` meloloskan seluruh `.google.com` pada main frame.
+     - **Unwrapper & Parser 3 Lapis (`lib/core/notebook_navigation.dart`, `lib/core/notebook_skin.dart`, `lib/widgets/agent_multi_tab_room.dart`):** Menambahkan `YouTubeLinkTarget`, `isGoogleRedirector`, `unwrapGoogleRedirect` (hingga 3 lapis), `parseYouTubeStartSeconds`, dan `extractYouTubeTarget` (mendukung `youtu.be`, `watch?v=`, `shorts`, `live`, `embed`, dan timestamp `?t=`/`&start=`/`#t=`), serta `unwrapGoogleRedirectUrl` + pencegat klik fase *capture* (`otOpenYouTube`) di `notebook_skin.dart`, plus pencegatan sebelum `isGoogleEcosystem` di `shouldOverrideUrlLoading` dan `onCreateWindow`. Pembersihan handler `otOpenYouTube` turut ditambahkan pada `AgentSessionTab.disposeWebResources()`.
+     - **Pemutar Pop-up YouTube In-App (`lib/widgets/youtube_popup_player.dart`):** Bottom sheet monokrom (`showModalBottomSheet`, `enableDrag: true`, `maxWidth: 760` di desktop) yang bisa **digeser ke bawah**, diketuk latar luar, tombol `×`, atau tombol `Esc` untuk tutup tanpa me-reload ruang percakapan AI di bawahnya; memakai `youtube-nocookie.com/embed/<ID>` dengan `baseUrl: https://openturath.id` + `strict-origin-when-cross-origin` (anti YouTube Error 153), listener `postMessage` otomatis untuk judul video & fallback kartu monokrom + tombol **"Buka di YouTube"** bila kanal membatasi embed (Error 100/101/150/153), tombol **"Salin"**, penghentian audio eksplisit saat sheet ditutup, perlindungan *airspace* non-destruktif (`Offstage`) untuk WebView2 di Windows, dan fallback browser eksternal bersih di Linux.
+   - **Redesain `Beranda` Minimalis Terfokus (`lib/screens/dashboard_screen.dart`):**
+     - Menghapus total grid 6 kartu kategori **`Pilih bidang`** (`_curatedDisciplines`) yang redundan dengan tab `AI` dan membingungkan.
+     - Menggantinya dengan blok **`Ruang aktif`** (menampilkan daftar tab AI yang sedang terbuka dari `AgentSessionManager` untuk pindah sesi 0ms tanpa reload) atau **`Akses cepat`** (4 asisten inti 1-klik — memprioritaskan sesi terakhir, Fikih Tahawwulat via `TahawwulatAiPicker`, lalu disiplin aktif — tanpa watermark besar dan tanpa hitungan folder kategori).
+     - Memperbarui `_RecentNoteTile` agar saat belum ada catatan tetap menampilkan jalan pintas ringkas satu baris menuju tab **`Catatan`** (diikuti `Pustaka dalam angka` dan `Panduan penggunaan AI`).
+   - **Verifikasi:** `flutter analyze --no-pub` (`0 issues` pada seluruh file terdampak) dan `flutter test --no-pub` 8 berkas uji (`notebook_navigation_test`, `notebook_ui_script_syntax_test` termasuk validasi sintaks `node -c` untuk `notebookSkinScript`, `dashboard_and_theme_restructure_test`, `design_token_guard_test`, `auth_startup_recovery_test`, `agent_session_manager_test`, `copywriting_test`, `ui_copy_regression_test`) → **85/85 tests passed**.
+
 1. **Audit & Perbaikan Mendalam WebView Obrolan — Eliminasi Scroll Ganda, Celah Kosong `pre-wrap`, Bullet Terpisah, Lompatan Scroll, & Desync Tema (SELESAI — 15 Desember 2026):**
    - **Akar Masalah Terbukti dari DOM Asli NotebookLM (`NOTEBOOKLM_FULL_LIVE_DOM.html`):**
      - **Scroll Ganda:** NotebookLM memasang `overflow-y: auto` pada `.message-content` & `.message-text-content` di dalam kartu jawaban, sementara `notebook_skin.dart` memasang `html body ::-webkit-scrollbar { width: 8px }` secara global (memunculkan bar abu-abu permanen 8px persis di tepi kanan teks Arab yang menabrak angka `٣.`, berdampingan dengan scrollbar luar `.chat-panel-content`) plus `scrollbar-gutter: stable both-edges`.

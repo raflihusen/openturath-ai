@@ -76,6 +76,7 @@ class AgentSessionTab {
         'otAnswerState',
         'otAnswerChunk',
         'otDismissMenu',
+        'otOpenYouTube',
         'otStopRequested',
         'otChatLimitState',
       ]) {
