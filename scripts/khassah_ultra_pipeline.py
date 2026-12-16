@@ -40,10 +40,10 @@ DEFAULT_ULTRA_STORAGE = os.environ.get(
     "OT_ULTRA_STORAGE", "/home/ubuntu/openturath-access/secrets/storage_state_ultra.json"
 )
 
-# Safe per-file caps (avoids NotebookLM 500k-word / 3.5MB TransportServerError failures)
-MAX_WORDS_PER_FILE = 380_000
-MAX_BYTES_PER_FILE = 3_200_000
-MAX_SOURCES_PER_NOTEBOOK = 550  # 50-slot safety buffer under Ultra 600-source cap
+# Safe per-file caps (verified against live hus180402 Masters: up to 495k words & 6.62 MB UTF-8)
+MAX_WORDS_PER_FILE = 485_000
+MAX_BYTES_PER_FILE = 6_600_000
+MAX_SOURCES_PER_NOTEBOOK = 598  # 2-slot safety buffer under Ultra 600-source cap
 FILE_SEPARATOR = "\n\n" + ("═" * 72) + "\n\n"
 
 # Authoritative hus180402 Master IDs (verified live 2026-12-16)
@@ -445,11 +445,9 @@ def cmd_pack(args: argparse.Namespace) -> int:
                     }
                 )
 
-        # Greedy bin-packing preserving chronological/source order as much as possible
-        bins: list[list[dict[str, Any]]] = []
-        cur_bin: list[dict[str, Any]] = []
-        cur_w = 0
-        cur_b = 0
+        # First-Fit Decreasing (FFD) bin-packing strictly within this module (maximizes fill under 600-source cap)
+        units.sort(key=lambda u: u["words"], reverse=True)
+        bins: list[dict[str, Any]] = []
         sep_w = len(FILE_SEPARATOR.split())
         sep_b = len(FILE_SEPARATOR.encode("utf-8"))
 
@@ -457,22 +455,22 @@ def cmd_pack(args: argparse.Namespace) -> int:
             header = f"{tag} [{label}] — {u['title']}\n\n"
             hw = len(header.split())
             hb = len(header.encode("utf-8"))
-            need_w = u["words"] + hw + (sep_w if cur_bin else 0)
-            need_b = u["bytes"] + hb + (sep_b if cur_bin else 0)
-            if cur_bin and (cur_w + need_w > MAX_WORDS_PER_FILE or cur_b + need_b > MAX_BYTES_PER_FILE):
-                bins.append(cur_bin)
-                cur_bin = [u]
-                cur_w = u["words"] + hw
-                cur_b = u["bytes"] + hb
-            else:
-                cur_bin.append(u)
-                cur_w += need_w
-                cur_b += need_b
-        if cur_bin:
-            bins.append(cur_bin)
+            placed = False
+            for b in bins:
+                need_w = u["words"] + hw + sep_w
+                need_b = u["bytes"] + hb + sep_b
+                if b["w"] + need_w <= MAX_WORDS_PER_FILE and b["b"] + need_b <= MAX_BYTES_PER_FILE:
+                    b["items"].append(u)
+                    b["w"] += need_w
+                    b["b"] += need_b
+                    placed = True
+                    break
+            if not placed:
+                bins.append({"items": [u], "w": u["words"] + hw, "b": u["bytes"] + hb})
 
         mod_files_written = 0
-        for b_idx, grp in enumerate(bins, 1):
+        for b_idx, bin_obj in enumerate(bins, 1):
+            grp = bin_obj["items"]
             file_counter += 1
             mod_files_written += 1
             blocks: list[str] = []

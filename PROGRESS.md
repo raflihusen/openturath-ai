@@ -47,7 +47,10 @@
      - Terdeteksi **5 berkas > 5 MB hilang** dari live `06.1_AL_MUHAQQIQ` (`f9354b96`, 29 sumber): `06_K_مؤلفات_الحبيب_أبي_بكر_03.txt` (24 kitab), `06_V_البدر_المنير_01..02.txt`, dan `06_V_القناة_الرسمية_01,03.txt`. Kelima berkas (27 MB) telah disalin ke `/home/ubuntu/openturath-khassah-v10/staging/06_TAHAWWULAT_EXTRA/` untuk dipecah aman `≤ 3,2 MB` / `≤ 380rb` kata.
    - **Pipeline Streaming VPS & Skrip Sesi Ultra (`scripts/khassah_ultra_pipeline.py`, `scripts/push_ultra_session.sh`):**
      - Dibangun dan diuji unit *zero-loss* (`diff=0`, pemisahan ketat antar-disiplin, kunci ganda `Restricted Invite-Only` + `Chat Only` + `Allow Copies = OFF`, *429 circuit breaker*, dan `Semaphore(2)` agar aman di VPS 2-core / 3.6 GB RAM / 15 GB disk tersisa).
-     - Worker latar belakang VPS (`/home/ubuntu/openturath-khassah-v10/scripts/run_pilot1_pull_and_pack.sh`, `nice 19`, `ionice -c 3`) sedang menarik & memaketkan Pilot 1 (**Jami' al-Hadits `02+10+17`** dan **Muhaqqiq Tahawwulat × Hadits `06+02+10+17`**), siap langsung diunggah ke akun Ultra begitu `storage_state_ultra.json` dikirim via `scripts/push_ultra_session.sh`.
+     - Worker latar belakang VPS (`/home/ubuntu/openturath-khassah-v10/scripts/run_pilot1_pull_and_pack.sh`, `nice 19`, `ionice -c 3`) **SELESAI** menarik & memaketkan Pilot 1 (*First-Fit Decreasing* `≤ 485rb kata` / `≤ 6,6 MB`, *zero-loss* `diff=0`):
+       - **`jami_hadits`** (`02+10+17`): **`562` berkas**, **`221.752.308` kata** (`bundle_jami_hadits_pack.json`).
+       - **`muhaqqiq_ft_hadits`** (`06+02+10+17`, termasuk 5 berkas Tahawwulat yang sebelumnya hilang): **`594` berkas**, **`236.232.867` kata** (`bundle_muhaqqiq_ft_hadits_pack.json`).
+     - Menunggu `storage_state_ultra.json` (`uchen300500@gmail.com`) dikirim dari Terminal Mac operator via `./scripts/push_ultra_session.sh uchen300500@gmail.com arc` (terkendala akses *macOS Keychain* bila dijalankan dari shell sandbox agent).
 
 1. **Pop-up YouTube In-App Anti-`Redirect Notice` (Opsi 1A) & Redesain Beranda Minimalis Terfokus (Opsi 2C) (SELESAI — 16 Desember 2026):**
    - **Perbaikan Bug Fatal Tautan YouTube (`Redirect Notice` halaman putih):**
