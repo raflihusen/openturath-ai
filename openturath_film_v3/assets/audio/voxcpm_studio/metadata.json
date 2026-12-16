@@ -1,0 +1,49 @@
+{
+  "sample_rate": 48000,
+  "mode": "reference_isolated_zipenhancer",
+  "cfg_value": 1.75,
+  "inference_timesteps": 25,
+  "lines": {
+    "L1": {
+      "duration": 5.133,
+      "text": "Selama empat belas abad, para ulama menulis hampir semua jawaban yang kita cari hari ini.",
+      "pause_after": 0.5
+    },
+    "L2": {
+      "duration": 5.902,
+      "text": "Tersimpan di lebih dari lima ribu tiga ratus kitab. Lebih dari empat juta halaman.",
+      "pause_after": 0.55
+    },
+    "L3": {
+      "duration": 5.44,
+      "text": "Masalahnya... pas kita butuh jawabannya, kita nggak pernah tahu harus buka kitab yang mana.",
+      "pause_after": 0.55
+    },
+    "L4": {
+      "duration": 5.342,
+      "text": "Dan jujur saja, kamu nggak mungkin percaya jawaban agama ke AI yang mengarang dalil.",
+      "pause_after": 0.65
+    },
+    "L5": {
+      "duration": 7.16,
+      "text": "Kenalkan, Open Turath AI. Cukup tanya, jawabannya datang langsung dari kitabnya, lengkap dengan ibarah asli, juz, dan halamannya.",
+      "pause_after": 0.6
+    },
+    "L6": {
+      "duration": 7.749,
+      "text": "Fikih empat mazhab, hadis, tafsir, bahasa Arab, sampai Fikih Tahawwulat. Bisa bandingkan sampai lima kitab sekaligus.",
+      "pause_after": 0.7
+    },
+    "L7": {
+      "duration": 2.395,
+      "text": "Menjaga warisan, membuka cakrawala.",
+      "pause_after": 0.5
+    },
+    "L8": {
+      "duration": 2.394,
+      "text": "Unduh sekarang di openturath dot i d.",
+      "pause_after": 0.0
+    }
+  },
+  "total_preview_duration": 45.565
+}
