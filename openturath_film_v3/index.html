@@ -28,39 +28,687 @@
         src: url("assets/fonts/NativeNewsreader-400.ttf") format("truetype");
         font-weight: 400;
       }
+      @font-face {
+        font-family: "OTOutfit";
+        src: url("assets/fonts/NativeOutfit-600.ttf") format("truetype");
+        font-weight: 600;
+      }
+      @font-face {
+        font-family: "OTOutfit";
+        src: url("assets/fonts/NativeOutfit-700.ttf") format("truetype");
+        font-weight: 700;
+      }
+      @font-face {
+        font-family: "OTSourceSans";
+        src: url("assets/fonts/SourceSans3-Regular.ttf") format("truetype");
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: "OTSourceSans";
+        src: url("assets/fonts/SourceSans3-Italic.ttf") format("truetype");
+        font-weight: 400;
+        font-style: italic;
+      }
+      @font-face {
+        font-family: "OTSourceSans";
+        src: url("assets/fonts/SourceSans3-SemiBold.ttf") format("truetype");
+        font-weight: 600;
+      }
+
       * { margin: 0; padding: 0; box-sizing: border-box; }
-      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0b0908; }
-      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #0b0908; }
-      #gl { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+      html, body {
+        width: 1080px; height: 1920px; overflow: hidden;
+        background: #090706;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: geometricPrecision;
+      }
+      #root {
+        position: relative; width: 1080px; height: 1920px; overflow: hidden;
+        background: #090706;
+      }
+      #gl {
+        position: absolute; left: 0; top: 0; width: 1080px; height: 1920px;
+        display: block;
+      }
       #vignette {
         position: absolute; inset: 0; pointer-events: none;
-        background: radial-gradient(ellipse 80% 62% at 50% 52%, rgba(0,0,0,0) 40%, rgba(0,0,0,0.55) 100%);
+        background: radial-gradient(ellipse 84% 66% at 50% 50%, rgba(0,0,0,0) 36%, rgba(6,4,3,0.68) 100%);
       }
-      .cap {
-        position: absolute; left: 110px; right: 110px; top: 330px;
-        text-align: center; font-family: "OTNewsreader", serif; font-size: 62px;
-        line-height: 1.22; letter-spacing: -0.01em; color: #f3ead8;
-        text-shadow: 0 6px 30px rgba(0,0,0,0.9);
+      #warm-bloom {
+        position: absolute; inset: 0; pointer-events: none; opacity: 0;
+        background: radial-gradient(circle at 50% 52%, rgba(255,214,150,0.42) 0%, rgba(255,190,110,0.12) 40%, rgba(0,0,0,0) 74%);
       }
-      .cap .w { display: inline-block; }
+      #grain {
+        position: absolute; inset: 0; pointer-events: none; opacity: 0.045;
+        background-image: radial-gradient(rgba(255,244,225,0.65) 0.75px, transparent 0.75px);
+        background-size: 6px 6px;
+      }
+
+      /* ---------- Editorial Captions & Numerals ---------- */
+      .layer { position: absolute; inset: 0; pointer-events: none; }
+
+      .poetic-cap {
+        position: absolute; left: 96px; right: 96px; top: 315px;
+        text-align: center;
+        font-family: "OTNewsreader", Georgia, serif;
+        font-size: 58px; line-height: 1.24; color: #f6ede0;
+        text-shadow: 0 10px 36px rgba(0,0,0,0.92), 0 2px 8px rgba(0,0,0,0.85);
+      }
+      .poetic-cap .sub {
+        display: block; margin-top: 14px; font-size: 54px; color: #e8d8be;
+      }
+      .poetic-cap .w { display: inline-block; margin: 0 4px; opacity: 0; }
+
+      /* Act 2 monumental numerals */
+      #act2-stats {
+        position: absolute; left: 96px; right: 96px; top: 310px;
+        display: flex; flex-direction: column; align-items: center; gap: 34px;
+      }
+      .stat-block {
+        text-align: center; opacity: 0;
+        padding: 26px 44px; border-radius: 26px;
+        background: linear-gradient(180deg, rgba(16,12,9,0.78), rgba(12,9,7,0.66));
+        border: 1px solid rgba(242,216,174,0.24);
+        box-shadow: 0 24px 64px rgba(0,0,0,0.62);
+        backdrop-filter: blur(12px);
+      }
+      .stat-num {
+        font-family: "OTOutfit", sans-serif; font-weight: 700;
+        font-size: 126px; line-height: 1.0; color: #fbf3e4;
+        letter-spacing: -0.04em;
+        text-shadow: 0 8px 34px rgba(255,205,130,0.24);
+      }
+      .stat-num.sm { font-size: 102px; }
+      .stat-lbl {
+        margin-top: 10px;
+        font-family: "OTSourceSans", sans-serif; font-weight: 600;
+        font-size: 30px; letter-spacing: 0.12em; text-transform: uppercase;
+        color: #d7be95;
+      }
+
+      /* Act 3 tension caption */
+      #act3-cap {
+        position: absolute; left: 96px; right: 96px; top: 305px;
+        text-align: center;
+      }
+      .act3-lead {
+        font-family: "OTNewsreader", serif; font-size: 74px; color: #f5ead6;
+        text-shadow: 0 10px 36px rgba(0,0,0,0.95);
+        opacity: 0;
+      }
+      .act3-body {
+        margin-top: 20px;
+        font-family: "OTSourceSans", sans-serif; font-weight: 400;
+        font-size: 44px; line-height: 1.36; color: #e2d4be;
+        text-shadow: 0 8px 28px rgba(0,0,0,0.95);
+        opacity: 0;
+      }
+      #act3-spines {
+        position: absolute; left: 92px; right: 92px; top: 550px;
+        display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;
+        direction: rtl;
+        opacity: 0;
+      }
+      .spine-chip {
+        padding: 10px 22px; border-radius: 999px;
+        background: rgba(16,12,9,0.84);
+        border: 1px solid rgba(226,196,152,0.28);
+        font-family: "OTLotusHusen", serif; font-size: 32px; color: #e0cca8;
+        direction: rtl;
+      }
+
+      /* Act 4 Hallucination Warning (single red accent) */
+      #act4-stage {
+        position: absolute; inset: 0;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        padding: 0 96px 140px;
+        background: radial-gradient(ellipse 90% 60% at 50% 48%, rgba(6,4,3,0.62) 0%, rgba(6,4,3,0.18) 100%);
+        opacity: 0;
+      }
+      #act4-eyebrow {
+        font-family: "OTNewsreader", serif; font-size: 48px; line-height: 1.28; color: #f5ead8;
+        text-align: center; margin-bottom: 40px; max-width: 840px;
+        text-shadow: 0 8px 32px rgba(0,0,0,0.96);
+        opacity: 0;
+      }
+      #fake-card {
+        position: relative; width: 860px; padding: 44px 44px 48px;
+        border-radius: 28px;
+        background: linear-gradient(180deg, rgba(28,26,27,0.95), rgba(18,17,18,0.97));
+        border: 1px solid rgba(255,255,255,0.15);
+        box-shadow: 0 36px 96px rgba(0,0,0,0.86);
+        overflow: hidden;
+        opacity: 0;
+      }
+      .fake-head {
+        display: flex; align-items: center; justify-content: space-between;
+        padding-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.1);
+      }
+      .fake-tag {
+        display: inline-flex; align-items: center; gap: 12px;
+        font-family: "OTOutfit", sans-serif; font-weight: 600;
+        font-size: 28px; letter-spacing: 0.08em; text-transform: uppercase;
+        color: #a1a1aa;
+      }
+      .fake-dot { width: 12px; height: 12px; border-radius: 50%; background: #71717a; }
+      .fake-note {
+        font-family: "OTSourceSans", sans-serif; font-size: 28px; color: #8c8c96;
+        font-style: italic;
+      }
+      .fake-q {
+        margin-top: 24px;
+        font-family: "OTSourceSans", sans-serif; font-weight: 600;
+        font-size: 32px; color: #e4e4e7; line-height: 1.38;
+      }
+      .fake-a {
+        margin-top: 20px; position: relative;
+        font-family: "OTSourceSans", sans-serif; font-weight: 400;
+        font-size: 32px; color: #d4d4d8; line-height: 1.5;
+      }
+      .fake-cite {
+        display: inline-block; position: relative; margin-top: 16px;
+        padding: 14px 22px; border-radius: 14px;
+        background: rgba(255,255,255,0.06);
+        border: 1px solid rgba(255,255,255,0.12);
+        font-family: "OTSourceSans", sans-serif; font-weight: 600;
+        font-size: 30px; color: #f4f4f5;
+      }
+      #fake-strike {
+        position: absolute; left: -10px; right: -10px; top: 50%;
+        height: 6px; border-radius: 3px; background: #dc2626;
+        transform-origin: left center;
+        box-shadow: 0 0 22px rgba(220,38,38,0.85);
+      }
+      #red-stamp-wrap {
+        margin-top: 26px;
+        display: flex; align-items: center; justify-content: center;
+        pointer-events: none;
+      }
+      #red-stamp {
+        opacity: 0;
+        padding: 18px 36px; border-radius: 16px;
+        border: 6px solid #dc2626;
+        background: rgba(24,8,8,0.95);
+        box-shadow: 0 18px 54px rgba(220,38,38,0.42), inset 0 0 22px rgba(220,38,38,0.22);
+        text-align: center; white-space: nowrap;
+      }
+      .stamp-main {
+        font-family: "OTOutfit", sans-serif; font-weight: 700;
+        font-size: 52px; letter-spacing: 0.08em; color: #ef4444;
+        line-height: 1.05;
+      }
+      .stamp-sub {
+        margin-top: 6px;
+        font-family: "OTSourceSans", sans-serif; font-weight: 600;
+        font-size: 28px; letter-spacing: 0.08em; color: #fca5a5;
+        text-transform: uppercase;
+      }
+
+      /* Act 5 Prompt Pill & Rebuilt OpenTurath AI Reading Card */
+      #act5-brand-row {
+        position: absolute; left: 0; right: 0; top: 278px;
+        display: flex; justify-content: center;
+      }
+      #act5-brand-pill {
+        display: inline-flex; align-items: center; gap: 16px;
+        padding: 14px 34px; border-radius: 999px;
+        background: rgba(16,13,10,0.84);
+        border: 1px solid rgba(244,216,170,0.36);
+        box-shadow: 0 18px 46px rgba(0,0,0,0.62);
+        opacity: 0;
+      }
+      .pill-word {
+        font-family: "OTOutfit", sans-serif; font-weight: 700;
+        font-size: 36px; letter-spacing: -0.02em; color: #fbf3e6;
+      }
+      #act5-prompt {
+        position: absolute; left: 96px; right: 96px; top: 374px;
+        padding: 24px 32px; border-radius: 22px;
+        background: rgba(18,14,11,0.88);
+        border: 1px solid rgba(245,219,176,0.28);
+        box-shadow: 0 24px 64px rgba(0,0,0,0.65);
+        opacity: 0;
+      }
+      .prompt-kicker {
+        font-family: "OTSourceSans", sans-serif; font-weight: 600;
+        font-size: 28px; letter-spacing: 0.06em; text-transform: uppercase;
+        color: #d7b785; margin-bottom: 8px;
+      }
+      .prompt-text {
+        font-family: "OTSourceSans", sans-serif; font-weight: 400;
+        font-size: 33px; line-height: 1.38; color: #fbf4e8;
+      }
+      .prompt-caret {
+        display: inline-block; width: 3px; height: 32px;
+        background: #f0c987; vertical-align: -5px; margin-left: 4px;
+      }
+
+      /* Authentic Rebuilt OpenTurath Reading UI Card (Monochrome Editorial Archival Paper) */
+      #ot-reading-card {
+        position: absolute; left: 92px; right: 92px; top: 435px;
+        border-radius: 30px; overflow: hidden;
+        background: #f5f3ee;
+        border: 1px solid rgba(255,255,255,0.65);
+        box-shadow: 0 42px 110px rgba(0,0,0,0.78), 0 0 0 1px rgba(20,16,12,0.16);
+        opacity: 0;
+      }
+      .ot-topbar {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 22px 32px; background: #edeae2;
+        border-bottom: 1px solid rgba(17,17,19,0.1);
+      }
+      .ot-tab-active {
+        display: inline-flex; align-items: center; gap: 12px;
+        padding: 10px 20px; border-radius: 12px;
+        background: #111113; color: #f5f3ee;
+        font-family: "OTOutfit", sans-serif; font-weight: 600; font-size: 28px;
+      }
+      .ot-badge-verified {
+        font-family: "OTSourceSans", sans-serif; font-weight: 600;
+        font-size: 28px; color: #52525b;
+      }
+      .ot-body { padding: 30px 34px 34px; color: #111113; }
+      .ot-lead {
+        font-family: "OTSourceSans", sans-serif; font-weight: 600;
+        font-size: 34px; line-height: 1.36; color: #111113;
+      }
+      .ot-ibarah-box {
+        margin-top: 22px; padding: 26px 28px;
+        border-radius: 18px;
+        background: #ece8de;
+        border-right: 6px solid #111113;
+        direction: rtl; text-align: right;
+      }
+      .ot-ibarah-ar {
+        font-family: "OTLotusHusen", serif; font-weight: 400;
+        font-size: 46px; line-height: 1.85; color: #111113;
+      }
+      .ot-cite-row {
+        margin-top: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        direction: ltr; padding-top: 14px;
+        border-top: 1px solid rgba(17,17,19,0.12);
+      }
+      .ot-cite-main {
+        font-family: "OTSourceSans", sans-serif; font-weight: 600;
+        font-size: 28px; color: #111113;
+      }
+      .ot-cite-page {
+        padding: 6px 16px; border-radius: 999px; white-space: nowrap;
+        background: #111113; color: #f5f3ee;
+        font-family: "OTOutfit", sans-serif; font-weight: 600; font-size: 26px;
+      }
+      .ot-chain {
+        margin-top: 22px; padding-top: 18px;
+        border-top: 1px solid rgba(17,17,19,0.1);
+        display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      }
+      .ot-chain-lbl {
+        font-family: "OTSourceSans", sans-serif; font-weight: 600;
+        font-size: 28px; color: #52525b; width: 100%; margin-bottom: 4px;
+      }
+      .ot-chain-chip {
+        padding: 8px 16px; border-radius: 10px;
+        background: #e5e1d6; color: #18181b;
+        font-family: "OTSourceSans", sans-serif; font-weight: 600; font-size: 28px;
+      }
+      .ot-chain-chip.hi { background: #111113; color: #f5f3ee; }
+
+      /* Act 6 Living Sanctuary Plaques & 5-Tab Comparison Workspace */
+      #act6-plaques {
+        position: absolute; left: 96px; right: 96px; top: 295px;
+        display: flex; flex-direction: column; gap: 16px;
+        opacity: 0;
+      }
+      .disc-row {
+        display: flex; align-items: center; justify-content: space-between; gap: 16px;
+        padding: 22px 30px; border-radius: 22px;
+        background: rgba(16,12,9,0.72);
+        border: 1px solid rgba(235,202,150,0.18);
+        backdrop-filter: blur(8px);
+        opacity: 0;
+      }
+      .disc-row.lit {
+        background: linear-gradient(90deg, rgba(44,30,18,0.88), rgba(24,18,12,0.84));
+        border-color: rgba(245,204,132,0.62);
+        box-shadow: 0 14px 44px rgba(255,190,100,0.22);
+      }
+      .disc-id {
+        font-family: "OTOutfit", sans-serif; font-weight: 700;
+        font-size: 36px; color: #fbf3e4; letter-spacing: -0.02em;
+      }
+      .disc-sub {
+        margin-top: 4px;
+        font-family: "OTSourceSans", sans-serif; font-weight: 400;
+        font-size: 28px; color: #dfc79f;
+      }
+      .disc-ar {
+        font-family: "OTLotusHusen", serif; font-weight: 700;
+        font-size: 38px; color: #f4d8a2; direction: rtl; white-space: nowrap;
+      }
+
+      /* 5-Tab Simultaneous Workspace Showcase (37.15..40.35s) */
+      #act6-tabs-wrap {
+        position: absolute; left: 88px; right: 88px; top: 325px;
+        opacity: 0;
+      }
+      .tabs-kicker {
+        text-align: center; margin-bottom: 24px;
+        font-family: "OTNewsreader", serif; font-size: 50px; color: #fbf3e4;
+        text-shadow: 0 8px 28px rgba(0,0,0,0.85);
+      }
+      .workspace-frame {
+        border-radius: 28px; overflow: hidden;
+        background: #f5f3ee;
+        box-shadow: 0 42px 110px rgba(0,0,0,0.82);
+        border: 1px solid rgba(255,255,255,0.55);
+      }
+      .ws-tabbar {
+        display: flex; gap: 6px; padding: 14px 16px 0;
+        background: #e3dfd4; border-bottom: 1px solid rgba(17,17,19,0.12);
+      }
+      .ws-tab {
+        flex: 1; text-align: center;
+        padding: 14px 4px; border-radius: 14px 14px 0 0;
+        font-family: "OTOutfit", sans-serif; font-weight: 600; font-size: 24px;
+        color: #52525b; background: rgba(255,255,255,0.42);
+        border: 1px solid transparent; border-bottom: none;
+        white-space: nowrap;
+      }
+      .ws-tab.active {
+        background: #f5f3ee; color: #111113;
+        border-color: rgba(17,17,19,0.12);
+      }
+      .ws-meta {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 18px 28px; background: #f5f3ee;
+        border-bottom: 1px solid rgba(17,17,19,0.08);
+      }
+      .ws-pill {
+        padding: 8px 18px; border-radius: 999px;
+        background: #111113; color: #f5f3ee;
+        font-family: "OTOutfit", sans-serif; font-weight: 600; font-size: 26px;
+      }
+      .ws-meta-sub {
+        font-family: "OTSourceSans", sans-serif; font-weight: 600;
+        font-size: 28px; color: #52525b;
+      }
+      .ws-cards {
+        padding: 22px 26px 28px; display: flex; flex-direction: column; gap: 14px;
+        background: #f5f3ee;
+      }
+      .ws-mini-card {
+        padding: 18px 22px; border-radius: 16px;
+        background: #ece8de; border-right: 5px solid #111113;
+        display: flex; flex-direction: column; gap: 8px;
+      }
+      .ws-mini-top {
+        display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      }
+      .ws-mini-name {
+        font-family: "OTOutfit", sans-serif; font-weight: 700;
+        font-size: 28px; color: #111113;
+      }
+      .ws-mini-ref {
+        font-family: "OTSourceSans", sans-serif; font-weight: 600;
+        font-size: 26px; color: #52525b;
+      }
+      .ws-mini-ar {
+        font-family: "OTLotusHusen", serif; font-size: 36px; line-height: 1.7;
+        color: #18181b; direction: rtl; text-align: right;
+      }
+
+      /* Acts 7 & 8: Archival Monograph End Card (#F5F3EE) */
+      #monograph {
+        position: absolute; inset: 0;
+        background: #f5f3ee;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        padding: 150px 104px 360px;
+        opacity: 0;
+      }
+      #monograph-grain {
+        position: absolute; inset: 0; pointer-events: none; opacity: 0.04;
+        background-image: radial-gradient(#111113 0.7px, transparent 0.7px);
+        background-size: 7px 7px;
+      }
+      #logo-wrap {
+        position: relative; width: 240px; height: 240px; margin-bottom: 28px;
+      }
+      #logo-wrap svg {
+        position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible;
+      }
+      #lp-arch, #lp-dome, #lp-left, #lp-right { opacity: 0; }
+      #mono-brand {
+        font-family: "OTOutfit", sans-serif; font-weight: 700;
+        font-size: 74px; letter-spacing: -0.035em; color: #111113;
+        opacity: 0;
+      }
+      #mono-rule {
+        width: 110px; height: 2px; background: rgba(17,17,19,0.22);
+        margin: 30px 0 34px;
+      }
+      #mono-tagline {
+        text-align: center;
+        font-family: "OTNewsreader", Georgia, serif; font-weight: 400;
+        font-size: 60px; line-height: 1.24; color: #111113;
+      }
+      #mono-tagline .tg-line { display: block; opacity: 0; }
+      #mono-cta {
+        margin-top: 56px; padding: 24px 62px; border-radius: 999px;
+        background: #111113; color: #f5f3ee;
+        font-family: "OTOutfit", sans-serif; font-weight: 700;
+        font-size: 46px; letter-spacing: -0.01em;
+        box-shadow: 0 22px 54px rgba(17,17,19,0.24);
+        opacity: 0;
+      }
+      #mono-platforms {
+        margin-top: 26px;
+        font-family: "OTSourceSans", sans-serif; font-weight: 600;
+        font-size: 28px; letter-spacing: 0.05em; color: #52525b;
+        text-align: center; opacity: 0;
+      }
+      #mono-origin {
+        position: absolute; bottom: 390px; left: 104px; right: 104px;
+        text-align: center;
+        font-family: "OTNewsreader", serif; font-size: 32px; color: #52525b;
+        opacity: 0;
+      }
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="7.5" data-width="1080" data-height="1920">
+    <div id="root" data-composition-id="main" data-start="0" data-duration="49" data-width="1080" data-height="1920">
       <canvas id="gl" width="1080" height="1920"></canvas>
       <div id="vignette"></div>
+      <div id="warm-bloom"></div>
+      <div id="grain"></div>
 
-      <div id="cap1" class="cap clip" data-start="0.2" data-duration="3.3" data-track-index="1">
-        <span class="w">Selama</span> <span class="w">14</span> <span class="w">abad,</span>
-        <span class="w">para</span> <span class="w">ulama</span> <span class="w">menulis</span> <span class="w">jawaban.</span>
-      </div>
-      <div id="cap2" class="cap clip" data-start="4.55" data-duration="2.95" data-track-index="1">
-        <span class="w">Sekarang,</span> <span class="w">cukup</span> <span class="w">tanya.</span>
+      <!-- ACT 1: Closed Codex Caption (L1: 0.45..5.58s) -->
+      <div class="layer">
+        <div id="cap1" class="poetic-cap">
+          <span class="w">Selama</span> <span class="w">14</span> <span class="w">abad,</span>
+          <span class="sub">
+            <span class="w">para</span> <span class="w">ulama</span> <span class="w">menulis</span>
+            <span class="w">jawaban</span> <span class="w">yang</span> <span class="w">kita</span> <span class="w">cari.</span>
+          </span>
+        </div>
       </div>
 
-      <audio id="vo1" class="clip" src="assets/audio/vo_l1.wav" data-start="0.25" data-duration="3.3" data-track-index="2" data-volume="1"></audio>
-      <audio id="vo4" class="clip" src="assets/audio/vo_l4.wav" data-start="4.6" data-duration="1.8" data-track-index="2" data-volume="1"></audio>
-      <audio id="bgm" class="clip" src="assets/audio/bed_test.wav" data-start="0" data-duration="7.5" data-track-index="3" data-volume="0.32"></audio>
+      <!-- ACT 2: Monumental Numbers (L2: 6.05..11.95s) -->
+      <div id="act2-stats" class="layer">
+        <div id="stat-books" class="stat-block">
+          <div class="stat-num">5.300+</div>
+          <div class="stat-lbl">Kitab Klasik Terverifikasi</div>
+        </div>
+        <div id="stat-pages" class="stat-block">
+          <div class="stat-num sm">4.083.620</div>
+          <div class="stat-lbl">Halaman Fisik Khazanah Islam</div>
+        </div>
+      </div>
+
+      <!-- ACT 3: Labyrinth of Uncertainty (L3: 12.40..17.84s) -->
+      <div class="layer">
+        <div id="act3-cap">
+          <div id="act3-lead" class="act3-lead">Masalahnya…</div>
+          <div id="act3-body" class="act3-body">kita nggak pernah tahu harus buka kitab yang mana.</div>
+        </div>
+        <div id="act3-spines" dir="rtl">
+          <span class="spine-chip">الأم</span>
+          <span class="spine-chip">المجموع</span>
+          <span class="spine-chip">فتح الوهاب</span>
+          <span class="spine-chip">صحيح البخاري</span>
+          <span class="spine-chip">تفسير الطبري</span>
+        </div>
+      </div>
+
+      <!-- ACT 4: Hallucination Warning (L4: 18.30..23.64s) -->
+      <div id="act4-stage">
+        <div id="act4-eyebrow">Kamu nggak mungkin percaya agama ke AI yang mengarang dalil.</div>
+        <div id="fake-card">
+          <div class="fake-head">
+            <span class="fake-tag"><span class="fake-dot"></span>AI Biasa</span>
+            <span class="fake-note">Contoh ilustratif</span>
+          </div>
+          <div class="fake-q">Hukum menyentuh kulit wanita non-mahram?</div>
+          <div class="fake-a">
+            Wudhu tetap sah selama tanpa syahwat. Rujukan:
+            <div class="fake-cite">
+              Kitab Al-Fiqh al-Muyassar, Juz 4, hlm. 118
+              <div id="fake-strike"></div>
+            </div>
+          </div>
+          <div id="red-stamp-wrap">
+            <div id="red-stamp">
+              <div class="stamp-main">DALIL FIKTIF</div>
+              <div class="stamp-sub">Kitab &amp; Halaman Tidak Ditemukan</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACT 5: Hero Miracle — OpenTurath Prompt + Rebuilt Reading UI (L5: 24.25..31.41s) -->
+      <div class="layer">
+        <div id="act5-brand-row">
+          <div id="act5-brand-pill">
+            <svg width="42" height="42" viewBox="0 0 1024 1024" fill="#fbf3e6">
+              <path d="M 511.90 175.42 C 520.09 180.43 528.14 185.64 536.30 190.71 C 550.81 200.33 565.85 209.08 580.46 218.53 C 596.68 228.13 612.39 238.62 628.50 248.41 C 632.09 250.93 635.77 253.25 639.55 255.47 C 655.58 265.67 671.69 275.94 687.53 286.43 C 694.21 290.32 700.18 295.09 706.59 299.38 C 714.39 305.18 722.20 311.08 729.48 317.53 C 736.11 323.97 743.24 329.71 749.20 336.83 C 754.92 342.43 760.03 348.56 765.25 354.62 C 772.17 362.86 778.13 371.89 784.18 380.77 C 789.63 390.51 795.34 399.43 799.45 409.55 C 802.08 415.90 805.08 422.09 807.21 428.60 C 812.69 443.91 816.29 459.87 817.91 476.04 C 819.16 485.76 818.63 495.36 818.94 505.08 C 819.65 514.08 818.69 523.02 819.19 532.00 C 819.19 548.10 818.31 564.66 819.16 581.00 C 819.06 589.31 819.47 597.69 818.89 605.97 C 818.34 617.70 819.79 629.30 818.85 641.00 C 819.48 660.25 819.03 679.70 819.18 699.00 C 818.28 713.79 819.29 728.25 819.18 743.00 C 819.30 747.02 818.61 750.94 818.95 754.95 C 819.68 762.66 818.26 770.26 819.09 777.98 C 819.28 796.17 819.29 814.31 818.76 832.49 C 795.73 832.55 772.71 832.44 749.67 832.56 C 749.60 725.71 749.64 618.85 749.63 512.00 C 749.60 503.66 749.78 495.31 749.49 487.00 C 748.57 472.80 745.59 458.78 740.48 445.49 C 737.79 439.43 735.27 433.27 732.42 427.28 C 726.21 415.38 718.67 404.08 710.23 393.64 C 706.24 387.69 700.99 383.06 696.15 377.85 C 691.49 372.23 685.62 367.72 680.40 362.61 C 674.56 358.14 669.16 353.17 663.15 348.94 C 653.34 341.61 643.07 334.96 632.99 328.02 C 626.02 324.12 619.54 319.52 612.87 315.16 C 601.59 308.60 590.94 301.09 579.75 294.39 C 565.82 285.59 551.77 276.91 537.86 268.09 C 529.80 263.10 521.88 257.87 513.62 253.23 C 512.53 252.69 511.93 251.98 510.70 252.70 C 491.26 264.91 471.10 277.27 451.46 289.47 C 437.08 298.82 422.39 307.87 407.90 317.07 C 384.03 332.65 360.36 346.73 339.32 366.27 C 331.39 372.81 324.97 380.51 317.96 387.97 C 312.63 394.31 307.49 400.84 302.71 407.60 C 297.77 415.48 292.62 423.31 288.91 431.87 C 285.89 438.34 282.82 444.70 280.78 451.57 C 274.93 467.38 273.47 485.25 273.52 502.00 C 273.52 612.18 273.53 722.36 273.52 832.54 C 250.54 832.42 227.56 832.43 204.58 832.56 C 204.36 748.72 204.53 664.85 204.42 581.00 C 204.54 551.33 204.34 521.67 204.51 492.00 C 204.72 477.97 206.74 463.92 209.54 450.18 C 218.42 415.30 235.23 382.84 257.93 354.96 C 267.32 343.18 278.06 332.35 289.04 322.05 C 295.98 315.56 303.40 309.72 310.97 303.99 C 324.71 293.18 339.31 284.40 353.77 274.77 C 368.97 265.33 383.88 255.41 399.12 246.03 C 406.68 241.28 414.02 236.21 421.75 231.73 C 428.77 227.39 435.64 222.85 442.82 218.76 C 452.40 212.22 462.36 206.33 472.14 200.10 C 478.12 196.00 484.50 192.60 490.55 188.61 C 497.58 184.09 504.71 179.69 511.90 175.42 Z"/>
+              <path d="M 511.89 311.44 C 522.80 318.39 533.68 325.34 544.66 332.19 C 548.92 334.61 552.69 337.74 557.03 340.03 C 561.45 342.44 565.20 345.78 569.57 348.25 C 580.20 354.05 589.98 361.45 600.47 367.53 C 606.82 372.30 613.82 375.92 620.04 380.87 C 626.89 385.28 632.97 390.65 639.52 395.49 C 643.92 399.78 648.37 403.94 652.99 408.01 C 659.05 415.15 665.03 421.23 669.77 429.17 C 675.69 439.01 681.20 448.38 683.94 459.65 C 688.32 472.92 690.27 487.20 689.46 501.16 C 680.83 501.08 672.43 502.32 663.92 503.66 C 644.95 506.83 626.19 512.35 608.76 520.53 C 583.96 531.83 561.78 548.30 543.23 568.20 C 531.28 582.01 520.56 596.74 511.88 612.83 C 509.54 608.90 507.38 604.93 504.60 601.29 C 500.60 595.59 497.19 589.55 492.81 584.11 C 487.18 577.17 481.72 569.92 475.46 563.54 C 460.70 548.13 442.49 535.54 423.95 525.10 C 414.83 520.66 405.46 516.67 395.98 513.01 C 385.20 509.50 374.18 506.68 363.06 504.50 C 356.40 503.53 349.76 502.41 343.09 501.56 C 340.03 501.06 336.39 501.81 333.61 500.44 C 333.00 482.77 336.57 465.40 343.00 449.00 C 348.76 435.32 356.93 422.84 366.88 411.85 C 370.31 407.19 374.87 403.97 378.95 399.95 C 385.13 393.76 392.55 388.77 399.54 383.53 C 406.99 377.90 415.11 373.31 422.56 367.70 C 433.95 361.26 444.42 353.36 455.70 346.71 C 466.41 339.69 477.39 333.15 488.12 326.14 C 496.26 321.57 503.62 315.69 511.89 311.44 Z"/>
+              <path d="M 313.78 532.57 C 318.65 532.05 323.65 532.39 328.54 532.61 C 342.56 533.98 356.80 535.77 370.48 539.22 C 379.02 541.85 387.86 544.25 395.92 548.15 C 398.76 549.40 401.72 550.22 404.48 551.68 C 410.89 555.18 417.37 558.50 423.47 562.55 C 429.27 565.94 434.30 570.25 439.63 574.30 C 445.15 578.31 449.45 583.82 454.65 588.37 C 459.07 592.08 461.66 597.08 465.63 601.36 C 469.44 605.48 472.07 610.27 475.06 614.96 C 486.19 632.41 492.71 652.00 496.29 672.29 C 496.45 677.91 497.62 683.37 497.43 689.00 C 497.46 738.00 497.42 787.00 497.35 836.00 C 497.43 840.20 496.84 844.31 496.45 848.48 C 494.84 844.11 491.10 840.46 488.13 836.89 C 484.84 832.87 481.38 828.97 477.59 825.40 C 472.49 820.67 467.91 815.85 462.21 811.76 C 454.53 805.83 447.09 800.06 438.48 795.51 C 425.33 787.62 410.92 781.48 396.55 776.21 C 388.17 773.61 379.84 770.91 371.18 769.34 C 363.59 767.18 355.85 766.36 348.10 765.00 C 336.68 763.41 325.26 762.67 313.74 762.38 C 313.73 685.95 313.72 608.98 313.78 532.57 Z"/>
+              <path d="M 708.73 532.27 C 709.45 541.18 709.10 550.08 709.18 559.00 C 708.53 571.98 708.92 585.01 708.83 598.00 C 709.26 604.01 709.16 609.98 709.18 616.00 C 708.63 629.31 708.66 642.69 709.19 656.00 C 708.55 665.67 708.90 675.32 708.84 685.00 C 708.66 692.35 709.47 699.64 709.13 707.00 C 708.58 714.32 708.93 721.65 708.83 729.00 C 709.50 740.13 709.05 751.33 709.21 762.48 C 688.13 762.67 666.61 765.05 646.23 770.58 C 639.73 771.96 633.29 773.44 627.13 775.99 C 614.53 780.09 602.59 785.70 590.93 791.96 C 572.62 801.30 556.87 813.95 542.18 828.19 C 536.54 834.81 530.74 841.21 525.76 848.35 C 525.64 843.56 525.48 838.78 525.45 834.00 C 525.38 792.00 525.42 750.00 525.41 708.00 C 525.56 695.01 524.92 682.50 527.09 669.64 C 531.08 648.58 539.04 627.88 551.14 610.14 C 554.14 604.57 558.29 600.15 562.34 595.36 C 567.28 588.82 573.67 583.24 579.55 577.55 C 584.10 573.76 588.77 570.10 593.45 566.46 C 618.40 549.13 647.79 537.79 678.00 534.35 C 688.21 532.38 698.38 532.36 708.73 532.27 Z"/>
+            </svg>
+            <span class="pill-word">OpenTurath AI</span>
+          </div>
+        </div>
+
+        <div id="act5-prompt">
+          <div class="prompt-kicker">Fikih Syafi'i</div>
+          <div class="prompt-text"><span id="prompt-typed"></span><span class="prompt-caret"></span></div>
+        </div>
+
+        <!-- Authentic OpenTurath Reading UI Card -->
+        <div id="ot-reading-card">
+          <div class="ot-topbar">
+            <span class="ot-tab-active">Fikih Syafi'i</span>
+            <span class="ot-badge-verified">10 Ibarah Asli</span>
+          </div>
+          <div class="ot-body">
+            <div class="ot-lead">Mazhab Syafi'i: sentuhan kulit non-mahram membatalkan wudhu.</div>
+            <div class="ot-ibarah-box">
+              <div class="ot-ibarah-ar">«إِذَا الْتَقَتْ بَشَرَتَا رَجُلٍ وَامْرَأَةٍ أَجْنَبِيَّةٍ انْتَقَضَ وُضُوءُهُمَا»</div>
+              <div class="ot-cite-row">
+                <span class="ot-cite-main">Al-Majmu' — Imam an-Nawawi</span>
+                <span class="ot-cite-page">Juz 2 · hlm. 26</span>
+              </div>
+            </div>
+            <div class="ot-chain">
+              <div class="ot-chain-lbl">5 Lapis Otoritas Mazhab</div>
+              <span class="ot-chain-chip">Al-Umm</span>
+              <span class="ot-chain-chip hi">Al-Majmu'</span>
+              <span class="ot-chain-chip">Fath al-Wahhab</span>
+              <span class="ot-chain-chip">Tuhfah</span>
+              <span class="ot-chain-chip">Bujairimi</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACT 6: Illuminated Discipline Sanctuary + 5-Tab Comparison (L6: 32.05..39.80s) -->
+      <div id="act6-plaques" class="layer">
+        <div id="disc-0" class="disc-row">
+          <div><div class="disc-id">Fikih Empat Mazhab</div><div class="disc-sub">Syafi'i · Hanafi · Maliki · Hanbali</div></div>
+          <div class="disc-ar">فقه المذاهب</div>
+        </div>
+        <div id="disc-1" class="disc-row">
+          <div><div class="disc-id">Hadis &amp; Syarah</div><div class="disc-sub">Kutub as-Sittah · Takhrij · Mushthalah</div></div>
+          <div class="disc-ar">الحديث الشريف</div>
+        </div>
+        <div id="disc-2" class="disc-row">
+          <div><div class="disc-id">Tafsir &amp; Ulumul Qur'an</div><div class="disc-sub">Ratusan jilid tafsir mu'tabar</div></div>
+          <div class="disc-ar">التفسير</div>
+        </div>
+        <div id="disc-3" class="disc-row">
+          <div><div class="disc-id">Bahasa Arab</div><div class="disc-sub">Nahwu · Sharaf · Balaghah · Lughah</div></div>
+          <div class="disc-ar">اللغة العربية</div>
+        </div>
+        <div id="disc-4" class="disc-row">
+          <div><div class="disc-id">Fikih Tahawwulat</div><div class="disc-sub">5 AI Spesialis · 58 Kitab · 4.600+ Ceramah</div></div>
+          <div class="disc-ar">فقه التحولات</div>
+        </div>
+      </div>
+
+      <div id="act6-tabs-wrap" class="layer">
+        <div class="tabs-kicker">Bandingkan hingga 5 kitab sekaligus.</div>
+        <div class="workspace-frame">
+          <div class="ws-tabbar">
+            <div class="ws-tab active">Syafi'i</div>
+            <div class="ws-tab">Hanafi</div>
+            <div class="ws-tab">Maliki</div>
+            <div class="ws-tab">Hanbali</div>
+            <div class="ws-tab">Tahawwulat</div>
+          </div>
+          <div class="ws-meta">
+            <span class="ws-pill">5 Tab Aktif · 0 ms</span>
+            <span class="ws-meta-sub">Tanpa reload antar-mazhab</span>
+          </div>
+          <div class="ws-cards">
+            <div class="ws-mini-card">
+              <div class="ws-mini-top"><span class="ws-mini-name">Mazhab Syafi'i</span><span class="ws-mini-ref">Al-Majmu' · Juz 2, hlm. 26</span></div>
+              <div class="ws-mini-ar">إِذَا الْتَقَتْ بَشَرَتَا رَجُلٍ وَامْرَأَةٍ أَجْنَبِيَّةٍ انْتَقَضَ</div>
+            </div>
+            <div class="ws-mini-card">
+              <div class="ws-mini-top"><span class="ws-mini-name">Mazhab Hanafi</span><span class="ws-mini-ref">Radd al-Muhtar · Juz 1, hlm. 147</span></div>
+              <div class="ws-mini-ar">وَلَا يَنْقُضُ مَسُّ امْرَأَةٍ وَلَوْ بِشَهْوَةٍ إِلَّا بِالْفَاحِشَةِ</div>
+            </div>
+            <div class="ws-mini-card">
+              <div class="ws-mini-top"><span class="ws-mini-name">Mazhab Maliki</span><span class="ws-mini-ref">Asy-Syarh al-Kabir · Juz 1, hlm. 117</span></div>
+              <div class="ws-mini-ar">يَنْقُضُ اللَّمْسُ إِنْ قَصَدَ اللَّذَّةَ أَوْ وَجَدَهَا</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACTS 7 & 8: Archival Monograph Finale (L7: 40.60..42.99s, L8: 43.65..46.04s, Hold -> 49.00s) -->
+      <div id="monograph">
+        <div id="monograph-grain"></div>
+        <div id="logo-wrap">
+          <svg viewBox="0 0 1024 1024">
+            <path id="lp-arch" fill="#111113" d="M 511.90 175.42 C 520.09 180.43 528.14 185.64 536.30 190.71 C 550.81 200.33 565.85 209.08 580.46 218.53 C 596.68 228.13 612.39 238.62 628.50 248.41 C 632.09 250.93 635.77 253.25 639.55 255.47 C 655.58 265.67 671.69 275.94 687.53 286.43 C 694.21 290.32 700.18 295.09 706.59 299.38 C 714.39 305.18 722.20 311.08 729.48 317.53 C 736.11 323.97 743.24 329.71 749.20 336.83 C 754.92 342.43 760.03 348.56 765.25 354.62 C 772.17 362.86 778.13 371.89 784.18 380.77 C 789.63 390.51 795.34 399.43 799.45 409.55 C 802.08 415.90 805.08 422.09 807.21 428.60 C 812.69 443.91 816.29 459.87 817.91 476.04 C 819.16 485.76 818.63 495.36 818.94 505.08 C 819.65 514.08 818.69 523.02 819.19 532.00 C 819.19 548.10 818.31 564.66 819.16 581.00 C 819.06 589.31 819.47 597.69 818.89 605.97 C 818.34 617.70 819.79 629.30 818.85 641.00 C 819.48 660.25 819.03 679.70 819.18 699.00 C 818.28 713.79 819.29 728.25 819.18 743.00 C 819.30 747.02 818.61 750.94 818.95 754.95 C 819.68 762.66 818.26 770.26 819.09 777.98 C 819.28 796.17 819.29 814.31 818.76 832.49 C 795.73 832.55 772.71 832.44 749.67 832.56 C 749.60 725.71 749.64 618.85 749.63 512.00 C 749.60 503.66 749.78 495.31 749.49 487.00 C 748.57 472.80 745.59 458.78 740.48 445.49 C 737.79 439.43 735.27 433.27 732.42 427.28 C 726.21 415.38 718.67 404.08 710.23 393.64 C 706.24 387.69 700.99 383.06 696.15 377.85 C 691.49 372.23 685.62 367.72 680.40 362.61 C 674.56 358.14 669.16 353.17 663.15 348.94 C 653.34 341.61 643.07 334.96 632.99 328.02 C 626.02 324.12 619.54 319.52 612.87 315.16 C 601.59 308.60 590.94 301.09 579.75 294.39 C 565.82 285.59 551.77 276.91 537.86 268.09 C 529.80 263.10 521.88 257.87 513.62 253.23 C 512.53 252.69 511.93 251.98 510.70 252.70 C 491.26 264.91 471.10 277.27 451.46 289.47 C 437.08 298.82 422.39 307.87 407.90 317.07 C 384.03 332.65 360.36 346.73 339.32 366.27 C 331.39 372.81 324.97 380.51 317.96 387.97 C 312.63 394.31 307.49 400.84 302.71 407.60 C 297.77 415.48 292.62 423.31 288.91 431.87 C 285.89 438.34 282.82 444.70 280.78 451.57 C 274.93 467.38 273.47 485.25 273.52 502.00 C 273.52 612.18 273.53 722.36 273.52 832.54 C 250.54 832.42 227.56 832.43 204.58 832.56 C 204.36 748.72 204.53 664.85 204.42 581.00 C 204.54 551.33 204.34 521.67 204.51 492.00 C 204.72 477.97 206.74 463.92 209.54 450.18 C 218.42 415.30 235.23 382.84 257.93 354.96 C 267.32 343.18 278.06 332.35 289.04 322.05 C 295.98 315.56 303.40 309.72 310.97 303.99 C 324.71 293.18 339.31 284.40 353.77 274.77 C 368.97 265.33 383.88 255.41 399.12 246.03 C 406.68 241.28 414.02 236.21 421.75 231.73 C 428.77 227.39 435.64 222.85 442.82 218.76 C 452.40 212.22 462.36 206.33 472.14 200.10 C 478.12 196.00 484.50 192.60 490.55 188.61 C 497.58 184.09 504.71 179.69 511.90 175.42 Z"/>
+            <path id="lp-dome" fill="#111113" d="M 511.89 311.44 C 522.80 318.39 533.68 325.34 544.66 332.19 C 548.92 334.61 552.69 337.74 557.03 340.03 C 561.45 342.44 565.20 345.78 569.57 348.25 C 580.20 354.05 589.98 361.45 600.47 367.53 C 606.82 372.30 613.82 375.92 620.04 380.87 C 626.89 385.28 632.97 390.65 639.52 395.49 C 643.92 399.78 648.37 403.94 652.99 408.01 C 659.05 415.15 665.03 421.23 669.77 429.17 C 675.69 439.01 681.20 448.38 683.94 459.65 C 688.32 472.92 690.27 487.20 689.46 501.16 C 680.83 501.08 672.43 502.32 663.92 503.66 C 644.95 506.83 626.19 512.35 608.76 520.53 C 583.96 531.83 561.78 548.30 543.23 568.20 C 531.28 582.01 520.56 596.74 511.88 612.83 C 509.54 608.90 507.38 604.93 504.60 601.29 C 500.60 595.59 497.19 589.55 492.81 584.11 C 487.18 577.17 481.72 569.92 475.46 563.54 C 460.70 548.13 442.49 535.54 423.95 525.10 C 414.83 520.66 405.46 516.67 395.98 513.01 C 385.20 509.50 374.18 506.68 363.06 504.50 C 356.40 503.53 349.76 502.41 343.09 501.56 C 340.03 501.06 336.39 501.81 333.61 500.44 C 333.00 482.77 336.57 465.40 343.00 449.00 C 348.76 435.32 356.93 422.84 366.88 411.85 C 370.31 407.19 374.87 403.97 378.95 399.95 C 385.13 393.76 392.55 388.77 399.54 383.53 C 406.99 377.90 415.11 373.31 422.56 367.70 C 433.95 361.26 444.42 353.36 455.70 346.71 C 466.41 339.69 477.39 333.15 488.12 326.14 C 496.26 321.57 503.62 315.69 511.89 311.44 Z"/>
+            <path id="lp-left" fill="#111113" d="M 313.78 532.57 C 318.65 532.05 323.65 532.39 328.54 532.61 C 342.56 533.98 356.80 535.77 370.48 539.22 C 379.02 541.85 387.86 544.25 395.92 548.15 C 398.76 549.40 401.72 550.22 404.48 551.68 C 410.89 555.18 417.37 558.50 423.47 562.55 C 429.27 565.94 434.30 570.25 439.63 574.30 C 445.15 578.31 449.45 583.82 454.65 588.37 C 459.07 592.08 461.66 597.08 465.63 601.36 C 469.44 605.48 472.07 610.27 475.06 614.96 C 486.19 632.41 492.71 652.00 496.29 672.29 C 496.45 677.91 497.62 683.37 497.43 689.00 C 497.46 738.00 497.42 787.00 497.35 836.00 C 497.43 840.20 496.84 844.31 496.45 848.48 C 494.84 844.11 491.10 840.46 488.13 836.89 C 484.84 832.87 481.38 828.97 477.59 825.40 C 472.49 820.67 467.91 815.85 462.21 811.76 C 454.53 805.83 447.09 800.06 438.48 795.51 C 425.33 787.62 410.92 781.48 396.55 776.21 C 388.17 773.61 379.84 770.91 371.18 769.34 C 363.59 767.18 355.85 766.36 348.10 765.00 C 336.68 763.41 325.26 762.67 313.74 762.38 C 313.73 685.95 313.72 608.98 313.78 532.57 Z"/>
+            <path id="lp-right" fill="#111113" d="M 708.73 532.27 C 709.45 541.18 709.10 550.08 709.18 559.00 C 708.53 571.98 708.92 585.01 708.83 598.00 C 709.26 604.01 709.16 609.98 709.18 616.00 C 708.63 629.31 708.66 642.69 709.19 656.00 C 708.55 665.67 708.90 675.32 708.84 685.00 C 708.66 692.35 709.47 699.64 709.13 707.00 C 708.58 714.32 708.93 721.65 708.83 729.00 C 709.50 740.13 709.05 751.33 709.21 762.48 C 688.13 762.67 666.61 765.05 646.23 770.58 C 639.73 771.96 633.29 773.44 627.13 775.99 C 614.53 780.09 602.59 785.70 590.93 791.96 C 572.62 801.30 556.87 813.95 542.18 828.19 C 536.54 834.81 530.74 841.21 525.76 848.35 C 525.64 843.56 525.48 838.78 525.45 834.00 C 525.38 792.00 525.42 750.00 525.41 708.00 C 525.56 695.01 524.92 682.50 527.09 669.64 C 531.08 648.58 539.04 627.88 551.14 610.14 C 554.14 604.57 558.29 600.15 562.34 595.36 C 567.28 588.82 573.67 583.24 579.55 577.55 C 584.10 573.76 588.77 570.10 593.45 566.46 C 618.40 549.13 647.79 537.79 678.00 534.35 C 688.21 532.38 698.38 532.36 708.73 532.27 Z"/>
+          </svg>
+        </div>
+        <div id="mono-brand">OpenTurath AI</div>
+        <div id="mono-rule"></div>
+        <div id="mono-tagline">
+          <span id="tg-1" class="tg-line">Menjaga warisan,</span>
+          <span id="tg-2" class="tg-line">membuka cakrawala.</span>
+        </div>
+        <div id="mono-cta">openturath.id</div>
+        <div id="mono-platforms">Android · macOS · Windows · Linux &nbsp;·&nbsp; ID · EN · AR</div>
+        <div id="mono-origin">Dibuat oleh pelajar, untuk para pelajar.</div>
+      </div>
+
+      <!-- Master 48kHz Studio Audio Track (VO + Sidechain-Ducked Aphelion Orchestra + Organic Foley) -->
+      <audio id="master-audio" class="clip" src="assets/audio/master_audio_49s.wav" data-start="0" data-duration="49" data-track-index="2" data-volume="1"></audio>
     </div>
 
     <script>
@@ -68,36 +716,154 @@
       window.__hf.buildReady = window.__hf.buildReady || {};
       window.__hf.buildReady.book3d = new Promise((res) => { window.__resolveBook3d = res; });
 
-      // Captions: word-by-word blur reveal, then hold dead still, then blur out
+      // ---------- GSAP 3.15 Master UI & Typography Timeline (49.00s) ----------
       window.__timelines = window.__timelines || {};
       const tl = gsap.timeline({ paused: true });
-      const reveal = (sel, at, outAt) => {
-        const words = document.querySelectorAll(sel + " .w");
-        words.forEach((w, i) => {
-          tl.fromTo(w, { opacity: 0, filter: "blur(10px)", y: 10 },
-            { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.32, ease: "power3.out" }, at + i * 0.085);
-        });
-        tl.to(words, { opacity: 0, filter: "blur(8px)", duration: 0.22, ease: "power2.in", stagger: 0.03 }, outAt);
-      };
-      reveal("#cap1", 0.25, 3.1);
-      reveal("#cap2", 4.62, 7.6);
-      tl.to({}, { duration: 7.5 }, 0);
+
+      // Explicit initial transforms/filters (opacity: 0 lives cleanly in CSS to avoid FOUC)
+      tl.set("#cap1 .w", { filter: "blur(10px)", y: 12 }, 0);
+      tl.set(["#stat-books", "#stat-pages"], { y: 26, scale: 0.94 }, 0);
+      tl.set(["#act3-lead", "#act3-body", "#act3-spines"], { y: 16 }, 0);
+      tl.set("#fake-card", { y: 42, scale: 0.95 }, 0);
+      tl.set("#act4-eyebrow", { y: 16 }, 0);
+      tl.set("#fake-strike", { scaleX: 0 }, 0);
+      tl.set("#red-stamp", { scale: 2.15, rotation: -12 }, 0);
+      tl.set("#act5-brand-pill", { y: -18, scale: 0.94 }, 0);
+      tl.set("#act5-prompt", { y: 22 }, 0);
+      tl.set("#ot-reading-card", { y: 64, scale: 0.93 }, 0);
+      tl.set(".disc-row", { y: 22, scale: 0.97 }, 0);
+      tl.set("#act6-tabs-wrap", { y: 54, scale: 0.94 }, 0);
+      tl.set("#lp-arch", { y: -28 }, 0);
+      tl.set("#lp-dome", { scale: 0.72, transformOrigin: "512px 460px" }, 0);
+      tl.set("#lp-left", { x: -34 }, 0);
+      tl.set("#lp-right", { x: 34 }, 0);
+      tl.set("#mono-brand", { y: 18 }, 0);
+      tl.set("#mono-rule", { scaleX: 0 }, 0);
+      tl.set(["#tg-1", "#tg-2"], { y: 20, filter: "blur(8px)" }, 0);
+      tl.set("#mono-cta", { y: 22, scale: 0.94 }, 0);
+      tl.set(["#mono-platforms", "#mono-origin"], { y: 14 }, 0);
+
+      // ===== ACT 1 (0.45..5.85s): Poetic caption over closed leather kitab =====
+      const cap1Words = document.querySelectorAll("#cap1 .w");
+      cap1Words.forEach((w, i) => {
+        const at = i < 3 ? 0.50 + i * 0.22 : 2.15 + (i - 3) * 0.14;
+        tl.to(w, { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.42, ease: "power3.out" }, at);
+      });
+      tl.to("#cap1 .w", { opacity: 0, filter: "blur(8px)", y: -10, duration: 0.35, stagger: 0.02, ease: "power2.in" }, 5.55);
+
+      // ===== ACT 2 (6.05..12.25s): 5.300+ Kitab & 4.083.620 Halaman =====
+      tl.to("#stat-books", { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: "expo.out" }, 7.45);
+      tl.to("#stat-pages", { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: "expo.out" }, 10.05);
+      tl.to(["#stat-books", "#stat-pages"], { opacity: 0, y: -22, scale: 0.96, duration: 0.40, stagger: 0.05, ease: "power2.in" }, 12.00);
+
+      // ===== ACT 3 (12.40..18.20s): "Masalahnya…" + searching book spines =====
+      tl.to("#act3-lead", { opacity: 1, y: 0, duration: 0.40, ease: "power3.out" }, 12.45);
+      tl.to("#act3-body", { opacity: 1, y: 0, duration: 0.50, ease: "power3.out" }, 15.35);
+      tl.to("#act3-spines", { opacity: 1, y: 0, duration: 0.55, ease: "power2.out" }, 14.15);
+      tl.to(["#act3-lead", "#act3-body", "#act3-spines"], { opacity: 0, y: -18, duration: 0.38, ease: "power2.in" }, 17.85);
+
+      // ===== ACT 4 (18.30..24.15s): Hallucination Warning + Crimson Stamp =====
+      tl.to("#act4-stage", { opacity: 1, duration: 0.35, ease: "power2.out" }, 18.35);
+      tl.to("#act4-eyebrow", { opacity: 1, y: 0, duration: 0.50, ease: "power3.out" }, 18.60);
+      tl.to("#fake-card", { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: "expo.out" }, 19.15);
+      // Crimson strike + stamp slam right on "mengarang dalil" (22.15s)
+      tl.to("#fake-strike", { scaleX: 1, duration: 0.22, ease: "power3.out" }, 22.05);
+      tl.to("#red-stamp", { opacity: 1, scale: 1, rotation: -3, duration: 0.16, ease: "expo.in" }, 22.12);
+      // Physical micro-recoil on the card when stamp hits
+      tl.to("#fake-card", { x: -10, y: 6, rotation: -0.9, duration: 0.05, ease: "none" }, 22.24);
+      tl.to("#fake-card", { x: 8, y: -4, rotation: 0.6, duration: 0.05, ease: "none" }, 22.29);
+      tl.to("#fake-card", { x: -4, y: 2, rotation: -0.3, duration: 0.05, ease: "none" }, 22.34);
+      tl.to("#fake-card", { x: 0, y: 0, rotation: 0, duration: 0.08, ease: "power2.out" }, 22.39);
+      // Drop/dissolve fake card cleanly into tension breath before orchestral bloom
+      tl.to("#act4-stage", { opacity: 0, scale: 0.92, filter: "blur(10px)", duration: 0.42, ease: "power3.in" }, 23.62);
+
+      // ===== ACT 5 (24.25..32.00s): Orchestral Reveal + Prompt + Lifted 3D Words + Rebuilt Reading UI =====
+      tl.to("#warm-bloom", { opacity: 1, duration: 0.55, ease: "power2.out" }, 24.25);
+      tl.to("#warm-bloom", { opacity: 0.25, duration: 1.4, ease: "power2.inOut" }, 25.0);
+      tl.to("#act5-brand-pill", { opacity: 1, y: 0, scale: 1, duration: 0.48, ease: "expo.out" }, 24.30);
+      tl.to("#act5-prompt", { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 24.75);
+      // Clear prompt & pill BEFORE 3D Arabic words lift off page so upper sky is 100% open & heroic!
+      tl.to(["#act5-prompt", "#act5-brand-pill"], { opacity: 0, y: -24, duration: 0.36, ease: "power2.in" }, 28.05);
+      // Rebuilt OpenTurath Reading UI glides up smoothly right after lifted 3D Arabic words hold in mid-air
+      tl.to("#ot-reading-card", { opacity: 1, y: 0, scale: 1, duration: 0.58, ease: "expo.out" }, 29.85);
+      tl.to("#ot-reading-card", { opacity: 0, y: -38, scale: 0.95, duration: 0.38, ease: "power2.in" }, 31.68);
+
+      // ===== ACT 6 (32.05..40.40s): 5 Disciplines Ignite -> 5-Tab Workspace =====
+      tl.to("#act6-plaques", { opacity: 1, duration: 0.22 }, 32.05);
+      const discTimes = [32.12, 32.88, 33.55, 34.35, 35.55];
+      discTimes.forEach((dt, idx) => {
+        tl.to(`#disc-${idx}`, { opacity: 1, y: 0, scale: 1, duration: 0.40, ease: "expo.out" }, dt);
+      });
+      // Completely finish hiding plaques BEFORE 5-Tab Workspace appears (zero content overlap!)
+      tl.to("#act6-plaques", { opacity: 0, y: -34, duration: 0.34, ease: "power2.in" }, 36.70);
+
+      // 5-Tab Workspace Showcase on "Bisa bandingkan sampai lima kitab sekaligus."
+      tl.to("#act6-tabs-wrap", { opacity: 1, y: 0, scale: 1, duration: 0.54, ease: "expo.out" }, 37.14);
+      tl.to("#act6-tabs-wrap", { opacity: 0, y: -26, scale: 0.97, duration: 0.38, ease: "power2.in" }, 40.08);
+
+      // ===== ACTS 7 & 8 (40.40..49.00s): Archival Paper Monograph Finale =====
+      tl.to("#monograph", { opacity: 1, duration: 0.60, ease: "power2.inOut" }, 40.35);
+      // 4 authentic SVG logo parts assemble cleanly
+      tl.to("#lp-left", { opacity: 1, x: 0, duration: 0.65, ease: "expo.out" }, 40.65);
+      tl.to("#lp-right", { opacity: 1, x: 0, duration: 0.65, ease: "expo.out" }, 40.65);
+      tl.to("#lp-dome", { opacity: 1, scale: 1, duration: 0.65, ease: "expo.out" }, 40.78);
+      tl.to("#lp-arch", { opacity: 1, y: 0, duration: 0.70, ease: "expo.out" }, 40.88);
+      tl.to("#mono-brand", { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" }, 41.05);
+      tl.to("#mono-rule", { scaleX: 1, duration: 0.55, ease: "power2.out" }, 41.20);
+      // Official 2-line tagline locked to L7 ("Menjaga warisan, / membuka cakrawala.")
+      tl.to("#tg-1", { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.48, ease: "power3.out" }, 40.92);
+      tl.to("#tg-2", { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.52, ease: "power3.out" }, 41.92);
+      // Clean CTA locked to L8 ("Unduh sekarang di openturath dot i d.")
+      tl.to("#mono-cta", { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: "expo.out" }, 43.65);
+      tl.to("#mono-platforms", { opacity: 1, y: 0, duration: 0.48, ease: "power2.out" }, 44.30);
+      tl.to("#mono-origin", { opacity: 1, y: 0, duration: 0.55, ease: "power2.out" }, 44.75);
+
+      // Pad timeline cleanly to exact 49.00s
+      tl.to({}, { duration: 49.0 }, 0);
       window.__timelines["main"] = tl;
       tl.seek(0);
+
+      // Deterministic typing & discipline lighting helper driven by hf-seek
+      const FULL_PROMPT = "Hukum menyentuh kulit wanita non-mahram dalam mazhab Syafi'i?";
+      const promptEl = document.getElementById("prompt-typed");
+      const discEls = [0, 1, 2, 3, 4].map((i) => document.getElementById(`disc-${i}`));
+      const wsTabs = Array.from(document.querySelectorAll(".ws-tab"));
+      window.__syncDom = function (t) {
+        // Type prompt smoothly between 24.80s and 26.55s
+        const pProg = Math.min(1, Math.max(0, (t - 24.80) / 1.75));
+        const nChars = Math.floor(pProg * FULL_PROMPT.length);
+        promptEl.textContent = FULL_PROMPT.slice(0, nChars);
+        // Highlight lit discipline plaques progressively
+        const litTimes = [32.12, 32.88, 33.55, 34.35, 35.65];
+        discEls.forEach((el, idx) => {
+          if (t >= litTimes[idx]) el.classList.add("lit");
+          else el.classList.remove("lit");
+        });
+        // Gently cycle active tab highlight in 5-Tab Workspace (37.2..40.1s)
+        if (t >= 37.1 && t <= 40.5) {
+          const activeIdx = Math.min(4, Math.floor(Math.max(0, t - 37.35) / 0.52));
+          wsTabs.forEach((tab, idx) => tab.classList.toggle("active", idx === activeIdx));
+        }
+      };
     </script>
 
     <script type="module">
       import * as THREE from "three";
       import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
-      // ---------- helpers ----------
+      // ---------- deterministic helpers ----------
       const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
       const seg = (t, a, b) => clamp((t - a) / (b - a));
       const lerp = (a, b, k) => a + (b - a) * k;
       const easeIO = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
       const easeOut = (x) => 1 - Math.pow(1 - x, 3);
       const easeOutExpo = (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
-      const rng = (s) => () => ((s = (s + 0x6d2b79f5) | 0), (s = Math.imul(s ^ (s >>> 15), 1 | s)), (s ^= s + Math.imul(s ^ (s >>> 7), 61 | s)), ((s ^ (s >>> 14)) >>> 0) / 4294967296);
+      const rng = (s) => () => (
+        (s = (s + 0x6d2b79f5) | 0),
+        (s = Math.imul(s ^ (s >>> 15), 1 | s)),
+        (s ^= s + Math.imul(s ^ (s >>> 7), 61 | s)),
+        ((s ^ (s >>> 14)) >>> 0) / 4294967296
+      );
       const kfVec = (keys) => (t) => {
         if (t <= keys[0][0]) return keys[0][1].clone();
         for (let i = 1; i < keys.length; i++) {
@@ -109,63 +875,60 @@
 
       await document.fonts.load('36px "OTLotusHusen"');
       await document.fonts.load('700 36px "OTLotusHusen"');
+      await document.fonts.load('400 60px "OTNewsreader"');
+      await document.fonts.load('700 72px "OTOutfit"');
+      await document.fonts.load('400 32px "OTSourceSans"');
+      await document.fonts.load('600 32px "OTSourceSans"');
 
       // ---------- dimensions ----------
       const W = 3.0, H = 4.2, T = 0.34, CW = 900, CH = 1260, PX = W / CW;
       const N_FLIP = 7;
 
-      // ---------- real kitab text corpus (from evidence.json) ----------
+      // Real classical fiqh corpus (Al-Umm / Al-Majmu' / Fath al-Wahhab / Bujairimi)
       const CORPUS = [
         "وَإِذَا أَفْضَى الرَّجُلُ بِيَدِهِ إِلَى امْرَأَتِهِ أَوْ بِبَعْضِ جَسَدِهِ إِلَى بَعْضِ جَسَدِهَا لَا حَائِلَ بَيْنَهُ وَبَيْنَهَا بِشَهْوَةٍ أَوْ بِغَيْرِ شَهْوَةٍ وَجَبَ عَلَيْهِ الْوُضُوءُ وَوَجَبَ عَلَيْهَا",
         "فَإِنْ أَفْضَى بِيَدِهِ إِلَى شَعْرِهَا وَلَمْ يُمَاسَّ لَهَا بَشَرًا فَلَا وُضُوءَ عَلَيْهِ كَانَ ذَلِكَ لِشَهْوَةٍ أَوْ لِغَيْرِ شَهْوَةٍ",
         "وَثَالِثُهَا تَلَاقِي بَشَرَتَيْ ذَكَرٍ وَأُنْثَى وَالْمَعْنَى فِي النَّقْضِ بِهِ أَنَّهُ مَظِنَّةُ التَّلَذُّذِ الْمُثِيرِ لِلشَّهْوَةِ وَسَوَاءٌ فِي ذَلِكَ اللَّامِسُ وَالْمَلْمُوسُ",
         "وَاعْلَمْ أَنَّ اللَّمْسَ نَاقِضٌ بِشُرُوطٍ خَمْسَةٍ أَحَدُهَا أَنْ يَكُونَ بَيْنَ مُخْتَلِفَيْنِ ذُكُورَةً وَأُنُوثَةً ثَانِيهَا أَنْ يَكُونَ بِالْبَشَرَةِ دُونَ الشَّعْرِ وَالسِّنِّ وَالظُّفُرِ",
-        "الثَّالِثُ الْتِقَاءُ بَشَرَتَيِ الرَّجُلِ وَالْمَرْأَةِ إِلَّا مَحْرَمًا فِي الْأَظْهَرِ وَالْمَلْمُوسُ كَلَامِسٍ فِي الْأَظْهَرِ وَلَا تَنْقُضُ صَغِيرَةٌ وَشَعَرٌ وَسِنٌّ وَظُفْرٌ فِي الْأَصَحِّ",
+        "الثَّالِثُ الْتِقَاءُ بَشَرَتَيِ الرَّجُلِ وَالْمَرْأَةِ إِلَّا مَحْرَمًا فِي الْأَظْهَرِ وَالْمَلْمُوسُ كَلَامِسٍ فِي الْأَظْهَرِ وَلَا تَنْقُضُ صَغِيرَةٌ وَشَعَرٌ وَسِنٌّ وَظُفُرٌ فِي الْأَصَحِّ",
       ].join(" ");
       const CORPUS_WORDS = CORPUS.split(/\s+/);
-
-      // Target ibarah (Al-Majmu', an-Nawawi, j.2 p.26)
       const TARGET_WORDS = ["إِذَا", "الْتَقَتْ", "بَشَرَتَا", "رَجُلٍ", "وَامْرَأَةٍ", "أَجْنَبِيَّةٍ", "انْتَقَضَ"];
       const TARGET_LINE = 6;
       const LINE_Y0 = 250, LINE_STEP = 62, MARGIN = 92;
 
-      // ---------- page textures ----------
       function makePageCanvas({ seed, spineLeft, title, pageNo, target = null, hideTarget = false }) {
         const c = document.createElement("canvas");
         c.width = CW; c.height = CH;
         const g = c.getContext("2d");
         const r = rng(seed);
-        g.fillStyle = "#ebe0c8";
+        g.fillStyle = "#ece1c9";
         g.fillRect(0, 0, CW, CH);
-        for (let i = 0; i < 14000; i++) {
-          const x = r() * CW, y = r() * CH, a = 0.025 + r() * 0.05;
-          g.fillStyle = r() > 0.5 ? `rgba(90,70,40,${a})` : `rgba(255,250,235,${a})`;
+        for (let i = 0; i < 12000; i++) {
+          const x = r() * CW, y = r() * CH, a = 0.024 + r() * 0.048;
+          g.fillStyle = r() > 0.5 ? `rgba(88,68,38,${a})` : `rgba(255,250,235,${a})`;
           g.fillRect(x, y, 1 + r() * 1.6, 1 + r() * 1.6);
         }
-        for (let i = 0; i < 160; i++) {
-          g.strokeStyle = `rgba(120,95,60,${0.03 + r() * 0.04})`;
+        for (let i = 0; i < 140; i++) {
+          g.strokeStyle = `rgba(118,92,58,${0.03 + r() * 0.04})`;
           g.lineWidth = 0.6;
           const x = r() * CW, y = r() * CH;
           g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 40, y + (r() - 0.5) * 12); g.stroke();
         }
-        // gutter shadow on spine side + soft outer edge
-        const gw = 130;
+        const gw = 132;
         const gg = spineLeft ? g.createLinearGradient(0, 0, gw, 0) : g.createLinearGradient(CW, 0, CW - gw, 0);
-        gg.addColorStop(0, "rgba(60,40,18,0.38)"); gg.addColorStop(1, "rgba(60,40,18,0)");
+        gg.addColorStop(0, "rgba(56,38,16,0.40)"); gg.addColorStop(1, "rgba(56,38,16,0)");
         g.fillStyle = gg; g.fillRect(spineLeft ? 0 : CW - gw, 0, gw, CH);
         const eg = spineLeft ? g.createLinearGradient(CW, 0, CW - 40, 0) : g.createLinearGradient(0, 0, 40, 0);
         eg.addColorStop(0, "rgba(90,65,30,0.18)"); eg.addColorStop(1, "rgba(90,65,30,0)");
         g.fillStyle = eg; g.fillRect(spineLeft ? CW - 40 : 0, 0, 40, CH);
 
-        // header
-        g.fillStyle = "#2a1f15";
-        g.direction = "rtl";
-        g.textAlign = "center";
+        g.fillStyle = "#281d13";
+        g.direction = "rtl"; g.textAlign = "center";
         g.font = '700 30px "OTLotusHusen"';
         g.fillText(title, CW / 2, 150);
         g.fillRect(MARGIN, 178, CW - MARGIN * 2, 1.5);
 
-        // body lines
         g.textAlign = "right";
         g.font = '36px "OTLotusHusen"';
         const maxW = CW - MARGIN * 2;
@@ -174,12 +937,8 @@
         for (let li = 0; li < 15; li++) {
           const y = LINE_Y0 + li * LINE_STEP;
           if (target && li === TARGET_LINE) {
-            // highlighted target line, drawn word by word so each word's box is known
             let x = CW - MARGIN;
             const sp = g.measureText(" ").width;
-            if (!hideTarget) {
-              g.fillStyle = "rgba(170,40,30,0.10)";
-            }
             TARGET_WORDS.forEach((w) => {
               const ww = g.measureText(w).width;
               wordBoxes.push({ word: w, cx: x - ww / 2, cy: y - 12, w: ww });
@@ -187,7 +946,7 @@
               x -= ww + sp;
             });
             if (hideTarget) {
-              g.fillStyle = "rgba(160,120,60,0.10)";
+              g.fillStyle = "rgba(180,132,64,0.14)";
               g.fillRect(x + sp, y - 40, CW - MARGIN - x - sp, 52);
             }
             continue;
@@ -202,114 +961,148 @@
           g.fillStyle = "#231a12";
           g.fillText(line, CW - MARGIN, y);
         }
-        g.textAlign = "center";
-        g.font = '28px "OTLotusHusen"';
+        g.textAlign = "center"; g.font = '28px "OTLotusHusen"';
         g.fillText(pageNo, CW / 2, CH - 70);
         return { canvas: c, wordBoxes };
       }
+
       const toTex = (canvas, mirror = false) => {
         const t = new THREE.CanvasTexture(canvas);
         t.colorSpace = THREE.SRGBColorSpace;
-        t.anisotropy = 8;
+        t.anisotropy = 4;
         if (mirror) { t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; t.offset.x = 1; }
         return t;
       };
       const arNum = (n) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
       const TITLE = "المجموع شرح المهذب — الجزء الثاني";
 
-      // ---------- renderer / scene ----------
+      // ---------- renderer & scene ----------
       const canvas = document.getElementById("gl");
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
       renderer.setPixelRatio(1);
       renderer.setSize(1080, 1920, false);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.05;
+      renderer.toneMappingExposure = 1.06;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x0b0908);
-      scene.fog = new THREE.Fog(0x0b0908, 14, 26);
+      scene.background = new THREE.Color(0x090706);
+      scene.fog = new THREE.Fog(0x090706, 15, 36);
       const pmrem = new THREE.PMREMGenerator(renderer);
       scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-      scene.environmentIntensity = 0.28;
+      scene.environmentIntensity = 0.25;
 
-      const camera = new THREE.PerspectiveCamera(46, 1080 / 1920, 0.1, 100);
+      const camera = new THREE.PerspectiveCamera(46, 1080 / 1920, 0.1, 120);
 
-      // lights: warm key, cool rim, low fill
-      const key = new THREE.SpotLight(0xffdcb0, 420, 40, 0.55, 0.65, 1.6);
-      key.position.set(-4.5, 10, 5.5);
+      // Lights: warm hero spot, searching amber spot, cool rim, hemisphere fill
+      const key = new THREE.SpotLight(0xffddb2, 430, 48, 0.56, 0.68, 1.55);
+      key.position.set(-4.2, 10.5, 5.8);
       key.target.position.set(0.6, 0, 0);
       key.castShadow = true;
-      key.shadow.mapSize.set(2048, 2048);
-      key.shadow.bias = -0.0004;
-      key.shadow.radius = 6;
+      key.shadow.mapSize.set(1024, 1024);
+      key.shadow.bias = -0.0005;
+      key.shadow.radius = 4;
       scene.add(key, key.target);
-      const rim = new THREE.DirectionalLight(0x8fa6d8, 0.55);
-      rim.position.set(5, 5, -7);
-      scene.add(rim);
-      scene.add(new THREE.HemisphereLight(0x3a2c20, 0x050403, 0.35));
 
-      // desk
+      const searchSpot = new THREE.SpotLight(0xffc985, 0, 40, 0.34, 0.72, 1.35);
+      searchSpot.position.set(0, 11, 7.5);
+      searchSpot.target.position.set(0, 2.5, -6);
+      scene.add(searchSpot, searchSpot.target);
+
+      const rim = new THREE.DirectionalLight(0x8ea8dc, 0.55);
+      rim.position.set(6, 7, -9);
+      scene.add(rim);
+
+      const hemi = new THREE.HemisphereLight(0x403022, 0x050403, 0.34);
+      scene.add(hemi);
+
+      // Walnut scholar desk
       const deskC = document.createElement("canvas"); deskC.width = 1024; deskC.height = 1024;
-      { const g = deskC.getContext("2d"), r = rng(7);
-        g.fillStyle = "#1a130d"; g.fillRect(0, 0, 1024, 1024);
+      {
+        const g = deskC.getContext("2d"), r = rng(7);
+        g.fillStyle = "#18110c"; g.fillRect(0, 0, 1024, 1024);
         for (let i = 0; i < 520; i++) {
-          g.strokeStyle = `rgba(${60 + r() * 30},${40 + r() * 20},${22 + r() * 12},${0.08 + r() * 0.12})`;
+          g.strokeStyle = `rgba(${58 + r() * 32},${38 + r() * 20},${20 + r() * 12},${0.08 + r() * 0.12})`;
           g.lineWidth = 1 + r() * 3;
           const y = r() * 1024;
           g.beginPath(); g.moveTo(0, y);
           for (let x = 0; x <= 1024; x += 64) g.lineTo(x, y + Math.sin(x * 0.01 + i) * 6 + (r() - 0.5) * 3);
           g.stroke();
-        } }
-      const deskTex = toTex(deskC); deskTex.wrapS = deskTex.wrapT = THREE.RepeatWrapping; deskTex.repeat.set(3, 3);
-      const desk = new THREE.Mesh(new THREE.PlaneGeometry(40, 40),
-        new THREE.MeshStandardMaterial({ map: deskTex, roughness: 0.72, metalness: 0.0 }));
+        }
+      }
+      const deskTex = toTex(deskC); deskTex.wrapS = deskTex.wrapT = THREE.RepeatWrapping; deskTex.repeat.set(4, 4);
+      const desk = new THREE.Mesh(
+        new THREE.PlaneGeometry(70, 70),
+        new THREE.MeshStandardMaterial({ map: deskTex, roughness: 0.74, metalness: 0.0 })
+      );
       desk.rotation.x = -Math.PI / 2; desk.position.y = -0.1; desk.receiveShadow = true;
       scene.add(desk);
 
-      // leather
-      const leatherC = document.createElement("canvas"); leatherC.width = 512; leatherC.height = 512;
-      { const g = leatherC.getContext("2d"), r = rng(11);
-        g.fillStyle = "#3a2416"; g.fillRect(0, 0, 512, 512);
-        for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${r() > 0.5 ? "20,10,5" : "110,70,40"},${0.05 + r() * 0.08})`; g.fillRect(r() * 512, r() * 512, 2, 2); } }
-      const leatherMat = new THREE.MeshStandardMaterial({ map: toTex(leatherC), roughness: 0.55, metalness: 0.02 });
+      // Leather & page-edge materials
+      function makeLeatherMat(hex, seed) {
+        const c = document.createElement("canvas"); c.width = 256; c.height = 256;
+        const g = c.getContext("2d"), r = rng(seed);
+        g.fillStyle = hex; g.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 4000; i++) {
+          g.fillStyle = `rgba(${r() > 0.5 ? "16,8,4" : "130,88,52"},${0.05 + r() * 0.08})`;
+          g.fillRect(r() * 256, r() * 256, 2, 2);
+        }
+        return new THREE.MeshStandardMaterial({ map: toTex(c), roughness: 0.56, metalness: 0.04 });
+      }
+      const leatherMat = makeLeatherMat("#3b2315", 11);
+      const libLeathers = [
+        makeLeatherMat("#3d2316", 21),
+        makeLeatherMat("#2c1d14", 22),
+        makeLeatherMat("#4b211b", 23),
+        makeLeatherMat("#282118", 24),
+        makeLeatherMat("#3a2a1d", 25),
+      ];
+      const goldBandMat = new THREE.MeshStandardMaterial({ color: 0xc9a063, roughness: 0.35, metalness: 0.65 });
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x1e150e, roughness: 0.78, metalness: 0.02 });
+
       const edgeC = document.createElement("canvas"); edgeC.width = 64; edgeC.height = 256;
-      { const g = edgeC.getContext("2d"), r = rng(5);
+      {
+        const g = edgeC.getContext("2d"), r = rng(5);
         g.fillStyle = "#d9ccb0"; g.fillRect(0, 0, 64, 256);
-        for (let y = 0; y < 256; y += 2) { g.fillStyle = `rgba(110,85,50,${0.08 + r() * 0.12})`; g.fillRect(0, y, 64, 1); } }
+        for (let y = 0; y < 256; y += 2) {
+          g.fillStyle = `rgba(110,85,50,${0.08 + r() * 0.12})`; g.fillRect(0, y, 64, 1);
+        }
+      }
       const edgeMat = new THREE.MeshStandardMaterial({ map: toTex(edgeC), roughness: 0.9 });
 
-      // cover title plate (blind-embossed calligraphy, visible when closed)
+      // Embossed cover calligraphy plate
       const titleC = document.createElement("canvas"); titleC.width = 900; titleC.height = 1260;
-      { const g = titleC.getContext("2d");
+      {
+        const g = titleC.getContext("2d");
         g.clearRect(0, 0, 900, 1260);
-        g.strokeStyle = "rgba(200,160,110,0.30)"; g.lineWidth = 6; g.strokeRect(70, 70, 760, 1120);
+        g.strokeStyle = "rgba(216,174,116,0.38)"; g.lineWidth = 6; g.strokeRect(70, 70, 760, 1120);
         g.lineWidth = 2; g.strokeRect(95, 95, 710, 1070);
-        g.fillStyle = "rgba(215,175,125,0.42)"; g.direction = "rtl"; g.textAlign = "center";
-        g.font = '700 150px "OTLotusHusen"'; g.fillText("التراث", 450, 600);
-        g.font = '58px "OTLotusHusen"'; g.fillText("خزائن العلم", 450, 740); }
+        g.fillStyle = "rgba(228,186,128,0.52)"; g.direction = "rtl"; g.textAlign = "center";
+        g.font = '700 156px "OTLotusHusen"'; g.fillText("التراث", 450, 600);
+        g.font = '60px "OTLotusHusen"'; g.fillText("خزائن العلم", 450, 745);
+      }
       const titleTex = toTex(titleC); titleTex.center.set(0.5, 0.5); titleTex.rotation = Math.PI;
 
-      // ---------- book build ----------
+      // ---------- HERO 3D KITAB ----------
       const book = new THREE.Group(); scene.add(book);
-      // right half (static): cover + stack + top page
       const rCover = new THREE.Mesh(new THREE.BoxGeometry(W + 0.12, 0.07, H + 0.2), leatherMat);
       rCover.position.set(W / 2 + 0.04, -0.055, 0); rCover.castShadow = rCover.receiveShadow = true; book.add(rCover);
-      const rStack = new THREE.Mesh(new THREE.BoxGeometry(W, T, H), [edgeMat, edgeMat, edgeMat, edgeMat, edgeMat, edgeMat]);
+      const rStack = new THREE.Mesh(new THREE.BoxGeometry(W, T, H), edgeMat);
       rStack.position.set(W / 2, T / 2 - 0.02, 0); rStack.castShadow = rStack.receiveShadow = true; book.add(rStack);
       const rTopPage = makePageCanvas({ seed: 101, spineLeft: true, title: TITLE, pageNo: arNum(25) });
       const rTop = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ map: toTex(rTopPage.canvas), roughness: 0.92 }));
       rTop.rotation.x = -Math.PI / 2; rTop.position.set(W / 2, T - 0.019, 0); rTop.receiveShadow = true; book.add(rTop);
 
-      // left half (hinged at spine, opens from closed = -PI to open = 0)
       const pivot = new THREE.Group(); pivot.position.set(0, T, 0); book.add(pivot);
       const leftHalf = new THREE.Group(); leftHalf.position.set(0, -T, 0); pivot.add(leftHalf);
       const lCover = new THREE.Mesh(new THREE.BoxGeometry(W + 0.12, 0.07, H + 0.2), leatherMat);
       lCover.position.set(-W / 2 - 0.04, -0.055, 0); lCover.castShadow = lCover.receiveShadow = true; leftHalf.add(lCover);
-      const plate = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.05, H + 0.15),
-        new THREE.MeshStandardMaterial({ map: titleTex, transparent: true, roughness: 0.45, metalness: 0.1 }));
+      const plate = new THREE.Mesh(
+        new THREE.PlaneGeometry(W + 0.05, H + 0.15),
+        new THREE.MeshStandardMaterial({ map: titleTex, transparent: true, roughness: 0.42, metalness: 0.14 })
+      );
       plate.rotation.x = Math.PI / 2; plate.position.set(-W / 2 - 0.04, -0.092, 0); leftHalf.add(plate);
       const lStack = new THREE.Mesh(new THREE.BoxGeometry(W, T, H), edgeMat);
       lStack.position.set(-W / 2, T / 2 - 0.02, 0); lStack.castShadow = lStack.receiveShadow = true; leftHalf.add(lStack);
@@ -317,12 +1110,12 @@
       const lTop = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ map: toTex(lTopPage.canvas), roughness: 0.92 }));
       lTop.rotation.x = -Math.PI / 2; lTop.position.set(-W / 2, T - 0.019, 0); lTop.receiveShadow = true; leftHalf.add(lTop);
 
-      // flipping pages (Arabic kitab: pages travel from LEFT to RIGHT)
-      const S = 48;
-      const flipStart = (k) => 2.95 + k * 0.2 + (k === N_FLIP - 1 ? 0.25 : 0);
-      const flipDur = (k) => (k === N_FLIP - 1 ? 1.15 : 0.72);
+      // 7 Curved Flipping Pages (LEFT -> RIGHT authentic Arabic kitab motion, synced to 26.65..28.55s!)
+      const S = 44;
+      const flipStart = (k) => 26.65 + k * 0.21 + (k === N_FLIP - 1 ? 0.15 : 0);
+      const flipDur = (k) => (k === N_FLIP - 1 ? 0.95 : 0.62);
       const pagesGroup = new THREE.Group(); leftHalf.add(pagesGroup);
-      pagesGroup.position.set(0, T, 0); // spine-relative coordinates, y = 0 at stack top
+      pagesGroup.position.set(0, T, 0);
       const pages = [];
       let targetBoxes = null, targetFrontHidden = null;
       for (let k = 0; k < N_FLIP; k++) {
@@ -351,8 +1144,8 @@
       function layoutPage(p, t) {
         const { k, pos } = p;
         const pr = easeIO(seg(t, flipStart(k), flipStart(k) + flipDur(k)));
-        const theta = Math.PI * (1 - pr); // PI (left) -> 0 (right)
-        const curl = 1.05 * Math.sin(Math.PI * pr);
+        const theta = Math.PI * (1 - pr);
+        const curl = 1.02 * Math.sin(Math.PI * pr);
         const restLeft = 0.0035 * (N_FLIP - k) + 0.001;
         const restRight = 0.0035 * k + 0.002;
         const baseY = lerp(restLeft, restRight, pr);
@@ -374,17 +1167,140 @@
         p.geo.computeBoundingSphere();
       }
 
-      // reading highlight sweep (RTL) over the target line
+      // ---------- SURROUNDING MONUMENTAL 3D KITAB STACKS & 5 SANCTUARY BAYS ----------
+      const libGroup = new THREE.Group();
+      scene.add(libGroup);
+      const rLib = rng(777);
+
+      // Helper to build a single realistic stacked horizontal kitab
+      const stackBookGeo = new THREE.BoxGeometry(1, 1, 1);
+      function addStackedColumn(cx, cz, count, scaleBase = 1.0) {
+        let cy = -0.1;
+        for (let i = 0; i < count; i++) {
+          const bw = (2.1 + rLib() * 0.9) * scaleBase;
+          const bh = (0.34 + rLib() * 0.24) * scaleBase;
+          const bd = (2.8 + rLib() * 1.1) * scaleBase;
+          const mat = libLeathers[Math.floor(rLib() * libLeathers.length)];
+          const m = new THREE.Mesh(stackBookGeo, [edgeMat, mat, mat, mat, edgeMat, edgeMat]);
+          m.scale.set(bw, bh, bd);
+          m.position.set(cx + (rLib() - 0.5) * 0.32, cy + bh / 2, cz + (rLib() - 0.5) * 0.32);
+          m.rotation.y = (rLib() - 0.5) * 0.38;
+          m.castShadow = false; m.receiveShadow = true;
+          libGroup.add(m);
+          cy += bh + 0.006;
+        }
+      }
+
+      // Towering classical stacks flanking the desk & stretching into the background (Act 2 & Act 3!)
+      const stackSpecs = [
+        [-5.2, -2.0, 9, 0.92], [6.4, -1.6, 8, 0.92],
+        [-7.6, -4.8, 14, 1.05], [8.2, -4.4, 13, 1.02],
+        [-4.8, -6.2, 11, 0.95], [5.8, -6.0, 12, 0.98],
+        [-9.2, -8.5, 16, 1.10], [9.8, -8.2, 15, 1.08],
+        [-6.4, -10.8, 15, 1.05], [7.0, -10.5, 16, 1.05],
+        [-3.6, -11.4, 12, 0.95], [3.8, -11.2, 13, 0.96],
+        [-10.4, -1.5, 10, 1.0], [10.6, -1.2, 10, 1.0],
+        [-5.8, 3.2, 6, 0.85], [6.8, 3.0, 7, 0.88],
+      ];
+      stackSpecs.forEach(([cx, cz, cnt, sc]) => addStackedColumn(cx, cz, cnt, sc));
+
+      // 5 Monumental Illuminated Sanctuary Bookshelf Bays (rear arc, Act 6!)
+      const bayLights = [];
+      const bayBars = [];
+      const bayX = [-6.8, -3.4, 0.0, 3.4, 6.8];
+      bayX.forEach((bx, bi) => {
+        const bay = new THREE.Group();
+        bay.position.set(bx, 0, -13.2 + Math.abs(bx) * 0.16);
+        bay.rotation.y = -bx * 0.032;
+        libGroup.add(bay);
+
+        // Tall dark walnut bookcase frame (width 3.0, height 11.5)
+        const backPanel = new THREE.Mesh(new THREE.BoxGeometry(3.0, 11.6, 0.18), woodMat);
+        backPanel.position.set(0, 5.7, -0.55); bay.add(backPanel);
+        [-1.48, 1.48].forEach((sx) => {
+          const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.18, 11.8, 1.15), woodMat);
+          pillar.position.set(sx, 5.8, 0); bay.add(pillar);
+        });
+        for (let sh = 0; sh < 5; sh++) {
+          const sy = 1.2 + sh * 2.1;
+          const plank = new THREE.Mesh(new THREE.BoxGeometry(2.96, 0.14, 1.05), woodMat);
+          plank.position.set(0, sy, 0); bay.add(plank);
+          // Populate shelf with upright leather kitab volumes
+          let vx = -1.22;
+          while (vx < 1.15) {
+            const vw = 0.20 + rLib() * 0.14;
+            const vh = 1.38 + rLib() * 0.36;
+            const vd = 0.72 + rLib() * 0.14;
+            const bMesh = new THREE.Mesh(stackBookGeo, libLeathers[(bi + Math.floor(rLib() * 5)) % 5]);
+            bMesh.scale.set(vw, vh, vd);
+            bMesh.position.set(vx + vw / 2, sy + 0.07 + vh / 2, 0.05);
+            bay.add(bMesh);
+            // Tiny gold spine band
+            const band = new THREE.Mesh(stackBookGeo, goldBandMat);
+            band.scale.set(vw + 0.008, 0.05, 0.03);
+            band.position.set(vx + vw / 2, sy + 0.07 + vh * 0.72, 0.05 + vd / 2);
+            bay.add(band);
+            vx += vw + 0.035;
+          }
+        }
+        // Emissive brass sconce bar at top of bay + warm point light
+        const barMat = new THREE.MeshBasicMaterial({ color: 0xffe0a6, transparent: true, opacity: 0.14 });
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.22, 0.16), barMat);
+        bar.position.set(0, 11.35, 0.46); bay.add(bar);
+        bayBars.push(barMat);
+
+        const pt = new THREE.PointLight(0xffcf88, 0, 28, 1.35);
+        pt.position.set(0, 6.2, 2.8); bay.add(pt);
+        bayLights.push(pt);
+      });
+
+      // ---------- FLOATING WARM GOLDEN DUST MOTES (220 particles, 100% deterministic) ----------
+      const N_DUST = 220;
+      const dustGeo = new THREE.BufferGeometry();
+      const dustBase = new Float32Array(N_DUST * 3);
+      const dustPos = new Float32Array(N_DUST * 3);
+      const dustPhase = new Float32Array(N_DUST);
+      const rDust = rng(2026);
+      for (let i = 0; i < N_DUST; i++) {
+        dustBase[i * 3] = (rDust() - 0.5) * 16;
+        dustBase[i * 3 + 1] = 0.4 + rDust() * 11;
+        dustBase[i * 3 + 2] = -9 + rDust() * 17;
+        dustPhase[i] = rDust() * Math.PI * 2;
+      }
+      dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+      const dotC = document.createElement("canvas"); dotC.width = 64; dotC.height = 64;
+      {
+        const g = dotC.getContext("2d");
+        const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+        gr.addColorStop(0, "rgba(255,228,175,1)");
+        gr.addColorStop(0.45, "rgba(255,205,135,0.45)");
+        gr.addColorStop(1, "rgba(255,190,110,0)");
+        g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+      }
+      const dustMat = new THREE.PointsMaterial({
+        map: toTex(dotC), size: 0.16, transparent: true, opacity: 0.55,
+        blending: THREE.AdditiveBlending, depthWrite: false, color: 0xffdca8,
+      });
+      const dustPoints = new THREE.Points(dustGeo, dustMat);
+      scene.add(dustPoints);
+
+      // ---------- READING HIGHLIGHT SWEEP & LIFTING 3D ARABIC WORDS (Act 5) ----------
       const sweepC = document.createElement("canvas"); sweepC.width = 256; sweepC.height = 64;
-      { const g = sweepC.getContext("2d"); const gr = g.createLinearGradient(0, 0, 256, 0);
-        gr.addColorStop(0, "rgba(255,210,150,0)"); gr.addColorStop(0.5, "rgba(255,215,160,0.9)"); gr.addColorStop(1, "rgba(255,210,150,0)");
-        g.fillStyle = gr; g.fillRect(0, 0, 256, 64); }
-      const sweep = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.24),
-        new THREE.MeshBasicMaterial({ map: toTex(sweepC), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
+      {
+        const g = sweepC.getContext("2d");
+        const gr = g.createLinearGradient(0, 0, 256, 0);
+        gr.addColorStop(0, "rgba(255,210,150,0)");
+        gr.addColorStop(0.5, "rgba(255,220,165,0.95)");
+        gr.addColorStop(1, "rgba(255,210,150,0)");
+        g.fillStyle = gr; g.fillRect(0, 0, 256, 64);
+      }
+      const sweep = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.15, 0.25),
+        new THREE.MeshBasicMaterial({ map: toTex(sweepC), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })
+      );
       sweep.rotation.x = -Math.PI / 2; book.add(sweep);
 
-      // ---------- lifting words ----------
-      const LIFT_T0 = 5.15;
+      const LIFT_T0 = 28.28;
       const pageToWorld = (cx, cy, yOff) => new THREE.Vector3(cx * PX, yOff, -H / 2 + (cy / CH) * H);
       const words = targetBoxes.map((b, i) => {
         const scale = 4, pad = 24;
@@ -402,74 +1318,146 @@
         book.add(mesh);
         return { mesh, mat, b, i, wW };
       });
-      // final line layout (RTL, first word on the right), facing camera above the book
-      const LINE_C = new THREE.Vector3(0.7, 2.55, 1.15);
+      const LINE_C = new THREE.Vector3(0.68, 3.85, 0.20);
       const rawW = words.reduce((s, w) => s + w.wW, 0) + 0.11 * (words.length - 1);
-      const FS = 3.05 / rawW;
+      const FS = 2.68 / rawW;
       const gapW = 0.11 * FS;
       const totalW = words.reduce((s, w) => s + w.wW * FS, 0) + gapW * (words.length - 1);
-      { let x = LINE_C.x + totalW / 2;
-        words.forEach((w) => { const ww = w.wW * FS; w.target = new THREE.Vector3(x - ww / 2, LINE_C.y, LINE_C.z); x -= ww + gapW; }); }
-      const INK = new THREE.Color(0x1c140d), IVORY = new THREE.Color(0xf6ecd6);
+      {
+        let x = LINE_C.x + totalW / 2;
+        words.forEach((w) => {
+          const ww = w.wW * FS;
+          w.target = new THREE.Vector3(x - ww / 2, LINE_C.y, LINE_C.z);
+          x -= ww + gapW;
+        });
+      }
+      const INK = new THREE.Color(0x1c140d), IVORY = new THREE.Color(0xf8eed9);
       const qFlat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
       const tmpObj = new THREE.Object3D();
 
-      // ---------- camera path ----------
+      // ---------- CONTINUOUS 3D CAMERA CHOREOGRAPHY (0.00s -> 41.20s) ----------
       const V = (x, y, z) => new THREE.Vector3(x, y, z);
       const camPos = kfVec([
-        [0.0, V(2.1, 9.6, 8.4)], [1.55, V(1.75, 9.0, 7.6)],
-        [2.9, V(0.2, 11.2, 8.9)], [4.4, V(0.15, 10.1, 7.9)],
-        [5.6, V(1.0, 7.3, 6.4)], [7.5, V(0.65, 5.9, 8.6)],
+        // Act 1: Intimate warm push-in across closed embossed leather kitab
+        [0.00, V(2.6, 8.4, 7.6)],
+        [5.80, V(1.6, 6.2, 6.0)],
+        // Act 2: Sweeping crane pullback revealing towering 3D classical kitab stacks
+        [8.40, V(2.4, 11.4, 12.6)],
+        [12.20, V(-1.2, 13.4, 16.4)],
+        // Act 3: Gliding down through dim aisle of closed stacks searching for the right book
+        [14.20, V(-2.2, 6.8, 10.6)],
+        [17.90, V(2.6, 6.2, 10.2)],
+        // Act 4: Dark desk stillness behind crimson hallucination card
+        [19.20, V(0.6, 5.2, 9.2)],
+        [23.80, V(0.4, 4.9, 8.8)],
+        // Act 5: Dive back onto hero kitab -> open -> 7 pages flip -> Arabic words lift to camera!
+        [24.50, V(1.9, 8.8, 7.9)],
+        [26.40, V(0.2, 11.0, 8.9)],
+        [28.10, V(0.25, 9.6, 7.5)],
+        [29.40, V(0.85, 6.7, 6.8)],
+        [31.50, V(0.65, 6.1, 8.6)],
+        // Act 6: Pull back smoothly into grand illuminated 5-bay sanctuary of bookshelves
+        [33.00, V(0.0, 8.2, 14.5)],
+        [36.80, V(0.0, 9.6, 17.8)],
+        [40.60, V(0.0, 8.8, 14.8)],
       ]);
       const camLook = kfVec([
-        [0.0, V(1.5, 0.2, 0.1)], [1.55, V(1.5, 0.2, 0.0)],
-        [2.9, V(0.0, 0.0, 0.3)], [4.4, V(0.1, 0.0, 0.1)],
-        [5.6, V(1.0, 0.6, -0.1)], [7.5, V(0.7, 2.2, 0.4)],
+        [0.00, V(1.5, 0.2, 0.1)],
+        [5.80, V(1.4, 0.2, -0.1)],
+        [8.40, V(0.2, 2.2, -4.0)],
+        [12.20, V(0.0, 3.6, -6.5)],
+        [14.20, V(-2.8, 3.0, -5.5)],
+        [17.90, V(2.8, 2.8, -5.5)],
+        [19.20, V(0.5, 1.4, -2.5)],
+        [23.80, V(0.5, 1.4, -2.5)],
+        [24.50, V(1.3, 0.2, 0.0)],
+        [26.40, V(0.0, 0.0, 0.2)],
+        [28.10, V(0.15, 0.0, 0.1)],
+        [29.40, V(0.70, 2.10, 0.05)],
+        [31.50, V(0.65, 2.35, 0.25)],
+        [33.00, V(0.0, 5.2, -12.5)],
+        [36.80, V(0.0, 5.8, -13.0)],
+        [40.60, V(0.0, 5.4, -12.5)],
       ]);
 
-      // ---------- render(t) — pure function of time ----------
+      // ---------- PURE RENDER FUNCTION render(t) ----------
+      const BAY_IGNITE = [32.12, 32.88, 33.55, 34.35, 35.65];
+
       function render(t) {
-        // book opens: hinge from -PI (closed, lying over right half) to 0
-        const op = easeIO(seg(t, 1.5, 2.85));
+        if (window.__syncDom) window.__syncDom(t);
+        // Once archival paper monograph completely covers frame, skip unnecessary WebGL pass
+        if (t > 41.25) return;
+
+        // 1. Hero kitab opens smoothly at 25.60..26.75s (stays closed during Acts 1-4!)
+        const op = easeIO(seg(t, 25.60, 26.75));
         pivot.rotation.z = -Math.PI * (1 - op);
-        // slight lift of the cover so it reads as weight, not a hinge
         plate.visible = op < 0.55;
 
+        // 2. Curved Arabic pages flip left-to-right during 26.65..28.55s
         pages.forEach((p) => layoutPage(p, t));
         const last = pages[N_FLIP - 1];
         const wantMap = t >= LIFT_T0 ? targetFrontHidden : last.fTex;
         if (last.fMat.map !== wantMap) { last.fMat.map = wantMap; last.fMat.needsUpdate = true; }
 
-        // highlight sweep across the target line, right to left
-        const sw = seg(t, 4.5, 5.25);
+        // 3. RTL golden highlight sweep over target line (27.95..28.62s)
+        const sw = seg(t, 27.95, 28.62);
         const lineCY = LINE_Y0 + TARGET_LINE * LINE_STEP - 12;
         const sweepX0 = (CW - MARGIN) * PX, sweepX1 = (CW - MARGIN - 620) * PX;
         sweep.position.copy(pageToWorld(0, lineCY, T + 0.03));
         sweep.position.x = lerp(sweepX0, sweepX1, easeIO(sw));
-        sweep.material.opacity = Math.sin(Math.PI * sw) * 0.75;
+        sweep.material.opacity = Math.sin(Math.PI * sw) * 0.86;
 
-        // words rise from the page and assemble facing the camera
+        // 4. 3D Arabic words lift off parchment, assemble crystal-clear in mid-air (29.25..29.95s), then dissolve into UI card!
         const cp = camPos(t), cl = camLook(t);
+        const wordsFadeOut = 1 - easeIO(seg(t, 29.88, 30.28));
         words.forEach((w) => {
-          const st = LIFT_T0 + w.i * 0.09;
-          const e = seg(t, st, st + 1.45);
+          const st = LIFT_T0 + w.i * 0.065;
+          const e = seg(t, st, st + 0.88);
           const ee = easeIO(e);
           const start = pageToWorld(w.b.cx, w.b.cy, T + 0.03);
           const p = start.clone().lerp(w.target, ee);
-          p.y += Math.sin(Math.PI * e) * 0.9;
-          p.x += Math.sin(Math.PI * e) * (w.i % 2 ? 0.18 : -0.18);
+          p.y += Math.sin(Math.PI * e) * 0.85;
+          p.x += Math.sin(Math.PI * e) * (w.i % 2 ? 0.15 : -0.15);
           w.mesh.position.copy(p);
           tmpObj.position.copy(w.target); tmpObj.lookAt(V(cp.x, cp.y, cp.z + 2.2));
-          w.mesh.quaternion.copy(qFlat).slerp(tmpObj.quaternion, easeIO(seg(t, st + 0.1, st + 1.2)));
-          w.mesh.scale.setScalar(lerp(1, FS, easeOutExpo(seg(t, st + 0.2, st + 1.45))));
-          w.mat.color.copy(INK).lerp(IVORY, easeOut(seg(t, st + 0.15, st + 0.85)));
-          w.mat.opacity = t >= LIFT_T0 ? 1 : 0;
+          w.mesh.quaternion.copy(qFlat).slerp(tmpObj.quaternion, easeIO(seg(t, st + 0.06, st + 0.78)));
+          w.mesh.scale.setScalar(lerp(1, FS, easeOutExpo(seg(t, st + 0.12, st + 0.88))));
+          w.mat.color.copy(INK).lerp(IVORY, easeOut(seg(t, st + 0.08, st + 0.58)));
+          w.mat.opacity = t >= LIFT_T0 && t < 30.35 ? wordsFadeOut : 0;
         });
+
+        // 5. Dynamic lighting choreography across Acts 1-6
+        const dimAct3 = seg(t, 12.2, 13.4) * (1 - seg(t, 24.0, 24.5));
+        const dimAct4 = seg(t, 18.2, 19.2) * (1 - seg(t, 24.1, 24.5));
+        const bloomAct5 = seg(t, 24.25, 25.0) * (1 - seg(t, 32.0, 33.2));
+        key.intensity = 430 * (1 - 0.52 * dimAct3 - 0.38 * dimAct4) + 230 * bloomAct5;
+        hemi.intensity = 0.34 * (1 - 0.58 * dimAct4) + 0.22 * seg(t, 32.0, 34.0);
+
+        // Searching spotlight sweeps across closed stacks in Act 3 (12.4..18.2s)
+        const srchOn = Math.sin(Math.PI * seg(t, 12.3, 18.3));
+        searchSpot.intensity = 340 * srchOn;
+        searchSpot.target.position.set(Math.sin(t * 1.45) * 6.8, 3.2 + Math.cos(t * 0.9) * 1.4, -7.5);
+
+        // 5 Sanctuary shelf bays ignite brightly sequentially in Act 6!
+        BAY_IGNITE.forEach((bt, bi) => {
+          const lit = easeOut(seg(t, bt, bt + 0.58));
+          bayLights[bi].intensity = 390 * lit;
+          bayBars[bi].opacity = 0.10 + 0.90 * lit;
+        });
+
+        // 6. Floating warm dust motes (pure deterministic function of t)
+        const dp = dustGeo.attributes.position.array;
+        for (let i = 0; i < N_DUST; i++) {
+          const ph = dustPhase[i];
+          dp[i * 3] = dustBase[i * 3] + Math.sin(t * 0.32 + ph) * 0.45;
+          dp[i * 3 + 1] = ((dustBase[i * 3 + 1] + t * 0.12) % 11.2) + 0.3;
+          dp[i * 3 + 2] = dustBase[i * 3 + 2] + Math.cos(t * 0.28 + ph * 1.3) * 0.40;
+        }
+        dustGeo.attributes.position.needsUpdate = true;
+        dustMat.opacity = 0.52 * (1 - 0.72 * dimAct4);
 
         camera.position.copy(cp);
         camera.lookAt(cl);
-        // key light breathes slightly brighter as the page is found
-        key.intensity = 420 + 180 * easeIO(seg(t, 4.4, 5.4));
         renderer.render(scene, camera);
       }
 

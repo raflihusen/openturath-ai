@@ -1,0 +1,47 @@
+{
+  "duration": 49.0,
+  "fps": 60,
+  "sample_rate": 48000,
+  "vo": {
+    "L1": {
+      "start": 0.45,
+      "duration": 5.133,
+      "end": 5.583
+    },
+    "L2": {
+      "start": 6.05,
+      "duration": 5.902,
+      "end": 11.952
+    },
+    "L3": {
+      "start": 12.4,
+      "duration": 5.44,
+      "end": 17.84
+    },
+    "L4": {
+      "start": 18.3,
+      "duration": 5.342,
+      "end": 23.642
+    },
+    "L5": {
+      "start": 24.25,
+      "duration": 7.16,
+      "end": 31.41
+    },
+    "L6": {
+      "start": 32.05,
+      "duration": 7.749,
+      "end": 39.799
+    },
+    "L7": {
+      "start": 40.6,
+      "duration": 2.395,
+      "end": 42.995
+    },
+    "L8": {
+      "start": 43.65,
+      "duration": 2.394,
+      "end": 46.044
+    }
+  }
+}
