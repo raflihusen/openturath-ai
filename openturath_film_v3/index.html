@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./lib/three/three.module.min.js",
+          "three/addons/": "./lib/three/addons/"
+        }
+      }
+    </script>
+    <style>
+      @font-face {
+        font-family: "OTLotusHusen";
+        src: url("assets/fonts/LotusHusenApp-Regular.ttf") format("truetype");
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: "OTLotusHusen";
+        src: url("assets/fonts/LotusHusenApp-Bold.ttf") format("truetype");
+        font-weight: 700;
+      }
+      @font-face {
+        font-family: "OTNewsreader";
+        src: url("assets/fonts/NativeNewsreader-400.ttf") format("truetype");
+        font-weight: 400;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0b0908; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #0b0908; }
+      #gl { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+      #vignette {
+        position: absolute; inset: 0; pointer-events: none;
+        background: radial-gradient(ellipse 80% 62% at 50% 52%, rgba(0,0,0,0) 40%, rgba(0,0,0,0.55) 100%);
+      }
+      .cap {
+        position: absolute; left: 110px; right: 110px; top: 330px;
+        text-align: center; font-family: "OTNewsreader", serif; font-size: 62px;
+        line-height: 1.22; letter-spacing: -0.01em; color: #f3ead8;
+        text-shadow: 0 6px 30px rgba(0,0,0,0.9);
+      }
+      .cap .w { display: inline-block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="7.5" data-width="1080" data-height="1920">
+      <canvas id="gl" width="1080" height="1920"></canvas>
+      <div id="vignette"></div>
+
+      <div id="cap1" class="cap clip" data-start="0.2" data-duration="3.3" data-track-index="1">
+        <span class="w">Selama</span> <span class="w">14</span> <span class="w">abad,</span>
+        <span class="w">para</span> <span class="w">ulama</span> <span class="w">menulis</span> <span class="w">jawaban.</span>
+      </div>
+      <div id="cap2" class="cap clip" data-start="4.55" data-duration="2.95" data-track-index="1">
+        <span class="w">Sekarang,</span> <span class="w">cukup</span> <span class="w">tanya.</span>
+      </div>
+
+      <audio id="vo1" class="clip" src="assets/audio/vo_l1.wav" data-start="0.25" data-duration="3.3" data-track-index="2" data-volume="1"></audio>
+      <audio id="vo4" class="clip" src="assets/audio/vo_l4.wav" data-start="4.6" data-duration="1.8" data-track-index="2" data-volume="1"></audio>
+      <audio id="bgm" class="clip" src="assets/audio/bed_test.wav" data-start="0" data-duration="7.5" data-track-index="3" data-volume="0.32"></audio>
+    </div>
+
+    <script>
+      window.__hf = window.__hf || {};
+      window.__hf.buildReady = window.__hf.buildReady || {};
+      window.__hf.buildReady.book3d = new Promise((res) => { window.__resolveBook3d = res; });
+
+      // Captions: word-by-word blur reveal, then hold dead still, then blur out
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      const reveal = (sel, at, outAt) => {
+        const words = document.querySelectorAll(sel + " .w");
+        words.forEach((w, i) => {
+          tl.fromTo(w, { opacity: 0, filter: "blur(10px)", y: 10 },
+            { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.32, ease: "power3.out" }, at + i * 0.085);
+        });
+        tl.to(words, { opacity: 0, filter: "blur(8px)", duration: 0.22, ease: "power2.in", stagger: 0.03 }, outAt);
+      };
+      reveal("#cap1", 0.25, 3.1);
+      reveal("#cap2", 4.62, 7.6);
+      tl.to({}, { duration: 7.5 }, 0);
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+
+    <script type="module">
+      import * as THREE from "three";
+      import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+      // ---------- helpers ----------
+      const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+      const seg = (t, a, b) => clamp((t - a) / (b - a));
+      const lerp = (a, b, k) => a + (b - a) * k;
+      const easeIO = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+      const easeOut = (x) => 1 - Math.pow(1 - x, 3);
+      const easeOutExpo = (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
+      const rng = (s) => () => ((s = (s + 0x6d2b79f5) | 0), (s = Math.imul(s ^ (s >>> 15), 1 | s)), (s ^= s + Math.imul(s ^ (s >>> 7), 61 | s)), ((s ^ (s >>> 14)) >>> 0) / 4294967296);
+      const kfVec = (keys) => (t) => {
+        if (t <= keys[0][0]) return keys[0][1].clone();
+        for (let i = 1; i < keys.length; i++) {
+          const [a, va] = keys[i - 1], [b, vb] = keys[i];
+          if (t <= b) return va.clone().lerp(vb, easeIO((t - a) / (b - a)));
+        }
+        return keys[keys.length - 1][1].clone();
+      };
+
+      await document.fonts.load('36px "OTLotusHusen"');
+      await document.fonts.load('700 36px "OTLotusHusen"');
+
+      // ---------- dimensions ----------
+      const W = 3.0, H = 4.2, T = 0.34, CW = 900, CH = 1260, PX = W / CW;
+      const N_FLIP = 7;
+
+      // ---------- real kitab text corpus (from evidence.json) ----------
+      const CORPUS = [
+        "وَإِذَا أَفْضَى الرَّجُلُ بِيَدِهِ إِلَى امْرَأَتِهِ أَوْ بِبَعْضِ جَسَدِهِ إِلَى بَعْضِ جَسَدِهَا لَا حَائِلَ بَيْنَهُ وَبَيْنَهَا بِشَهْوَةٍ أَوْ بِغَيْرِ شَهْوَةٍ وَجَبَ عَلَيْهِ الْوُضُوءُ وَوَجَبَ عَلَيْهَا",
+        "فَإِنْ أَفْضَى بِيَدِهِ إِلَى شَعْرِهَا وَلَمْ يُمَاسَّ لَهَا بَشَرًا فَلَا وُضُوءَ عَلَيْهِ كَانَ ذَلِكَ لِشَهْوَةٍ أَوْ لِغَيْرِ شَهْوَةٍ",
+        "وَثَالِثُهَا تَلَاقِي بَشَرَتَيْ ذَكَرٍ وَأُنْثَى وَالْمَعْنَى فِي النَّقْضِ بِهِ أَنَّهُ مَظِنَّةُ التَّلَذُّذِ الْمُثِيرِ لِلشَّهْوَةِ وَسَوَاءٌ فِي ذَلِكَ اللَّامِسُ وَالْمَلْمُوسُ",
+        "وَاعْلَمْ أَنَّ اللَّمْسَ نَاقِضٌ بِشُرُوطٍ خَمْسَةٍ أَحَدُهَا أَنْ يَكُونَ بَيْنَ مُخْتَلِفَيْنِ ذُكُورَةً وَأُنُوثَةً ثَانِيهَا أَنْ يَكُونَ بِالْبَشَرَةِ دُونَ الشَّعْرِ وَالسِّنِّ وَالظُّفُرِ",
+        "الثَّالِثُ الْتِقَاءُ بَشَرَتَيِ الرَّجُلِ وَالْمَرْأَةِ إِلَّا مَحْرَمًا فِي الْأَظْهَرِ وَالْمَلْمُوسُ كَلَامِسٍ فِي الْأَظْهَرِ وَلَا تَنْقُضُ صَغِيرَةٌ وَشَعَرٌ وَسِنٌّ وَظُفْرٌ فِي الْأَصَحِّ",
+      ].join(" ");
+      const CORPUS_WORDS = CORPUS.split(/\s+/);
+
+      // Target ibarah (Al-Majmu', an-Nawawi, j.2 p.26)
+      const TARGET_WORDS = ["إِذَا", "الْتَقَتْ", "بَشَرَتَا", "رَجُلٍ", "وَامْرَأَةٍ", "أَجْنَبِيَّةٍ", "انْتَقَضَ"];
+      const TARGET_LINE = 6;
+      const LINE_Y0 = 250, LINE_STEP = 62, MARGIN = 92;
+
+      // ---------- page textures ----------
+      function makePageCanvas({ seed, spineLeft, title, pageNo, target = null, hideTarget = false }) {
+        const c = document.createElement("canvas");
+        c.width = CW; c.height = CH;
+        const g = c.getContext("2d");
+        const r = rng(seed);
+        g.fillStyle = "#ebe0c8";
+        g.fillRect(0, 0, CW, CH);
+        for (let i = 0; i < 14000; i++) {
+          const x = r() * CW, y = r() * CH, a = 0.025 + r() * 0.05;
+          g.fillStyle = r() > 0.5 ? `rgba(90,70,40,${a})` : `rgba(255,250,235,${a})`;
+          g.fillRect(x, y, 1 + r() * 1.6, 1 + r() * 1.6);
+        }
+        for (let i = 0; i < 160; i++) {
+          g.strokeStyle = `rgba(120,95,60,${0.03 + r() * 0.04})`;
+          g.lineWidth = 0.6;
+          const x = r() * CW, y = r() * CH;
+          g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 40, y + (r() - 0.5) * 12); g.stroke();
+        }
+        // gutter shadow on spine side + soft outer edge
+        const gw = 130;
+        const gg = spineLeft ? g.createLinearGradient(0, 0, gw, 0) : g.createLinearGradient(CW, 0, CW - gw, 0);
+        gg.addColorStop(0, "rgba(60,40,18,0.38)"); gg.addColorStop(1, "rgba(60,40,18,0)");
+        g.fillStyle = gg; g.fillRect(spineLeft ? 0 : CW - gw, 0, gw, CH);
+        const eg = spineLeft ? g.createLinearGradient(CW, 0, CW - 40, 0) : g.createLinearGradient(0, 0, 40, 0);
+        eg.addColorStop(0, "rgba(90,65,30,0.18)"); eg.addColorStop(1, "rgba(90,65,30,0)");
+        g.fillStyle = eg; g.fillRect(spineLeft ? CW - 40 : 0, 0, 40, CH);
+
+        // header
+        g.fillStyle = "#2a1f15";
+        g.direction = "rtl";
+        g.textAlign = "center";
+        g.font = '700 30px "OTLotusHusen"';
+        g.fillText(title, CW / 2, 150);
+        g.fillRect(MARGIN, 178, CW - MARGIN * 2, 1.5);
+
+        // body lines
+        g.textAlign = "right";
+        g.font = '36px "OTLotusHusen"';
+        const maxW = CW - MARGIN * 2;
+        let wi = Math.floor(r() * 40);
+        const wordBoxes = [];
+        for (let li = 0; li < 15; li++) {
+          const y = LINE_Y0 + li * LINE_STEP;
+          if (target && li === TARGET_LINE) {
+            // highlighted target line, drawn word by word so each word's box is known
+            let x = CW - MARGIN;
+            const sp = g.measureText(" ").width;
+            if (!hideTarget) {
+              g.fillStyle = "rgba(170,40,30,0.10)";
+            }
+            TARGET_WORDS.forEach((w) => {
+              const ww = g.measureText(w).width;
+              wordBoxes.push({ word: w, cx: x - ww / 2, cy: y - 12, w: ww });
+              if (!hideTarget) { g.fillStyle = "#1c140d"; g.fillText(w, x, y); }
+              x -= ww + sp;
+            });
+            if (hideTarget) {
+              g.fillStyle = "rgba(160,120,60,0.10)";
+              g.fillRect(x + sp, y - 40, CW - MARGIN - x - sp, 52);
+            }
+            continue;
+          }
+          let line = "";
+          while (true) {
+            const w = CORPUS_WORDS[wi % CORPUS_WORDS.length];
+            const test = line ? line + " " + w : w;
+            if (g.measureText(test).width > maxW) break;
+            line = test; wi++;
+          }
+          g.fillStyle = "#231a12";
+          g.fillText(line, CW - MARGIN, y);
+        }
+        g.textAlign = "center";
+        g.font = '28px "OTLotusHusen"';
+        g.fillText(pageNo, CW / 2, CH - 70);
+        return { canvas: c, wordBoxes };
+      }
+      const toTex = (canvas, mirror = false) => {
+        const t = new THREE.CanvasTexture(canvas);
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 8;
+        if (mirror) { t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; t.offset.x = 1; }
+        return t;
+      };
+      const arNum = (n) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
+      const TITLE = "المجموع شرح المهذب — الجزء الثاني";
+
+      // ---------- renderer / scene ----------
+      const canvas = document.getElementById("gl");
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(1);
+      renderer.setSize(1080, 1920, false);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0b0908);
+      scene.fog = new THREE.Fog(0x0b0908, 14, 26);
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      scene.environmentIntensity = 0.28;
+
+      const camera = new THREE.PerspectiveCamera(46, 1080 / 1920, 0.1, 100);
+
+      // lights: warm key, cool rim, low fill
+      const key = new THREE.SpotLight(0xffdcb0, 420, 40, 0.55, 0.65, 1.6);
+      key.position.set(-4.5, 10, 5.5);
+      key.target.position.set(0.6, 0, 0);
+      key.castShadow = true;
+      key.shadow.mapSize.set(2048, 2048);
+      key.shadow.bias = -0.0004;
+      key.shadow.radius = 6;
+      scene.add(key, key.target);
+      const rim = new THREE.DirectionalLight(0x8fa6d8, 0.55);
+      rim.position.set(5, 5, -7);
+      scene.add(rim);
+      scene.add(new THREE.HemisphereLight(0x3a2c20, 0x050403, 0.35));
+
+      // desk
+      const deskC = document.createElement("canvas"); deskC.width = 1024; deskC.height = 1024;
+      { const g = deskC.getContext("2d"), r = rng(7);
+        g.fillStyle = "#1a130d"; g.fillRect(0, 0, 1024, 1024);
+        for (let i = 0; i < 520; i++) {
+          g.strokeStyle = `rgba(${60 + r() * 30},${40 + r() * 20},${22 + r() * 12},${0.08 + r() * 0.12})`;
+          g.lineWidth = 1 + r() * 3;
+          const y = r() * 1024;
+          g.beginPath(); g.moveTo(0, y);
+          for (let x = 0; x <= 1024; x += 64) g.lineTo(x, y + Math.sin(x * 0.01 + i) * 6 + (r() - 0.5) * 3);
+          g.stroke();
+        } }
+      const deskTex = toTex(deskC); deskTex.wrapS = deskTex.wrapT = THREE.RepeatWrapping; deskTex.repeat.set(3, 3);
+      const desk = new THREE.Mesh(new THREE.PlaneGeometry(40, 40),
+        new THREE.MeshStandardMaterial({ map: deskTex, roughness: 0.72, metalness: 0.0 }));
+      desk.rotation.x = -Math.PI / 2; desk.position.y = -0.1; desk.receiveShadow = true;
+      scene.add(desk);
+
+      // leather
+      const leatherC = document.createElement("canvas"); leatherC.width = 512; leatherC.height = 512;
+      { const g = leatherC.getContext("2d"), r = rng(11);
+        g.fillStyle = "#3a2416"; g.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${r() > 0.5 ? "20,10,5" : "110,70,40"},${0.05 + r() * 0.08})`; g.fillRect(r() * 512, r() * 512, 2, 2); } }
+      const leatherMat = new THREE.MeshStandardMaterial({ map: toTex(leatherC), roughness: 0.55, metalness: 0.02 });
+      const edgeC = document.createElement("canvas"); edgeC.width = 64; edgeC.height = 256;
+      { const g = edgeC.getContext("2d"), r = rng(5);
+        g.fillStyle = "#d9ccb0"; g.fillRect(0, 0, 64, 256);
+        for (let y = 0; y < 256; y += 2) { g.fillStyle = `rgba(110,85,50,${0.08 + r() * 0.12})`; g.fillRect(0, y, 64, 1); } }
+      const edgeMat = new THREE.MeshStandardMaterial({ map: toTex(edgeC), roughness: 0.9 });
+
+      // cover title plate (blind-embossed calligraphy, visible when closed)
+      const titleC = document.createElement("canvas"); titleC.width = 900; titleC.height = 1260;
+      { const g = titleC.getContext("2d");
+        g.clearRect(0, 0, 900, 1260);
+        g.strokeStyle = "rgba(200,160,110,0.30)"; g.lineWidth = 6; g.strokeRect(70, 70, 760, 1120);
+        g.lineWidth = 2; g.strokeRect(95, 95, 710, 1070);
+        g.fillStyle = "rgba(215,175,125,0.42)"; g.direction = "rtl"; g.textAlign = "center";
+        g.font = '700 150px "OTLotusHusen"'; g.fillText("التراث", 450, 600);
+        g.font = '58px "OTLotusHusen"'; g.fillText("خزائن العلم", 450, 740); }
+      const titleTex = toTex(titleC); titleTex.center.set(0.5, 0.5); titleTex.rotation = Math.PI;
+
+      // ---------- book build ----------
+      const book = new THREE.Group(); scene.add(book);
+      // right half (static): cover + stack + top page
+      const rCover = new THREE.Mesh(new THREE.BoxGeometry(W + 0.12, 0.07, H + 0.2), leatherMat);
+      rCover.position.set(W / 2 + 0.04, -0.055, 0); rCover.castShadow = rCover.receiveShadow = true; book.add(rCover);
+      const rStack = new THREE.Mesh(new THREE.BoxGeometry(W, T, H), [edgeMat, edgeMat, edgeMat, edgeMat, edgeMat, edgeMat]);
+      rStack.position.set(W / 2, T / 2 - 0.02, 0); rStack.castShadow = rStack.receiveShadow = true; book.add(rStack);
+      const rTopPage = makePageCanvas({ seed: 101, spineLeft: true, title: TITLE, pageNo: arNum(25) });
+      const rTop = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ map: toTex(rTopPage.canvas), roughness: 0.92 }));
+      rTop.rotation.x = -Math.PI / 2; rTop.position.set(W / 2, T - 0.019, 0); rTop.receiveShadow = true; book.add(rTop);
+
+      // left half (hinged at spine, opens from closed = -PI to open = 0)
+      const pivot = new THREE.Group(); pivot.position.set(0, T, 0); book.add(pivot);
+      const leftHalf = new THREE.Group(); leftHalf.position.set(0, -T, 0); pivot.add(leftHalf);
+      const lCover = new THREE.Mesh(new THREE.BoxGeometry(W + 0.12, 0.07, H + 0.2), leatherMat);
+      lCover.position.set(-W / 2 - 0.04, -0.055, 0); lCover.castShadow = lCover.receiveShadow = true; leftHalf.add(lCover);
+      const plate = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.05, H + 0.15),
+        new THREE.MeshStandardMaterial({ map: titleTex, transparent: true, roughness: 0.45, metalness: 0.1 }));
+      plate.rotation.x = Math.PI / 2; plate.position.set(-W / 2 - 0.04, -0.092, 0); leftHalf.add(plate);
+      const lStack = new THREE.Mesh(new THREE.BoxGeometry(W, T, H), edgeMat);
+      lStack.position.set(-W / 2, T / 2 - 0.02, 0); lStack.castShadow = lStack.receiveShadow = true; leftHalf.add(lStack);
+      const lTopPage = makePageCanvas({ seed: 202, spineLeft: false, title: TITLE, pageNo: arNum(26) });
+      const lTop = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ map: toTex(lTopPage.canvas), roughness: 0.92 }));
+      lTop.rotation.x = -Math.PI / 2; lTop.position.set(-W / 2, T - 0.019, 0); lTop.receiveShadow = true; leftHalf.add(lTop);
+
+      // flipping pages (Arabic kitab: pages travel from LEFT to RIGHT)
+      const S = 48;
+      const flipStart = (k) => 2.95 + k * 0.2 + (k === N_FLIP - 1 ? 0.25 : 0);
+      const flipDur = (k) => (k === N_FLIP - 1 ? 1.15 : 0.72);
+      const pagesGroup = new THREE.Group(); leftHalf.add(pagesGroup);
+      pagesGroup.position.set(0, T, 0); // spine-relative coordinates, y = 0 at stack top
+      const pages = [];
+      let targetBoxes = null, targetFrontHidden = null;
+      for (let k = 0; k < N_FLIP; k++) {
+        const isLast = k === N_FLIP - 1;
+        const front = makePageCanvas({ seed: 300 + k, spineLeft: true, title: TITLE, pageNo: arNum(27 + k * 2), target: isLast ? true : null });
+        const back = makePageCanvas({ seed: 400 + k, spineLeft: false, title: TITLE, pageNo: arNum(28 + k * 2) });
+        if (isLast) {
+          targetBoxes = front.wordBoxes;
+          targetFrontHidden = toTex(makePageCanvas({ seed: 300 + k, spineLeft: true, title: TITLE, pageNo: arNum(27 + k * 2), target: true, hideTarget: true }).canvas);
+        }
+        const geo = new THREE.BufferGeometry();
+        const pos = new Float32Array((S + 1) * 2 * 3), uv = new Float32Array((S + 1) * 2 * 2), idx = [];
+        for (let i = 0; i <= S; i++) for (let j = 0; j < 2; j++) { const n = i * 2 + j; uv[n * 2] = i / S; uv[n * 2 + 1] = 1 - j; }
+        for (let i = 0; i < S; i++) { const a = i * 2, b = a + 1, c = a + 2, d = a + 3; idx.push(a, b, c, c, b, d); }
+        geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+        geo.setIndex(idx);
+        const fMat = new THREE.MeshStandardMaterial({ map: toTex(front.canvas), roughness: 0.9, side: THREE.FrontSide });
+        const bMat = new THREE.MeshStandardMaterial({ map: toTex(back.canvas, true), roughness: 0.9, side: THREE.BackSide });
+        const fm = new THREE.Mesh(geo, fMat), bm = new THREE.Mesh(geo, bMat);
+        fm.castShadow = bm.castShadow = true; fm.receiveShadow = bm.receiveShadow = true;
+        pagesGroup.add(fm, bm);
+        pages.push({ geo, pos, fMat, fTex: fMat.map, k });
+      }
+
+      function layoutPage(p, t) {
+        const { k, pos } = p;
+        const pr = easeIO(seg(t, flipStart(k), flipStart(k) + flipDur(k)));
+        const theta = Math.PI * (1 - pr); // PI (left) -> 0 (right)
+        const curl = 1.05 * Math.sin(Math.PI * pr);
+        const restLeft = 0.0035 * (N_FLIP - k) + 0.001;
+        const restRight = 0.0035 * k + 0.002;
+        const baseY = lerp(restLeft, restRight, pr);
+        const ds = W / S;
+        let x = 0, y = baseY;
+        for (let i = 0; i <= S; i++) {
+          const u = i / S;
+          if (i > 0) {
+            const ang = clamp(theta + curl * Math.pow(u, 1.25), 0, Math.PI);
+            x += Math.cos(ang) * ds; y += Math.sin(ang) * ds;
+          }
+          for (let j = 0; j < 2; j++) {
+            const n = (i * 2 + j) * 3;
+            pos[n] = x; pos[n + 1] = y; pos[n + 2] = j === 0 ? -H / 2 : H / 2;
+          }
+        }
+        p.geo.attributes.position.needsUpdate = true;
+        p.geo.computeVertexNormals();
+        p.geo.computeBoundingSphere();
+      }
+
+      // reading highlight sweep (RTL) over the target line
+      const sweepC = document.createElement("canvas"); sweepC.width = 256; sweepC.height = 64;
+      { const g = sweepC.getContext("2d"); const gr = g.createLinearGradient(0, 0, 256, 0);
+        gr.addColorStop(0, "rgba(255,210,150,0)"); gr.addColorStop(0.5, "rgba(255,215,160,0.9)"); gr.addColorStop(1, "rgba(255,210,150,0)");
+        g.fillStyle = gr; g.fillRect(0, 0, 256, 64); }
+      const sweep = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.24),
+        new THREE.MeshBasicMaterial({ map: toTex(sweepC), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
+      sweep.rotation.x = -Math.PI / 2; book.add(sweep);
+
+      // ---------- lifting words ----------
+      const LIFT_T0 = 5.15;
+      const pageToWorld = (cx, cy, yOff) => new THREE.Vector3(cx * PX, yOff, -H / 2 + (cy / CH) * H);
+      const words = targetBoxes.map((b, i) => {
+        const scale = 4, pad = 24;
+        const c = document.createElement("canvas");
+        const g0 = c.getContext("2d"); g0.font = `${36 * scale}px "OTLotusHusen"`;
+        const tw = Math.ceil(g0.measureText(b.word).width);
+        c.width = tw + pad * 2; c.height = 36 * scale * 2.1;
+        const g = c.getContext("2d");
+        g.font = `${36 * scale}px "OTLotusHusen"`; g.direction = "rtl"; g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillStyle = "#ffffff"; g.fillText(b.word, c.width / 2, c.height / 2);
+        const tex = toTex(c);
+        const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, color: 0x1c140d, opacity: 0 });
+        const wW = (c.width / scale) * PX, wH = (c.height / scale) * PX;
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(wW, wH), mat);
+        book.add(mesh);
+        return { mesh, mat, b, i, wW };
+      });
+      // final line layout (RTL, first word on the right), facing camera above the book
+      const LINE_C = new THREE.Vector3(0.7, 2.55, 1.15);
+      const rawW = words.reduce((s, w) => s + w.wW, 0) + 0.11 * (words.length - 1);
+      const FS = 3.05 / rawW;
+      const gapW = 0.11 * FS;
+      const totalW = words.reduce((s, w) => s + w.wW * FS, 0) + gapW * (words.length - 1);
+      { let x = LINE_C.x + totalW / 2;
+        words.forEach((w) => { const ww = w.wW * FS; w.target = new THREE.Vector3(x - ww / 2, LINE_C.y, LINE_C.z); x -= ww + gapW; }); }
+      const INK = new THREE.Color(0x1c140d), IVORY = new THREE.Color(0xf6ecd6);
+      const qFlat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+      const tmpObj = new THREE.Object3D();
+
+      // ---------- camera path ----------
+      const V = (x, y, z) => new THREE.Vector3(x, y, z);
+      const camPos = kfVec([
+        [0.0, V(2.1, 9.6, 8.4)], [1.55, V(1.75, 9.0, 7.6)],
+        [2.9, V(0.2, 11.2, 8.9)], [4.4, V(0.15, 10.1, 7.9)],
+        [5.6, V(1.0, 7.3, 6.4)], [7.5, V(0.65, 5.9, 8.6)],
+      ]);
+      const camLook = kfVec([
+        [0.0, V(1.5, 0.2, 0.1)], [1.55, V(1.5, 0.2, 0.0)],
+        [2.9, V(0.0, 0.0, 0.3)], [4.4, V(0.1, 0.0, 0.1)],
+        [5.6, V(1.0, 0.6, -0.1)], [7.5, V(0.7, 2.2, 0.4)],
+      ]);
+
+      // ---------- render(t) — pure function of time ----------
+      function render(t) {
+        // book opens: hinge from -PI (closed, lying over right half) to 0
+        const op = easeIO(seg(t, 1.5, 2.85));
+        pivot.rotation.z = -Math.PI * (1 - op);
+        // slight lift of the cover so it reads as weight, not a hinge
+        plate.visible = op < 0.55;
+
+        pages.forEach((p) => layoutPage(p, t));
+        const last = pages[N_FLIP - 1];
+        const wantMap = t >= LIFT_T0 ? targetFrontHidden : last.fTex;
+        if (last.fMat.map !== wantMap) { last.fMat.map = wantMap; last.fMat.needsUpdate = true; }
+
+        // highlight sweep across the target line, right to left
+        const sw = seg(t, 4.5, 5.25);
+        const lineCY = LINE_Y0 + TARGET_LINE * LINE_STEP - 12;
+        const sweepX0 = (CW - MARGIN) * PX, sweepX1 = (CW - MARGIN - 620) * PX;
+        sweep.position.copy(pageToWorld(0, lineCY, T + 0.03));
+        sweep.position.x = lerp(sweepX0, sweepX1, easeIO(sw));
+        sweep.material.opacity = Math.sin(Math.PI * sw) * 0.75;
+
+        // words rise from the page and assemble facing the camera
+        const cp = camPos(t), cl = camLook(t);
+        words.forEach((w) => {
+          const st = LIFT_T0 + w.i * 0.09;
+          const e = seg(t, st, st + 1.45);
+          const ee = easeIO(e);
+          const start = pageToWorld(w.b.cx, w.b.cy, T + 0.03);
+          const p = start.clone().lerp(w.target, ee);
+          p.y += Math.sin(Math.PI * e) * 0.9;
+          p.x += Math.sin(Math.PI * e) * (w.i % 2 ? 0.18 : -0.18);
+          w.mesh.position.copy(p);
+          tmpObj.position.copy(w.target); tmpObj.lookAt(V(cp.x, cp.y, cp.z + 2.2));
+          w.mesh.quaternion.copy(qFlat).slerp(tmpObj.quaternion, easeIO(seg(t, st + 0.1, st + 1.2)));
+          w.mesh.scale.setScalar(lerp(1, FS, easeOutExpo(seg(t, st + 0.2, st + 1.45))));
+          w.mat.color.copy(INK).lerp(IVORY, easeOut(seg(t, st + 0.15, st + 0.85)));
+          w.mat.opacity = t >= LIFT_T0 ? 1 : 0;
+        });
+
+        camera.position.copy(cp);
+        camera.lookAt(cl);
+        // key light breathes slightly brighter as the page is found
+        key.intensity = 420 + 180 * easeIO(seg(t, 4.4, 5.4));
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener("hf-seek", (e) => render(e.detail.time));
+      render(0);
+      window.__renderBook = render;
+      window.__resolveBook3d();
+    </script>
+  </body>
+</html>
