@@ -1,0 +1,361 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "OTOutfit";
+      src: url("assets/fonts/NativeOutfit-700.ttf") format("truetype");
+      font-weight: 700;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "OTOutfit";
+      src: url("assets/fonts/NativeOutfit-600.ttf") format("truetype");
+      font-weight: 600;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "OTSourceSans";
+      src: url("assets/fonts/SourceSans3-Regular.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "OTSourceSans";
+      src: url("assets/fonts/SourceSans3-Italic.ttf") format("truetype");
+      font-weight: 400;
+      font-style: italic;
+    }
+    @font-face {
+      font-family: "OTLotusHusen";
+      src: url("assets/fonts/LotusHusenApp-Regular.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "OTLotusHusen";
+      src: url("assets/fonts/LotusHusenApp-Bold.ttf") format("truetype");
+      font-weight: 700;
+      font-style: normal;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #f4f3ee;
+    }
+    #s04-margin-rule {
+      position: absolute;
+      right: 108px;
+      top: 240px;
+      bottom: 620px;
+      width: 3px;
+      background: #111113;
+      transform-origin: top center;
+    }
+    /* PHASE A: 5-Layer Authoritative Provenance Stack (0..4.5s) */
+    #s04-phase-a {
+      position: absolute;
+      left: 120px;
+      right: 138px;
+      top: 290px;
+      bottom: 660px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    #s04-q-label {
+      font-family: "OTOutfit", sans-serif;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #55575d;
+    }
+    #s04-q-title {
+      margin-top: 12px;
+      margin-bottom: 34px;
+      font-family: "OTOutfit", sans-serif;
+      font-size: 48px;
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      line-height: 1.1;
+      color: #111113;
+    }
+    .s04-stratum {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 26px;
+      margin-bottom: 14px;
+      background: #ffffff;
+      border-right: 6px solid #111113;
+      box-shadow: 0 10px 26px rgba(17, 17, 19, 0.07);
+    }
+    .s04-stratum.hero-row {
+      background: #111113;
+      color: #fafafa;
+    }
+    .s04-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .s04-author {
+      font-family: "OTOutfit", sans-serif;
+      font-size: 28px;
+      font-weight: 600;
+      color: #111113;
+    }
+    .hero-row .s04-author {
+      color: #fafafa;
+    }
+    .s04-role {
+      font-family: "OTSourceSans", sans-serif;
+      font-size: 22px;
+      color: #606269;
+    }
+    .hero-row .s04-role {
+      color: #b4b6bd;
+    }
+    .s04-ar {
+      font-family: "OTLotusHusen", serif;
+      font-size: 38px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: #111113;
+      text-align: right;
+    }
+    .hero-row .s04-ar {
+      color: #fafafa;
+    }
+
+    /* PHASE B: Extreme Macro Real Arabic Ibarah Projection (4.5..9.0s) */
+    #s04-phase-b {
+      position: absolute;
+      left: 120px;
+      right: 138px;
+      top: 290px;
+      bottom: 660px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    #s04-src-top {
+      text-align: right;
+      margin-bottom: 24px;
+    }
+    #s04-src-book {
+      font-family: "OTLotusHusen", serif;
+      font-size: 42px;
+      font-weight: 700;
+      color: #111113;
+      line-height: 1.4;
+    }
+    #s04-src-loc {
+      font-family: "OTOutfit", sans-serif;
+      font-size: 26px;
+      font-weight: 600;
+      color: #55575d;
+      margin-top: 4px;
+    }
+    #s04-ibarah-box {
+      background: #ffffff;
+      border-right: 7px solid #111113;
+      padding: 34px 36px 28px;
+      box-shadow: 0 24px 64px rgba(17, 17, 19, 0.11);
+    }
+    .s04-ar-line {
+      font-family: "OTLotusHusen", serif;
+      font-size: 50px;
+      font-weight: 400;
+      line-height: 1.9;
+      color: #111113;
+      text-align: right;
+      direction: rtl;
+    }
+    #s04-trans {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid #e2e0d8;
+      font-family: "OTSourceSans", sans-serif;
+      font-style: italic;
+      font-size: 27px;
+      line-height: 1.48;
+      color: #45474d;
+    }
+    #s04-proof-bar {
+      margin-top: 30px;
+      background: #111113;
+      color: #fafafa;
+      padding: 22px 30px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    #s04-proof-big {
+      font-family: "OTOutfit", sans-serif;
+      font-size: 40px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+    #s04-proof-sub {
+      font-family: "OTOutfit", sans-serif;
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #b4b6bd;
+    }
+    #s04-ink-flood {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 1920px;
+      background: #09090b;
+      transform-origin: bottom center;
+      pointer-events: none;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s04" data-width="1080" data-height="1920">
+    <div id="s04-margin-rule" data-layout-ignore></div>
+
+    <!-- Phase A: 5 Lapis Otoritas Mazhab Syafi'i -->
+    <div id="s04-phase-a">
+      <div id="s04-q-label">SATU PERTANYAAN FIKIH · 5 LAPIS ULAMA</div>
+      <div id="s04-q-title">Silsilah rujukan utuh, bukan potongan acak.</div>
+
+      <div id="s04-l1" class="s04-stratum">
+        <div class="s04-meta">
+          <span class="s04-author">Imam asy-Syafi'i · 204 H</span>
+          <span class="s04-role">Dalil Induk · j.1 hlm. 29</span>
+        </div>
+        <div class="s04-ar" dir="rtl" lang="ar">الأم</div>
+      </div>
+
+      <div id="s04-l2" class="s04-stratum hero-row">
+        <div class="s04-meta">
+          <span class="s04-author">Imam an-Nawawi · 676 H</span>
+          <span class="s04-role">Mu'tamad Mazhab · j.2 hlm. 26</span>
+        </div>
+        <div class="s04-ar" dir="rtl" lang="ar">المجموع شرح المهذب</div>
+      </div>
+
+      <div id="s04-l3" class="s04-stratum">
+        <div class="s04-meta">
+          <span class="s04-author">Zakariya al-Anshari · 926 H</span>
+          <span class="s04-role">Definisi Basyarah · j.1 hlm. 10</span>
+        </div>
+        <div class="s04-ar" dir="rtl" lang="ar">فتح الوهاب</div>
+      </div>
+
+      <div id="s04-l4" class="s04-stratum">
+        <div class="s04-meta">
+          <span class="s04-author">Ibnu Hajar al-Haitami · 974 H</span>
+          <span class="s04-role">Tarjih Muta'akhkhirin · j.1 hlm. 69</span>
+        </div>
+        <div class="s04-ar" dir="rtl" lang="ar">مختصر تحفة المحتاج</div>
+      </div>
+
+      <div id="s04-l5" class="s04-stratum">
+        <div class="s04-meta">
+          <span class="s04-author">Al-Bujairimi · 1221 H</span>
+          <span class="s04-role">Lima Syarat · j.1 hlm. 210</span>
+        </div>
+        <div class="s04-ar" dir="rtl" lang="ar">حاشية البجيرمي</div>
+      </div>
+    </div>
+
+    <!-- Phase B: Macro Real Arabic Ibarah (LotusHusen) -->
+    <div id="s04-phase-b">
+      <div id="s04-src-top" dir="rtl" lang="ar">
+        <div id="s04-src-book">المجموع شرح المهذب — الإمام النووي</div>
+        <div id="s04-src-loc" dir="ltr">Juz 2 · Halaman 26 · Tipografi LotusHusen</div>
+      </div>
+
+      <div id="s04-ibarah-box">
+        <div id="s04-ar-1" class="s04-ar-line" dir="rtl" lang="ar">
+          «إِذَا الْتَقَتْ بَشَرَتَا رَجُلٍ وَامْرَأَةٍ أَجْنَبِيَّةٍ تُشْتَهَى
+        </div>
+        <div id="s04-ar-2" class="s04-ar-line" dir="rtl" lang="ar">
+          انْتَقَضَ وُضُوءُ اللَّامِسِ مِنْهُمَا بِشَهْوَةٍ أَمْ لَا»
+        </div>
+        <div id="s04-trans">
+          “Apabila kulit lelaki dan wanita ajnabiyyah bertemu langsung, batal wudhu keduanya — dengan syahwat maupun tidak.”
+        </div>
+      </div>
+
+      <div id="s04-proof-bar">
+        <span id="s04-proof-big">28.600+ KARAKTER</span>
+        <span id="s04-proof-sub">10 IBARAH KITAB INDUK</span>
+      </div>
+    </div>
+
+    <!-- Cause-driven ink flood transition into Obsidian Scene 05 -->
+    <div id="s04-ink-flood" data-layout-ignore></div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      // Right book margin rule draws cleanly downward
+      tl.fromTo("#s04-margin-rule", { scaleY: 0 }, { scaleY: 1, duration: 0.45, ease: "expo.out" }, 0);
+      tl.fromTo("#s04-q-label", { opacity: 0 }, { opacity: 1, duration: 0.22 }, 0.08);
+      tl.fromTo("#s04-q-title", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.26, ease: "power4.out" }, 0.14);
+
+      // 5 authoritative strata slam horizontally on the beat grid (every 0.65s)
+      ["#s04-l1", "#s04-l2", "#s04-l3", "#s04-l4", "#s04-l5"].forEach((sel, i) => {
+        tl.fromTo(
+          sel,
+          { x: 140, opacity: 0 },
+          { x: 0, opacity: 1, duration: 0.34, ease: "expo.out" },
+          0.42 + i * 0.62,
+        );
+      });
+
+      // Punch-in handoff at local 4.28s (global 17.30s): Phase A whips left-out, Phase B enters macro!
+      tl.set("#s04-phase-b", { opacity: 0 }, 0);
+      tl.set("#s04-ink-flood", { scaleY: 0 }, 0);
+      tl.to("#s04-phase-a", { x: -240, opacity: 0, scale: 0.94, duration: 0.34, ease: "power3.in" }, 4.22);
+
+      tl.fromTo("#s04-phase-b", { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.26, ease: "expo.out" }, 4.52);
+      tl.fromTo("#s04-src-top", { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: 0.3, ease: "expo.out" }, 4.58);
+
+      // RTL clip-path light sweep reveals authentic Arabic ibarah naturally right-to-left!
+      tl.fromTo(
+        "#s04-ar-1",
+        { clipPath: "inset(0 0 0 100%)", opacity: 0.4 },
+        { clipPath: "inset(0 0 0 0%)", opacity: 1, duration: 0.72, ease: "power3.out" },
+        4.82,
+      );
+      tl.fromTo(
+        "#s04-ar-2",
+        { clipPath: "inset(0 0 0 100%)", opacity: 0.4 },
+        { clipPath: "inset(0 0 0 0%)", opacity: 1, duration: 0.72, ease: "power3.out" },
+        5.48,
+      );
+      tl.fromTo("#s04-trans", { opacity: 0 }, { opacity: 1, duration: 0.38, ease: "power2.out" }, 6.28);
+
+      // Proof stamp lands on Beat (local 6.75s = global 19.76s)
+      tl.fromTo(
+        "#s04-proof-bar",
+        { scaleY: 0, transformOrigin: "bottom center", opacity: 0 },
+        { scaleY: 1, opacity: 1, duration: 0.3, ease: "expo.out" },
+        6.72,
+      );
+
+      // Cause-driven transition: black proof bar floods upward into Obsidian Scene 05 (local 8.66..9.01s)
+      tl.fromTo(
+        "#s04-ink-flood",
+        { scaleY: 0 },
+        { scaleY: 1, duration: 0.34, ease: "power4.in" },
+        8.66,
+      );
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["s04"] = tl;
+      tl.seek(0);
+    })();
+  </script>
+</template>

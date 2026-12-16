@@ -1,0 +1,220 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "OTOutfit";
+      src: url("assets/fonts/NativeOutfit-700.ttf") format("truetype");
+      font-weight: 700;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "OTOutfit";
+      src: url("assets/fonts/NativeOutfit-600.ttf") format("truetype");
+      font-weight: 600;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "OTNewsreader";
+      src: url("assets/fonts/NativeNewsreader-400.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #09090b;
+    }
+    #s01-bg-wrap {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    #s01-bg {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      object-fit: cover;
+      filter: contrast(1.08) brightness(0.84);
+    }
+    #s01-vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        ellipse 72% 52% at 50% 45%,
+        rgba(9, 9, 11, 0.16) 0%,
+        rgba(9, 9, 11, 0.62) 65%,
+        rgba(9, 9, 11, 0.92) 100%
+      );
+    }
+    #s01-stage {
+      position: absolute;
+      left: 120px;
+      right: 120px;
+      top: 320px;
+      bottom: 660px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    #s01-kicker {
+      font-family: "OTOutfit", sans-serif;
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: rgba(250, 250, 250, 0.72);
+      margin-bottom: 24px;
+    }
+    #s01-counter {
+      font-family: "OTOutfit", sans-serif;
+      font-size: 132px;
+      font-weight: 700;
+      letter-spacing: -0.05em;
+      line-height: 0.96;
+      color: #fafafa;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+    }
+    #s01-unit {
+      margin-top: 16px;
+      font-family: "OTOutfit", sans-serif;
+      font-size: 56px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(250, 250, 250, 0.92);
+    }
+    #s01-subline {
+      margin-top: 52px;
+      font-family: "OTNewsreader", serif;
+      font-size: 50px;
+      font-weight: 400;
+      letter-spacing: -0.015em;
+      line-height: 1.24;
+      color: #fafafa;
+      padding: 16px 34px;
+      border-top: 1px solid rgba(250, 250, 250, 0.28);
+      border-bottom: 1px solid rgba(250, 250, 250, 0.28);
+      background: rgba(9, 9, 11, 0.56);
+    }
+    #s01-slit {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      margin-left: -540px;
+      background: #fafafa;
+      pointer-events: none;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s01" data-width="1080" data-height="1920">
+    <div id="s01-bg-wrap" data-layout-ignore>
+      <img id="s01-bg" src="assets/images/art_01_cathedral_codex.jpg" alt="" />
+      <div id="s01-vignette"></div>
+    </div>
+
+    <div id="s01-stage">
+      <div id="s01-kicker">KHAZANAH TURATS ISLAM</div>
+      <div id="s01-counter">4.083.620</div>
+      <div id="s01-unit">HALAMAN KITAB</div>
+      <div id="s01-subline">14 abad. Satu pertanyaan.</div>
+    </div>
+
+    <!-- Cause-driven slit-light beam expands from the cathedral ceiling shaft into Scene 02 -->
+    <div id="s01-slit" data-layout-ignore></div>
+  </div>
+
+  <script>
+    (function () {
+      const counterEl = document.getElementById("s01-counter");
+      const counterState = { val: 1400000 };
+      const fmt = (v) =>
+        Math.round(v)
+          .toString()
+          .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+
+      const tl = gsap.timeline({ paused: true });
+      tl.set("#s01-slit", { scaleX: 0, opacity: 0 }, 0);
+
+      // Continuous monumental slow push into the book cathedral from Frame 0 (thumbnail already alive!)
+      tl.fromTo(
+        "#s01-bg",
+        { scale: 1.05, y: 0 },
+        { scale: 1.24, y: -42, duration: 4.0, ease: "power1.inOut" },
+        0,
+      );
+
+      // Frame 0 already shows dramatic headline; counter locks violently on Beat 1 (t = 1.005s)
+      tl.fromTo(
+        counterState,
+        { val: 2180400 },
+        {
+          val: 4083620,
+          duration: 0.98,
+          ease: "expo.out",
+          onUpdate: () => {
+            if (counterEl) counterEl.textContent = fmt(counterState.val);
+          },
+        },
+        0,
+      );
+
+      // Impact lock punch at Beat 1 (t = 1.00s)
+      tl.fromTo(
+        "#s01-counter",
+        { scale: 1.08, opacity: 0.92 },
+        { scale: 1, opacity: 1, duration: 0.26, ease: "expo.out" },
+        0.96,
+      );
+
+      tl.fromTo(
+        "#s01-kicker",
+        { opacity: 0, filter: "blur(8px)" },
+        { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" },
+        0.15,
+      );
+
+      tl.fromTo(
+        "#s01-unit",
+        { opacity: 0, scale: 1.14, filter: "blur(8px)" },
+        { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.34, ease: "expo.out" },
+        0.98,
+      );
+
+      // Beat 3 (t = 2.515s): "14 abad. Satu pertanyaan." slams into focus
+      tl.fromTo(
+        "#s01-subline",
+        { opacity: 0, y: 24, filter: "blur(10px)" },
+        { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.28, ease: "power4.out" },
+        2.44,
+      );
+
+      // Cause-driven transition: cathedral vertical ceiling light widens into full-frame flash/slit (3.68..4.00s)
+      tl.fromTo(
+        "#s01-slit",
+        { scaleX: 0.006, opacity: 0 },
+        { scaleX: 0.022, opacity: 0.95, duration: 0.14, ease: "power2.in" },
+        3.62,
+      );
+      tl.to(
+        "#s01-slit",
+        { scaleX: 1.05, opacity: 1, duration: 0.22, ease: "power4.in" },
+        3.76,
+      );
+      tl.to(
+        "#s01-stage",
+        { scale: 1.18, opacity: 0, duration: 0.24, ease: "power3.in" },
+        3.68,
+      );
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["s01"] = tl;
+      tl.seek(0);
+    })();
+  </script>
+</template>

@@ -1,0 +1,209 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "OTOutfit";
+      src: url("assets/fonts/NativeOutfit-700.ttf") format("truetype");
+      font-weight: 700;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "OTOutfit";
+      src: url("assets/fonts/NativeOutfit-600.ttf") format("truetype");
+      font-weight: 600;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "OTNewsreader";
+      src: url("assets/fonts/NativeNewsreader-400.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #08080a;
+    }
+    #s02-bg {
+      position: absolute;
+      inset: -120px;
+      width: 1320px;
+      height: 2160px;
+      object-fit: cover;
+      filter: contrast(1.16) brightness(0.74);
+    }
+    #s02-vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        circle at 50% 48%,
+        rgba(8, 8, 10, 0.84) 0%,
+        rgba(8, 8, 10, 0.56) 52%,
+        rgba(8, 8, 10, 0.9) 100%
+      );
+    }
+    #s02-world {
+      position: absolute;
+      left: 120px;
+      right: 120px;
+      top: 300px;
+      bottom: 660px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    #s02-lead {
+      font-family: "OTNewsreader", serif;
+      font-size: 46px;
+      color: rgba(250, 250, 250, 0.72);
+      margin-bottom: 40px;
+    }
+    .s02-row {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin: 14px 0;
+    }
+    .s02-word {
+      font-family: "OTOutfit", sans-serif;
+      font-size: 86px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+      color: #fafafa;
+      white-space: nowrap;
+    }
+    .s02-strike {
+      position: absolute;
+      left: -18px;
+      right: -18px;
+      top: 52%;
+      height: 10px;
+      background: #dc2626;
+      transform-origin: left center;
+    }
+    #s02-flash-in {
+      position: absolute;
+      inset: 0;
+      background: #fafafa;
+      pointer-events: none;
+    }
+    #s02-needle {
+      position: absolute;
+      left: 50%;
+      top: 48%;
+      width: 24px;
+      height: 24px;
+      margin-left: -12px;
+      margin-top: -12px;
+      border-radius: 9999px;
+      background: #fafafa;
+      box-shadow: 0 0 80px 24px rgba(255, 255, 255, 0.75);
+      pointer-events: none;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s02" data-width="1080" data-height="1920">
+    <img id="s02-bg" src="assets/images/art_05_shatter_chaos.jpg" alt="" data-layout-ignore />
+    <div id="s02-vignette" data-layout-ignore></div>
+
+    <div id="s02-world">
+      <div id="s02-lead">Bertanya agama pada AI biasa?</div>
+
+      <div id="s02-r1" class="s02-row">
+        <span class="s02-word">HALUSINASI</span>
+        <div id="s02-st1" class="s02-strike" data-layout-ignore></div>
+      </div>
+
+      <div id="s02-r2" class="s02-row">
+        <span class="s02-word">CAMPUR MAZHAB</span>
+        <div id="s02-st2" class="s02-strike" data-layout-ignore></div>
+      </div>
+
+      <div id="s02-r3" class="s02-row">
+        <span class="s02-word">KITAB FIKTIF</span>
+        <div id="s02-st3" class="s02-strike" data-layout-ignore></div>
+      </div>
+    </div>
+
+    <div id="s02-needle" data-layout-ignore></div>
+    <div id="s02-flash-in" data-layout-ignore></div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.set("#s02-needle", { scale: 0, opacity: 0 }, 0);
+
+      // Incoming slit flash dissipates instantly on Frame 0 (t = 4.00s global)
+      tl.fromTo("#s02-flash-in", { opacity: 1 }, { opacity: 0, duration: 0.16, ease: "power3.out" }, 0);
+
+      // Swirling chaos background rotates continuously with tension
+      tl.fromTo(
+        "#s02-bg",
+        { scale: 1.06, rotation: -3 },
+        { scale: 1.26, rotation: 10, duration: 2.20, ease: "power1.in" },
+        0,
+      );
+
+      tl.fromTo(
+        "#s02-lead",
+        { opacity: 0, filter: "blur(8px)" },
+        { opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" },
+        0.04,
+      );
+
+      // Beat-locked 3 indictments: local 0.10s (4.10s), 0.76s (4.76s), 1.50s (5.50s)
+      const hits = [
+        { row: "#s02-r1", st: "#s02-st1", t: 0.12 },
+        { row: "#s02-r2", st: "#s02-st2", t: 0.76 },
+        { row: "#s02-r3", st: "#s02-st3", t: 1.48 },
+      ];
+      hits.forEach(({ row, st, t }) => {
+        tl.fromTo(
+          row,
+          { opacity: 0, scale: 1.22, filter: "blur(10px)" },
+          { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.16, ease: "power4.out" },
+          t,
+        );
+        tl.fromTo(
+          st,
+          { scaleX: 0 },
+          { scaleX: 1, duration: 0.16, ease: "expo.out" },
+          t + 0.18,
+        );
+      });
+
+      // STEEPEST RISER (global 6.25s = local 2.25s): Entire chaos implodes violently into one sharp needle point of light!
+      tl.to(
+        "#s02-world",
+        { scale: 0.08, opacity: 0, rotation: -12, duration: 0.56, ease: "power4.in" },
+        2.22,
+      );
+      tl.to(
+        "#s02-bg",
+        { scale: 0.35, rotation: 34, opacity: 0.12, duration: 0.62, ease: "power4.in" },
+        2.22,
+      );
+      tl.fromTo(
+        "#s02-needle",
+        { scale: 0, opacity: 0 },
+        { scale: 1.35, opacity: 1, duration: 0.32, ease: "expo.out" },
+        2.44,
+      );
+      // Right into the massive Orchestral Drop at global t = 7.015s (local 3.015s): spark expands!
+      tl.to(
+        "#s02-needle",
+        { scale: 95, opacity: 1, duration: 0.22, ease: "power4.in" },
+        2.79,
+      );
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["s02"] = tl;
+      tl.seek(0);
+    })();
+  </script>
+</template>

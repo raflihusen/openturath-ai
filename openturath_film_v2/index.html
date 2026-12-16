@@ -1,0 +1,257 @@
+<!doctype html>
+<html
+  lang="id"
+  data-composition-variables='[
+    {"id":"color-dark","type":"color","label":"Obsidian Ground","default":"#09090B"},
+    {"id":"color-paper","type":"color","label":"Archival Paper","default":"#F4F3EE"},
+    {"id":"color-ink","type":"color","label":"Ink","default":"#111113"},
+    {"id":"cta-url","type":"string","label":"Website CTA","default":"openturath.id"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --color-dark: #09090b;
+        --color-paper: #f4f3ee;
+        --color-ink: #111113;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--color-dark);
+      }
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--color-dark);
+      }
+      .scene-host {
+        position: absolute;
+        inset: 0;
+        width: 1080px;
+        height: 1920px;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="42"
+      data-width="1080"
+      data-height="1920"
+      data-motion-blur="on"
+      data-motion-blur-shutter="240"
+    >
+      <!-- 8 Worlds Tiled Seamlessly on Aphelion 80 BPM Beat Grid (0..42.00s) -->
+      <div
+        id="s01"
+        class="scene-host clip"
+        data-composition-id="s01"
+        data-composition-src="compositions/s01_cathedral.html"
+        data-start="0"
+        data-duration="4.0"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+        style="z-index: 1"
+      ></div>
+
+      <div
+        id="s02"
+        class="scene-host clip"
+        data-composition-id="s02"
+        data-composition-src="compositions/s02_shatter.html"
+        data-start="4.0"
+        data-duration="3.015"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+        style="z-index: 2"
+      ></div>
+
+      <div
+        id="s03"
+        class="scene-host clip"
+        data-composition-id="s03"
+        data-composition-src="compositions/s03_reveal.html"
+        data-start="7.015"
+        data-duration="6.0"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+        style="z-index: 3"
+      ></div>
+
+      <div
+        id="s04"
+        class="scene-host clip"
+        data-composition-id="s04"
+        data-composition-src="compositions/s04_living_codex.html"
+        data-start="13.015"
+        data-duration="9.01"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+        style="z-index: 4"
+      ></div>
+
+      <div
+        id="s05"
+        class="scene-host clip"
+        data-composition-id="s05"
+        data-composition-src="compositions/s05_disciplines.html"
+        data-start="22.025"
+        data-duration="5.99"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+        style="z-index: 5"
+      ></div>
+
+      <div
+        id="s06"
+        class="scene-host clip"
+        data-composition-id="s06"
+        data-composition-src="compositions/s06_tahawwulat.html"
+        data-start="28.015"
+        data-duration="6.0"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+        style="z-index: 6"
+      ></div>
+
+      <div
+        id="s07"
+        class="scene-host clip"
+        data-composition-id="s07"
+        data-composition-src="compositions/s07_monolith.html"
+        data-start="34.015"
+        data-duration="4.5"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+        style="z-index: 7"
+      ></div>
+
+      <div
+        id="s08"
+        class="scene-host clip"
+        data-composition-id="s08"
+        data-composition-src="compositions/s08_endcard.html"
+        data-start="38.515"
+        data-duration="3.485"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+        style="z-index: 8"
+      ></div>
+
+      <!-- Studio Orchestral Hybrid BGM: "Aphelion" by Scott Buckley (CC-BY 4.0) -->
+      <audio
+        id="bgm-aphelion"
+        class="clip"
+        src="assets/audio/aphelion_cut42.wav"
+        data-start="0"
+        data-duration="42"
+        data-track-index="1"
+        data-volume="0.95"
+      ></audio>
+
+      <!-- Subtle Organic Accent Hits (placed 1 frame / 20ms after visual impact, never synth chimes) -->
+      <audio
+        id="sfx-slam-1"
+        class="clip"
+        src="assets/audio/sfx_slam.wav"
+        data-start="1.02"
+        data-duration="0.32"
+        data-track-index="2"
+        data-volume="0.48"
+      ></audio>
+      <audio
+        id="sfx-whoosh-1"
+        class="clip"
+        src="assets/audio/sfx_whoosh.wav"
+        data-start="3.62"
+        data-duration="0.95"
+        data-track-index="2"
+        data-volume="0.45"
+      ></audio>
+      <audio
+        id="sfx-drop-reveal"
+        class="clip"
+        src="assets/audio/sfx_drop.wav"
+        data-start="7.02"
+        data-duration="1.15"
+        data-track-index="2"
+        data-volume="0.62"
+      ></audio>
+      <audio
+        id="sfx-whoosh-codex"
+        class="clip"
+        src="assets/audio/sfx_whoosh.wav"
+        data-start="12.68"
+        data-duration="0.95"
+        data-track-index="2"
+        data-volume="0.42"
+      ></audio>
+      <audio
+        id="sfx-slam-peak2"
+        class="clip"
+        src="assets/audio/sfx_slam.wav"
+        data-start="25.03"
+        data-duration="0.32"
+        data-track-index="2"
+        data-volume="0.52"
+      ></audio>
+      <audio
+        id="sfx-drop-climax"
+        class="clip"
+        src="assets/audio/sfx_drop.wav"
+        data-start="34.03"
+        data-duration="1.15"
+        data-track-index="2"
+        data-volume="0.55"
+      ></audio>
+      <audio
+        id="sfx-end-resolve"
+        class="clip"
+        src="assets/audio/sfx_resolve.wav"
+        data-start="38.53"
+        data-duration="0.28"
+        data-track-index="2"
+        data-volume="0.46"
+      ></audio>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      tl.to({}, { duration: 42 }, 0);
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

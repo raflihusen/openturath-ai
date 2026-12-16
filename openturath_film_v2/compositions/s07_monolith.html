@@ -1,0 +1,337 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "OTOutfit";
+      src: url("assets/fonts/NativeOutfit-700.ttf") format("truetype");
+      font-weight: 700;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "OTOutfit";
+      src: url("assets/fonts/NativeOutfit-600.ttf") format("truetype");
+      font-weight: 600;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "OTLotusHusen";
+      src: url("assets/fonts/LotusHusenApp-Regular.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "OTCairo";
+      src: url("assets/fonts/Cairo-700.ttf") format("truetype");
+      font-weight: 700;
+      font-style: normal;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #09090b;
+    }
+    /* Camera container holds BOTH the studio photo and the live glass screens locked 1:1 */
+    #s07-camera {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      transform-origin: 540px 960px;
+    }
+    #s07-bg {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      object-fit: cover;
+    }
+    /* Live OpenTurath UI glowing naturally inside the space-black laptop glass screen */
+    #s07-laptop-screen {
+      position: absolute;
+      left: 102px;
+      top: 706px;
+      width: 522px;
+      height: 412px;
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-radius: 8px;
+      background: linear-gradient(155deg, rgba(22, 22, 26, 0.90) 0%, rgba(10, 10, 13, 0.96) 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+    .s07-mini-tabs {
+      display: flex;
+      gap: 6px;
+    }
+    .s07-mtab {
+      flex: 1;
+      height: 22px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      font-family: "OTOutfit", sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      color: #a1a1aa;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .s07-mtab.act {
+      background: #fafafa;
+      color: #09090b;
+    }
+    .s07-mini-ibarah {
+      margin-top: 18px;
+      padding: 16px 18px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border-right: 3px solid #fafafa;
+      font-family: "OTLotusHusen", serif;
+      font-size: 24px;
+      line-height: 1.75;
+      color: #fafafa;
+      text-align: right;
+      direction: rtl;
+    }
+    .s07-mini-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.06);
+      font-family: "OTOutfit", sans-serif;
+      font-size: 12px;
+      color: #a1a1aa;
+    }
+
+    /* Live OpenTurath Mobile UI inside upright matte-black smartphone screen */
+    #s07-phone-screen {
+      position: absolute;
+      left: 742px;
+      top: 798px;
+      width: 162px;
+      height: 444px;
+      padding: 30px 14px 20px;
+      border-radius: 20px;
+      background: linear-gradient(165deg, rgba(22, 22, 26, 0.94) 0%, rgba(10, 10, 12, 0.98) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+    .s07-ph-head {
+      font-family: "OTOutfit", sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fafafa;
+    }
+    .s07-ph-ar {
+      margin-top: 14px;
+      padding: 12px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border-right: 2px solid #fafafa;
+      font-family: "OTLotusHusen", serif;
+      font-size: 18px;
+      line-height: 1.7;
+      color: #fafafa;
+      text-align: right;
+      direction: rtl;
+    }
+    .s07-ph-card {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-family: "OTOutfit", sans-serif;
+      font-size: 11px;
+      line-height: 1.4;
+      color: #b4b6bd;
+    }
+    .s07-ph-pill {
+      padding: 9px 10px;
+      border-radius: 9999px;
+      background: #fafafa;
+      color: #09090b;
+      font-family: "OTOutfit", sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    /* Editorial Copy cleanly parked in top & lower dark studio negative space */
+    #s07-top-copy {
+      position: absolute;
+      left: 120px;
+      right: 120px;
+      top: 295px;
+      text-align: center;
+    }
+    #s07-kicker {
+      font-family: "OTOutfit", sans-serif;
+      font-size: 26px;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: #a1a1aa;
+    }
+    #s07-headline {
+      margin-top: 14px;
+      font-family: "OTOutfit", sans-serif;
+      font-size: 74px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1.04;
+      color: #fafafa;
+    }
+    #s07-bottom-bar {
+      position: absolute;
+      left: 120px;
+      right: 120px;
+      top: 1310px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+    #s07-platforms {
+      font-family: "OTOutfit", sans-serif;
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #fafafa;
+      text-align: center;
+    }
+    #s07-langs {
+      display: flex;
+      gap: 14px;
+    }
+    .s07-lang-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 54px;
+      padding: 0 28px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1.5px solid rgba(255, 255, 255, 0.26);
+      font-family: "OTOutfit", sans-serif;
+      font-size: 25px;
+      font-weight: 600;
+      line-height: 1;
+      color: #fafafa;
+    }
+    .s07-lang-pill.ar {
+      font-family: "OTCairo", sans-serif;
+      font-size: 26px;
+    }
+    #s07-shutter {
+      position: absolute;
+      inset: 0;
+      background: #f4f3ee;
+      pointer-events: none;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s07" data-width="1080" data-height="1920">
+    <div id="s07-camera" data-layout-ignore>
+      <img id="s07-bg" src="assets/images/art_04_monolith_devices.jpg" alt="" />
+
+      <!-- Live Laptop Screen Composite -->
+      <div id="s07-laptop-screen">
+        <div>
+          <div class="s07-mini-tabs">
+            <div class="s07-mtab act">Syafi'i</div>
+            <div class="s07-mtab">Hanafi</div>
+            <div class="s07-mtab">Hadis</div>
+            <div class="s07-mtab">Usul</div>
+            <div class="s07-mtab">Tafsir</div>
+          </div>
+          <div class="s07-mini-ibarah">
+            «إِذَا الْتَقَتْ بَشَرَتَا رَجُلٍ وَامْرَأَةٍ أَجْنَبِيَّةٍ انْتَقَضَ وُضُوءُ اللَّامِسِ مِنْهُمَا»
+          </div>
+        </div>
+        <div class="s07-mini-foot">
+          <span>المجموع شرح المهذب · ج٢ ص٢٦</span>
+          <span>5 / 5 Tab</span>
+        </div>
+      </div>
+
+      <!-- Live Phone Screen Composite -->
+      <div id="s07-phone-screen">
+        <div>
+          <div class="s07-ph-head">OpenTurath AI</div>
+          <div class="s07-ph-ar">فقه التحولات · ٥٨ كتابا</div>
+          <div class="s07-ph-card">▶ Arsip Ceramah<br />4.600+ Video</div>
+          <div class="s07-ph-card">Catatan &amp; Katalog<br />5.300+ Kitab</div>
+        </div>
+        <div class="s07-ph-pill">24 Ruang AI</div>
+      </div>
+    </div>
+
+    <div id="s07-top-copy">
+      <div id="s07-kicker">SATU PENGALAMAN · EMPAT PLATFORM</div>
+      <div id="s07-headline">Di setiap meja belajar.</div>
+    </div>
+
+    <div id="s07-bottom-bar">
+      <div id="s07-platforms">macOS · Windows · Android · Linux</div>
+      <div id="s07-langs">
+        <span class="s07-lang-pill">Indonesia</span>
+        <span class="s07-lang-pill">English</span>
+        <span class="s07-lang-pill ar" dir="rtl" lang="ar">العربية</span>
+      </div>
+    </div>
+
+    <div id="s07-shutter" data-layout-ignore></div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      // Subtle architectural hardware push locked with both screens inside #s07-camera
+      tl.fromTo(
+        "#s07-camera",
+        { scale: 1.12, y: 18 },
+        { scale: 1.01, y: 0, duration: 4.1, ease: "power2.out" },
+        0,
+      );
+
+      // Perspective tilt on both glass screens to match the exact studio laptop & phone angles
+      tl.set("#s07-laptop-screen", { skewX: 5.8, skewY: 0.3, rotation: -0.3 }, 0);
+      tl.set("#s07-phone-screen", { skewY: -1.6, rotation: 0.2 }, 0);
+      tl.set("#s07-shutter", { opacity: 0 }, 0);
+
+      // Both device screens wake up gracefully right into ULTIMATE CLIMAX!
+      tl.fromTo("#s07-laptop-screen", { opacity: 0 }, { opacity: 0.94, duration: 0.55, ease: "expo.out" }, 0.45);
+      tl.fromTo("#s07-phone-screen", { opacity: 0 }, { opacity: 0.94, duration: 0.55, ease: "expo.out" }, 0.72);
+
+      tl.fromTo("#s07-kicker", { opacity: 0 }, { opacity: 1, duration: 0.28 }, 0.16);
+      tl.fromTo(
+        "#s07-headline",
+        { opacity: 0, filter: "blur(10px)", scale: 1.08 },
+        { opacity: 1, filter: "blur(0px)", scale: 1, duration: 0.34, ease: "expo.out" },
+        0.24,
+      );
+
+      tl.fromTo(
+        "#s07-bottom-bar",
+        { opacity: 0, y: 26 },
+        { opacity: 1, y: 0, duration: 0.38, ease: "expo.out" },
+        1.15,
+      );
+
+      // Clean optical shutter wipe into Archival End Card (4.18..4.50s)
+      tl.fromTo("#s07-shutter", { opacity: 0 }, { opacity: 1, duration: 0.26, ease: "power3.in" }, 4.22);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["s07"] = tl;
+      tl.seek(0);
+    })();
+  </script>
+</template>

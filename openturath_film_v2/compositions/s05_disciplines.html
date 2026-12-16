@@ -1,0 +1,305 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "OTOutfit";
+      src: url("assets/fonts/NativeOutfit-700.ttf") format("truetype");
+      font-weight: 700;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "OTOutfit";
+      src: url("assets/fonts/NativeOutfit-600.ttf") format("truetype");
+      font-weight: 600;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "OTCairo";
+      src: url("assets/fonts/Cairo-700.ttf") format("truetype");
+      font-weight: 700;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "OTNewsreader";
+      src: url("assets/fonts/NativeNewsreader-400.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #09090b;
+    }
+    /* PHASE 1: High-Energy Half-Beat Kinetic Split-Flap Calligraphy (0..2.98s) */
+    #s05-montage {
+      position: absolute;
+      inset: 0;
+    }
+    .s05-card {
+      position: absolute;
+      left: 120px;
+      right: 120px;
+      top: 340px;
+      bottom: 680px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      opacity: 0;
+    }
+    .s05-ar-giant {
+      font-family: "OTCairo", sans-serif;
+      font-size: 118px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: rgba(250, 250, 250, 0.16);
+      white-space: nowrap;
+    }
+    .s05-lat-giant {
+      margin-top: -42px;
+      font-family: "OTOutfit", sans-serif;
+      font-size: 86px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1.02;
+      color: #fafafa;
+      white-space: nowrap;
+    }
+    .s05-count {
+      margin-top: 22px;
+      font-family: "OTOutfit", sans-serif;
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #a1a1aa;
+    }
+
+    /* PHASE 2: PEAK #2 SLAM (2.99..5.99s) — 5.300+ Kitab & 5 Active Desktop Tabs */
+    #s05-peak {
+      position: absolute;
+      left: 120px;
+      right: 120px;
+      top: 300px;
+      bottom: 660px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    #s05-big-num {
+      font-family: "OTOutfit", sans-serif;
+      font-size: 144px;
+      font-weight: 700;
+      letter-spacing: -0.055em;
+      line-height: 0.94;
+      color: #fafafa;
+    }
+    #s05-big-sub {
+      margin-top: 16px;
+      font-family: "OTNewsreader", serif;
+      font-size: 46px;
+      color: #b4b6bd;
+    }
+    #s05-tabs-wrap {
+      margin-top: 56px;
+      width: 100%;
+      display: flex;
+      gap: 12px;
+    }
+    .s05-tab {
+      flex: 1;
+      height: 112px;
+      border-radius: 22px;
+      background: #18181b;
+      border: 1.5px solid rgba(250, 250, 250, 0.16);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .s05-tab-name {
+      font-family: "OTOutfit", sans-serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: #d4d4d8;
+      white-space: nowrap;
+    }
+    .s05-tab-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      background: rgba(250, 250, 250, 0.25);
+    }
+    #s05-tab-caption {
+      margin-top: 30px;
+      font-family: "OTOutfit", sans-serif;
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #fafafa;
+    }
+    /* 5 Pillars match-cut stretching into the 5 Stone Arches of Scene 06 */
+    #s05-pillars {
+      position: absolute;
+      left: 70px;
+      right: 70px;
+      top: 0;
+      bottom: 0;
+      display: flex;
+      gap: 28px;
+      pointer-events: none;
+    }
+    .s05-pillar {
+      flex: 1;
+      height: 1920px;
+      background: linear-gradient(180deg, rgba(250, 250, 250, 0.04) 0%, rgba(250, 250, 250, 0.26) 50%, rgba(250, 250, 250, 0.04) 100%);
+      border-top-left-radius: 120px;
+      border-top-right-radius: 120px;
+      transform-origin: center center;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s05" data-width="1080" data-height="1920">
+    <div id="s05-montage">
+      <div id="s05-d0" class="s05-card">
+        <div class="s05-ar-giant" dir="rtl" lang="ar">الفقه الشافعي</div>
+        <div class="s05-lat-giant">FIKIH SYAFI'I</div>
+        <div class="s05-count">104 KITAB · 56 JUTA KATA</div>
+      </div>
+      <div id="s05-d1" class="s05-card">
+        <div class="s05-ar-giant" dir="rtl" lang="ar">الفقه الحنفي</div>
+        <div class="s05-lat-giant">FIKIH HANAFI</div>
+        <div class="s05-count">82 KITAB · 33,5 JUTA KATA</div>
+      </div>
+      <div id="s05-d2" class="s05-card">
+        <div class="s05-ar-giant" dir="rtl" lang="ar">الفقه المالكي</div>
+        <div class="s05-lat-giant">FIKIH MALIKI</div>
+        <div class="s05-count">77 KITAB · 39,4 JUTA KATA</div>
+      </div>
+      <div id="s05-d3" class="s05-card">
+        <div class="s05-ar-giant" dir="rtl" lang="ar">الفقه الحنبلي</div>
+        <div class="s05-lat-giant">FIKIH HANBALI</div>
+        <div class="s05-count">68 KITAB · 20,5 JUTA KATA</div>
+      </div>
+      <div id="s05-d4" class="s05-card">
+        <div class="s05-ar-giant" dir="rtl" lang="ar">الحديث الشريف</div>
+        <div class="s05-lat-giant">HADIS &amp; SYARAH</div>
+        <div class="s05-count">1.270+ KITAB · 155 JUTA KATA</div>
+      </div>
+      <div id="s05-d5" class="s05-card">
+        <div class="s05-ar-giant" dir="rtl" lang="ar">التفسير</div>
+        <div class="s05-lat-giant">TAFSIR QUR'AN</div>
+        <div class="s05-count">274 KITAB · 113,9 JUTA KATA</div>
+      </div>
+      <div id="s05-d6" class="s05-card">
+        <div class="s05-ar-giant" dir="rtl" lang="ar">أصول الفقه</div>
+        <div class="s05-lat-giant">USUL FIKIH</div>
+        <div class="s05-count">180 KITAB · 25,3 JUTA KATA</div>
+      </div>
+      <div id="s05-d7" class="s05-card">
+        <div class="s05-ar-giant" dir="rtl" lang="ar">التصوف</div>
+        <div class="s05-lat-giant">TASAWUF &amp; AKIDAH</div>
+        <div class="s05-count">1.150+ KITAB · 14 ABAD</div>
+      </div>
+    </div>
+
+    <div id="s05-peak">
+      <div id="s05-big-num">5.300+</div>
+      <div id="s05-big-sub">Kitab primer · 18+ bidang ilmu</div>
+
+      <div id="s05-tabs-wrap">
+        <div id="s05-t0" class="s05-tab"><span class="s05-tab-name">Syafi'i</span><span class="s05-tab-dot"></span></div>
+        <div id="s05-t1" class="s05-tab"><span class="s05-tab-name">Hanafi</span><span class="s05-tab-dot"></span></div>
+        <div id="s05-t2" class="s05-tab"><span class="s05-tab-name">Hadis</span><span class="s05-tab-dot"></span></div>
+        <div id="s05-t3" class="s05-tab"><span class="s05-tab-name">Usul</span><span class="s05-tab-dot"></span></div>
+        <div id="s05-t4" class="s05-tab"><span class="s05-tab-name">Tafsir</span><span class="s05-tab-dot"></span></div>
+      </div>
+
+      <div id="s05-tab-caption">5 TAB DESKTOP AKTIF · 0 MS MUAT ULANG</div>
+    </div>
+
+    <div id="s05-pillars" data-layout-ignore>
+      <div class="s05-pillar"></div>
+      <div class="s05-pillar"></div>
+      <div class="s05-pillar"></div>
+      <div class="s05-pillar"></div>
+      <div class="s05-pillar"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      // Half-beat kinetic whip montage: 8 disciplines in 2.96s (0.37s each, real motion blur!)
+      for (let i = 0; i < 8; i++) {
+        const start = i * 0.37;
+        const dir = i % 2 === 0 ? 1 : -1;
+        tl.fromTo(
+          `#s05-d${i}`,
+          { x: dir * 240, opacity: 0, scale: 0.92 },
+          { x: 0, opacity: 1, scale: 1, duration: 0.14, ease: "power4.out" },
+          start,
+        );
+        tl.to(
+          `#s05-d${i}`,
+          { x: -dir * 260, opacity: 0, scale: 1.06, duration: 0.12, ease: "power3.in" },
+          start + 0.25,
+        );
+      }
+
+      // ORCHESTRAL PEAK #2 (global 25.015s = local 2.99s): Slam 5.300+ & 5 Active Tabs!
+      tl.set("#s05-peak", { opacity: 0 }, 0);
+      tl.set("#s05-pillars", { opacity: 0 }, 0);
+      tl.fromTo(
+        "#s05-peak",
+        { opacity: 0, scale: 1.24 },
+        { opacity: 1, scale: 1, duration: 0.28, ease: "expo.out" },
+        2.96,
+      );
+
+      // 5 Tabs cascade in & rapidly highlight across 1..5 on 1/2 beats (demonstrating 0ms switching)
+      const tabs = ["#s05-t0", "#s05-t1", "#s05-t2", "#s05-t3", "#s05-t4"];
+      tabs.forEach((sel, idx) => {
+        tl.fromTo(
+          sel,
+          { y: 50, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.22, ease: "expo.out" },
+          3.18 + idx * 0.06,
+        );
+      });
+
+      // Rapid live active-tab light scan across all 5 tabs (3.65..5.25s)
+      tabs.forEach((sel, idx) => {
+        const at = 3.65 + idx * 0.34;
+        tl.to(sel, { backgroundColor: "#FAFAFA", borderColor: "#FAFAFA", duration: 0.08 }, at);
+        tl.to(`${sel} .s05-tab-name`, { color: "#09090B", duration: 0.08 }, at);
+        tl.to(`${sel} .s05-tab-dot`, { backgroundColor: "#09090B", duration: 0.08 }, at);
+        if (idx < 4) {
+          tl.to(sel, { backgroundColor: "#18181B", borderColor: "rgba(250,250,250,0.16)", duration: 0.08 }, at + 0.31);
+          tl.to(`${sel} .s05-tab-name`, { color: "#D4D4D8", duration: 0.08 }, at + 0.31);
+          tl.to(`${sel} .s05-tab-dot`, { backgroundColor: "rgba(250,250,250,0.25)", duration: 0.08 }, at + 0.31);
+        }
+      });
+
+      // Architectural Match-Cut (5.58..5.99s): 5 Tabs expand into 5 monumental stone-arch light pillars!
+      tl.to("#s05-big-num, #s05-big-sub, #s05-tab-caption", { opacity: 0, y: -40, duration: 0.24, ease: "power3.in" }, 5.52);
+      tl.to("#s05-tabs-wrap", { scaleY: 7.5, opacity: 0, duration: 0.38, ease: "power4.in" }, 5.58);
+      tl.fromTo(
+        "#s05-pillars",
+        { opacity: 0, scaleY: 0.12 },
+        { opacity: 1, scaleY: 1, duration: 0.36, ease: "expo.inOut" },
+        5.58,
+      );
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["s05"] = tl;
+      tl.seek(0);
+    })();
+  </script>
+</template>
