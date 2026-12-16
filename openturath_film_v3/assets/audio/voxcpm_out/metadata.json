@@ -1,0 +1,88 @@
+{
+  "sample_rate": 48000,
+  "ultimate": {
+    "L1": {
+      "duration": 5.12,
+      "text": "Selama empat belas abad, para ulama menulis hampir semua jawaban yang kita cari hari ini."
+    },
+    "L2": {
+      "duration": 5.6,
+      "text": "Tersimpan di lebih dari lima ribu tiga ratus kitab. Lebih dari empat juta halaman."
+    },
+    "L3": {
+      "duration": 5.92,
+      "text": "Masalahnya... pas kita butuh jawabannya, kita nggak pernah tahu harus buka kitab yang mana."
+    },
+    "L4": {
+      "duration": 4.96,
+      "text": "Dan jujur saja, kamu nggak mungkin percaya jawaban agama ke AI yang mengarang dalil."
+    },
+    "L5": {
+      "duration": 9.6,
+      "text": "Kenalkan, Open Turath AI. Cukup tanya, jawabannya datang langsung dari kitabnya, lengkap dengan ibarah asli, juz, dan halamannya."
+    },
+    "L6": {
+      "duration": 7.04,
+      "text": "Fikih empat mazhab, hadis, tafsir, bahasa Arab, sampai Fikih Tahawwulat. Bisa bandingkan sampai lima kitab sekaligus."
+    },
+    "L7": {
+      "duration": 2.88,
+      "text": "Menjaga warisan, membuka cakrawala."
+    },
+    "L8": {
+      "duration": 3.36,
+      "text": "Unduh sekarang di openturath dot i d."
+    },
+    "L8_alt": {
+      "duration": 4.96,
+      "text": "Unduh sekarang di openturath titik i d."
+    }
+  },
+  "controllable": {
+    "L1": {
+      "duration": 4.96,
+      "text": "Selama empat belas abad, para ulama menulis hampir semua jawaban yang kita cari hari ini.",
+      "style": "(Warm, deep, intimate Indonesian male narrator, slow contemplative pacing, quiet studio tone)"
+    },
+    "L2": {
+      "duration": 6.08,
+      "text": "Tersimpan di lebih dari lima ribu tiga ratus kitab. Lebih dari empat juta halaman.",
+      "style": "(Calm, awe-inspiring Indonesian male narrator, steady measured pacing, clear emphasis on numbers)"
+    },
+    "L3": {
+      "duration": 4.64,
+      "text": "Masalahnya... pas kita butuh jawabannya, kita nggak pernah tahu harus buka kitab yang mana.",
+      "style": "(Honest, relatable conversational Indonesian male narrator, slight pause after first word, natural casual tone)"
+    },
+    "L4": {
+      "duration": 4.64,
+      "text": "Dan jujur saja, kamu nggak mungkin percaya jawaban agama ke AI yang mengarang dalil.",
+      "style": "(Firm, serious, candid Indonesian male narrator, sharp contrast, persuasive commercial delivery)"
+    },
+    "L5": {
+      "duration": 8.8,
+      "text": "Kenalkan, Open Turath AI. Cukup tanya, jawabannya datang langsung dari kitabnya, lengkap dengan ibarah asli, juz, dan halamannya.",
+      "style": "(Confident, warm, inspiring Indonesian male narrator, clear reveal, proud and articulate delivery)"
+    },
+    "L6": {
+      "duration": 8.48,
+      "text": "Fikih empat mazhab, hadis, tafsir, bahasa Arab, sampai Fikih Tahawwulat. Bisa bandingkan sampai lima kitab sekaligus.",
+      "style": "(Grand yet calm Indonesian male narrator, rhythmic confident enumeration, engaging cinematic energy)"
+    },
+    "L7": {
+      "duration": 3.36,
+      "text": "Menjaga warisan, membuka cakrawala.",
+      "style": "(Iconic, dignified, resonant Indonesian male narrator, slow deliberate closing statement)"
+    },
+    "L8": {
+      "duration": 2.4,
+      "text": "Unduh sekarang di openturath dot i d.",
+      "style": "(Clean, crisp, inviting Indonesian male commercial call-to-action, warm confident ending)"
+    },
+    "L8_alt": {
+      "duration": 2.56,
+      "text": "Unduh sekarang di openturath titik i d.",
+      "style": "(Clean, crisp, inviting Indonesian male commercial call-to-action, warm confident ending)"
+    }
+  }
+}
