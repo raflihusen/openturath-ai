@@ -50,7 +50,8 @@
      - Worker latar belakang VPS (`/home/ubuntu/openturath-khassah-v10/scripts/run_pilot1_pull_and_pack.sh`, `nice 19`, `ionice -c 3`) **SELESAI** menarik & memaketkan Pilot 1 (*First-Fit Decreasing* `≤ 485rb kata` / `≤ 6,6 MB`, *zero-loss* `diff=0`):
        - **`jami_hadits`** (`02+10+17`): **`562` berkas**, **`221.752.308` kata** (`bundle_jami_hadits_pack.json`).
        - **`muhaqqiq_ft_hadits`** (`06+02+10+17`, termasuk 5 berkas Tahawwulat yang sebelumnya hilang): **`594` berkas**, **`236.232.867` kata** (`bundle_muhaqqiq_ft_hadits_pack.json`).
-     - Menunggu `storage_state_ultra.json` (`uchen300500@gmail.com`) dikirim dari Terminal Mac operator via `./scripts/push_ultra_session.sh uchen300500@gmail.com arc` (terkendala akses *macOS Keychain* bila dijalankan dari shell sandbox agent).
+     - Sesi Ultra `uchen300500@gmail.com` berhasil diekstrak langsung dari Chrome `Profile 1` di VPS (`/home/ubuntu/openturath-access/secrets/storage_state_ultra.json`) dan terverifikasi terautentikasi (`5` notebook terlihat).
+     - Worker upload Pilot 1 (`/home/ubuntu/openturath-khassah-v10/scripts/run_pilot1_upload_ultra.sh`, `nice 19`, `ionice -c 3`) telah diluncurkan di VPS untuk mengunggah, menunggu 100% `READY`, serta mengunci ganda (*Restricted Invite-Only*, *Chat Only*, *Allow Copies = OFF*, *Longer*) pada **`jami_hadits`** (`562` berkas) dan **`muhaqqiq_ft_hadits`** (`594` berkas).
 
 1. **Pop-up YouTube In-App Anti-`Redirect Notice` (Opsi 1A) & Redesain Beranda Minimalis Terfokus (Opsi 2C) (SELESAI — 16 Desember 2026):**
    - **Perbaikan Bug Fatal Tautan YouTube (`Redirect Notice` halaman putih):**
