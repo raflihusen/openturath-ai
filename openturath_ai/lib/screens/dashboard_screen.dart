@@ -352,31 +352,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     return owned;
   }
 
-  IconData _iconForField(String fieldId) {
-    switch (fieldId) {
-      case 'fiqh_tahawwulat':
-        return Icons.explore_outlined;
-      case 'fiqh':
-        return Icons.balance_outlined;
-      case 'hadith':
-        return Icons.menu_book_outlined;
-      case 'tafsir':
-        return Icons.import_contacts_outlined;
-      case 'aqidah':
-        return Icons.verified_outlined;
-      case 'usul':
-        return Icons.account_tree_outlined;
-      case 'lughah':
-        return Icons.translate_rounded;
-      case 'tarikh':
-        return Icons.history_edu_outlined;
-      case 'tasawwuf':
-        return Icons.spa_outlined;
-      default:
-        return Icons.auto_stories_outlined;
-    }
-  }
-
   void _openAgentEntry(AgentModel agent, UserModel? user) {
     final subs = agent.subAgents;
     if (agent.id == 'fiqh_tahawwulat' && subs != null && subs.isNotEmpty) {
@@ -718,21 +693,6 @@ class _DashboardScreenState extends State<DashboardScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: surface,
-              borderRadius: BorderRadius.circular(OTRadius.chip),
-              border: Border.all(color: border),
-            ),
-            child: Icon(
-              Icons.auto_stories_outlined,
-              size: 19,
-              color: textPrimary,
-            ),
-          ),
-          const SizedBox(height: OTSpacing.md),
           Text(
             tr(
               'Belum ada bidang AI aktif',
@@ -740,9 +700,9 @@ class _DashboardScreenState extends State<DashboardScreen>
               'لا توجد مجالات نشطة بعد',
             ),
             style: ScholarlyFonts.newsreader(
-              fontSize: OTFontSize.s20,
+              fontSize: OTFontSize.s22,
               fontWeight: FontWeight.w600,
-              letterSpacing: -0.2,
+              letterSpacing: -0.3,
               color: textPrimary,
             ),
           ),
@@ -764,10 +724,9 @@ class _DashboardScreenState extends State<DashboardScreen>
             spacing: OTSpacing.sm,
             runSpacing: OTSpacing.sm,
             children: [
-              FilledButton.icon(
+              FilledButton(
                 onPressed: () => _openSubscriptionPage(user),
-                icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-                label: Text(
+                child: Text(
                   tr(
                     'Lihat paket langganan',
                     'View plans',
@@ -819,30 +778,43 @@ class _DashboardScreenState extends State<DashboardScreen>
           ),
           borderRadius: OTRadius.cardBorder,
           border: Border.all(
-            color: textPrimary.withValues(alpha: isDark ? 0.18 : 0.14),
-            width: 1.2,
+            color: textPrimary.withValues(alpha: isDark ? 0.16 : 0.12),
+            width: 1.1,
           ),
+          boxShadow: isDark
+              ? null
+              : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 16,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
         ),
         padding: const EdgeInsets.all(OTSpacing.xl),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: surface,
-                    borderRadius: BorderRadius.circular(OTRadius.chip),
-                    border: Border.all(color: border),
-                  ),
-                  child: Icon(
-                    _iconForField(agent.fieldId),
-                    size: 19,
-                    color: textPrimary,
-                  ),
-                ),
+                if (agent.titleArabic.trim().isNotEmpty && !Loc.isArabic)
+                  Expanded(
+                    child: Text(
+                      agent.titleArabic,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textDirection: TextDirection.rtl,
+                      textAlign: TextAlign.start,
+                      style: ScholarlyFonts.scheherazadeNew(
+                        fontSize: OTFontSize.s22,
+                        height: 1.3,
+                        color: textSecondary.withValues(alpha: 0.72),
+                      ),
+                    ),
+                  )
+                else
+                  const Spacer(),
                 const SizedBox(width: OTSpacing.sm),
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -854,55 +826,26 @@ class _DashboardScreenState extends State<DashboardScreen>
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(color: border),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: textPrimary,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        isOpen
-                            ? tr('Sedang dibuka', 'Open now', 'مفتوح الآن')
-                            : tr('Langganan aktif', 'Active subscription',
-                                'اشتراك نشط'),
-                        style: OTTypography.caption(color: textPrimary)
-                            .copyWith(
-                          fontSize: OTFontSize.s11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Spacer(),
-                if (agent.titleArabic.trim().isNotEmpty && !Loc.isArabic)
-                  Flexible(
-                    child: Text(
-                      agent.titleArabic,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textDirection: TextDirection.rtl,
-                      style: ScholarlyFonts.scheherazadeNew(
-                        fontSize: OTFontSize.s20,
-                        color: textSecondary.withValues(alpha: 0.72),
-                      ),
+                  child: Text(
+                    isOpen
+                        ? tr('Sedang dibuka', 'Open now', 'مفتوح الآن')
+                        : tr('Langganan aktif', 'Active subscription',
+                            'اشتراك نشط'),
+                    style: OTTypography.caption(color: textPrimary).copyWith(
+                      fontSize: OTFontSize.s11,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
+                ),
               ],
             ),
-            const SizedBox(height: OTSpacing.md),
+            const SizedBox(height: OTSpacing.sm),
             Text(
               Loc.text(agent.title),
               style: ScholarlyFonts.newsreader(
-                fontSize: OTFontSize.s22,
+                fontSize: OTFontSize.s26,
                 fontWeight: FontWeight.w600,
-                letterSpacing: -0.3,
+                letterSpacing: -0.4,
                 color: textPrimary,
               ),
             ),
@@ -932,7 +875,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             ],
             if (subs.isNotEmpty) ...[
               const SizedBox(height: OTSpacing.md),
-              Divider(height: 1, thickness: 1, color: border),
+              Divider(height: 1, thickness: 0.8, color: border),
               const SizedBox(height: OTSpacing.md),
               Text(
                 tr(
@@ -961,7 +904,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                 ? sub.nameArabic
                                 : sub.name;
                         return Opacity(
-                          opacity: isSoon ? 0.55 : 1.0,
+                          opacity: isSoon ? 0.52 : 1.0,
                           child: Material(
                             color: surface,
                             shape: RoundedRectangleBorder(
@@ -974,7 +917,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                   agent.forSubAgent(sub), user),
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
+                                  horizontal: 14,
                                   vertical: 9,
                                 ),
                                 child: Row(
@@ -990,10 +933,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                                     ),
                                     const SizedBox(width: 6),
                                     Icon(
-                                      isSoon
-                                          ? Icons.schedule_rounded
-                                          : Icons.arrow_forward_rounded,
-                                      size: 14,
+                                      Icons.arrow_forward_rounded,
+                                      size: 13,
                                       color: textSecondary,
                                     ),
                                   ],
@@ -1020,15 +961,14 @@ class _DashboardScreenState extends State<DashboardScreen>
                     ),
                   ),
                   if (agent.catalogId != null)
-                    OutlinedButton.icon(
+                    OutlinedButton(
                       onPressed: () =>
                           showResearchLibrary(context, agent: agent),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: textPrimary,
                         side: BorderSide(color: border),
                       ),
-                      icon: const Icon(Icons.menu_book_outlined, size: 16),
-                      label: Text(AppCopy.referenceBooks),
+                      child: Text(AppCopy.referenceBooks),
                     ),
                 ],
               ),
@@ -1071,15 +1011,15 @@ class _DashboardScreenState extends State<DashboardScreen>
               crossAxisCount = 2;
             }
 
-            final cardExtent = MediaQuery.textScalerOf(context).scale(146);
+            final cardExtent = MediaQuery.textScalerOf(context).scale(162);
 
             return GridView.builder(
               physics: const NeverScrollableScrollPhysics(),
               shrinkWrap: true,
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: crossAxisCount,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
+                crossAxisSpacing: 14,
+                mainAxisSpacing: 14,
                 mainAxisExtent: cardExtent,
               ),
               itemCount: visibleAgents.length,
@@ -1089,137 +1029,146 @@ class _DashboardScreenState extends State<DashboardScreen>
                 final subCount = agent.id == 'fiqh_tahawwulat'
                     ? (agent.subAgents?.length ?? 0)
                     : 0;
-                final statusText = isOpen
+                final footerLabel = isOpen
                     ? tr('Sedang dibuka', 'Open now', 'مفتوح الآن')
                     : (subCount > 0
                         ? tr('$subCount ruang kajian',
                             '$subCount study spaces', '$subCount مساحات')
-                        : tr('Aktif', 'Active', 'نشط'));
+                        : tr('Buka ruang', 'Open space', 'فتح المساحة'));
 
                 return OTReveal(
                   index: (index % 6) + 2,
                   child: Semantics(
                     button: true,
                     label: Loc.text(agent.title),
-                    child: Material(
-                      color: surface,
-                      shape: RoundedRectangleBorder(
+                    child: Container(
+                      decoration: BoxDecoration(
                         borderRadius: OTRadius.cardBorder,
-                        side: BorderSide(
-                          color: isOpen
-                              ? textPrimary.withValues(alpha: 0.35)
-                              : border,
-                          width: isOpen ? 1.2 : 1.0,
-                        ),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: () => _openAgentEntry(agent, user),
-                        child: Padding(
-                          padding: const EdgeInsets.all(OTSpacing.lg),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 32,
-                                    height: 32,
-                                    decoration: BoxDecoration(
-                                      color: subtle,
-                                      borderRadius:
-                                          BorderRadius.circular(OTRadius.chip),
-                                      border: Border.all(color: border),
-                                    ),
-                                    child: Icon(
-                                      _iconForField(agent.fieldId),
-                                      size: 16,
-                                      color: textPrimary,
-                                    ),
-                                  ),
-                                  const SizedBox(width: OTSpacing.sm),
-                                  if (agent.titleArabic.trim().isNotEmpty &&
-                                      !Loc.isArabic)
-                                    Expanded(
-                                      child: Text(
-                                        agent.titleArabic,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        textAlign: TextAlign.end,
-                                        textDirection: TextDirection.rtl,
-                                        style: ScholarlyFonts.scheherazadeNew(
-                                          fontSize: OTFontSize.s16,
-                                          color: textSecondary.withValues(
-                                              alpha: 0.68),
-                                        ),
-                                      ),
-                                    )
-                                  else
-                                    const Spacer(),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                Loc.text(agent.title),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: ScholarlyFonts.outfit(
-                                  fontSize: OTFontSize.s16,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: -0.1,
-                                  color: textPrimary,
-                                ),
-                              ),
-                              if (agent.subtitleAcademic.trim().isNotEmpty) ...[
-                                const SizedBox(height: 2),
-                                Text(
-                                  agent.subtitleAcademic,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: OTTypography.caption(
-                                      color: textSecondary),
+                        boxShadow: isDark
+                            ? null
+                            : [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.03),
+                                  blurRadius: 14,
+                                  offset: const Offset(0, 4),
                                 ),
                               ],
-                              const Spacer(),
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 6,
-                                    height: 6,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: isOpen
-                                          ? textPrimary
-                                          : textSecondary.withValues(
-                                              alpha: 0.45),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      statusText,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: OTTypography.caption(
-                                        color: isOpen
-                                            ? textPrimary
-                                            : textSecondary,
-                                      ).copyWith(
-                                        fontSize: OTFontSize.s11,
-                                        fontWeight: isOpen
-                                            ? FontWeight.w600
-                                            : FontWeight.w500,
+                      ),
+                      child: Material(
+                        color: surface,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: OTRadius.cardBorder,
+                          side: BorderSide(
+                            color: isOpen
+                                ? textPrimary.withValues(alpha: 0.32)
+                                : border,
+                            width: isOpen ? 1.2 : 1.0,
+                          ),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () => _openAgentEntry(agent, user),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                // ── Baris atas murni tipografi Arab tanpa ikon ──
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    if (agent.titleArabic.trim().isNotEmpty &&
+                                        !Loc.isArabic)
+                                      Expanded(
+                                        child: Text(
+                                          agent.titleArabic,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          textAlign: TextAlign.start,
+                                          textDirection: TextDirection.rtl,
+                                          style: ScholarlyFonts.scheherazadeNew(
+                                            fontSize: OTFontSize.s20,
+                                            height: 1.3,
+                                            color: textSecondary.withValues(
+                                                alpha: isDark ? 0.70 : 0.62),
+                                          ),
+                                        ),
+                                      )
+                                    else
+                                      const Spacer(),
+                                    if (isOpen) ...[
+                                      const SizedBox(width: 8),
+                                      Container(
+                                        width: 6,
+                                        height: 6,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: textPrimary,
+                                        ),
                                       ),
-                                    ),
+                                    ],
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                // ── Judul utama editorial Newsreader ──
+                                Text(
+                                  Loc.text(agent.title),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: ScholarlyFonts.newsreader(
+                                    fontSize: OTFontSize.s20,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: -0.35,
+                                    height: 1.2,
+                                    color: textPrimary,
                                   ),
-                                  Icon(
-                                    Icons.arrow_forward_rounded,
-                                    size: 15,
-                                    color: textSecondary,
+                                ),
+                                if (agent.subtitleAcademic.trim().isNotEmpty) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    agent.subtitleAcademic,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: OTTypography.caption(
+                                        color: textSecondary),
                                   ),
                                 ],
-                              ),
-                            ],
+                                const Spacer(),
+                                Divider(
+                                  height: 1,
+                                  thickness: 0.8,
+                                  color: border.withValues(alpha: 0.7),
+                                ),
+                                const SizedBox(height: 10),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        footerLabel,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: OTTypography.caption(
+                                          color: isOpen
+                                              ? textPrimary
+                                              : textSecondary,
+                                        ).copyWith(
+                                          fontSize: OTFontSize.s11,
+                                          fontWeight: isOpen
+                                              ? FontWeight.w600
+                                              : FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                    Icon(
+                                      Icons.arrow_forward_rounded,
+                                      size: 15,
+                                      color: textPrimary.withValues(
+                                          alpha: isOpen ? 0.9 : 0.6),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),

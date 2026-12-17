@@ -138,9 +138,15 @@ class _OTSplashIntroState extends State<OTSplashIntro>
             OTMotion.splashTagEndMs, OTMotion.curve);
         const word = 'OpenTurath';
         final tagStyle = Loc.isArabic
-            ? OTTypography.arabicReading(color: ink.withValues(alpha: 0.72))
+            ? OTTypography.arabicReading(color: ink.withValues(alpha: 0.68))
                 .copyWith(fontSize: OTFontSize.s16, fontWeight: FontWeight.w400)
-            : OTTypography.tagline(color: ink.withValues(alpha: 0.72));
+            : OTTypography.tagline(color: ink.withValues(alpha: 0.68))
+                .copyWith(
+                  fontSize: OTFontSize.s16,
+                  fontWeight: FontWeight.w400,
+                  letterSpacing: 0.45,
+                  height: 1.35,
+                );
         const outlineH = (833 - _y0) * s;
         const canvasW = markW * 2.9, canvasH = _markH;
         final shortest = MediaQuery.sizeOf(context).shortestSide;
@@ -211,13 +217,14 @@ class _OTSplashIntroState extends State<OTSplashIntro>
                           _letter(word[i], i, ms, ink),
                       ]),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     Opacity(
                       opacity: tag,
                       child: Transform.translate(
                         offset: Offset(0, (1 - tag) * 8),
                         child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: canvasW),
+                          constraints:
+                              const BoxConstraints(maxWidth: canvasW * 1.25),
                           child: Text(
                             Loc.tr('splashTagline'),
                             textAlign: TextAlign.center,
