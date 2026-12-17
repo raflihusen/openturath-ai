@@ -51,7 +51,9 @@
        - **`jami_hadits`** (`02+10+17`): **`562` berkas**, **`221.752.308` kata** (`bundle_jami_hadits_pack.json`).
        - **`muhaqqiq_ft_hadits`** (`06+02+10+17`, termasuk 5 berkas Tahawwulat yang sebelumnya hilang): **`594` berkas**, **`236.232.867` kata** (`bundle_muhaqqiq_ft_hadits_pack.json`).
      - Sesi Ultra `uchen300500@gmail.com` berhasil diekstrak langsung dari Chrome `Profile 1` di VPS (`/home/ubuntu/openturath-access/secrets/storage_state_ultra.json`) dan terverifikasi terautentikasi (`5` notebook terlihat).
-     - Worker upload Pilot 1 (`/home/ubuntu/openturath-khassah-v10/scripts/run_pilot1_upload_ultra.sh`, `nice 19`, `ionice -c 3`) telah diluncurkan di VPS untuk mengunggah, menunggu 100% `READY`, serta mengunci ganda (*Restricted Invite-Only*, *Chat Only*, *Allow Copies = OFF*, *Longer*) pada **`jami_hadits`** (`562` berkas) dan **`muhaqqiq_ft_hadits`** (`594` berkas).
+     - **Update Pilot 1 (17 Desember 2026):**
+       - **`jami_hadits`** (`02+10+17`, notebook `6ef39dc0-6b54-4da7-a4bd-6866317fdb5d`): **SELESAI 100%** (`562/562` READY, `0` error). Bug `apply_double_lock` (`RPC s0tc2d` status code 3 pada `MutateProject` payload lama) diperbaiki di `scripts/khassah_ultra_pipeline.py` memakai `client.sharing.set_view_level(nb_id, ShareViewLevel.CHAT_ONLY)` + `set_public(nb_id, False)`; verifikasi ulang sukses & folder `staging/bundle_jami_hadits` (`2,2 GB`) telah dibersihkan (disk VPS tersisa `11 GB` / `82%`, RAM tersedia `~1,98 GB`).
+       - **`muhaqqiq_ft_hadits`** (`06+02+10+17`, notebook `15637c30-ed73-4008-809f-348c20ce1f6a`): **SEDANG BERJALAN** di background VPS (`nohup setsid nice -n 19 ionice -c 3`, progress terpantau `255/594` terunggah) dengan auto-cleanup (`--cleanup-packed` + `cleanup_after_pilot1.sh`) setelah 100% READY & double-locked.
 
 1. **Pop-up YouTube In-App Anti-`Redirect Notice` (Opsi 1A) & Redesain Beranda Minimalis Terfokus (Opsi 2C) (SELESAI — 16 Desember 2026):**
    - **Perbaikan Bug Fatal Tautan YouTube (`Redirect Notice` halaman putih):**

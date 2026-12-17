@@ -30,6 +30,7 @@ from notebooklm import ChatGoal, ChatResponseLength, NotebookLMClient, SourceSta
 from notebooklm._idempotency import IDEMPOTENCY_REGISTRY, IdempotencyPolicy
 from notebooklm._source.upload_payloads import build_template_block
 from notebooklm.rpc import RPCMethod
+from notebooklm.rpc.types import ShareViewLevel
 
 # Default paths on VPS
 DEFAULT_WORK_ROOT = Path(os.environ.get("OT_KHASSAH_ROOT", "/home/ubuntu/openturath-khassah-v10"))
@@ -537,17 +538,15 @@ def cmd_pack(args: argparse.Namespace) -> int:
 
 
 async def apply_double_lock(client: NotebookLMClient, nb_id: str, system_prompt: str) -> None:
-    """Applies Chat-Only, Allow Copies = OFF, Longer response, and strict system prompt."""
+    """Applies Chat-Only, Restricted sharing, Longer response, and strict system prompt."""
     await client.chat.configure(
         nb_id,
         goal=ChatGoal.CUSTOM,
         custom_prompt=system_prompt[:9800],
         response_length=ChatResponseLength.LONGER,
     )
-    # Disable "Allow copies" (MutateProject requiredCopyRole = 1)
-    await client.rpc_call(RPCMethod.RENAME_NOTEBOOK, [nb_id, None, None, [None, None, None, None, 1]])
-    # Enforce Chat-Only (GuidebookConfig = [[1]])
-    await client.rpc_call(RPCMethod.SET_NOTEBOOK_GUIDEBOOK_CONFIG, [nb_id, [[1]]])
+    # Enforce Chat-Only (viewers can only use the chat interface, no sources/notes)
+    await client.sharing.set_view_level(nb_id, ShareViewLevel.CHAT_ONLY)
     # Explicitly verify restricted sharing (never public link)
     try:
         await client.sharing.set_public(nb_id, False)
