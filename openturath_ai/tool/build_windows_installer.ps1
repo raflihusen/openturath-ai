@@ -15,7 +15,7 @@ function Invoke-OptionalCodeSign {
 
   $customCmd = $env:OT_WIN_SIGN_COMMAND
   $certSha1 = $env:OT_WIN_CERT_SHA1
-  $timestampUrl = if ($env:OT_WIN_TIMESTAMP_URL) { $env:OT_WIN_TIMESTAMP_URL } else { 'http://timestamp.digicert.com' }
+  $timestampUrl = if ($env:OT_WIN_TIMESTAMP_URL) { $env:OT_WIN_TIMESTAMP_URL } else { 'https://timestamp.digicert.com' }
 
   if ($customCmd) {
     $resolved = $customCmd.Replace('{file}', "`"$FilePath`"")
@@ -125,7 +125,8 @@ if (Test-Path $outputExe) {
     Write-Host "Info: Installer belum ditandatangani (gratis). Submit 1x ke Microsoft Security Intelligence (https://www.microsoft.com/en-us/wdsi/filesubmission -> Software developer) setelah build rilis." -ForegroundColor DarkYellow
   }
   $hash = (Get-FileHash $outputExe -Algorithm SHA256).Hash.ToLower()
-  "$hash  OpenTurath_AI_Windows_Setup.exe" | Set-Content "$outputExe.sha256" -Encoding ascii
+  $exeLeaf = Split-Path $outputExe -Leaf
+  "$hash  $exeLeaf" | Set-Content "$outputExe.sha256" -Encoding ascii
   $publicDir = Join-Path $projectDir 'public'
   if (!$LocalOnly) {
     Copy-Item $outputExe (Join-Path $publicDir 'OpenTurath_AI_Windows_Setup.exe') -Force

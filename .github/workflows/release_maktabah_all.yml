@@ -127,7 +127,7 @@ jobs:
   build-linux:
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_linux }}
     needs: validate
-    name: Build Linux x86_64 (DEB, AppImage, TAR.GZ)
+    name: Build Linux x86_64 (DEB, TAR.GZ)
     runs-on: ubuntu-24.04
     container:
       image: ubuntu:22.04
@@ -205,7 +205,7 @@ jobs:
       - name: Build Windows Setup (Inno Setup)
         shell: pwsh
         run: |
-          winget install --silent --accept-package-agreements --accept-source-agreements JRSoftware.InnoSetup
+          winget install --silent --accept-package-agreements --accept-source-agreements --id JRSoftware.InnoSetup --version 6.4.3
           cd ngaji_tahawwulat
           ./tool/build_windows_installer.ps1 -LocalOnly -PayloadDirectory (Resolve-Path 'build/windows/x64/runner/Release').Path
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

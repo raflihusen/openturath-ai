@@ -149,8 +149,8 @@ void FlutterWindow::LaunchCloseInstallIfArmed() {
   std::vector<wchar_t> mutable_cmd(cmdline.begin(), cmdline.end());
   mutable_cmd.push_back(L'\0');
   if (::CreateProcessW(nullptr, mutable_cmd.data(), nullptr, nullptr, FALSE,
-                       CREATE_NO_WINDOW | DETACHED_PROCESS, nullptr, nullptr,
-                       &si, &pi)) {
+                       CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP, nullptr,
+                       nullptr, &si, &pi)) {
     ::CloseHandle(pi.hProcess);
     ::CloseHandle(pi.hThread);
   }

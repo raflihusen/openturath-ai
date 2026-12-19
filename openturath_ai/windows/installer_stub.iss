@@ -59,7 +59,7 @@ begin
   if OtaMode and (CurStep = ssPostInstall) then
   begin
     if Exec(ExpandConstant('{tmp}\core.exe'),
-        '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR="' + OtaTarget + '"',
+        '/OTAUPDATE /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR="' + RemoveBackslashUnlessRoot(OtaTarget) + '"',
         '', SW_HIDE, ewWaitUntilTerminated, Rc) then OtaExitCode := Rc
     else OtaExitCode := 2;
   end;
@@ -82,10 +82,11 @@ begin
   ExtractTemporaryFile('core.exe');
   if IsOtaUpdate then
   begin
-    OtaDir := ExpandConstant('{param:OTADIR|}');
+    OtaDir := RemoveBackslashUnlessRoot(ExpandConstant('{param:OTADIR|}'));
     if (OtaDir = '') or (Pos('"', OtaDir) > 0) or
-       not FileExists(OtaDir + '\openturath_ai.exe') then
+       not FileExists(AddBackslash(OtaDir) + 'openturath_ai.exe') then
     begin
+      OtaExitCode := 3;
       Exit;
     end;
     OtaMode := True;

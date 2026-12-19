@@ -11,4 +11,3 @@ Categories=Education;Science;Literature;
 Keywords=islam;turath;kitab;fiqh;hadits;tafsir;arabic;
 StartupNotify=true
 StartupWMClass=com.openturath.ai
-MimeType=x-scheme-handler/openturath;
