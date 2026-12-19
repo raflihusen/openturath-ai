@@ -407,7 +407,10 @@ def test_referral_idempotency_rolling_cap_hold_and_clawback(isolated_env):
         payment_type="qris", signature_hash="", raw_payload={}, on_notify=lambda _: None,
     )
     assert res_cred["credit_bonus_days"] == 7
-    assert conn.execute("SELECT status FROM referral_credits WHERE id = ?", (cred_row["id"],)).fetchone()["status"] == "consumed"
+    # Partial deduction preserves unused leftover credit (12250 - round(7 * 49000 / 30) = 817 IDR)
+    after_cred = conn.execute("SELECT status, remaining_idr FROM referral_credits WHERE id = ?", (cred_row["id"],)).fetchone()
+    assert after_cred["status"] == "available"
+    assert after_cred["remaining_idr"] == 817
     conn.close()
 
 
