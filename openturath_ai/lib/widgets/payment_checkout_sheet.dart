@@ -129,6 +129,33 @@ class _PaymentCheckoutSheetState extends State<PaymentCheckoutSheet> {
   InAppWebViewController? _checkoutWebController;
   bool _qrZoomed = false;
 
+  InAppWebViewSettings _checkoutWebViewSettings({required bool zoomEnabled}) =>
+      InAppWebViewSettings(
+        javaScriptEnabled: true,
+        domStorageEnabled: true,
+        databaseEnabled: true,
+        sharedCookiesEnabled: WebViewCookiePolicy.sharedCookiesEnabled,
+        thirdPartyCookiesEnabled: true,
+        cacheEnabled: true,
+        clearCache: false,
+        clearSessionCache: false,
+        useHybridComposition: AppPlatform.isAndroid,
+        disableVerticalScroll: false,
+        disableHorizontalScroll: false,
+        supportZoom: zoomEnabled,
+        builtInZoomControls: zoomEnabled,
+        displayZoomControls: false,
+        mixedContentMode: MixedContentMode.MIXED_CONTENT_NEVER_ALLOW,
+        allowFileAccess: false,
+        allowContentAccess: true,
+        javaScriptCanOpenWindowsAutomatically: true,
+        supportMultipleWindows: true,
+        // Jangan aktifkan ForceDark pada Midtrans Snap agar kode QRIS tidak terbalik warna.
+        forceDark: ForceDark.OFF,
+        transparentBackground: false,
+        userAgent: AppConstants.effectiveWebViewUserAgent,
+      );
+
   Future<void> _toggleQrZoom() async {
     final next = !_qrZoomed;
     setState(() => _qrZoomed = next);
@@ -136,15 +163,12 @@ class _PaymentCheckoutSheetState extends State<PaymentCheckoutSheet> {
     if (controller == null) return;
     try {
       await controller.setSettings(
-        settings: InAppWebViewSettings(
-          supportZoom: true,
-          builtInZoomControls: true,
-          displayZoomControls: false,
-          userAgent: AppConstants.effectiveWebViewUserAgent,
-          forceDark: ForceDark.OFF,
-        ),
+        settings: _checkoutWebViewSettings(zoomEnabled: next),
       );
-      await controller.zoomBy(zoomFactor: next ? 1.35 : 0.74, animated: true);
+      await controller.zoomBy(
+        zoomFactor: next ? 1.35 : (1 / 1.35),
+        animated: true,
+      );
     } catch (_) {}
   }
 
@@ -757,33 +781,8 @@ class _PaymentCheckoutSheetState extends State<PaymentCheckoutSheet> {
                                   DesktopWebViewRuntime.environment,
                               initialUrlRequest:
                                   URLRequest(url: WebUri(widget.paymentUrl)),
-                              initialSettings: InAppWebViewSettings(
-                                javaScriptEnabled: true,
-                                domStorageEnabled: true,
-                                databaseEnabled: true,
-                                sharedCookiesEnabled:
-                                    WebViewCookiePolicy.sharedCookiesEnabled,
-                                thirdPartyCookiesEnabled: true,
-                                cacheEnabled: true,
-                                clearCache: false,
-                                clearSessionCache: false,
-                                useHybridComposition: false,
-                                disableVerticalScroll: false,
-                                disableHorizontalScroll: false,
-                                supportZoom: false,
-                                builtInZoomControls: false,
-                                displayZoomControls: false,
-                                mixedContentMode:
-                                    MixedContentMode.MIXED_CONTENT_NEVER_ALLOW,
-                                allowFileAccess: false,
-                                allowContentAccess: true,
-                                javaScriptCanOpenWindowsAutomatically: true,
-                                supportMultipleWindows: true,
-                                // Jangan aktifkan ForceDark pada Midtrans Snap agar kode QRIS tidak terbalik warna.
-                                forceDark: ForceDark.OFF,
-                                transparentBackground: false,
-                                userAgent: AppConstants.effectiveWebViewUserAgent,
-                              ),
+                              initialSettings:
+                                  _checkoutWebViewSettings(zoomEnabled: _qrZoomed),
                               onWebViewCreated: (controller) {
                                 _checkoutWebController = controller;
                               },

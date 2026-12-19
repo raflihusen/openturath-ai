@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/widgets.dart';
-import '../core/firestore_public_doc.dart';
 import '../models/bookmark_model.dart';
 import 'auth_service.dart';
 import 'scoped_json_store.dart';
@@ -43,16 +42,14 @@ class BookmarkService extends ChangeNotifier {
     return null;
   }
 
+  bool get isCloudSyncAvailable =>
+      _readCloudOverride != null || _firestore != null;
+
   bool _canSyncToFirestore(String? uid) {
     if (uid == null || uid.isEmpty) return false;
-    if (_readCloudOverride != null) return true;
-    // Windows C++ Firestore SDK rentan abort native (0xC0000409); catatan tetap
-    // tersimpan lokal dengan aman tanpa membuka koneksi Firestore C++.
-    if (_firestore == null && FirestorePublicDoc.preferRestOnCurrentPlatform) {
-      return false;
-    }
-    final fbUid = _activeAuth?.currentUser?.uid;
-    return fbUid != null && fbUid.isNotEmpty && !uid.startsWith('web_');
+    // Catatan tersimpan murni lokal di perangkat (arsitektur mandiri VPS tanpa Firestore).
+    // Cloud hook hanya aktif bila diinjeksi eksplisit oleh unit test.
+    return _readCloudOverride != null || _firestore != null;
   }
 
   String? get currentUserId => _resolveCurrentUserId();
@@ -65,6 +62,7 @@ class BookmarkService extends ChangeNotifier {
 
   /// Catatan yang sudah tersimpan di perangkat tetapi belum sampai ke cloud.
   final Set<String> _pendingPushIds = <String>{};
+  String? _pendingOwnerUid;
   int get pendingSyncCount => _pendingPushIds.length;
   bool get hasPendingSync => _pendingPushIds.isNotEmpty;
 
@@ -77,24 +75,21 @@ class BookmarkService extends ChangeNotifier {
     }
   }
 
-  FirebaseFirestore? get _db {
-    if (_firestore != null) return _firestore;
-    if (FirestorePublicDoc.preferRestOnCurrentPlatform) return null;
-    try {
-      return FirebaseFirestore.instance;
-    } catch (_) {
-      return null;
-    }
-  }
+  FirebaseFirestore? get _db => _firestore;
 
   void _initAuthListener() {
     try {
       _activeAuth?.authStateChanges().listen((user) {
         if (user != null && user.uid.isNotEmpty) {
+          if (_pendingOwnerUid != user.uid) {
+            _pendingPushIds.clear();
+            _pendingOwnerUid = user.uid;
+          }
           notifyListeners();
           unawaited(syncWithCloud(userId: user.uid));
         } else {
           _pendingPushIds.clear();
+          _pendingOwnerUid = null;
           notifyListeners();
         }
       });
@@ -103,10 +98,15 @@ class BookmarkService extends ChangeNotifier {
     try {
       AuthService().userStream.listen((user) {
         if (user != null) {
+          if (_pendingOwnerUid != user.uid) {
+            _pendingPushIds.clear();
+            _pendingOwnerUid = user.uid;
+          }
           notifyListeners();
           unawaited(syncWithCloud(userId: user.uid));
         } else {
           _pendingPushIds.clear();
+          _pendingOwnerUid = null;
           notifyListeners();
         }
       }, onError: (_) {});

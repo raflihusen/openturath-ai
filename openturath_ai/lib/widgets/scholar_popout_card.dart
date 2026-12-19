@@ -253,10 +253,19 @@ class _ScholarPopoutCardState extends State<ScholarPopoutCard> {
                                                 _ScholarMihrabStagePainter(
                                               isSpotlight: isSpotlight,
                                               hovered: _hovered,
-                                              portraitCenterRatio: 1.0 -
-                                                  ((portraitEnd +
-                                                          portraitWidth * 0.48) /
-                                                      math.max(maxW, 300.0)),
+                                              portraitCenterRatio: Directionality
+                                                          .of(context) ==
+                                                      TextDirection.rtl
+                                                  ? ((portraitEnd +
+                                                          portraitWidth *
+                                                              0.48) /
+                                                      math.max(maxW, 300.0))
+                                                  : 1.0 -
+                                                      ((portraitEnd +
+                                                              portraitWidth *
+                                                                  0.48) /
+                                                          math.max(
+                                                              maxW, 300.0)),
                                               glowColor: ink,
                                               lineColor: ink,
                                             ),

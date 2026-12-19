@@ -87,7 +87,7 @@ These terms are governed by the laws of the Republic of Indonesia.'''
     ),
     (
       '14. Updates and contact details',
-      '''Document version: 1.0 (effective 13 September 2026).
+      '''Document version: 1.1 (effective 23 October 2026).
 
 Important changes will be communicated before taking effect and will not apply retroactively to remove rights already acquired.
 
@@ -190,7 +190,7 @@ OpenTurath does not use conversation contents or users' private notes to train p
       '''Data is shared only to the extent needed to operate the service:
 • Google: sign-in authentication and Google research computing conversation sessions.
 • Midtrans: the official payment provider for bank transactions, digital wallets, or QRIS.
-• Firebase / Google Cloud: secure transaction databases and account entitlement management.
+• OpenTurath dedicated server (maktabah.openturath.id): standalone transaction databases and account entitlement management.
 
 All providers operate under industry security and encryption standards.'''
     ),
@@ -227,7 +227,7 @@ All providers operate under industry security and encryption standards.'''
     ),
     (
       '13. Contact and policy updates',
-      '''Document version: 1.0 (effective 13 September 2026).
+      '''Document version: 1.1 (effective 23 October 2026).
 
 For privacy questions or rights requests, contact:
 Email: support@openturath.id

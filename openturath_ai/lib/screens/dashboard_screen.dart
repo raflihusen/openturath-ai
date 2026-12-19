@@ -2,7 +2,6 @@ import '../widgets/dual_calendar.dart';
 import '../widgets/ot_ink_card.dart';
 import '../core/design/ot_expressive.dart';
 import '../widgets/desktop_shortcuts.dart';
-import '../widgets/adaptive_sheet.dart';
 import '../widgets/tahawwulat_ai_picker.dart';
 import '../core/localization.dart';
 import '../core/localized_legal.dart';
@@ -119,12 +118,19 @@ class _DashboardScreenState extends State<DashboardScreen>
     }
   }
 
+  String _lastOpenedPrefsKey() {
+    final uid = AuthService().cachedCurrentUser?.uid ?? '';
+    return uid.isNotEmpty
+        ? 'openturath_${uid}_last_opened_notebook_id'
+        : 'last_opened_notebook_id';
+  }
+
   Future<void> _loadLastOpenedAgent() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      final val = prefs.getString(_lastOpenedPrefsKey());
       if (mounted) {
-        setState(() =>
-            _lastOpenedAgentId = prefs.getString('last_opened_notebook_id'));
+        setState(() => _lastOpenedAgentId = val);
       }
     } catch (_) {}
   }
@@ -243,9 +249,9 @@ class _DashboardScreenState extends State<DashboardScreen>
       return;
     }
 
-    // Rekam riwayat pembukaan terakhir secara asynchronous di background
+    // Rekam riwayat pembukaan terakhir secara asynchronous di background (per pengguna)
     SharedPreferences.getInstance().then((prefs) {
-      prefs.setString('last_opened_notebook_id', agent.id);
+      prefs.setString(_lastOpenedPrefsKey(), agent.id);
       if (mounted) setState(() => _lastOpenedAgentId = agent.id);
     }).catchError((_) {});
 
@@ -314,7 +320,11 @@ class _DashboardScreenState extends State<DashboardScreen>
 
     for (final a in _agents) {
       if (!a.isActive) continue;
-      if (a.kind == CorpusKind.scholar && a.isComingSoon) continue;
+      if (a.kind == CorpusKind.scholar &&
+          !privateExclusiveAgentIds.contains(a.id.trim().toLowerCase())) {
+        continue;
+      }
+      if (UserModel.isFreeAgent(a.id)) continue;
       if (virtualBundleAgentIds.contains(a.id.trim().toLowerCase())) continue;
       if (!user.hasAccessToAgent(a.id)) continue;
       if (seen.add(a.id)) owned.add(a);
@@ -1095,7 +1105,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                         : (last ?? fallbackActive);
                                 void open() {
                                   if (target != null) {
-                                    _openNotebook(target, user);
+                                    _openAgentEntry(target, user);
                                   } else {
                                     final shell =
                                         MainShellController.of(context);
@@ -1598,13 +1608,21 @@ class _MinimalAiCardState extends State<_MinimalAiCard> {
                         widget.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: ScholarlyFonts.newsreader(
-                          fontSize: OTFontSize.s18,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: -0.25,
-                          height: 1.25,
-                          color: widget.textPrimary,
-                        ),
+                        style: Loc.isArabic
+                            ? OTTypography.cardTitle(color: widget.textPrimary)
+                                .copyWith(
+                                fontSize: OTFontSize.s18,
+                                fontWeight: FontWeight.w600,
+                                height: 1.5,
+                                letterSpacing: 0,
+                              )
+                            : ScholarlyFonts.newsreader(
+                                fontSize: OTFontSize.s18,
+                                fontWeight: FontWeight.w500,
+                                letterSpacing: -0.25,
+                                height: 1.25,
+                                color: widget.textPrimary,
+                              ),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -1612,7 +1630,9 @@ class _MinimalAiCardState extends State<_MinimalAiCard> {
                       duration: const Duration(milliseconds: 150),
                       opacity: activeOrHover ? 0.85 : 0.28,
                       child: Icon(
-                        Icons.north_east_rounded,
+                        Directionality.of(context) == TextDirection.rtl
+                            ? Icons.north_west_rounded
+                            : Icons.north_east_rounded,
                         size: 15,
                         color: widget.textPrimary,
                       ),
@@ -1898,302 +1918,6 @@ class _RecentNoteTileState extends State<_RecentNoteTile> {
       ),
     );
   }
-}
-
-class _DashboardAnnouncementCarousel extends StatefulWidget {
-  final bool isDark;
-  final Color surface;
-  final Color border;
-  final Color textPrimary;
-  final Color textSecondary;
-
-  const _DashboardAnnouncementCarousel({
-    required this.isDark,
-    required this.surface,
-    required this.border,
-    required this.textPrimary,
-    required this.textSecondary,
-  });
-
-  @override
-  State<_DashboardAnnouncementCarousel> createState() =>
-      _DashboardAnnouncementCarouselState();
-}
-
-class _DashboardAnnouncementCarouselState
-    extends State<_DashboardAnnouncementCarousel> {
-  late final PageController _pageController;
-  int _currentPage = 0;
-  Timer? _autoPlayTimer;
-
-  static const List<_AnnouncementSlide> _slides = [
-    _AnnouncementSlide('About'),
-    _AnnouncementSlide('Adab'),
-    _AnnouncementSlide('Source'),
-    _AnnouncementSlide('Amanah'),
-    _AnnouncementSlide('Trace'),
-  ];
-
-  @override
-  void initState() {
-    super.initState();
-    _pageController = PageController(viewportFraction: 0.93);
-    _startAutoPlay();
-  }
-
-  void _startAutoPlay() {
-    _autoPlayTimer?.cancel();
-    _autoPlayTimer = Timer.periodic(const Duration(seconds: 8), (timer) {
-      if (!mounted) return;
-      if (_pageController.hasClients) {
-        final nextPage = (_currentPage + 1) % _slides.length;
-        _pageController.animateToPage(
-          nextPage,
-          duration: const Duration(milliseconds: 450),
-          curve: Curves.easeOutCubic,
-        );
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _autoPlayTimer?.cancel();
-    _pageController.dispose();
-    super.dispose();
-  }
-
-  void _showDetailModal(_AnnouncementSlide slide) {
-    showAdaptiveSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return Container(
-          decoration: BoxDecoration(
-            color: widget.surface,
-            borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(OTRadius.sheet)),
-            border: Border.all(color: widget.border, width: 1.0),
-          ),
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Center(child: SheetGrabber(bottom: 18)),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: OTColors.surfaceSubtle(widget.isDark),
-                  borderRadius: BorderRadius.circular(OTRadius.chip),
-                  border: Border.all(
-                    color: OTColors.border(widget.isDark),
-                    width: 0.8,
-                  ),
-                ),
-                child: Text(
-                  Loc.text(slide.badge),
-                  style: ScholarlyFonts.outfit(
-                    fontSize: OTFontSize.s11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.4,
-                    color: widget.textSecondary,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                Loc.text(slide.title),
-                style: ScholarlyFonts.newsreader(
-                  fontSize: OTFontSize.s22,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.3,
-                  color: widget.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                Loc.text(slide.detailedContent),
-                style: ScholarlyFonts.outfit(
-                  fontSize: OTFontSize.s14,
-                  height: 1.55,
-                  color: widget.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                height: 44,
-                child: FilledButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: Text(
-                    AppCopy.close,
-                    style: ScholarlyFonts.outfit(
-                      fontSize: OTFontSize.s14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    Loc.watch(context);
-    return Column(
-      children: [
-        SizedBox(
-          height: 146,
-          child: NotificationListener<ScrollNotification>(
-            onNotification: (notification) {
-              if (notification is ScrollStartNotification) {
-                _autoPlayTimer?.cancel();
-              } else if (notification is ScrollEndNotification) {
-                _startAutoPlay();
-              }
-              return false;
-            },
-            child: PageView.builder(
-              controller: _pageController,
-              physics: const BouncingScrollPhysics(),
-              itemCount: _slides.length,
-              onPageChanged: (index) {
-                setState(() => _currentPage = index);
-              },
-              itemBuilder: (context, index) {
-                final slide = _slides[index];
-                return InkWell(
-                  onTap: () => _showDetailModal(slide),
-                  borderRadius: BorderRadius.circular(OTRadius.input),
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 2),
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: widget.surface,
-                      borderRadius: BorderRadius.circular(OTRadius.input),
-                      border: Border.all(
-                        color: widget.border,
-                        width: 1.0,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: OTColors.surfaceSubtle(widget.isDark),
-                                borderRadius:
-                                    BorderRadius.circular(OTRadius.chip),
-                                border: Border.all(
-                                  color: OTColors.border(widget.isDark),
-                                  width: 0.8,
-                                ),
-                              ),
-                              child: Text(
-                                Loc.text(slide.badge),
-                                style: ScholarlyFonts.outfit(
-                                  fontSize: OTFontSize.s11,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.3,
-                                  color: widget.textSecondary,
-                                ),
-                              ),
-                            ),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  AppCopy.readMore,
-                                  style: ScholarlyFonts.outfit(
-                                    fontSize: OTFontSize.s11,
-                                    fontWeight: FontWeight.w400,
-                                    color: widget.textSecondary,
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                Icon(
-                                  Icons.chevron_right_rounded,
-                                  size: 14,
-                                  color: widget.textSecondary,
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        Text(
-                          Loc.text(slide.title),
-                          style: ScholarlyFonts.newsreader(
-                            fontSize: OTFontSize.s16,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -0.2,
-                            color: widget.textPrimary,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(
-                          slide.summary,
-                          style: ScholarlyFonts.outfit(
-                            fontSize: OTFontSize.s12,
-                            color: widget.textSecondary,
-                            height: 1.35,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(
-            _slides.length,
-            (i) => AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              width: _currentPage == i ? 18 : 5,
-              height: 5,
-              decoration: BoxDecoration(
-                color: _currentPage == i
-                    ? OTColors.textPrimary(widget.isDark)
-                    : widget.border,
-                borderRadius: BorderRadius.circular(OTRadius.chip),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _AnnouncementSlide {
-  final String id;
-
-  const _AnnouncementSlide(this.id);
-
-  String get badge => Loc.tr('dashSlide${id}Badge');
-  String get title => Loc.tr('dashSlide${id}Title');
-  String get summary => Loc.tr('dashSlide${id}Summary');
-  String get detailedContent => Loc.tr('dashSlide${id}Body');
 }
 
 /// Tanggal hari ini: Hijriah sebagai judul, Masehi di sampingnya.

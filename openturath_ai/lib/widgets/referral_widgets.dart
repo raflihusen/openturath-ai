@@ -613,7 +613,7 @@ Future<void> showReferralDetailModal({
                       onPressed: () {
                         showReferralShareModal(
                           context: dialogCtx,
-                          code: code.isNotEmpty ? code : 'OTR-OPENTURATH',
+                          code: code,
                           holderName: holderName,
                           roleBadge: roleBadge,
                           inviteMessage: inviteMessage,
@@ -1104,7 +1104,7 @@ class ReferralShareCard extends StatelessWidget {
             : 'AI Islami paling komprehensif di dunia');
     final heroStat = Loc.isArabic
         ? '+٢٣ مجالًا علميًا'
-        : (Loc.language == 'en' ? '23+ Fields of Knowledge' : '23+ Bidang Ilmu');
+        : (Loc.language == 'en' ? '19+ Fields of Knowledge' : '19+ Bidang Ilmu');
     final subFields = Loc.isArabic
         ? 'المذاهب الأربعة · التفسير · الحديث · العقيدة · فقه التحولات'
         : (Loc.language == 'en'

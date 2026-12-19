@@ -3,17 +3,16 @@ import '../widgets/app_loader.dart';
 import '../widgets/adaptive_sheet.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import '../core/entitlement_keys.dart';
 import 'package:flutter/services.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/app_snackbar.dart';
 import '../widgets/ot_motion_widgets.dart';
 import '../core/design/ot_motion.dart';
-import '../core/scholarly_fonts.dart';
 import '../core/app_copy.dart';
 import '../widgets/payment_success_dialog.dart';
 import '../core/design/ot_colors.dart';
-import '../core/design/ot_expressive.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
 import '../core/localization.dart';
@@ -412,7 +411,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             a.isActive &&
             !a.isComingSoon &&
             a.id != 'fiqh_tahawwulat' &&
-            a.id != 'all_specialists')
+            !virtualBundleAgentIds.contains(a.id.trim().toLowerCase()))
         .toList();
   }
 
@@ -798,6 +797,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           regularAmount: offer.regularAmount,
           periodLabel: offer.period);
       if (mounted && paid == true) {
+        unawaited(ReferralService.clearPendingReferralCode());
         await PaymentSuccessDialog.show(context,
             plan: title, invoice: invoice, amount: offer.amount, agent: agent);
       }
@@ -1076,11 +1076,28 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     return Container(
       padding: EdgeInsets.all(pad),
       decoration: BoxDecoration(
-        color: darkFeatured
-            ? OTColors.canvas(dark)
-            : inverse
-                ? OTColors.inverted(dark)
-                : OTColors.surface(dark),
+        color: highlighted
+            ? null
+            : darkFeatured
+                ? OTColors.canvas(dark)
+                : inverse
+                    ? OTColors.inverted(dark)
+                    : OTColors.surface(dark),
+        gradient: highlighted
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: dark
+                    ? [
+                        OTColors.surfaceSubtleDark,
+                        OTColors.surfaceDark,
+                      ]
+                    : [
+                        OTColors.surfaceLight,
+                        OTColors.surfaceSubtleLight,
+                      ],
+              )
+            : null,
         borderRadius: BorderRadius.circular(OTRadius.card),
         border: highlighted
             ? Border.all(
@@ -1611,15 +1628,62 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 title: Loc.isArabic
                     ? 'جميع الذكاءات'
                     : (Loc.language == 'en' ? 'All AIs' : 'Semua AI'),
-                subtitleWidget: Text(
-                  Loc.isArabic
-                      ? 'باستثناء فقه التحولات'
-                      : (Loc.language == 'en'
-                          ? 'Excluding Fiqh Tahawwulat'
-                          : 'Kecuali Fikih Tahawwulat'),
-                  style: OTTypography.caption(
-                      color: OTColors.textSecondary(dark)),
-                ),
+                subtitleWidget: Builder(builder: (context) {
+                  final bundleTotal = allSpecialistsOffer.amount;
+                  final singleTotal = singleOffer.amount * specialistCount;
+                  final showCompare =
+                      bundleTotal > 0 && singleTotal > bundleTotal;
+                  final perMonthSavings = showCompare
+                      ? (((singleTotal - bundleTotal) * 100) / singleTotal)
+                          .round()
+                      : 0;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        Loc.isArabic
+                            ? 'باستثناء فقه التحولات'
+                            : (Loc.language == 'en'
+                                ? 'Excluding Fiqh Tahawwulat'
+                                : 'Kecuali Fikih Tahawwulat'),
+                        style: OTTypography.caption(
+                            color: OTColors.textSecondary(dark)),
+                      ),
+                      if (showCompare) ...[
+                        const SizedBox(height: OTSpacing.xs),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: OTSpacing.sm,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: OTColors.textPrimary(dark)
+                                .withValues(alpha: dark ? 0.12 : 0.06),
+                            borderRadius: BorderRadius.circular(OTRadius.chip),
+                            border: Border.all(
+                              color: OTColors.textPrimary(dark)
+                                  .withValues(alpha: dark ? 0.22 : 0.14),
+                            ),
+                          ),
+                          child: Text(
+                            Loc.isArabic
+                                ? 'مقارنةً بـ ${ProductPricing.formatLocalPrice(singleTotal)} منفردًا · وفّر $perMonthSavings%'
+                                : (Loc.language == 'en'
+                                    ? 'vs ${ProductPricing.formatLocalPrice(singleTotal)} individually · Save $perMonthSavings%'
+                                    : 'vs ${ProductPricing.formatLocalPrice(singleTotal)} satuan · Hemat $perMonthSavings%'),
+                            style: OTTypography.caption(
+                              color: OTColors.textPrimary(dark),
+                            ).copyWith(
+                              fontSize: OTFontSize.s11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  );
+                }),
                 description: Loc.isArabic
                     ? 'افتح جميع العلوم الشرعية ($specialistCount+ ذكاء) في اشتراك واحد.'
                     : (Loc.language == 'en'
@@ -2004,99 +2068,6 @@ class _PeriodSwitch extends StatelessWidget {
                 ),
             ]),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Banner hitung mundur penawaran perdana 10 hari: hanya angka, selebar pil
-/// pilihan periode. Hitungan mulai berjalan Selasa, 27 Oktober 2026 pukul
-/// 17:00 WIB (10:00 UTC) dan berakhir tepat 10 hari kemudian. Sebelum mulai,
-/// angka diam di 10 hari penuh; setelah berakhir, semuanya nol.
-class PromoCountdownBanner extends StatefulWidget {
-  const PromoCountdownBanner({super.key, this.clock});
-
-  /// Jam acuan; hanya diganti pada pengujian agar hasilnya tidak bergantung
-  /// pada waktu sebenarnya.
-  final DateTime Function()? clock;
-
-  @override
-  State<PromoCountdownBanner> createState() => _PromoCountdownBannerState();
-}
-
-typedef _PromoCountdownBanner = PromoCountdownBanner;
-
-class _PromoCountdownBannerState extends State<_PromoCountdownBanner> {
-  Timer? _timer;
-
-  // Mulai (diundur): Selasa, 27 Oktober 2026, 17:00 WIB (UTC+7) = 10:00:00 UTC
-  static final DateTime promoStartUtc = DateTime.utc(2026, 10, 27, 10, 0, 0);
-
-  // Berakhir (10 hari kemudian): Jumat, 6 November 2026, 17:00 WIB = 10:00:00 UTC
-  static final DateTime promoEndUtc = DateTime.utc(2026, 11, 6, 10, 0, 0);
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final nowUtc = (widget.clock?.call() ?? DateTime.now()).toUtc();
-    final Duration remaining = nowUtc.isBefore(promoStartUtc)
-        ? promoEndUtc.difference(promoStartUtc)
-        : (nowUtc.isAfter(promoEndUtc)
-            ? Duration.zero
-            : promoEndUtc.difference(nowUtc));
-
-    String two(int v) => v.toString().padLeft(2, '0');
-    final text = '${two(remaining.inDays)} : ${two(remaining.inHours % 24)} : '
-        '${two(remaining.inMinutes % 60)} : ${two(remaining.inSeconds % 60)}';
-
-    // Selebar pil 1/6/12 Bulan (maks 440), di tengah.
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440),
-        child: Semantics(
-          container: true,
-          label: text,
-          child: ExcludeSemantics(
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(
-                  horizontal: OTSpacing.base, vertical: OTSpacing.md),
-              decoration: BoxDecoration(
-                // Merah solid tanpa transparansi, sesuai keputusan desain peluncuran.
-                color: OTColors.errorLight,
-                borderRadius: OTRadius.chipBorder,
-              ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  text,
-                  maxLines: 1,
-                  style: ScholarlyFonts.outfit(
-                    textStyle: const TextStyle(
-                        fontFeatures: [FontFeature.tabularFigures()]),
-                    fontSize: OTFontSize.s22,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
-                    color: OTExpressive.white,
-                  ),
-                ),
-              ),
-            ),
-          ),
         ),
       ),
     );

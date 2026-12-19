@@ -162,7 +162,7 @@ void main() {
           find.text('AI Islami paling komprehensif di dunia'),
           findsOneWidget,
         );
-        expect(find.text('23+ Bidang Ilmu'), findsOneWidget);
+        expect(find.text('19+ Bidang Ilmu'), findsOneWidget);
         expect(find.text('Simpan gambar'), findsOneWidget);
         expect(find.text('Salin teks'), findsOneWidget);
         expect(

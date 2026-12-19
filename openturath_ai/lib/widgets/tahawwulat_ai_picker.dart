@@ -1,3 +1,4 @@
+import '../core/localization.dart';
 import 'package:flutter/material.dart';
 import '../core/design/ot_colors.dart';
 import '../core/design/ot_radius.dart';
@@ -98,7 +99,14 @@ class TahawwulatAiPicker {
                                                             CrossAxisAlignment
                                                                 .start,
                                                         children: [
-                                                      Text(agents[i].name,
+                                                      Text(
+                                                          Loc.isArabic &&
+                                                                  agents[i]
+                                                                      .nameArabic
+                                                                      .isNotEmpty
+                                                              ? agents[i]
+                                                                  .nameArabic
+                                                              : agents[i].name,
                                                           style: OTTypography
                                                               .bodyMedium(
                                                                   color: ink)),

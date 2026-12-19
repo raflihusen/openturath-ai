@@ -103,7 +103,16 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
       final success = await _bookmarkService.syncWithCloud();
       await _loadBookmarks();
       if (!mounted) return;
-      if (success) {
+      if (!_bookmarkService.isCloudSyncAvailable) {
+        AppSnackBar.info(
+          context,
+          Loc.isArabic
+              ? 'ملاحظاتك محفوظة محليًا على هذا الجهاز.'
+              : (Loc.language == 'en'
+                  ? 'Your notes are stored locally on this device.'
+                  : 'Catatan Anda tersimpan aman di perangkat ini.'),
+        );
+      } else if (success) {
         OTMotion.success();
         AppSnackBar.success(context, Loc.tr('notesSyncSuccess'));
       } else {

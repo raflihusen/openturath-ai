@@ -1449,7 +1449,7 @@ const copyCatalog = <String, List<String>>{
     "Active access on this account.",
     "الوصول الفعّال في هذا الحساب."
   ],
-  "ui_b236ca6182": ["Semua AI", "All AIs", "جميع الذكاءات اصطناعية"],
+  "ui_b236ca6182": ["Semua AI", "All AIs", "جميع الذكاءات الاصطناعية"],
   "ui_f2dfc4506e": ["AI", "Study guide", "خادم المطالعة"],
   "ui_c720f7612f": ["Pengguna", "Reader", "القارئ"],
   "ui_26894b3c65": [
@@ -2118,7 +2118,7 @@ const copyCatalog = <String, List<String>>{
     "Read each passage in context. Check its wording, title, volume, and page. Studying the signs of the times calls for care, guidance from teachers, and restraint in speech and action.",
     "اقرأ النص في سياقه، وراجع ألفاظه واسم الكتاب والجزء والصفحة. ودراسة علامات الزمان تستلزم التثبت وإرشاد المعلمين وصيانة اللسان والعمل."
   ],
-  "introRooms": ["Lima AI", "Five AI AIs", "خمسة نماذج ذكاء اصطناعي"],
+  "introRooms": ["Lima AI", "Five AIs", "خمسة نماذج ذكاء اصطناعي"],
   "introReferences": [
     "Menelusuri karya dan rujukan",
     "Following the Works and References",

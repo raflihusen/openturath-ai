@@ -286,12 +286,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const <MapEntry<String, ModuleEntitlement>>[])
         .where((entry) => entry.value.isActive)
         .toList();
-    final hasSpecificPaid = allEntries.any((entry) =>
-        entry.key != 'all_access' &&
-        entry.key != 'all_ai' &&
-        entry.key != 'all_specialists' &&
-        entry.key != 'all_disciplines' &&
-        (entry.value.paymentStatus == 'paid' || entry.value.plan != 'trial'));
+    final hasSpecificPaid = allEntries.any((entry) {
+      if (entry.key == 'all_access' ||
+          entry.key == 'all_ai' ||
+          entry.key == 'all_specialists' ||
+          entry.key == 'all_disciplines') {
+        return false;
+      }
+      final ps = entry.value.paymentStatus.trim().toLowerCase();
+      final pl = entry.value.plan.trim().toLowerCase();
+      final st = entry.value.status.trim().toLowerCase();
+      return ps == 'paid' || (pl != 'trial' && st != 'trial');
+    });
 
     final activeAgents = AgentService.getActiveAgentsSync();
     final rows = <(String, String)>[];

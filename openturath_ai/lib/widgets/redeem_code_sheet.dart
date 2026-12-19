@@ -253,7 +253,7 @@ class _RedeemCodeSheetState extends State<RedeemCodeSheet> {
         nav.context,
         serviceTitle: claimRes.serviceTitle ??
             (Loc.isArabic
-                ? 'مكافأة التثبيت والدعوة (+3 أيام لكما معًا)'
+                ? 'مكافأة التثبيت والدعوة (+${claimRes.refereeBonusDays} أيام لكما معًا)'
                 : (Loc.language == 'en'
                     ? 'Install Referral (+${claimRes.refereeBonusDays}d for both)'
                     : 'Bonus Ajak & Pasang (+${claimRes.refereeBonusDays} Hari Bersama)')),

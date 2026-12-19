@@ -497,7 +497,7 @@ class OpenTurathBookDetailPage extends StatelessWidget {
   Future<void> _handleBookmark(BuildContext context) async {
     final uid = AuthService().currentUser?.uid;
     final bookmark = BookmarkModel(
-      id: 'book_${book.id}_${DateTime.now().millisecondsSinceEpoch}',
+      id: 'book_${book.id}',
       title: book.title,
       agentId: 'pustaka_turats',
       agentTitle: book.section,

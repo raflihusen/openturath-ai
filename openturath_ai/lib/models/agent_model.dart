@@ -12,6 +12,7 @@ class AgentModel {
   String get title {
     final label =
         Loc.isArabic && titleArabic.isNotEmpty ? titleArabic : Loc.text(_title);
+    if (Loc.isArabic) return label;
     final lower = label.toLowerCase();
     if (id == 'all_specialists' ||
         id == 'all_ai' ||

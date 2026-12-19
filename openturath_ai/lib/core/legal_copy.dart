@@ -289,7 +289,7 @@ abstract final class LegalCopy {
           'Data dibagikan hanya sebatas yang diperlukan untuk menjalankan layanan:\n'
           '• Google: Untuk proses masuk autentikasi dan pemrosesan sesi percakapan komputasi riset Google.\n'
           '• Midtrans: Lembaga pembayaran resmi untuk memproses transaksi perbankan, dompet digital, atau QRIS.\n'
-          '• Firebase / Google Cloud: Pengelolaan database transaksi dan status hak akses akun yang aman.\n\n'
+          '• Server Mandiri OpenTurath (maktabah.openturath.id): Pengelolaan database transaksi dan status hak akses akun secara mandiri dan aman.\n\n'
           'Seluruh penyedia bekerja berdasarkan standar keamanan dan enkripsi industri.',
     ),
     LegalSection(
