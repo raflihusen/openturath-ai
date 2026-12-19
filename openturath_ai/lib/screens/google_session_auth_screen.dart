@@ -617,9 +617,6 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
           }
         }
       }
-      var bodyTxt = (document.body && (document.body.innerText || document.body.textContent)) || '';
-      var bm = bodyTxt.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}/);
-      if (bm && isValidEmail(bm[0])) return bm[0].toLowerCase();
     }
     return null;
   } catch(e) {
@@ -1644,6 +1641,7 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
               tooltip: Loc.tr('back'),
               onPressed: () async {
                 final canGoBack = await _webController?.canGoBack() ?? false;
+                if (!mounted) return;
                 if (canGoBack) {
                   await _webController?.goBack();
                 } else {
@@ -1906,7 +1904,7 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
                                               : ForceDark.OFF,
                                           forceDarkStrategy: ForceDarkStrategy
                                               .PREFER_WEB_THEME_OVER_USER_AGENT_DARKENING,
-                                          algorithmicDarkeningAllowed: true,
+                                          algorithmicDarkeningAllowed: isDark,
                                         ),
                                         onCreateWindow: (controller,
                                             createWindowAction) async {
@@ -2011,9 +2009,9 @@ class _GoogleSessionAuthScreenState extends State<GoogleSessionAuthScreen> {
                                                 desc.contains('stopped') ||
                                                 desc.contains('abort');
                                             if (!isTransientAbort &&
-                                                _isShieldActive &&
                                                 !_isSessionReady &&
-                                                !_isCompletingSession) {
+                                                !_isCompletingSession &&
+                                                mounted) {
                                               _showVerificationRecovery(
                                                 reason:
                                                     'load-${error.type.toNativeValue() ?? 'unknown'}',

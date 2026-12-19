@@ -16,6 +16,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../core/external_launcher.dart';
 import '../models/user_model.dart';
 import '../models/turath_chat_message.dart';
 import '../models/room_failure.dart';
@@ -1046,69 +1047,6 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
         }
         fontStyle.textContent = """ + _fontScaleCssJsExpression + r""";
       };
-
-      var _otMenuIsOpen = false;
-      function _otDismiss() {
-        if (!_otMenuIsOpen) return;
-        _otMenuIsOpen = false;
-        try {
-          var el = document.getElementById('ot-menu-backdrop');
-          if (el) el.remove();
-        } catch (_) {}
-        try {
-          if (window.flutter_inappwebview && typeof window.flutter_inappwebview.callHandler === 'function') {
-            window.flutter_inappwebview.callHandler('otDismissMenu');
-          }
-        } catch (_) {}
-      }
-
-      function _otHandleOutsideInteraction(e) {
-        if (!_otMenuIsOpen) return;
-        try {
-          e.preventDefault();
-          e.stopPropagation();
-          if (typeof e.stopImmediatePropagation === 'function') {
-            e.stopImmediatePropagation();
-          }
-        } catch (_) {}
-        _otDismiss();
-      }
-
-      window.otSetMenuOpen = function(isOpen) {
-        _otMenuIsOpen = !!isOpen;
-        try {
-          var old = document.getElementById('ot-menu-backdrop');
-          if (old) old.remove();
-        } catch (_) {}
-
-        if (typeof window.removeEventListener === 'function') {
-          window.removeEventListener('pointerdown', _otHandleOutsideInteraction, true);
-          window.removeEventListener('mousedown', _otHandleOutsideInteraction, true);
-          window.removeEventListener('touchstart', _otHandleOutsideInteraction, true);
-          window.removeEventListener('click', _otHandleOutsideInteraction, true);
-        }
-
-        if (_otMenuIsOpen) {
-          if (typeof window.addEventListener === 'function') {
-            window.addEventListener('pointerdown', _otHandleOutsideInteraction, true);
-            window.addEventListener('mousedown', _otHandleOutsideInteraction, true);
-            window.addEventListener('touchstart', _otHandleOutsideInteraction, true);
-            window.addEventListener('click', _otHandleOutsideInteraction, true);
-          }
-          try {
-            if (document && document.body && typeof document.createElement === 'function' && typeof document.body.appendChild === 'function') {
-              var backdrop = document.createElement('div');
-              backdrop.id = 'ot-menu-backdrop';
-              backdrop.setAttribute('style', 'position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;z-index:2147483647!important;background:transparent!important;cursor:default!important;-webkit-tap-highlight-color:transparent!important;');
-              backdrop.addEventListener('pointerdown', _otHandleOutsideInteraction, true);
-              backdrop.addEventListener('mousedown', _otHandleOutsideInteraction, true);
-              backdrop.addEventListener('touchstart', _otHandleOutsideInteraction, true);
-              backdrop.addEventListener('click', _otHandleOutsideInteraction, true);
-              document.body.appendChild(backdrop);
-            }
-          } catch (_) {}
-        }
-      };
     })();
   """;
 
@@ -1172,6 +1110,7 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
   Timer? _readinessTimer;
   Timer? _inputRetryTimer;
   Timer? _googleSignInDebounceTimer;
+  Timer? _accessDeniedRetryTimer;
   DateTime? _loadingStarted;
   DateTime? _lastProgressAt;
   int _lastWebProgress = -1;
@@ -1200,6 +1139,7 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
           context,
           target: ytTarget,
           initialTitle: initialTitle,
+          closeWhen: AgentSessionManager.instance,
         );
       } finally {
         _isOpeningYouTube = false;
@@ -1211,9 +1151,8 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
     }
 
     try {
-      if (await canLaunchUrl(cleanUri)) {
-        await launchUrl(cleanUri, mode: LaunchMode.externalApplication);
-      }
+      await ExternalLauncher.openUrl(cleanUri,
+          mode: LaunchMode.externalApplication);
     } catch (_) {}
   }
 
@@ -1222,6 +1161,8 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
     _readinessTimer = null;
     _inputRetryTimer?.cancel();
     _inputRetryTimer = null;
+    _accessDeniedRetryTimer?.cancel();
+    _accessDeniedRetryTimer = null;
   }
 
   void _resetLoadingClock() {
@@ -1366,9 +1307,8 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
     _googleSignInDebounceTimer = null;
     _provisionRetryTimer?.cancel();
     _provisionRetryTimer = null;
-    if (mounted) {
-      AppSnackBar.clear(context);
-    }
+    _accessDeniedRetryTimer?.cancel();
+    _accessDeniedRetryTimer = null;
     super.dispose();
   }
 
@@ -1590,12 +1530,23 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
       final url = await controller.getUrl();
       if (url == null || !NotebookNavigation.notebook(url.uriValue)) return;
       final inputReady = await controller.evaluateJavascript(
-        source: 'window.otNotebook?.inputReady() === true',
+        source:
+            'typeof window.otNotebook?.inputReady === "function" ? window.otNotebook.inputReady() === true : false',
       );
       if (inputReady != true) {
-        await controller.evaluateJavascript(
-          source: 'window._otIsDark = $isDark;\n$notebookUiScript',
+        final hasScript = await controller.evaluateJavascript(
+          source: 'typeof window.otNotebook === "object"',
         );
+        if (hasScript == true) {
+          await controller.evaluateJavascript(
+            source:
+                'window._otIsDark = $isDark; window.otNotebook.clean && window.otNotebook.clean(true); window.otSkinApply && window.otSkinApply();',
+          );
+        } else {
+          await controller.evaluateJavascript(
+            source: 'window._otIsDark = $isDark;\n$notebookUiScript',
+          );
+        }
       }
     } catch (_) {
       // Navigasi atau penutupan tab dapat membatalkan pemeriksaan ini.
@@ -1620,7 +1571,9 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
         session.isSessionReady = false;
         session.isWebLoading = true;
       }
-      Future.delayed(const Duration(seconds: 4), () async {
+      _accessDeniedRetryTimer?.cancel();
+      _accessDeniedRetryTimer = Timer(const Duration(seconds: 4), () async {
+        _accessDeniedRetryTimer = null;
         if (!mounted) return;
         final email = (_authService.cachedCurrentUser?.email ??
                 _authService.currentUser?.email ??
@@ -2262,7 +2215,16 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return DesktopWebViewGate(builder: _buildContent);
+    final rawUrl = widget.session.resolvedUrl;
+    final parsedExt = rawUrl != null ? Uri.tryParse(rawUrl) : null;
+    return DesktopWebViewGate(
+      externalUrl: parsedExt != null &&
+              (parsedExt.scheme == 'https' || parsedExt.scheme == 'http')
+          ? parsedExt
+          : null,
+      onClose: () => AgentSessionManager.instance.closeRoom(),
+      builder: _buildContent,
+    );
   }
 
   Widget _buildContent(BuildContext context) {
@@ -2412,6 +2374,8 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
           Offstage(
             offstage: AppPlatform.isWindows && _isVideoOverlayOpen,
             child: InAppWebView(
+            key: ValueKey(
+                'wv_${session.instanceId}_${session.webViewGeneration}'),
             webViewEnvironment: DesktopWebViewRuntime.environment,
             keepAlive: session.keepAlive,
             initialUrlRequest: URLRequest(url: initialUri),
@@ -2444,7 +2408,9 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
               if (session.isGoogleAuthPage ||
                   error.type == WebResourceErrorType.CANCELLED ||
                   detail.contains('interrupted') ||
-                  detail.contains('cancel')) {
+                  detail.contains('cancel') ||
+                  detail.contains('abort') ||
+                  detail.contains('stopped')) {
                 return;
               }
               debugPrint(
@@ -2466,7 +2432,9 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
                   agentId: session.agent.id,
                   attemptId: session.diagnosticAttemptId,
                   pageScheme: request.url.uriValue.scheme);
-              _readinessTimer?.cancel();
+              _stopReadinessTimers();
+              _googleSignInDebounceTimer?.cancel();
+              _googleSignInDebounceTimer = null;
               setState(() {
                 session.isWebLoading = false;
                 session.isSessionReady = false;
@@ -2766,7 +2734,12 @@ class _SingleAgentTabWebViewState extends State<_SingleAgentTabWebView>
                     return false;
                   }
                   final trusted = await _isTrustedNotebookOrigin(controller);
-                  if (!trusted || !mounted || !context.mounted) return false;
+                  if (!trusted ||
+                      !mounted ||
+                      !context.mounted ||
+                      AgentSessionManager.instance.activeTab != session) {
+                    return false;
+                  }
                   final payload = args.first;
                   String rawUrl = '';
                   String? label;

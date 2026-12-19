@@ -179,11 +179,17 @@ class ExclusiveActivationDialog extends StatelessWidget {
               a.id == agentId || (entitlementKeys[a.id] ?? a.id) == agentId)
           .firstOrNull;
       if (matched != null) {
-        AgentSessionManager.instance.openAgent(
+        final opened = AgentSessionManager.instance.openAgent(
           matched,
           user: AuthService().cachedCurrentUser,
-          replaceOldest: true,
         );
+        if (opened) return;
+        // Hormati batas tab aktif (Rule 7): jangan tutup tab lama secara senyap.
+        try {
+          if (!MainShellController.switchActiveTab(1)) {
+            MainShellController.of(nav.context)?.switchTab(1);
+          }
+        } catch (_) {}
         return;
       }
     }

@@ -18,4 +18,7 @@ abstract final class AppPlatform {
   /// FlutterFire C++ SDK hanya tersedia untuk Android, iOS, macOS, Web, dan Windows.
   /// Linux berjalan murni di mode VPS mandiri (`maktabah.openturath.id`).
   static bool get supportsNativeFirebase => !isLinux;
+
+  /// WebView tertanam aktif di Android, iOS, macOS, dan Windows; Linux memakai browser sistem.
+  static bool get supportsEmbeddedWebView => !isLinux;
 }

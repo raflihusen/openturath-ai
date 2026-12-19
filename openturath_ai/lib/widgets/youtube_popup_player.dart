@@ -11,6 +11,7 @@ import '../core/design/ot_motion.dart';
 import '../core/design/ot_radius.dart';
 import '../core/design/ot_spacing.dart';
 import '../core/design/ot_typography.dart';
+import '../core/external_launcher.dart';
 import '../core/localization.dart';
 import '../core/notebook_navigation.dart';
 import '../core/scholarly_fonts.dart';
@@ -26,9 +27,32 @@ class YouTubePopupPlayer {
     BuildContext context, {
     required YouTubeLinkTarget target,
     String? initialTitle,
+    Listenable? closeWhen,
   }) async {
-    if (AppPlatform.isLinux) {
+    if (!AppPlatform.supportsEmbeddedWebView) {
       await _launchExternal(target.canonicalUri);
+      return;
+    }
+    if (AppPlatform.isDesktop) {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: true,
+        useRootNavigator: true,
+        barrierColor: Colors.black.withValues(alpha: 0.62),
+        builder: (ctx) => Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          insetPadding: const EdgeInsets.all(OTSpacing.xl),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: _YouTubePopupSheet(
+              target: target,
+              initialTitle: initialTitle,
+              closeWhen: closeWhen,
+            ),
+          ),
+        ),
+      );
       return;
     }
     await showModalBottomSheet<void>(
@@ -43,6 +67,7 @@ class YouTubePopupPlayer {
       builder: (ctx) => _YouTubePopupSheet(
         target: target,
         initialTitle: initialTitle,
+        closeWhen: closeWhen,
       ),
     );
   }
@@ -114,9 +139,13 @@ class YouTubePopupPlayer {
       setTimeout(pingYouTube, 1200);
     });
   }
+  window.addEventListener('keydown', function(ev) {
+    if (ev && ev.key === 'Escape') emit({ type: 'escape' });
+  });
   window.addEventListener('message', function(ev) {
     if (!ev || typeof ev.data !== 'string') return;
-    if (ev.origin && ev.origin.indexOf('youtube') === -1) return;
+    if (ev.origin !== 'https://www.youtube-nocookie.com' &&
+        ev.origin !== 'https://www.youtube.com') return;
     try {
       var data = JSON.parse(ev.data);
       if (!data) return;
@@ -141,8 +170,10 @@ class YouTubePopupPlayer {
   }
 
   static Future<void> _launchExternal(Uri uri) async {
+    final scheme = uri.scheme.toLowerCase();
+    if (scheme != 'http' && scheme != 'https') return;
     try {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
+      await ExternalLauncher.openUrl(uri, mode: LaunchMode.externalApplication);
     } catch (_) {}
   }
 }
@@ -150,10 +181,12 @@ class YouTubePopupPlayer {
 class _YouTubePopupSheet extends StatefulWidget {
   final YouTubeLinkTarget target;
   final String? initialTitle;
+  final Listenable? closeWhen;
 
   const _YouTubePopupSheet({
     required this.target,
     this.initialTitle,
+    this.closeWhen,
   });
 
   @override
@@ -162,10 +195,12 @@ class _YouTubePopupSheet extends StatefulWidget {
 
 class _YouTubePopupSheetState extends State<_YouTubePopupSheet> {
   InAppWebViewController? _controller;
+  Timer? _loadWatchdog;
   bool _isLoading = true;
   bool _embedBlocked = false;
   int? _errorCode;
   String? _videoTitle;
+  bool _isClosing = false;
 
   @override
   void initState() {
@@ -174,29 +209,57 @@ class _YouTubePopupSheetState extends State<_YouTubePopupSheet> {
     if (raw.isNotEmpty && !_looksLikeUrl(raw)) {
       _videoTitle = raw;
     }
+    widget.closeWhen?.addListener(_onOwnerChanged);
+    _loadWatchdog = Timer(const Duration(seconds: 10), () {
+      if (!mounted || !_isLoading) return;
+      setState(() {
+        _isLoading = false;
+        _embedBlocked = true;
+      });
+    });
   }
 
-  bool _looksLikeUrl(String text) =>
-      RegExp(r'^(https?:\/\/|youtu\.be|www\.youtube)', caseSensitive: false)
-          .hasMatch(text);
+  void _onOwnerChanged() {
+    if (mounted && !_isClosing) {
+      unawaited(_closeSheet());
+    }
+  }
+
+  bool _looksLikeUrl(String text) => RegExp(
+        r'^(https?:\/\/|youtu\.be|(?:www|m|music)\.youtube\.com|youtube\.com)',
+        caseSensitive: false,
+      ).hasMatch(text);
 
   Future<void> _stopPlaybackSafely() async {
+    _loadWatchdog?.cancel();
+    _loadWatchdog = null;
     final ctrl = _controller;
     _controller = null;
     if (ctrl == null) return;
     try {
-      await ctrl.stopLoading();
-      await ctrl.loadUrl(urlRequest: URLRequest(url: WebUri('about:blank')));
+      ctrl.removeJavaScriptHandler(handlerName: 'otYtPlayerEvent');
+    } catch (_) {}
+    try {
+      await ctrl.stopLoading().timeout(const Duration(milliseconds: 500));
+    } catch (_) {}
+    try {
+      await ctrl
+          .loadUrl(urlRequest: URLRequest(url: WebUri('about:blank')))
+          .timeout(const Duration(milliseconds: 500));
     } catch (_) {}
   }
 
   @override
   void dispose() {
+    widget.closeWhen?.removeListener(_onOwnerChanged);
+    _loadWatchdog?.cancel();
     unawaited(_stopPlaybackSafely());
     super.dispose();
   }
 
   Future<void> _closeSheet() async {
+    if (_isClosing) return;
+    _isClosing = true;
     await _stopPlaybackSafely();
     if (mounted) Navigator.of(context).maybePop();
   }
@@ -290,7 +353,8 @@ class _YouTubePopupSheetState extends State<_YouTubePopupSheet> {
             clipBehavior: Clip.antiAlias,
             child: SafeArea(
               top: false,
-              child: Column(
+              child: SingleChildScrollView(
+                child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -401,18 +465,32 @@ class _YouTubePopupSheetState extends State<_YouTubePopupSheet> {
                                     InAppWebView(
                                       webViewEnvironment:
                                           DesktopWebViewRuntime.environment,
-                                      initialData: InAppWebViewInitialData(
-                                        data: YouTubePopupPlayer.buildEmbedHtml(
-                                          widget.target,
-                                          isDark: isDark,
-                                        ),
-                                        baseUrl: WebUri(
-                                            YouTubePopupPlayer._embedOrigin),
-                                        historyUrl: WebUri(
-                                            YouTubePopupPlayer._embedOrigin),
-                                        mimeType: 'text/html',
-                                        encoding: 'utf-8',
-                                      ),
+                                      initialUrlRequest: AppPlatform.isWindows
+                                          ? URLRequest(
+                                              url: WebUri.uri(
+                                                  widget.target.embedUri),
+                                              headers: const {
+                                                'Referer':
+                                                    '${YouTubePopupPlayer._embedOrigin}/',
+                                              },
+                                            )
+                                          : null,
+                                      initialData: AppPlatform.isWindows
+                                          ? null
+                                          : InAppWebViewInitialData(
+                                              data: YouTubePopupPlayer
+                                                  .buildEmbedHtml(
+                                                widget.target,
+                                                isDark: isDark,
+                                              ),
+                                              baseUrl: WebUri(YouTubePopupPlayer
+                                                  ._embedOrigin),
+                                              historyUrl: WebUri(
+                                                  YouTubePopupPlayer
+                                                      ._embedOrigin),
+                                              mimeType: 'text/html',
+                                              encoding: 'utf-8',
+                                            ),
                                       initialSettings: InAppWebViewSettings(
                                         javaScriptEnabled: true,
                                         mediaPlaybackRequiresUserGesture: false,
@@ -438,10 +516,13 @@ class _YouTubePopupSheetState extends State<_YouTubePopupSheet> {
                                                 payload['type']?.toString();
                                             if (type == 'loaded' ||
                                                 type == 'ready') {
+                                              _loadWatchdog?.cancel();
                                               if (_isLoading) {
                                                 setState(
                                                     () => _isLoading = false);
                                               }
+                                            } else if (type == 'escape') {
+                                              unawaited(_closeSheet());
                                             } else if (type == 'title') {
                                               final title = payload['title']
                                                   ?.toString()
@@ -453,12 +534,14 @@ class _YouTubePopupSheetState extends State<_YouTubePopupSheet> {
                                                     () => _videoTitle = title);
                                               }
                                             } else if (type == 'error') {
-                                              final code = payload['code'] is int
-                                                  ? payload['code'] as int
-                                                  : int.tryParse(
-                                                      payload['code']
-                                                              ?.toString() ??
-                                                          '');
+                                              _loadWatchdog?.cancel();
+                                              final rawCode = payload['code'];
+                                              final code = rawCode is num
+                                                  ? rawCode.toInt()
+                                                  : num.tryParse(
+                                                          rawCode?.toString() ??
+                                                              '')
+                                                      ?.toInt();
                                               setState(() {
                                                 _isLoading = false;
                                                 _embedBlocked = true;
@@ -469,6 +552,7 @@ class _YouTubePopupSheetState extends State<_YouTubePopupSheet> {
                                         );
                                       },
                                       onLoadStop: (_, __) {
+                                        _loadWatchdog?.cancel();
                                         if (mounted && _isLoading) {
                                           setState(() => _isLoading = false);
                                         }
@@ -480,6 +564,7 @@ class _YouTubePopupSheetState extends State<_YouTubePopupSheet> {
                                             error.type !=
                                                 WebResourceErrorType
                                                     .CANCELLED) {
+                                          _loadWatchdog?.cancel();
                                           setState(() {
                                             _isLoading = false;
                                             _embedBlocked = true;
@@ -496,12 +581,18 @@ class _YouTubePopupSheetState extends State<_YouTubePopupSheet> {
                                           return NavigationActionPolicy.ALLOW;
                                         }
                                         final raw = uri.uriValue;
+                                        final scheme = raw.scheme.toLowerCase();
                                         final host = raw.host.toLowerCase();
-                                        if (raw.scheme == 'about' ||
-                                            host == 'openturath.id' ||
-                                            host == 'www.youtube-nocookie.com' &&
-                                                raw.path
-                                                    .startsWith('/embed/')) {
+                                        final trustedHttps = scheme == 'https' &&
+                                            raw.userInfo.isEmpty &&
+                                            raw.port == 443;
+                                        if (raw.toString() == 'about:blank' ||
+                                            (trustedHttps &&
+                                                (host == 'openturath.id' ||
+                                                    (host ==
+                                                            'www.youtube-nocookie.com' &&
+                                                        raw.path.startsWith(
+                                                            '/embed/'))))) {
                                           return NavigationActionPolicy.ALLOW;
                                         }
                                         // Jika pengguna mengetuk logo "Tonton di YouTube"
@@ -643,6 +734,7 @@ class _YouTubePopupSheetState extends State<_YouTubePopupSheet> {
                     ),
                   ),
                 ],
+              ),
               ),
             ),
           ),

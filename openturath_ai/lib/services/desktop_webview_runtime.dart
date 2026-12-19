@@ -13,6 +13,7 @@ class DesktopWebViewRuntime {
   static String? problem;
   static String? lastErrorDetail;
   static bool isWebView2Missing = false;
+  static bool _pendingWindowsSessionWipe = false;
   static final ValueNotifier<int> stateRevision = ValueNotifier<int>(0);
   static Future<void>? _preparing;
   static Future<WebViewEnvironment>? _creatingEnv;
@@ -141,6 +142,10 @@ class DesktopWebViewRuntime {
       final envFuture = _creatingEnv ??= _createWithFallbacks();
       try {
         environment = await envFuture.timeout(const Duration(seconds: 25));
+        if (_pendingWindowsSessionWipe) {
+          _pendingWindowsSessionWipe = false;
+          await clearSession();
+        }
         problem = null;
         lastErrorDetail = null;
         isWebView2Missing = false;
@@ -187,24 +192,50 @@ class DesktopWebViewRuntime {
   static CookieManager get cookies =>
       CookieManager.instance(webViewEnvironment: environment);
 
-  static Future<void> clearSession() async {
+  static Future<({bool cookiesCleared, bool cacheCleared, bool storageCleared})>
+      clearSession() async {
+    var cookiesCleared = false;
+    var cacheCleared = false;
+    var storageCleared = false;
+
+    if (InAppWebViewPlatform.instance == null) {
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
+        _pendingWindowsSessionWipe = true;
+      }
+      return (
+        cookiesCleared: false,
+        cacheCleared: false,
+        storageCleared: false,
+      );
+    }
+
     // One unsupported method must not prevent the remaining cleanup operations.
     if (hasWindowsEnvironment) {
       try {
         await cookies.deleteAllCookies();
+        cookiesCleared = true;
       } catch (e) {
         debugPrint('[DesktopWebViewRuntime] deleteAllCookies failed: $e');
       }
+    } else if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
+      _pendingWindowsSessionWipe = true;
     }
     try {
       await InAppWebViewController.clearAllCache();
+      cacheCleared = true;
     } catch (e) {
       debugPrint('[DesktopWebViewRuntime] clearAllCache failed: $e');
     }
     try {
       await WebStorageManager.instance().deleteAllData();
+      storageCleared = true;
     } catch (e) {
       debugPrint('[DesktopWebViewRuntime] deleteAllData failed: $e');
     }
+    return (
+      cookiesCleared: cookiesCleared,
+      cacheCleared: cacheCleared,
+      storageCleared: storageCleared,
+    );
   }
 }

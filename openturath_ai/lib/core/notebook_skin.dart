@@ -336,8 +336,8 @@ const notebookSkinScript = r'''
       font-size: var(--ot-font-size, 15px) !important;
       line-height: 1.7 !important;
     }
-    html body .to-user-message-card-content.ot-dir-rtl .paragraph:not(.table-paragraph):not(.ot-mode),
-    html body .to-user-message-card-content.ot-dir-rtl .paragraph:not(.table-paragraph):not(.ot-mode) :where(span:not(.mat-icon):not(.mdc-button__label):not([class*="citation" i]), b, strong, i, em, u),
+    html body .to-user-message-card-content.ot-dir-rtl .paragraph:not(.table-paragraph):not(.ot-mode):not(h1):not(h2):not(h3):not(h4),
+    html body .to-user-message-card-content.ot-dir-rtl .paragraph:not(.table-paragraph):not(.ot-mode):not(h1):not(h2):not(h3):not(h4) :where(span:not(.mat-icon):not(.mdc-button__label):not([class*="citation" i]), b, strong, i, em, u),
     html body .to-user-message-card-content.ot-dir-rtl p:not(.table-paragraph),
     html body .to-user-message-card-content.ot-dir-rtl p:not(.table-paragraph) :where(span:not(.mat-icon):not(.mdc-button__label):not([class*="citation" i]), b, strong, i, em, u),
     html body .to-user-message-card-content.ot-dir-rtl li:not(.ot-mode),
@@ -1113,7 +1113,7 @@ const notebookSkinScript = r'''
     const VIDEO_ID_META_RE = /معر[ّ]?ف\s+الفيديو\s*[:：]\s*[A-Za-z0-9_-]{6,}/g;
     const MODE_LINE_RE = /^\s*[▸▶►▷]?\s*Mode\s*:\s*.+$/gim;
     const GENERIC_URL_RE = /https?:\/\/\S+/gi;
-    const YT_FALLBACK_RE = /(^|[^\w./@-])((?:https?[ \t\u00A0\u200B-\u200F\uFEFF]*:[ \t\u00A0\u200B-\u200F\uFEFF]*\/[ \t\u00A0\u200B-\u200F\uFEFF]*\/[ \t\u00A0\u200B-\u200F\uFEFF]*)?(?:(?:(?:www|m|music)[ \t\u00A0\u200B-\u200F\uFEFF]*\.[ \t\u00A0\u200B-\u200F\uFEFF]*)?youtube[ \t\u00A0\u200B-\u200F\uFEFF]*\.[ \t\u00A0\u200B-\u200F\uFEFF]*com|youtu[ \t\u00A0\u200B-\u200F\uFEFF]*\.[ \t\u00A0\u200B-\u200F\uFEFF]*be)(?:[ \t\u00A0\u200B-\u200F\uFEFF]*\/[ \t\u00A0\u200B-\u200F\uFEFF]*[A-Za-z0-9_~%!$&'*+,;=:@.?#\-]+)+)/gi;
+    const YT_FALLBACK_RE = /(^|[^\w./@-])((?:https?[ \t\u00A0\u200B-\u200F\uFEFF]*:[ \t\u00A0\u200B-\u200F\uFEFF]*\/[ \t\u00A0\u200B-\u200F\uFEFF]*\/[ \t\u00A0\u200B-\u200F\uFEFF]*)?(?:(?:(?:www|m|music)[ \t\u00A0\u200B-\u200F\uFEFF]*\.[ \t\u00A0\u200B-\u200F\uFEFF]*)?youtube[ \t\u00A0\u200B-\u200F\uFEFF]*\.[ \t\u00A0\u200B-\u200F\uFEFF]*com|youtu[ \t\u00A0\u200B-\u200F\uFEFF]*\.[ \t\u00A0\u200B-\u200F\uFEFF]*be)(?:[ \t\u00A0\u200B-\u200F\uFEFF]*\/[ \t\u00A0\u200B-\u200F\uFEFF]*[A-Za-z0-9_~%!$&'*+,;=:@.?#\-]*)+)/gi;
     const YT_HOSTS = new Set(['youtu.be', 'youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com']);
 
     function stripNoiseForLangDetect(txt) {
@@ -1315,8 +1315,9 @@ const notebookSkinScript = r'''
           if (i > 0) pushCurrent();
           let part = lines[i];
           if (!part) continue;
-          // Pisahkan bila ada pengantar Latin berakhiran ':' diikuti langsung kutipan Arab « / ﴿ pada baris yang sama
-          const leadQuoteIdx = part.search(/(?<=[:：]\s*)(?=(?:(?:[0-9٠-٩]+[\.\-\)]\s*)?[«﴿]))/);
+          // Pisahkan bila ada pengantar Latin berakhiran ':' diikuti langsung kutipan Arab « / ﴿ pada baris yang sama (tanpa lookbehind agar kompatibel WebKit < 16.4)
+          const leadMatch = /[:：]\s*(?=(?:(?:[0-9٠-٩]+[\.\-\)]\s*)?[«﴿]))/.exec(part);
+          const leadQuoteIdx = leadMatch ? leadMatch.index + leadMatch[0].length : -1;
           if (leadQuoteIdx > 0) {
             const head = part.slice(0, leadQuoteIdx);
             const tail = part.slice(leadQuoteIdx);
@@ -1476,7 +1477,8 @@ const notebookSkinScript = r'''
     function mergeBrokenYouTubeAnchors(blk) {
       blk.querySelectorAll('a').forEach(a => {
         const rawHref = (a.getAttribute('href') || '').trim();
-        const href = unwrapGoogleRedirectUrl(rawHref);
+        const absHref = rawHref.startsWith('/') ? (a.href || rawHref) : rawHref;
+        const href = unwrapGoogleRedirectUrl(absHref);
         if (href && href !== rawHref) {
           a.setAttribute('href', href);
         }
@@ -1850,16 +1852,13 @@ const notebookSkinScript = r'''
     const candidates = document.querySelectorAll('omnibar, omnibar *, .ot-chat-composer-path, .ot-chat-composer-path *, [class*="limit" i], [class*="quota" i], [class*="upsell" i], [class*="upgrade" i], [class*="banner" i], [role="alert"], [role="status"]');
     candidates.forEach(el => {
       if (el.closest(MESSAGE_CONTAINER_SEL)) return;
-      if (el.querySelector && el.querySelector('chat-message, .to-user-message-card-content')) return;
-      const txt = (el.innerText || el.textContent || '').trim();
+      if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.isContentEditable) return;
+      if (el.querySelector && el.querySelector('chat-message, .to-user-message-card-content, textarea, input, .query-box-input')) return;
+      const rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+      if (rect && (rect.width === 0 || rect.height === 0)) return;
+      const txt = (el.innerText || '').trim();
       if (!txt || txt.length > 340) return;
       if (!LIMIT_BANNER_RE.test(txt)) return;
-
-      limited = true;
-      if (!resetTime) {
-        const m = RESET_TIME_RE.exec(txt);
-        if (m && m[1]) resetTime = m[1].trim();
-      }
 
       // Cari kartu pembungkus terdekat yang memuat teks batas (dan tombol upgrade bila ada)
       let card = el;
@@ -1867,12 +1866,17 @@ const notebookSkinScript = r'''
       for (let depth = 0; depth < 4 && cur && cur !== document.body; depth++) {
         if (cur.tagName === 'OMNIBAR' || cur.classList.contains('ot-chat-composer-path') || cur.classList.contains('ot-chat-path')) break;
         if (cur.querySelector('chat-message, .to-user-message-card-content, textarea, .query-box-input')) break;
-        const cTxt = (cur.innerText || cur.textContent || '').trim();
+        const cTxt = (cur.innerText || '').trim();
         if (cTxt.length > 360) break;
         card = cur;
         cur = cur.parentElement;
       }
-      if (!card.querySelector('textarea, .query-box-input')) {
+      if (!card.querySelector('textarea, input, .query-box-input')) {
+        limited = true;
+        if (!resetTime) {
+          const m = RESET_TIME_RE.exec(txt);
+          if (m && m[1]) resetTime = m[1].trim();
+        }
         toggle(card, 'ot-limit-banner', true);
         activeBanners.add(card);
         card.querySelectorAll('button, a, [role="button"]').forEach(killUpgradeElement);

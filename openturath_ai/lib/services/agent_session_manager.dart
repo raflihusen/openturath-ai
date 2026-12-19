@@ -18,7 +18,8 @@ class AgentSessionTab {
   final AgentModel agent;
   String? resolvedUrl;
   InAppWebViewController? webController;
-  final InAppWebViewKeepAlive keepAlive = InAppWebViewKeepAlive();
+  InAppWebViewKeepAlive keepAlive = InAppWebViewKeepAlive();
+  int webViewGeneration = 0;
   bool isUrlLoading = true;
   bool isWebLoading = true;
   bool isSessionReady = false;
@@ -32,7 +33,7 @@ class AgentSessionTab {
   RoomFailure? failure;
 
   static double defaultFontScale = 1.0;
-  double fontScale = defaultFontScale.clamp(0.85, 1.6);
+  double fontScale = defaultFontScale.clamp(0.85, 2.0);
   bool hasInjectedEarlyScript = false;
   bool isMenuOpen = false;
   bool isPrewarmed = false;
@@ -52,7 +53,10 @@ class AgentSessionTab {
   /// Lepaskan seluruh resource WebView dan handler JavaScript untuk mencegah kebocoran memori.
   Future<void> disposeWebResources() async {
     final controller = webController;
+    final oldKeepAlive = keepAlive;
     webController = null;
+    keepAlive = InAppWebViewKeepAlive();
+    webViewGeneration++;
     isSessionReady = false;
     isWebLoading = false;
     hasInjectedEarlyScript = false;
@@ -63,12 +67,12 @@ class AgentSessionTab {
     try {
       try {
         await controller
-            .loadUrl(urlRequest: URLRequest(url: WebUri('about:blank')))
+            .stopLoading()
             .timeout(const Duration(milliseconds: 800));
       } catch (_) {}
       try {
         await controller
-            .stopLoading()
+            .loadUrl(urlRequest: URLRequest(url: WebUri('about:blank')))
             .timeout(const Duration(milliseconds: 800));
       } catch (_) {}
       for (final name in const [
@@ -88,7 +92,7 @@ class AgentSessionTab {
       // Dispose only after the corresponding platform view has left the tree.
       SchedulerBinding.instance.addPostFrameCallback((_) async {
         try {
-          await InAppWebViewController.disposeKeepAlive(keepAlive);
+          await InAppWebViewController.disposeKeepAlive(oldKeepAlive);
         } catch (_) {
           /* A disposed/unsupported platform view is already released. */
         }
@@ -142,7 +146,10 @@ class AgentSessionManager extends ChangeNotifier {
 
   bool get isAtTabLimit => _tabs.length >= maxTabs;
 
-  int get oldestEvictableIndex => _activeIndex == 0 ? 1 : 0;
+  int get oldestEvictableIndex {
+    if (_tabs.length <= 1) return 0;
+    return _activeIndex == 0 ? 1 : 0;
+  }
 
   /// Open an agent or switch to its existing active tab with zero reload.
   /// Returns `false` if [maxTabs] is reached and [replaceOldest] is `false`.
@@ -231,6 +238,7 @@ class AgentSessionManager extends ChangeNotifier {
             );
       } catch (_) {}
       notifyListeners();
+      persistOpenTabs();
     }
   }
 
@@ -306,6 +314,7 @@ class AgentSessionManager extends ChangeNotifier {
       _activeIndex = _tabs.length - 1;
     }
     notifyListeners();
+    persistOpenTabs();
   }
 
   /// Hide the AI study room to return to the Dashboard while keeping all WebViews alive.
@@ -323,5 +332,6 @@ class AgentSessionManager extends ChangeNotifier {
     _activeIndex = 0;
     _isOpen = false;
     notifyListeners();
+    persistOpenTabs();
   }
 }
