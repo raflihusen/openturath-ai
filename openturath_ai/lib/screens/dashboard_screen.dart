@@ -785,26 +785,13 @@ class _DashboardScreenState extends State<DashboardScreen>
             Text(
               Loc.text(agent.title),
               style: ScholarlyFonts.newsreader(
-                fontSize: OTFontSize.s26,
+                fontSize: OTFontSize.s22,
                 fontWeight: FontWeight.w600,
-                letterSpacing: -0.4,
-                height: 1.18,
+                letterSpacing: -0.35,
+                height: 1.2,
                 color: textPrimary,
               ),
             ),
-            if (agent.titleArabic.trim().isNotEmpty && !Loc.isArabic) ...[
-              const SizedBox(height: 4),
-              Text(
-                agent.titleArabic,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: ScholarlyFonts.scheherazadeNew(
-                  fontSize: OTFontSize.s18,
-                  height: 1.4,
-                  color: textSecondary.withValues(alpha: isDark ? 0.65 : 0.58),
-                ),
-              ),
-            ],
             if (subs.isNotEmpty) ...[
               const SizedBox(height: 18),
               ValueListenableBuilder<FeatureFlags>(
@@ -918,7 +905,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               crossAxisCount = 2;
             }
 
-            final cardExtent = MediaQuery.textScalerOf(context).scale(100);
+            final cardExtent = MediaQuery.textScalerOf(context).scale(72);
 
             return GridView.builder(
               physics: const NeverScrollableScrollPhysics(),
@@ -937,14 +924,12 @@ class _DashboardScreenState extends State<DashboardScreen>
                   index: (index % 6) + 2,
                   child: _MinimalAiCard(
                     title: Loc.text(agent.title),
-                    arabicTitle:
-                        Loc.isArabic ? '' : agent.titleArabic.trim(),
                     isOpen: isOpen,
                     isDark: isDark,
                     surface: surface,
+                    subtle: subtle,
                     border: border,
                     textPrimary: textPrimary,
-                    textSecondary: textSecondary,
                     onTap: () => _openAgentEntry(agent, user),
                   ),
                 );
@@ -1545,29 +1530,27 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 }
 
-/// Kartu AI ultra-minimalis di Beranda: hanya judul utama, nama Arab halus
-/// sejajar di bawahnya, dan satu panah halus — tanpa deskripsi, tanpa garis,
-/// tanpa ikon dekoratif, dan tanpa footer berulang.
+/// Kartu AI ultra-minimalis di Beranda: satu baris judul editorial tenang
+/// dan satu panah halus di kanan — tanpa teks Arab tambahan, tanpa deskripsi,
+/// tanpa garis pemisah, dan tanpa ikon dekoratif.
 class _MinimalAiCard extends StatefulWidget {
   final String title;
-  final String arabicTitle;
   final bool isOpen;
   final bool isDark;
   final Color surface;
+  final Color subtle;
   final Color border;
   final Color textPrimary;
-  final Color textSecondary;
   final VoidCallback onTap;
 
   const _MinimalAiCard({
     required this.title,
-    required this.arabicTitle,
     required this.isOpen,
     required this.isDark,
     required this.surface,
+    required this.subtle,
     required this.border,
     required this.textPrimary,
-    required this.textSecondary,
     required this.onTap,
   });
 
@@ -1580,9 +1563,10 @@ class _MinimalAiCardState extends State<_MinimalAiCard> {
 
   @override
   Widget build(BuildContext context) {
-    final borderColor = _hovered || widget.isOpen
-        ? widget.textPrimary.withValues(alpha: widget.isDark ? 0.34 : 0.26)
-        : widget.border;
+    final activeOrHover = _hovered || widget.isOpen;
+    final borderColor = activeOrHover
+        ? widget.textPrimary.withValues(alpha: widget.isDark ? 0.30 : 0.22)
+        : widget.border.withValues(alpha: widget.isDark ? 0.85 : 0.78);
 
     return Semantics(
       button: true,
@@ -1592,10 +1576,10 @@ class _MinimalAiCardState extends State<_MinimalAiCard> {
         onEnter: (_) => setState(() => _hovered = true),
         onExit: (_) => setState(() => _hovered = false),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
+          duration: const Duration(milliseconds: 150),
           curve: Curves.easeOutCubic,
           decoration: BoxDecoration(
-            color: widget.surface,
+            color: _hovered ? widget.subtle : widget.surface,
             borderRadius: OTRadius.cardBorder,
             border: Border.all(color: borderColor, width: 1.0),
           ),
@@ -1605,55 +1589,31 @@ class _MinimalAiCardState extends State<_MinimalAiCard> {
             child: InkWell(
               onTap: widget.onTap,
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 22,
-                  vertical: 18,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 22),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            widget.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: ScholarlyFonts.newsreader(
-                              fontSize: OTFontSize.s20,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: -0.35,
-                              height: 1.2,
-                              color: widget.textPrimary,
-                            ),
-                          ),
-                          if (widget.arabicTitle.isNotEmpty) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              widget.arabicTitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: ScholarlyFonts.scheherazadeNew(
-                                fontSize: OTFontSize.s16,
-                                height: 1.35,
-                                color: widget.textSecondary.withValues(
-                                  alpha: widget.isDark ? 0.62 : 0.56,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
+                      child: Text(
+                        widget.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ScholarlyFonts.newsreader(
+                          fontSize: OTFontSize.s18,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: -0.25,
+                          height: 1.25,
+                          color: widget.textPrimary,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
                     AnimatedOpacity(
-                      duration: const Duration(milliseconds: 140),
-                      opacity: _hovered || widget.isOpen ? 0.9 : 0.38,
+                      duration: const Duration(milliseconds: 150),
+                      opacity: activeOrHover ? 0.85 : 0.28,
                       child: Icon(
                         Icons.north_east_rounded,
-                        size: 16,
+                        size: 15,
                         color: widget.textPrimary,
                       ),
                     ),
