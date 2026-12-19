@@ -69,6 +69,7 @@ MembershipPassSummary resolveMembershipPass(UserModel? user, {DateTime? now}) {
     return (status == 'active' || status == 'trial') &&
         entitlement.isPremium &&
         (plan == 'permanent' ||
+            plan == 'vip_permanent' ||
             (entitlement.expiry != null &&
                 entitlement.expiry!.isAfter(reference)));
   }).toList();
@@ -91,19 +92,22 @@ MembershipPassSummary resolveMembershipPass(UserModel? user, {DateTime? now}) {
     );
   }
   if (active.isEmpty) {
+    final freeBadge = Loc.isArabic
+        ? 'مجاني'
+        : (Loc.language == 'en' ? 'FREE' : 'GRATIS');
     final hasPending = values.any((entry) =>
-        entry.value.status == 'pending' ||
-        entry.value.paymentStatus == 'pending');
+        entry.value.status.trim().toLowerCase() == 'pending' ||
+        entry.value.paymentStatus.trim().toLowerCase() == 'pending');
     final hasFailed = values.any((entry) =>
-        entry.value.status == 'failed' ||
-        entry.value.paymentStatus == 'failed');
+        entry.value.status.trim().toLowerCase() == 'failed' ||
+        entry.value.paymentStatus.trim().toLowerCase() == 'failed');
     if (hasPending) {
       return _base(
         MembershipPassState.paymentPending,
         AppCopy.preparingProAccess,
         AppCopy.paymentBeingVerified,
         AppCopy.viewPaymentStatus,
-        badge: 'GRATIS',
+        badge: freeBadge,
       );
     }
     if (hasFailed) {
@@ -112,7 +116,7 @@ MembershipPassSummary resolveMembershipPass(UserModel? user, {DateTime? now}) {
         AppCopy.accessNotYetActive,
         AppCopy.paymentNotSuccessful,
         AppCopy.tryPaymentAgain,
-        badge: 'GRATIS',
+        badge: freeBadge,
       );
     }
     return _base(
@@ -120,7 +124,7 @@ MembershipPassSummary resolveMembershipPass(UserModel? user, {DateTime? now}) {
       AppCopy.notSubscribed,
       AppCopy.chooseAssistantAndPlan,
       AppCopy.chooseProPlan,
-      badge: 'GRATIS',
+      badge: freeBadge,
     );
   }
 
@@ -129,9 +133,12 @@ MembershipPassSummary resolveMembershipPass(UserModel? user, {DateTime? now}) {
       k == 'all_specialists' || k == 'all_disciplines';
   bool isAnyAllKey(String k) => isFullAllKey(k) || isSpecialistsBundleKey(k);
 
-  final paid = active.where((entry) =>
-      entry.value.paymentStatus == 'paid' ||
-      (entry.value.plan != 'trial' && entry.value.status != 'trial')).toList();
+  final paid = active.where((entry) {
+    final ps = entry.value.paymentStatus.trim().toLowerCase();
+    final pl = entry.value.plan.trim().toLowerCase();
+    final st = entry.value.status.trim().toLowerCase();
+    return ps == 'paid' || (pl != 'trial' && st != 'trial');
+  }).toList();
 
   final List<MapEntry<String, ModuleEntitlement>> selected;
   if (paid.isNotEmpty) {
@@ -158,10 +165,14 @@ MembershipPassSummary resolveMembershipPass(UserModel? user, {DateTime? now}) {
     selected = all.isNotEmpty ? all : active;
   }
 
-  final isTrial = paid.isEmpty && active.every(
-      (entry) => entry.value.plan == 'trial' || entry.value.status == 'trial');
-  final isPermanent =
-      selected.every((entry) => entry.value.plan == 'permanent');
+  final isTrial = paid.isEmpty &&
+      active.every((entry) =>
+          entry.value.plan.trim().toLowerCase() == 'trial' ||
+          entry.value.status.trim().toLowerCase() == 'trial');
+  final isPermanent = selected.every((entry) {
+    final pl = entry.value.plan.trim().toLowerCase();
+    return pl == 'permanent' || pl == 'vip_permanent';
+  });
   final expiries = selected
       .map((entry) => entry.value.expiry)
       .whereType<DateTime>()
@@ -192,7 +203,9 @@ MembershipPassSummary resolveMembershipPass(UserModel? user, {DateTime? now}) {
   } else if (visibleActiveCount == 1) {
     accessLabel = _singleModuleTitle(selected.first.key);
   } else {
-    accessLabel = AppCopy.assistantsAvailableCount(visibleActiveCount);
+    accessLabel = AppCopy.assistantsAvailableCount(
+      paid.isNotEmpty ? selected.length : visibleActiveCount,
+    );
   }
   if (isPermanent) {
     return MembershipPassSummary(
@@ -277,6 +290,7 @@ String _singleModuleTitle(String key) {
     'habib_umar' => Loc.text('Habib Umar bin Hafizh'),
     'imam_ghazali' => Loc.text('Imam Al-Ghazali'),
     'bibliografi_faharis' => Loc.text('Bibliografi & Faharis'),
+    'hasyim_asyari' => Loc.text("K.H. Hasyim Asy'ari"),
     _ => '',
   };
   if (base.isNotEmpty) {

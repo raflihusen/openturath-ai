@@ -168,9 +168,18 @@ class InstallReferralClaimResult {
 }
 
 class ReferralService {
-  ReferralService({http.Client? client}) : _client = client ?? http.Client();
+  ReferralService({http.Client? client})
+      : _client = client ?? http.Client(),
+        _ownsClient = client == null;
 
   final http.Client _client;
+  final bool _ownsClient;
+
+  void close() {
+    if (_ownsClient) {
+      _client.close();
+    }
+  }
   static const String _baseUrl = 'https://maktabah.openturath.id';
   static final RegExp referralCodePattern = RegExp(r'\b(OTR-[A-Z0-9]{4,10})\b');
 
@@ -254,7 +263,7 @@ class ReferralService {
         return 'جرّب OpenTurath AI، أشمل ذكاء اصطناعي إسلامي للبحث في كتب التراث، مع النصوص والمراجع الأصلية وبأعلى جودة في الإجابات:\n$officialWebsiteUrl';
       }
       return 'جرّب OpenTurath AI، أشمل ذكاء اصطناعي إسلامي للبحث في كتب التراث، مع النصوص والمراجع الأصلية وبأعلى جودة في الإجابات:\n$officialWebsiteUrl\n\n'
-          'استخدم رمز التجربة TURATH7 (٧ أيام) وأدخل رمزي $cleanCode بعد التثبيت لنحصل سويًا على +٣ أيام إضافية (ليصبح مجموعك ١٠ أيام)، بالإضافة إلى 7 إلى 30 يومًا عند أول اشتراك.';
+          'استخدم رمز التجربة TURATH7 (٧ أيام) وأدخل رمزي $cleanCode بعد التثبيت لنحصل سويًا على +٣ أيام إضافية (ليصبح مجموعك ١٠ أيام)، بالإضافة إلى ٧ إلى ٣٠ يومًا عند أول اشتراك.';
     }
     if (language == 'en') {
       if (!hasCode) {
@@ -451,11 +460,11 @@ class ReferralService {
           success: true,
           code: (data['code'] ?? code).toString(),
           referrerFirstName:
-              (data['referrer_first_name'] ?? 'Sahabat').toString(),
+              (data['referrer_first_name'] ?? 'Teman').toString(),
           refereeBonusDays:
               (data['referee_bonus_days'] as num?)?.toInt() ?? 3,
           referrerBonusDays:
-              (data['referrer_bonus_days'] as num?)?.toInt() ?? 3,
+              (data['referrer_bonus_days'] as num?)?.toInt() ?? 0,
           expiryIso: data['expiryIso']?.toString(),
           serviceTitle: data['serviceTitle']?.toString(),
           bonusItems: parsedBonus.items,

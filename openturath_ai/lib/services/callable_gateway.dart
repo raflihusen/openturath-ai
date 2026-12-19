@@ -8,7 +8,6 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../core/app_platform.dart';
-import 'auth_service.dart';
 
 /// Uses the documented callable wire protocol where FlutterFire has no plugin.
 /// The same server functions continue to enforce authentication and entitlements.
@@ -33,11 +32,11 @@ class CallableGateway {
           token: () async => AppPlatform.supportsNativeFirebase &&
                   Firebase.apps.isNotEmpty
               ? FirebaseAuth.instance.currentUser?.getIdToken()
-              : AuthService.readAuthoritativeBearerToken(),
+              : null,
           refreshToken: () async => AppPlatform.supportsNativeFirebase &&
                   Firebase.apps.isNotEmpty
               ? FirebaseAuth.instance.currentUser?.getIdToken(true)
-              : AuthService.readAuthoritativeBearerToken(forceRefresh: true),
+              : null,
           timeout: timeout,
         ).call(name, data);
       } finally {

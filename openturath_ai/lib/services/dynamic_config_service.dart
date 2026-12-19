@@ -91,11 +91,28 @@ class DynamicConfigService {
   static bool _containsUnsafeCss(String css) {
     if (css.isEmpty) return false;
     final lower = css.toLowerCase();
+    // Strip comments, decode CSS hex escapes (e.g. \75 rl() -> url()), then strip non-semantic backslashes.
+    final decodedHex = lower
+        .replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '')
+        .replaceAllMapped(RegExp(r'\\([0-9a-f]{1,6})\s?'), (m) {
+      final cp = int.tryParse(m.group(1)!, radix: 16);
+      if (cp == null || cp <= 0 || cp > 0x10FFFF) return '';
+      return String.fromCharCode(cp);
+    });
+    final stripped = decodedHex
+        .replaceAll(RegExp(r'\\'), '')
+        .replaceAll(RegExp(r'\s+'), '');
     return lower.contains('url(') ||
         lower.contains('@import') ||
         lower.contains('expression(') ||
         lower.contains('</style') ||
-        lower.contains('<script');
+        lower.contains('<script') ||
+        stripped.contains('url(') ||
+        stripped.contains('@import') ||
+        stripped.contains('expression(') ||
+        stripped.contains('-moz-binding') ||
+        stripped.contains('behavior:') ||
+        stripped.contains('javascript:');
   }
 
   Future<void> initFromCache() async {
@@ -107,7 +124,18 @@ class DynamicConfigService {
       if (raw != null && raw.isNotEmpty) {
         final decoded = jsonDecode(raw);
         if (decoded is Map<String, dynamic>) {
-          _active = decoded;
+          final sigOk = await SignedPayloadVerifier.verifyEnvelope(decoded);
+          final build =
+              int.tryParse((await PackageInfo.fromPlatform()).buildNumber) ?? 0;
+          if (sigOk && validateSchema(decoded, build)) {
+            _active = decoded;
+          } else {
+            await prefs.remove(_kActiveJson);
+            TelemetryService.instance.leaveBreadcrumb(
+              'dyn_cfg_cache_rejected',
+              category: 'security',
+            );
+          }
         }
       }
     } catch (e) {
@@ -146,8 +174,10 @@ class DynamicConfigService {
           )
           .timeout(const Duration(seconds: 6));
 
-      _lastFetchedAt = now;
-      if (res.statusCode == 304) return _active != null;
+      if (res.statusCode == 304) {
+        _lastFetchedAt = now;
+        return _active != null;
+      }
       if (res.statusCode != 200) return false;
       if (res.bodyBytes.length > maxBundleBytes) {
         TelemetryService.instance.leaveBreadcrumb(
@@ -186,6 +216,7 @@ class DynamicConfigService {
       _active = bundle;
       await prefs.setString(_kActiveJson, jsonEncode(bundle));
       await prefs.setInt(_kConsecutiveFails, 0);
+      _lastFetchedAt = now;
       final newEtag = res.headers['etag'];
       if (newEtag != null && newEtag.isNotEmpty) {
         await prefs.setString(_kEtag, newEtag);

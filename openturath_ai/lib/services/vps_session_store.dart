@@ -22,6 +22,17 @@ class VpsSessionStore {
   String? _userId;
   DateTime? _expiresAt;
   bool _loaded = false;
+  int _epoch = 0;
+
+  @visibleForTesting
+  static void resetForTest() {
+    instance._epoch++;
+    instance._token = null;
+    instance._email = null;
+    instance._userId = null;
+    instance._expiresAt = null;
+    instance._loaded = false;
+  }
 
   Future<void> _ensureLoaded() async {
     if (_loaded) return;
@@ -45,7 +56,7 @@ class VpsSessionStore {
     await _ensureLoaded();
     final t = _token?.trim();
     if (t == null || t.isEmpty) return null;
-    if (_expiresAt != null &&
+    if (_expiresAt == null ||
         DateTime.now().toUtc().isAfter(
             _expiresAt!.subtract(const Duration(minutes: 5)))) {
       return null;
@@ -75,6 +86,7 @@ class VpsSessionStore {
   }) async {
     final cleanToken = idToken.trim();
     if (cleanToken.isEmpty) return false;
+    final opEpoch = _epoch;
     final c = client ?? http.Client();
     try {
       final res = await c
@@ -104,6 +116,7 @@ class VpsSessionStore {
           ? (provider['email'] ?? '').toString().trim().toLowerCase()
           : '';
       if (sessionToken.isEmpty || emailStr.isEmpty) return false;
+      if (opEpoch != _epoch) return false;
 
       _token = sessionToken;
       _userId = uid;
@@ -113,6 +126,7 @@ class VpsSessionStore {
       _loaded = true;
 
       final prefs = await SharedPreferences.getInstance();
+      if (opEpoch != _epoch) return false;
       await prefs.setString(_kToken, sessionToken);
       await prefs.setString(_kEmail, emailStr);
       await prefs.setString(_kUserId, uid);
@@ -134,6 +148,7 @@ class VpsSessionStore {
     bool allSessions = false,
     http.Client? client,
   }) async {
+    _epoch++;
     await _ensureLoaded();
     final tok = _token;
     _token = null;

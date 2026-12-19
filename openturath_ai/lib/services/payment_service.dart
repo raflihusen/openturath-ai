@@ -236,14 +236,43 @@ class PaymentService {
     if (!_hasCustomFunctions) {
       try {
         final idToken = await AuthService.readAuthoritativeBearerToken();
+        final activeEmail = (AuthService.activeWebUserEmail ??
+                AuthService().cachedCurrentUser?.email ??
+                '')
+            .trim()
+            .toLowerCase();
+        final hasToken = idToken != null && idToken.isNotEmpty;
+        final queryParams = <String, String>{
+          'invoiceNumber': cleanInvoice,
+          if (!hasToken && activeEmail.isNotEmpty) 'email': activeEmail,
+        };
         final vpsUrl = Uri.parse(
-            'https://maktabah.openturath.id/api/v1/payment/status?invoiceNumber=${Uri.encodeQueryComponent(cleanInvoice)}');
+          'https://maktabah.openturath.id/api/v1/payment/status',
+        ).replace(queryParameters: queryParams);
         final resp = await http.get(vpsUrl, headers: {
           'Accept': 'application/json',
           'User-Agent': 'OpenTurathApp/1.0',
-          if (idToken != null && idToken.isNotEmpty)
-            'Authorization': 'Bearer $idToken',
+          if (hasToken) 'Authorization': 'Bearer $idToken',
         }).timeout(const Duration(seconds: 8));
+
+        if (resp.statusCode == 401 || resp.statusCode == 403) {
+          return {
+            'status': 'UNAUTHORIZED',
+            'success': false,
+            'order_id': cleanInvoice,
+            'reason': 'unauthorized',
+            'message': 'Sesi autentikasi perlu diperbarui untuk memeriksa pembayaran.',
+          };
+        }
+        if (resp.statusCode == 404) {
+          return {
+            'status': 'NOT_FOUND',
+            'success': false,
+            'order_id': cleanInvoice,
+            'reason': 'not_found',
+            'message': 'Transaksi tidak ditemukan.',
+          };
+        }
 
         if (resp.statusCode == 200) {
           final data = jsonDecode(resp.body);
@@ -291,8 +320,7 @@ class PaymentService {
               'SETTLED',
               'SETTLEMENT',
             };
-            if (successStatuses.contains(rawStatus) ||
-                (rawStatus.isEmpty && data['success'] == true)) {
+            if (successStatuses.contains(rawStatus)) {
               return {
                 'status': 'SUCCESS',
                 'success': true,

@@ -224,6 +224,8 @@ class PersistentGoogleSession {
       await prefs.remove(_legacyVaultKey);
       await prefs.remove(_ownerKey);
       await prefs.remove(verifiedOwnerKey);
+      await prefs.remove('google_session_email');
+      await prefs.remove('notebook_google_email');
       await prefs.remove(_readyKey);
       await DesktopWebViewRuntime.clearSession();
     } catch (_) {}

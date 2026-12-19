@@ -18,6 +18,7 @@ import 'browser_companion_chat_service.dart';
 import 'persistent_google_session.dart';
 import 'auth_failure_reporter.dart';
 import 'desktop_auth_gateway.dart';
+import 'referral_service.dart';
 import 'telemetry_service.dart';
 import 'vps_session_store.dart';
 
@@ -307,6 +308,9 @@ class AuthService {
                 questionsUsed: cached.questionsUsed,
                 subscriptionExpiry: cached.subscriptionExpiry,
                 entitlements: cached.entitlements,
+                unlockedPrivateAgents: cached.unlockedPrivateAgents,
+                bonusItems: cached.bonusItems,
+                totalBonusDays: cached.totalBonusDays,
                 isVip: cached.isVip,
               );
       }
@@ -389,6 +393,13 @@ class AuthService {
             .trim()
             .toLowerCase();
     if (_providedAuth == null && webSessionActive && verifiedOwner.isNotEmpty) {
+      if (!AppPlatform.supportsNativeFirebase) {
+        final vpsTok = await VpsSessionStore.instance
+            .getValidToken(expectedEmail: verifiedOwner);
+        if (vpsTok == null || vpsTok.isEmpty) {
+          return null;
+        }
+      }
       final uid = 'web_$verifiedOwner';
       final cached = await _getCachedUser(uid);
       final isVip = UserModel.isVipEmail(verifiedOwner);
@@ -462,7 +473,10 @@ class AuthService {
   Future<UserModel?> signInWithGoogle() async {
     final generation = ++_authActionGeneration;
     var active = true;
-    _interactiveDepth[_auth] = (_interactiveDepth[_auth] ?? 0) + 1;
+    final hasFirebase = _providedAuth != null || Firebase.apps.isNotEmpty;
+    if (hasFirebase) {
+      _interactiveDepth[_auth] = (_interactiveDepth[_auth] ?? 0) + 1;
+    }
     bool current() => active && generation == _authActionGeneration;
     var stage = 'google-authorize';
     try {
@@ -490,7 +504,7 @@ class AuthService {
         if (rawIdToken != null && rawIdToken.isNotEmpty) {
           await VpsSessionStore.instance
               .exchangeGoogleIdToken(rawIdToken)
-              .timeout(const Duration(seconds: 4), onTimeout: () => false);
+              .timeout(const Duration(seconds: 10), onTimeout: () => false);
         }
 
         final credential = GoogleAuthProvider.credential(
@@ -532,14 +546,18 @@ class AuthService {
         }
 
         final rawDesktopIdToken = desktopAuth.idToken;
+        var vpsExchangeOk = false;
         if (rawDesktopIdToken != null && rawDesktopIdToken.isNotEmpty) {
-          await VpsSessionStore.instance
+          vpsExchangeOk = await VpsSessionStore.instance
               .exchangeGoogleIdToken(rawDesktopIdToken)
-              .timeout(const Duration(seconds: 6), onTimeout: () => false);
+              .timeout(const Duration(seconds: 10), onTimeout: () => false);
         }
 
         if (!AppPlatform.supportsNativeFirebase ||
             (_providedAuth == null && Firebase.apps.isEmpty)) {
+          if (!vpsExchangeOk) {
+            return null;
+          }
           final email = (desktopAuth.email ??
                   await VpsSessionStore.instance.email ??
                   '')
@@ -548,11 +566,10 @@ class AuthService {
           if (email.isEmpty || !current()) {
             return null;
           }
-          await rememberWebSessionOwner(email);
-          if (!current()) return null;
           await establishVerifiedWebUser(
             email,
             displayName: desktopAuth.displayName,
+            verifiedWebViewOwner: false,
           );
           if (!current()) return null;
           await syncUserStatusWithVps(email);
@@ -655,7 +672,9 @@ class AuthService {
       rethrow;
     } finally {
       active = false;
-      _interactiveDepth[_auth] = (_interactiveDepth[_auth] ?? 1) - 1;
+      if (hasFirebase) {
+        _interactiveDepth[_auth] = (_interactiveDepth[_auth] ?? 1) - 1;
+      }
     }
   }
 
@@ -751,6 +770,9 @@ class AuthService {
           questionsUsed: cached.questionsUsed,
           subscriptionExpiry: cached.subscriptionExpiry,
           entitlements: cached.entitlements,
+          unlockedPrivateAgents: cached.unlockedPrivateAgents,
+          bonusItems: cached.bonusItems,
+          totalBonusDays: cached.totalBonusDays,
           isVip: cached.isVip,
         );
       }
@@ -850,6 +872,9 @@ class AuthService {
                       questionsUsed: u.questionsUsed,
                       subscriptionExpiry: u.subscriptionExpiry,
                       entitlements: u.entitlements,
+                      unlockedPrivateAgents: u.unlockedPrivateAgents,
+                      bonusItems: u.bonusItems,
+                      totalBonusDays: u.totalBonusDays,
                       isVip: u.isVip,
                     ));
         },
@@ -860,8 +885,11 @@ class AuthService {
   /// Menetapkan pengguna sesi web Google yang terverifikasi ke dalam sesi aplikasi.
   /// Memuat profil cache terlebih dahulu agar status langganan/VIP lokal tidak
   /// pernah diturunkan ke trial saat offline atau sebelum respons VPS tiba.
-  static Future<void> establishVerifiedWebUser(String email,
-      {String? displayName}) async {
+  static Future<void> establishVerifiedWebUser(
+    String email, {
+    String? displayName,
+    bool verifiedWebViewOwner = true,
+  }) async {
     final cleanEmail = email.trim().toLowerCase();
     if (cleanEmail.isEmpty) return;
     final uid = 'web_$cleanEmail';
@@ -882,6 +910,9 @@ class AuthService {
         questionsUsed: cached.questionsUsed,
         subscriptionExpiry: cached.subscriptionExpiry,
         entitlements: cached.entitlements,
+        unlockedPrivateAgents: cached.unlockedPrivateAgents,
+        bonusItems: cached.bonusItems,
+        totalBonusDays: cached.totalBonusDays,
         isVip: cached.isVip || isVip,
       );
     } else {
@@ -916,11 +947,13 @@ class AuthService {
       await prefs.setBool(explicitLogoutKey, false);
       await prefs.setBool('web_session_active', true);
       await prefs.setString('current_user_uid', uid);
-      await prefs.setString(
-          PersistentGoogleSession.verifiedOwnerKey, cleanEmail);
-      await prefs.setString(webSessionOwnerKey, cleanEmail);
-      await prefs.setString('google_session_email', cleanEmail);
-      await prefs.setString('notebook_google_email', cleanEmail);
+      if (verifiedWebViewOwner) {
+        await prefs.setString(
+            PersistentGoogleSession.verifiedOwnerKey, cleanEmail);
+        await prefs.setString(webSessionOwnerKey, cleanEmail);
+        await prefs.setString('google_session_email', cleanEmail);
+        await prefs.setString('notebook_google_email', cleanEmail);
+      }
       await prefs.setString(
           'openturath_cached_user_$uid', jsonEncode(resolvedUser.toJsonMap()));
     } catch (_) {}
@@ -944,6 +977,7 @@ class AuthService {
   }) async {
     final cleanEmail = email.trim().toLowerCase();
     if (cleanEmail.isEmpty) return;
+    final startGen = _authActionGeneration;
     final isVip = isVipOverride || UserModel.isVipEmail(cleanEmail);
     final cleanAgentId = (agentId ?? '').trim().toLowerCase();
     final isAllSpecialists = cleanAgentId == 'all_specialists' ||
@@ -1057,33 +1091,36 @@ class AuthService {
                 const <Map<String, dynamic>>[]));
     AgentService.setUnlockedPrivateAgentsFromMaps(effectivePrivateAgents);
 
+    final sameActiveEmail = _activeWebUser != null &&
+        _activeWebUser!.email.trim().toLowerCase() == cleanEmail;
     final user = UserModel(
       uid: existingUid,
       name: existingName,
       email: cleanEmail,
-      photoUrl: _activeWebUser?.photoUrl.isNotEmpty == true
+      photoUrl: sameActiveEmail && _activeWebUser!.photoUrl.isNotEmpty
           ? _activeWebUser!.photoUrl
           : (fbMatchesEmail ? (fbUser.photoURL ?? '') : ''),
       plan: effectivePlan,
-      questionsUsed: _activeWebUser?.questionsUsed ?? 0,
+      questionsUsed: sameActiveEmail ? _activeWebUser!.questionsUsed : 0,
       subscriptionExpiry: maxActiveExpiry,
       entitlements: entMap,
       unlockedPrivateAgents: effectivePrivateAgents,
       bonusItems: bonusItems ??
           (replaceEntitlements
               ? const <BonusBenefitItem>[]
-              : (_activeWebUser?.bonusItems ??
+              : ((sameActiveEmail ? _activeWebUser!.bonusItems : null) ??
                   _userCache['web_$cleanEmail']?.bonusItems ??
                   const <BonusBenefitItem>[])),
       totalBonusDays: totalBonusDays ??
           (replaceEntitlements
               ? 0
-              : (_activeWebUser?.totalBonusDays ??
+              : ((sameActiveEmail ? _activeWebUser!.totalBonusDays : null) ??
                   _userCache['web_$cleanEmail']?.totalBonusDays ??
                   0)),
       isVip: isVip,
     );
 
+    if (startGen != _authActionGeneration) return;
     _activeWebUser = user;
     _activeWebUserEmail = cleanEmail;
     _userCache[user.uid] = user;
@@ -1091,7 +1128,8 @@ class AuthService {
     if (fbMatchesEmail && fbUser.uid != user.uid) {
       _userCache[fbUser.uid] = user;
     }
-    await _cacheUserLocally(user, isCurrent: () => true);
+    await _cacheUserLocally(user, isCurrent: () => startGen == _authActionGeneration);
+    if (startGen != _authActionGeneration) return;
     if (prevUid != user.uid) {
       _sessionUidController.add(user.uid);
     }
@@ -1111,6 +1149,7 @@ class AuthService {
   static Future<void> revokeActiveGrant(String email) async {
     final cleanEmail = email.trim().toLowerCase();
     if (cleanEmail.isEmpty) return;
+    final startGen = _authActionGeneration;
     final isVip = UserModel.isVipEmail(cleanEmail) ||
         (_activeWebUser?.email.trim().toLowerCase() == cleanEmail &&
             _activeWebUser?.isVip == true) ||
@@ -1143,20 +1182,23 @@ class AuthService {
             ? fbUser.displayName!
             : cleanEmail.split('@').first);
 
+    final sameActiveEmail = _activeWebUser != null &&
+        _activeWebUser!.email.trim().toLowerCase() == cleanEmail;
     final user = UserModel(
       uid: existingUid,
       name: existingName,
       email: cleanEmail,
-      photoUrl: _activeWebUser?.photoUrl.isNotEmpty == true
+      photoUrl: sameActiveEmail && _activeWebUser!.photoUrl.isNotEmpty
           ? _activeWebUser!.photoUrl
           : (fbMatchesEmail ? (fbUser.photoURL ?? '') : ''),
       plan: AppConstants.planTrial,
-      questionsUsed: _activeWebUser?.questionsUsed ?? 0,
+      questionsUsed: sameActiveEmail ? _activeWebUser!.questionsUsed : 0,
       subscriptionExpiry: null,
       entitlements: const {},
       isVip: false,
     );
 
+    if (startGen != _authActionGeneration) return;
     _activeWebUser = user;
     _activeWebUserEmail = cleanEmail;
     _userCache[user.uid] = user;
@@ -1165,7 +1207,8 @@ class AuthService {
       _userCache[fbUser.uid] = user;
     }
     await AgentService.clearAssignedUrlCache(cleanEmail);
-    await _cacheUserLocally(user, isCurrent: () => true);
+    await _cacheUserLocally(user, isCurrent: () => startGen == _authActionGeneration);
+    if (startGen != _authActionGeneration) return;
     if (prevUid != user.uid) {
       _sessionUidController.add(user.uid);
     }
@@ -1470,6 +1513,10 @@ class AuthService {
     } catch (_) {}
 
     try {
+      await ReferralService.clearPendingReferralCode();
+    } catch (_) {}
+
+    try {
       if (kIsWeb ||
           (defaultTargetPlatform != TargetPlatform.windows &&
               defaultTargetPlatform != TargetPlatform.linux)) {
@@ -1492,24 +1539,21 @@ class AuthService {
       await prefs.remove('notebook_google_email');
       await prefs.remove('last_opened_notebook_id');
       for (final key in prefs.getKeys().toList()) {
-        if (key.startsWith('ot_assigned_notebook_v1_')) {
+        if (key.startsWith('ot_assigned_notebook_v1_') ||
+            key.startsWith('openturath_cached_user_')) {
           await prefs.remove(key);
         }
       }
       if (prevWebEmail != null && prevWebEmail.isNotEmpty) {
-        _userCache.remove('web_$prevWebEmail');
         await prefs.remove('openturath_cached_user_web_$prevWebEmail');
       }
       if (prevWebUid != null && prevWebUid.isNotEmpty) {
-        _userCache.remove(prevWebUid);
         await prefs.remove('openturath_cached_user_$prevWebUid');
       }
       if (currentUid != null) {
-        _userCache.remove(currentUid);
         await prefs.remove('openturath_cached_user_$currentUid');
-      } else {
-        _userCache.clear();
       }
+      _userCache.clear();
     } catch (_) {}
   }
 
@@ -1573,7 +1617,9 @@ class AuthService {
       await user.delete();
     } on FirebaseAuthException catch (e) {
       if (e.code == 'requires-recent-login') {
-        if (kIsWeb || defaultTargetPlatform != TargetPlatform.windows) {
+        if (kIsWeb ||
+            (defaultTargetPlatform != TargetPlatform.windows &&
+                defaultTargetPlatform != TargetPlatform.linux)) {
           final googleUser = await _googleSignIn.signIn();
           if (googleUser != null && current()) {
             final googleAuth = await googleUser.authentication;
@@ -1623,14 +1669,21 @@ class AuthService {
       await AgentService.clearAssignedUrlCache();
     } catch (_) {}
 
+    try {
+      await ReferralService.clearPendingReferralCode();
+    } catch (_) {}
+
     // 4. Bersihkan ONLY preferensi spesifik user UID ini (F08 & F41: dilarang prefs.clear())
     try {
-      _userCache.remove(uid);
+      final cleanEmail = (user.email ?? '').trim().toLowerCase();
+      _userCache.clear();
       final prefs = await SharedPreferences.getInstance();
-      final keys = prefs.getKeys();
+      final keys = prefs.getKeys().toList();
       for (final key in keys) {
         if (key.startsWith('openturath_${uid}_') ||
-            key == 'openturath_cached_user_$uid' ||
+            (cleanEmail.isNotEmpty &&
+                key.startsWith('openturath_web_${cleanEmail}_')) ||
+            key.startsWith('openturath_cached_user_') ||
             key == 'google_session_ready' ||
             key == webSessionOwnerKey ||
             key == 'google_session_email' ||

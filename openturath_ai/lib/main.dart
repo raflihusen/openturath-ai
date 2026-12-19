@@ -110,7 +110,7 @@ Future<void> main() async {
     () async {
       try {
         await DesktopWebViewRuntime.prepare()
-            .timeout(const Duration(seconds: 20));
+            .timeout(const Duration(seconds: 28));
       } catch (_) {
         if (DesktopWebViewRuntime.environment == null) {
           DesktopWebViewRuntime.problem ??=
@@ -125,7 +125,7 @@ Future<void> main() async {
         final prefs = await SharedPreferences.getInstance()
             .timeout(const Duration(seconds: 6));
         AgentSessionTab.defaultFontScale =
-            (prefs.getDouble('turath_font_zoom_level') ?? 1.0).clamp(0.85, 1.6);
+            (prefs.getDouble('turath_font_zoom_level') ?? 1.0).clamp(0.85, 2.0);
       } catch (_) {}
     }(),
   ]);
@@ -153,25 +153,15 @@ Future<void> main() async {
     runApp(const OpenTurathApp());
   } catch (error, stackTrace) {
     debugPrint(
-        '[OpenTurath] Firebase initialization error: $error\n$stackTrace');
+        '[OpenTurath] Firebase initialization unavailable, continuing in VPS-only mode: $error\n$stackTrace');
     TelemetryService.instance.reportError(
       error,
       stackTrace,
-      context: 'firebase_init_failure',
-      severity: 'critical',
+      context: 'firebase_init_degraded_vps_only',
+      severity: 'warning',
     );
-    final isUnsupportedPlatform = error is UnsupportedError;
-    final title = isUnsupportedPlatform
-        ? AppCopy.deviceNotSupportedTitle
-        : AppCopy.cannotConnectTitle;
-    final message = isUnsupportedPlatform
-        ? AppCopy.deviceNotSupportedMessage
-        : AppCopy.cannotConnectMessage;
-
-    runApp(InitializationFailureApp(
-      title: title,
-      message: message,
-    ));
+    _configureAfterFirebaseInit();
+    runApp(const OpenTurathApp());
   }
 }
 

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/localization.dart';
 import '../core/constants.dart';
+import '../core/product_pricing.dart';
 import '../models/user_model.dart';
 import 'agent_service.dart';
 import 'auth_service.dart';
@@ -371,7 +372,7 @@ class SubscriptionService {
     bool useReferralCredit = false,
     String? deviceId,
   }) async {
-    final resolvedAmount = amount ?? _getPriceForPlan(plan);
+    final resolvedAmount = amount ?? _getPriceForPlan(plan, agentId: agentId);
     final resolvedTitle = planTitle ?? _getTitleForPlan(plan);
 
     return await _paymentService.createCheckoutSession(
@@ -450,7 +451,15 @@ class SubscriptionService {
 
   // ── Stream status user secara real-time ───────────────────────
 
-  int _getPriceForPlan(String plan) {
+  int _getPriceForPlan(String plan, {String? agentId}) {
+    if (agentId != null && agentId.trim().isNotEmpty) {
+      final match = ProductPricing.forAgent(agentId)
+          .where((o) => o.plan == plan)
+          .toList();
+      if (match.isNotEmpty && match.first.amount > 0) {
+        return match.first.amount;
+      }
+    }
     switch (plan) {
       case AppConstants.planTholib1m:
         return AppConstants.priceTholib1m;

@@ -1,8 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'firestore_public_doc.dart';
 import 'localization.dart';
 
 /// Harga perdana resmi. Nilai Rupiah berupa integer, tanpa perhitungan float.
@@ -238,24 +236,40 @@ abstract final class ProductPricing {
   }
 
   static bool hasOffersForAgent(String agentId) {
-    if (_agentOffers.containsKey(agentId)) return true;
-    if (agentId == 'all_specialists' || agentId == 'all_disciplines') {
+    final id = agentId.trim().toLowerCase();
+    if (_agentOffers.containsKey(id)) return true;
+    if (id == 'all_specialists' ||
+        id == 'all_disciplines' ||
+        id == 'semua_ai_non_tahawwulat') {
       return _allSpecialists.isNotEmpty;
     }
-    if (agentId.startsWith('fiqh_tahawwulat')) {
+    if (id == 'all_ai' || id == 'all_access' || id == 'maktabah_all') {
+      return _agentOffers.containsKey('all_ai') ||
+          _agentOffers.containsKey('all_access') ||
+          _tahawwulat.isNotEmpty;
+    }
+    if (id.startsWith('fiqh_tahawwulat')) {
       return _tahawwulat.isNotEmpty;
     }
     return _specialists.isNotEmpty;
   }
 
   static List<SubscriptionOffer> forAgent(String agentId) {
-    if (_agentOffers.containsKey(agentId)) {
-      return _agentOffers[agentId]!;
+    final id = agentId.trim().toLowerCase();
+    if (_agentOffers.containsKey(id)) {
+      return _agentOffers[id]!;
     }
-    if (agentId == 'all_specialists' || agentId == 'all_disciplines') {
+    if (id == 'all_specialists' ||
+        id == 'all_disciplines' ||
+        id == 'semua_ai_non_tahawwulat') {
       return allSpecialists;
     }
-    return agentId.startsWith('fiqh_tahawwulat') ? tahawwulat : specialists;
+    if (id == 'all_ai' || id == 'all_access' || id == 'maktabah_all') {
+      return _agentOffers['all_ai'] ??
+          _agentOffers['all_access'] ??
+          tahawwulat;
+    }
+    return id.startsWith('fiqh_tahawwulat') ? tahawwulat : specialists;
   }
   static const double sarPerIdrRate = 4868.0;
 
@@ -336,16 +350,30 @@ class ProductPricingService {
           'regularAmount': offer.regularAmount,
         },
     };
-    final isTahawwulat = agentId.startsWith('fiqh_tahawwulat');
-    final isAllSpecialists =
-        agentId == 'all_specialists' || agentId == 'all_disciplines';
-    ProductPricing.updateOffers(
-      revision: revision,
-      tahawwulatMap: isTahawwulat ? updated : null,
-      allSpecialistsMap: isAllSpecialists ? updated : null,
-      specialistsMap: (!isTahawwulat && !isAllSpecialists) ? updated : null,
-      singleAgentOverrideId: agentId,
-    );
+    final id = agentId.trim().toLowerCase();
+    final isTahawwulat = id.startsWith('fiqh_tahawwulat');
+    final isAllSpecialists = id == 'all_specialists' ||
+        id == 'all_disciplines' ||
+        id == 'semua_ai_non_tahawwulat';
+    if (isTahawwulat || isAllSpecialists) {
+      ProductPricing.updateOffers(
+        revision: revision,
+        tahawwulatMap: isTahawwulat ? updated : null,
+        allSpecialistsMap: isAllSpecialists ? updated : null,
+        singleAgentOverrideId: agentId,
+      );
+    } else {
+      ProductPricing.revision = revision;
+      ProductPricing._agentOffers[id] = [
+        for (final offer in offers)
+          SubscriptionOffer(
+            plan: offer.plan,
+            months: offer.months,
+            regularAmount: offer.regularAmount,
+            amount: offer.plan == plan ? amount : offer.amount,
+          ),
+      ];
+    }
     return true;
   }
 
@@ -399,7 +427,6 @@ class ProductPricingService {
                         ? p['amount'] as int
                         : int.tryParse(p['amount']?.toString() ?? '0') ?? 0;
 
-                    // Hitung harga normal (regularAmount) coret jika tidak disediakan atau <= 0
                     int regular = 0;
                     if (p['regularAmount'] is int &&
                         (p['regularAmount'] as int) > 0) {
@@ -407,20 +434,6 @@ class ProductPricingService {
                     } else if (p['regular_amount'] is int &&
                         (p['regular_amount'] as int) > 0) {
                       regular = p['regular_amount'] as int;
-                    } else {
-                      if (months == 1) {
-                        regular = amount >= 400000
-                            ? 1000000
-                            : (amount >= 200000 ? 1000000 : 300000);
-                      } else if (months == 6) {
-                        regular = amount >= 2000000
-                            ? 4995000
-                            : (amount >= 1000000 ? 2995000 : 1200000);
-                      } else {
-                        regular = amount >= 3000000
-                            ? 7995000
-                            : (amount >= 1500000 ? 4995000 : 2400000);
-                      }
                     }
 
                     if (planStr.isNotEmpty && amount > 0) {
@@ -451,83 +464,29 @@ class ProductPricingService {
           }
 
           if (agentOffersMap.isNotEmpty) {
-            // Jika VPS belum menyertakan arabicPayment, cek Firestore app_config/pricing
-            // hanya saat antarmuka Arab aktif (atau saat firestore tes diinjeksi)
-            // agar pengguna ID/EN tidak terhambat probe 2 detik setiap buka layar harga.
-            if (arabicCfg == null && (Loc.isArabic || firestore != null)) {
-              try {
-                Map<String, dynamic>? fsData;
-                if (firestore == null &&
-                    FirestorePublicDoc.preferRestOnCurrentPlatform) {
-                  fsData = await FirestorePublicDoc.fetch(
-                    'app_config',
-                    'pricing',
-                    timeout: const Duration(seconds: 2),
-                  );
-                } else {
-                  final db = firestore ??
-                      (Firebase.apps.isNotEmpty
-                          ? FirebaseFirestore.instance
-                          : null);
-                  if (db != null) {
-                    final doc = await db
-                        .collection('app_config')
-                        .doc('pricing')
-                        .get(GetOptions(
-                            source: forceRefresh
-                                ? Source.server
-                                : Source.serverAndCache))
-                        .timeout(const Duration(seconds: 2));
-                    if (doc.exists) fsData = doc.data();
-                  }
-                }
-                if (fsData != null) {
-                  final fsArabicCfg = ArabicPaymentConfig.fromMap(
-                      fsData['arabicPayment'] ?? fsData['arabic_payment']);
-                  if (fsArabicCfg != null) {
-                    ProductPricing.updateOffers(
-                      arabicPaymentConfig: fsArabicCfg,
-                    );
-                  }
-                }
-              } catch (_) {}
-            }
             _lastFetch = now;
             return true;
           }
         }
       }
     } catch (_) {
-      // Fallback ke Firestore bila jaringan VPS terkendala
+      // Tetap gunakan harga bawaan atau cache terakhir; tanpa fallback Firestore.
     } finally {
       if (client == null) {
         httpClient.close();
       }
     }
 
-    // 2. Legacy Fallback Sekunder: Firestore app_config/pricing
-    // (hanya dibaca bila endpoint VPS /api/v1/catalog/offers gagal; VPS tetap otoritas tunggal).
+    // Hanya dipakai bila mock firestore disuntikkan eksplisit dalam pengujian.
+    if (firestore == null) return false;
     try {
-      Map<String, dynamic>? data;
-      if (firestore == null && FirestorePublicDoc.preferRestOnCurrentPlatform) {
-        data = await FirestorePublicDoc.fetch(
-          'app_config',
-          'pricing',
-          timeout: const Duration(seconds: 3),
-        );
-      } else {
-        final db = firestore ??
-            (Firebase.apps.isNotEmpty ? FirebaseFirestore.instance : null);
-        if (db == null) return false;
-
-        final doc = await db
-            .collection('app_config')
-            .doc('pricing')
-            .get(GetOptions(
-                source: forceRefresh ? Source.server : Source.serverAndCache))
-            .timeout(const Duration(seconds: 3));
-        if (doc.exists) data = doc.data();
-      }
+      final doc = await firestore
+          .collection('app_config')
+          .doc('pricing')
+          .get(GetOptions(
+              source: forceRefresh ? Source.server : Source.serverAndCache))
+          .timeout(const Duration(seconds: 3));
+      final data = doc.exists ? doc.data() : null;
 
       if (data != null) {
         final revision = data['revision'] as String?;

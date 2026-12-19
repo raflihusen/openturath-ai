@@ -4,10 +4,8 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/app_config.dart';
 import '../core/constants.dart';
-import '../core/firestore_public_doc.dart';
 import '../core/localization.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
 import '../core/notebook_navigation.dart';
@@ -18,6 +16,7 @@ import '../models/user_model.dart';
 import 'callable_gateway.dart';
 import 'auth_service.dart';
 import 'persistent_google_session.dart';
+import 'vps_session_store.dart';
 
 class AgentService {
   AgentService({
@@ -192,34 +191,16 @@ class AgentService {
               }
             } catch (_) {}
 
-            // 2. Fallback ke Firestore app_config/agents bila VPS offline
-            if (ids == null || ids.isEmpty) {
-              if (firestore == null &&
-                  FirestorePublicDoc.preferRestOnCurrentPlatform) {
-                final restData = await FirestorePublicDoc.fetch(
-                  'app_config',
-                  'agents',
-                  timeout: const Duration(seconds: 3),
-                );
-                final raw = restData?['active_agent_ids'];
-                if (raw is List) {
-                  ids = raw.whereType<String>().toSet();
-                }
-              } else {
-                final db = firestore ??
-                    (Firebase.apps.isNotEmpty
-                        ? FirebaseFirestore.instance
-                        : null);
-                if (db != null) {
-                  final doc = await db
-                      .collection('app_config')
-                      .doc('agents')
-                      .get(const GetOptions(source: Source.serverAndCache));
-                  final raw = doc.data()?['active_agent_ids'];
-                  if (doc.exists && raw is List) {
-                    ids = raw.whereType<String>().toSet();
-                  }
-                }
+            // 2. Hanya gunakan Firestore bila disuntikkan khusus di unit test
+            // (aplikasi produksi 100% mandiri VPS tanpa Firestore).
+            if ((ids == null || ids.isEmpty) && firestore != null) {
+              final doc = await firestore
+                  .collection('app_config')
+                  .doc('agents')
+                  .get(const GetOptions(source: Source.serverAndCache));
+              final raw = doc.data()?['active_agent_ids'];
+              if (doc.exists && raw is List) {
+                ids = raw.whereType<String>().toSet();
               }
             }
           }
@@ -258,24 +239,34 @@ class AgentService {
     final rawLower = agentId.trim().toLowerCase();
     final mappedKey =
         entitlementKeys[agentId] ?? entitlementKeys[rawLower] ?? rawLower;
+    final isPrivate = privateExclusiveAgentIds.contains(rawLower) ||
+        privateExclusiveAgentIds.contains(mappedKey);
+    final isTahawwulat = mappedKey == 'fiqh_tahawwulat' ||
+        mappedKey.contains('tahawwulat') ||
+        rawLower.contains('tahawwulat');
     final candidates = <ModuleEntitlement?>[
       user.entitlements[mappedKey],
       user.entitlements[agentId],
       user.entitlements[rawLower],
-      user.entitlements['all_access'],
-      user.entitlements['all_ai'],
-      user.entitlements['all_specialists'],
-      user.entitlements['all_disciplines'],
+      if (!isPrivate) ...[
+        user.entitlements['all_access'],
+        user.entitlements['all_ai'],
+        if (!isTahawwulat) ...[
+          user.entitlements['all_specialists'],
+          user.entitlements['all_disciplines'],
+        ],
+      ],
     ];
     DateTime? latest;
     for (final ent in candidates) {
-      if (ent != null && ent.isActive && ent.expiry != null) {
+      if (ent != null && ent.isActive && ent.isPremium && ent.expiry != null) {
         if (latest == null || ent.expiry!.isAfter(latest)) {
           latest = ent.expiry;
         }
       }
     }
-    return latest ?? user.subscriptionExpiry;
+    if (isPrivate) return latest;
+    return latest ?? (user.entitlements.isEmpty ? user.subscriptionExpiry : null);
   }
 
   /// Satukan alias agen yang merujuk entitas notebook yang sama (mis. `fiqh_syafii`
@@ -654,6 +645,13 @@ class AgentService {
             (errCode == 'unauthenticated' ||
                 errCode == 'invalid_credential' ||
                 errReason == 'invalid_credential'))) {
+      if (idToken != null && idToken.isNotEmpty) {
+        final vpsToken =
+            await VpsSessionStore.instance.getValidToken(expectedEmail: email);
+        if (vpsToken != null && vpsToken == idToken) {
+          unawaited(VpsSessionStore.instance.revokeAndClear());
+        }
+      }
       throw AgentAccessException(
         'unauthenticated',
         'Sesi autentikasi perlu diperbarui. Silakan masuk kembali untuk membuka AI.',
@@ -731,21 +729,29 @@ class AgentService {
           'invalid-argument',
           'Paket bundel tidak dapat dibuka sebagai satu ruang AI tunggal. Silakan pilih bidang keilmuan spesifik.');
     }
-    final effectiveUser = user ??
-        (Firebase.apps.isNotEmpty ? AuthService().cachedCurrentUser : null);
+    final rawLower = agentId.trim().toLowerCase();
+    final mappedKey =
+        entitlementKeys[agentId] ?? entitlementKeys[rawLower] ?? rawLower;
+    final isPrivate = privateExclusiveAgentIds.contains(rawLower) ||
+        privateExclusiveAgentIds.contains(mappedKey);
+    var effectiveUser = user ?? AuthService().cachedCurrentUser;
     final email = (effectiveUser?.email ??
             PersistentGoogleSession.instance.verifiedOwner ??
             '')
         .trim()
         .toLowerCase();
-    var isVip = (effectiveUser?.isVip == true) || UserModel.isVipEmail(email);
+    var isVip = !isPrivate &&
+        ((effectiveUser?.isVip == true) || UserModel.isVipEmail(email));
 
     if (!_hasCustomFunctions) {
-      final isFree = UserModel.isFreeAgent(agentId);
-      var hasAccess = AppConfig.isGuruEdition ||
-          isVip ||
-          isFree ||
-          (effectiveUser != null && effectiveUser.hasAccessToAgent(agentId));
+      final isFree = !isPrivate && UserModel.isFreeAgent(agentId);
+      var hasAccess = isPrivate
+          ? (effectiveUser != null && effectiveUser.hasAccessToAgent(agentId))
+          : (AppConfig.isGuruEdition ||
+              isVip ||
+              isFree ||
+              (effectiveUser != null &&
+                  effectiveUser.hasAccessToAgent(agentId)));
 
       // Jika cache lokal belum menunjukkan akses, sinkronkan dulu status otoritatif dari VPS
       // agar pengguna yang baru saja membayar tidak keliru terkena paywall.
@@ -754,9 +760,14 @@ class AgentService {
           await AuthService.syncUserStatusWithVps(email)
               .timeout(const Duration(seconds: 4));
           final refreshed = AuthService().cachedCurrentUser;
-          isVip = isVip || (refreshed?.isVip == true);
-          hasAccess = isVip ||
-              (refreshed != null && refreshed.hasAccessToAgent(agentId));
+          if (refreshed != null) {
+            effectiveUser = refreshed;
+          }
+          isVip = !isPrivate && (isVip || (refreshed?.isVip == true));
+          hasAccess = isPrivate
+              ? (refreshed != null && refreshed.hasAccessToAgent(agentId))
+              : (isVip ||
+                  (refreshed != null && refreshed.hasAccessToAgent(agentId)));
         } catch (_) {}
       }
 
@@ -929,18 +940,26 @@ class AgentService {
   // ── Catat pertanyaan trial secara atomik (VPS/lokal bebas Cloud Functions mati) ───
   Future<TrialUsage> recordQuestion(String agentId) async {
     if (!_hasCustomFunctions) {
-      final effectiveUser =
-          Firebase.apps.isNotEmpty ? AuthService().cachedCurrentUser : null;
+      final rawLower = agentId.trim().toLowerCase();
+      final mappedKey =
+          entitlementKeys[agentId] ?? entitlementKeys[rawLower] ?? rawLower;
+      final isPrivate = privateExclusiveAgentIds.contains(rawLower) ||
+          privateExclusiveAgentIds.contains(mappedKey);
+      final effectiveUser = AuthService().cachedCurrentUser;
       final email = (effectiveUser?.email ??
               PersistentGoogleSession.instance.verifiedOwner ??
               '')
           .trim()
           .toLowerCase();
-      final isVip = (effectiveUser?.isVip == true) || UserModel.isVipEmail(email);
-      final isPremium = AppConfig.isGuruEdition ||
-          isVip ||
-          UserModel.isFreeAgent(agentId) ||
-          (effectiveUser != null && effectiveUser.hasAccessToAgent(agentId));
+      final isVip = !isPrivate &&
+          ((effectiveUser?.isVip == true) || UserModel.isVipEmail(email));
+      final isPremium = isPrivate
+          ? (effectiveUser != null && effectiveUser.hasAccessToAgent(agentId))
+          : (AppConfig.isGuruEdition ||
+              isVip ||
+              UserModel.isFreeAgent(agentId) ||
+              (effectiveUser != null &&
+                  effectiveUser.hasAccessToAgent(agentId)));
       if (isPremium) {
         return const TrialUsage(
           isPremium: true,

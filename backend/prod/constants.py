@@ -260,7 +260,7 @@ MASTER_NOTEBOOK_IDS: dict[str, str] = {
     "tasawwuf_ihya": "1e306cb3-14f4-4bd4-b652-559b1447f1a2",
     "tasawwuf_adab": "1e306cb3-14f4-4bd4-b652-559b1447f1a2",
     "tasawwuf_adzkar": "1e306cb3-14f4-4bd4-b652-559b1447f1a2",
-    "habib_umar": "1e306cb3-14f4-4bd4-b652-559b1447f1a2",
+    "habib_umar": "3e4e3e92-a31b-49c9-b9a5-4c7217d86a6e",
     "imam_ghazali": "1e306cb3-14f4-4bd4-b652-559b1447f1a2",
     # 15 Tajwid & Qiraat
     "tajwid_qiraat": "ce341050-11f3-44a0-94d3-abcde2ea0024",
@@ -751,7 +751,7 @@ def normalize_canonical_scope(agent_or_scope: str | None) -> str:
         return "fiqh_hanbali"
     if raw in {
         "tasawwuf", "tasawwuf_ihya", "tasawwuf_adab", "tasawwuf_adzkar",
-        "habib_umar", "imam_ghazali", "14_tasawwuf_dan_adzkar",
+        "imam_ghazali", "14_tasawwuf_dan_adzkar",
     }:
         return "tasawwuf"
     if raw in {"aqidah", "aqidah_kalam", "aqidah_ushuluddin", "ushuluddin", "18_aqidah_dan_ushuluddin"}:

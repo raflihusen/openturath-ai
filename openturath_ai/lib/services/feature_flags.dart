@@ -1,9 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
 import '../core/app_config.dart';
-import '../core/firestore_public_doc.dart';
 
 /// Saklar fitur jarak jauh dari dokumen Firestore `app_config/features`.
 ///
@@ -124,10 +122,11 @@ class FeatureFlagsService {
     notifier.value = _current;
   }
 
-  /// Menyegarkan dari Firestore paling sering sekali per 60 detik. Kegagalan
-  /// apa pun (offline, izin, dokumen tidak ada) mempertahankan nilai terakhir.
+  /// Menyegarkan flag fitur hanya dari sumber tes yang disuntikkan.
+  /// Produksi tidak lagi membaca Firestore (arsitektur VPS mandiri).
   static Future<FeatureFlags> sync(
       {bool forceRefresh = false, FirebaseFirestore? firestore}) async {
+    if (firestore == null) return _current;
     final now = DateTime.now();
     if (!forceRefresh &&
         _lastFetch != null &&
@@ -135,30 +134,12 @@ class FeatureFlagsService {
       return _current;
     }
     try {
-      if (firestore == null && FirestorePublicDoc.preferRestOnCurrentPlatform) {
-        final restData = await FirestorePublicDoc.fetch(
-          'app_config',
-          'features',
-          timeout: const Duration(seconds: 3),
-        );
-        _lastFetch = now;
-        if (restData != null) {
-          _apply(FeatureFlags.parse(restData));
-        }
-        return _current;
-      }
-      final db = firestore ??
-          (Firebase.apps.isNotEmpty ? FirebaseFirestore.instance : null);
-      if (db == null) return _current;
-      final doc = await db
+      final doc = await firestore
           .collection('app_config')
           .doc('features')
           .get(const GetOptions(source: Source.serverAndCache))
           .timeout(const Duration(seconds: 3));
       _lastFetch = now;
-      // Dokumen yang ada menentukan hasil secara deterministik: kunci yang
-      // hilang atau rusak kembali ke bawaan. Hanya kegagalan MEMBACA yang
-      // mempertahankan nilai terakhir (lihat blok catch).
       if (doc.exists) _apply(FeatureFlags.parse(doc.data()));
     } catch (_) {
       // Tetap memakai nilai terakhir yang diketahui.

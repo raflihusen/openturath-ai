@@ -203,31 +203,38 @@ class UserModel {
   bool get isTrial =>
       !isVip && (plan == AppConstants.planTrial || plan == 'trial');
   bool get isGuest => email.isEmpty || uid.startsWith('guest_');
-  bool get isPremium =>
-      isVip ||
-      (plan != 'free' &&
-          (plan == AppConstants.planTholib1m ||
-              plan == AppConstants.planTholib6m ||
-              plan == AppConstants.planBahits1y ||
-              plan == 'tholib' ||
-              plan == 'bahits' ||
-              plan == 'all_ai_1m' ||
-              plan == 'all_ai_6m' ||
-              plan == 'all_ai_1y' ||
-              plan == 'all_access' ||
-              plan == 'all_ai' ||
-              plan == 'full' ||
-              plan == 'sultan' ||
-              plan == 'pro' ||
-              plan == 'premium' ||
-              plan.startsWith('all_ai') ||
-              plan.startsWith('all_specialists') ||
-              plan.startsWith('all_disciplines') ||
-              plan.startsWith('redeem') ||
-              plan.startsWith('voucher') ||
-              plan == 'custom' ||
-              (subscriptionExpiry != null &&
-                  subscriptionExpiry!.isAfter(DateTime.now()))));
+  bool get isPremium {
+    final cleanPlan = plan.trim().toLowerCase();
+    return isVip ||
+        (cleanPlan != 'free' &&
+            cleanPlan != 'trial' &&
+            cleanPlan != 'none' &&
+            cleanPlan.isNotEmpty &&
+            (cleanPlan == AppConstants.planTholib1m ||
+                cleanPlan == AppConstants.planTholib6m ||
+                cleanPlan == AppConstants.planBahits1y ||
+                cleanPlan == 'tholib' ||
+                cleanPlan == 'bahits' ||
+                cleanPlan == 'all_ai_1m' ||
+                cleanPlan == 'all_ai_6m' ||
+                cleanPlan == 'all_ai_1y' ||
+                cleanPlan == 'all_access' ||
+                cleanPlan == 'all_ai' ||
+                cleanPlan == 'maktabah_all' ||
+                cleanPlan == 'full' ||
+                cleanPlan == 'sultan' ||
+                cleanPlan == 'pro' ||
+                cleanPlan == 'premium' ||
+                cleanPlan.startsWith('all_ai') ||
+                cleanPlan.startsWith('all_specialists') ||
+                cleanPlan.startsWith('all_disciplines') ||
+                cleanPlan.startsWith('semua_ai') ||
+                cleanPlan.startsWith('redeem') ||
+                cleanPlan.startsWith('voucher') ||
+                cleanPlan == 'custom' ||
+                (subscriptionExpiry != null &&
+                    subscriptionExpiry!.isAfter(DateTime.now()))));
+  }
 
   /// Voucher trial dan paket berbayar memakai sumber masa berlaku yang sama.
   /// Jangan pernah menjadikan nama paket sebagai alasan menolak masa berlaku
@@ -276,10 +283,16 @@ class UserModel {
     // bundel all_ai / all_specialists / Edisi Guru / VIP umum.
     if (privateExclusiveAgentIds.contains(rawLower) ||
         privateExclusiveAgentIds.contains(mappedKey)) {
-      final specific = entitlements[mappedKey] ??
-          entitlements[agentId] ??
-          entitlements[rawLower];
-      return specific != null && specific.isActive && specific.isPremium;
+      final privCandidates = <ModuleEntitlement>[
+        if (entitlements[mappedKey] != null) entitlements[mappedKey]!,
+        if (agentId != mappedKey && entitlements[agentId] != null)
+          entitlements[agentId]!,
+        if (rawLower != mappedKey &&
+            rawLower != agentId &&
+            entitlements[rawLower] != null)
+          entitlements[rawLower]!,
+      ];
+      return privCandidates.any((e) => e.isActive && e.isPremium);
     }
 
     if (AppConfig.isGuruEdition) return true;
