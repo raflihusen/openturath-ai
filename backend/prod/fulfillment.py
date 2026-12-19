@@ -1047,14 +1047,16 @@ def enqueue_refund_revocations_atomic(
 
     to_revoke = candidate_nids - still_allowed_nids
     queued = 0
+    from prod.constants import resolve_entity_for_notebook_id
     for nid in sorted(to_revoke):
+        real_entity = resolve_entity_for_notebook_id(nid, fallback_scope=revoked_scope, conn=db)
         c.execute(
             """
             INSERT OR IGNORE INTO notebook_catalog (
                 id, title, entity, scope, is_master, max_capacity, current_viewers, is_active
             ) VALUES (?, 'Revoke Target Notebook', ?, ?, 0, 2000, 0, 0)
             """,
-            (nid, revoked_scope.upper(), revoked_scope),
+            (nid, real_entity, revoked_scope),
         )
         ob_id = f"refund_{order_id}_{nid[:8]}"
         c.execute(
@@ -1063,7 +1065,7 @@ def enqueue_refund_revocations_atomic(
                 id, user_id, email, notebook_id, entity, desired, attempts, status, last_error, next_retry_at_utc, created_at_utc, updated_at_utc
             ) VALUES (?, ?, ?, ?, ?, 0, 0, 'pending', 'order_refunded', NULL, ?, ?)
             """,
-            (ob_id, uid_eff, email_clean, nid, revoked_scope, now_iso, now_iso),
+            (ob_id, uid_eff, email_clean, nid, real_entity, now_iso, now_iso),
         )
         queued += 1
 
@@ -1124,15 +1126,30 @@ def enqueue_refund_revocations_atomic(
                                     r_still_nids.add(nid)
                                 r_still_nids.update(get_revoke_notebook_ids_for_scope(asc))
                             r_scope_norm = normalize_canonical_scope(g_row["scope"])
+                            r_target_entities = {ent.upper() for ent, _ in get_share_notebooks_for_scope(r_scope_norm, active_only=False)}
                             r_cand = set(get_revoke_notebook_ids_for_scope(r_scope_norm))
+                            if r_target_entities:
+                                for srow in c.execute(
+                                    "SELECT notebook_id, entity FROM seat_assignments WHERE lower(email) = ?",
+                                    (r_email,),
+                                ).fetchall():
+                                    if (srow["entity"] or "").upper() in r_target_entities and srow["notebook_id"]:
+                                        r_cand.add(srow["notebook_id"])
+                                for mrow in c.execute(
+                                    "SELECT notebook_id, entity FROM access_memberships WHERE lower(email) = ? AND present_on_google = 1",
+                                    (r_email,),
+                                ).fetchall():
+                                    if (mrow["entity"] or "").upper() in r_target_entities and mrow["notebook_id"]:
+                                        r_cand.add(mrow["notebook_id"])
                             for nid in sorted(r_cand - r_still_nids):
+                                real_r_entity = resolve_entity_for_notebook_id(nid, fallback_scope=r_scope_norm, conn=db)
                                 c.execute(
                                     """
                                     INSERT OR IGNORE INTO notebook_catalog (
                                         id, title, entity, scope, is_master, max_capacity, current_viewers, is_active
                                     ) VALUES (?, 'Revoke Target Notebook', ?, ?, 0, 2000, 0, 0)
                                     """,
-                                    (nid, r_scope_norm.upper(), r_scope_norm),
+                                    (nid, real_r_entity, r_scope_norm),
                                 )
                                 c.execute(
                                     """
@@ -1140,12 +1157,21 @@ def enqueue_refund_revocations_atomic(
                                         id, user_id, email, notebook_id, entity, desired, attempts, status, last_error, next_retry_at_utc, created_at_utc, updated_at_utc
                                     ) VALUES (?, ?, ?, ?, ?, 0, 0, 'pending', 'referral_clawback', NULL, ?, ?)
                                     """,
-                                    (f"refrev_{order_id}_{nid[:8]}", g_row["user_id"], r_email, nid, r_scope_norm, now_iso, now_iso),
+                                    (f"refrev_{order_id}_{nid[:8]}", g_row["user_id"], r_email, nid, real_r_entity, now_iso, now_iso),
+                                )
+                            if not r_still_scopes:
+                                c.execute(
+                                    "UPDATE users SET plan = 'trial', subscription_expiry_utc = NULL, updated_at_utc = ? WHERE id = ? AND is_vip = 0",
+                                    (now_iso, g_row["user_id"]),
                                 )
                         else:
                             c.execute(
                                 "UPDATE access_grants SET expires_at_utc = ?, updated_at_utc = ? WHERE id = ?",
                                 (new_g_exp.isoformat(), now_iso, r_grant_id),
+                            )
+                            c.execute(
+                                "UPDATE users SET subscription_expiry_utc = ?, updated_at_utc = ? WHERE id = ? AND is_vip = 0 AND subscription_expiry_utc > ?",
+                                (new_g_exp.isoformat(), now_iso, g_row["user_id"], new_g_exp.isoformat()),
                             )
 
     if not in_existing_tx:
@@ -1170,8 +1196,8 @@ def fulfill_paid_order_atomic(
 
     Shared by Midtrans webhook, Midtrans status poll, and Reaper reconciliation (DEBT-01).
     """
-    if gross_amount_val <= 0:
-        raise ValueError("Transaksi dengan gross_amount <= 0 ditolak.")
+    if not math.isfinite(gross_amount_val) or gross_amount_val <= 0:
+        raise ValueError("Transaksi dengan gross_amount tidak valid / <= 0 ditolak.")
 
     now_dt = _now_utc()
     now_iso = now_dt.isoformat()
@@ -1189,10 +1215,10 @@ def fulfill_paid_order_atomic(
             return {"status": "ORDER_NOT_FOUND", "already_processed": False}
 
         expected_amount = int(order["amount_idr"] or 0)
-        if expected_amount > 0 and int(round(gross_amount_val)) < expected_amount:
+        if expected_amount <= 0 or int(round(gross_amount_val)) < expected_amount:
             db.rollback()
             logger.warning(
-                "Rejecting underpaid order %s: gross=%s expected=%s",
+                "Rejecting invalid/underpaid order %s: gross=%s expected=%s",
                 order_id, gross_amount_val, expected_amount,
             )
             raise ValueError(f"amount_mismatch: gross={gross_amount_val} expected={expected_amount}")
@@ -1276,15 +1302,26 @@ def fulfill_paid_order_atomic(
                     total_avail_idr += int(cr["remaining_idr"] or 0)
                     consumed_ids.append(cr["id"])
             if total_avail_idr > 0:
-                daily_rate = daily_price_idr_for_scope(canonical_scope)
-                credit_bonus_days = int(math.floor(float(total_avail_idr) / max(1.0, daily_rate)))
+                daily_rate = max(1.0, float(daily_price_idr_for_scope(canonical_scope)))
+                credit_bonus_days = int(math.floor(float(total_avail_idr) / daily_rate))
                 if credit_bonus_days >= 1:
                     expires_dt = expires_dt + datetime.timedelta(days=credit_bonus_days)
-                    consumed_credit_idr = total_avail_idr
-                    for cid in consumed_ids:
+                    to_spend = int(round(credit_bonus_days * daily_rate))
+                    consumed_credit_idr = min(total_avail_idr, max(0, to_spend))
+                    remaining_to_deduct = consumed_credit_idr
+                    for cr in avail_rows:
+                        if remaining_to_deduct <= 0:
+                            break
+                        if cr["id"] not in consumed_ids:
+                            continue
+                        row_rem = int(cr["remaining_idr"] or 0)
+                        deduct = min(row_rem, remaining_to_deduct)
+                        new_rem = max(0, row_rem - deduct)
+                        remaining_to_deduct -= deduct
+                        new_status = "consumed" if new_rem == 0 else "available"
                         c.execute(
-                            "UPDATE referral_credits SET status = 'consumed', remaining_idr = 0 WHERE id = ?",
-                            (cid,),
+                            "UPDATE referral_credits SET status = ?, remaining_idr = ? WHERE id = ?",
+                            (new_status, new_rem, cr["id"]),
                         )
 
         # Referral V1 fulfillment: INSERT INTO referral_redemptions ON CONFLICT DO NOTHING FIRST!

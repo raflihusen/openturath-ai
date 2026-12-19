@@ -60,8 +60,9 @@ def is_strict_bearer_enforced() -> bool:
     return today_utc >= COMPAT_SUNSET_DATE
 
 _certs_lock = threading.Lock()
-_firebase_certs_cache: dict[str, Any] = {"certs": {}, "expires_at": 0.0}
-_google_jwks_cache: dict[str, Any] = {"keys": {}, "expires_at": 0.0}
+_firebase_certs_cache: dict[str, Any] = {"certs": {}, "expires_at": 0.0, "last_force_ts": 0.0}
+_google_jwks_cache: dict[str, Any] = {"keys": {}, "expires_at": 0.0, "last_force_ts": 0.0}
+_JWKS_FORCE_COOLDOWN_SEC = 60.0
 
 
 def _parse_max_age(cache_control: str | None, default_sec: int = 3600) -> int:
@@ -74,8 +75,13 @@ def _parse_max_age(cache_control: str | None, default_sec: int = 3600) -> int:
 def _get_firebase_public_keys(force_refresh: bool = False) -> dict[str, Any]:
     now = time.time()
     with _certs_lock:
-        if not force_refresh and _firebase_certs_cache["certs"] and now < _firebase_certs_cache["expires_at"]:
+        if _firebase_certs_cache["certs"] and (
+            (not force_refresh and now < _firebase_certs_cache["expires_at"])
+            or (force_refresh and (now - _firebase_certs_cache["last_force_ts"]) < _JWKS_FORCE_COOLDOWN_SEC)
+        ):
             return _firebase_certs_cache["certs"]
+        if force_refresh:
+            _firebase_certs_cache["last_force_ts"] = now
     resp = httpx.get(FIREBASE_CERTS_URL, timeout=10.0)
     resp.raise_for_status()
     raw = resp.json()
@@ -93,8 +99,13 @@ def _get_firebase_public_keys(force_refresh: bool = False) -> dict[str, Any]:
 def _get_google_jwks_keys(force_refresh: bool = False) -> dict[str, Any]:
     now = time.time()
     with _certs_lock:
-        if not force_refresh and _google_jwks_cache["keys"] and now < _google_jwks_cache["expires_at"]:
+        if _google_jwks_cache["keys"] and (
+            (not force_refresh and now < _google_jwks_cache["expires_at"])
+            or (force_refresh and (now - _google_jwks_cache["last_force_ts"]) < _JWKS_FORCE_COOLDOWN_SEC)
+        ):
             return _google_jwks_cache["keys"]
+        if force_refresh:
+            _google_jwks_cache["last_force_ts"] = now
     resp = httpx.get(GOOGLE_JWKS_URL, timeout=10.0)
     resp.raise_for_status()
     raw = resp.json()
@@ -242,6 +253,8 @@ def verify_bearer_token(
                 ).fetchone()
                 if row and row["email"]:
                     verified["email"] = str(row["email"]).strip().lower()
+            if not verified.get("email"):
+                raise ValueError("Verified token missing email")
             return verified
         except Exception as exc:
             logger.warning("Bearer JWT verification failed: %s", type(exc).__name__)
@@ -308,27 +321,58 @@ _rl_init_lock = threading.Lock()
 _rl_initialized = False
 
 
+def _ensure_rl_file_mode(path: str) -> None:
+    parent = os.path.dirname(path)
+    if parent and not os.path.exists(parent):
+        os.makedirs(parent, mode=0o700, exist_ok=True)
+    if not os.path.exists(path):
+        fd = os.open(path, os.O_CREAT | os.O_RDWR, 0o600)
+        os.close(fd)
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+
+
 def _get_rl_conn() -> sqlite3.Connection:
     global _rl_initialized
+    _ensure_rl_file_mode(RATELIMIT_DB_PATH)
     conn = sqlite3.connect(RATELIMIT_DB_PATH, timeout=5.0, check_same_thread=False)
     if not _rl_initialized:
         with _rl_init_lock:
             if not _rl_initialized:
-                conn.execute("PRAGMA journal_mode = WAL")
-                conn.execute("PRAGMA synchronous = OFF")
-                conn.execute("""
-                    CREATE TABLE IF NOT EXISTS rate_hits (
-                        bucket TEXT NOT NULL,
-                        ts REAL NOT NULL
-                    )
-                """)
-                conn.execute("CREATE INDEX IF NOT EXISTS idx_rl_bucket_ts ON rate_hits(bucket, ts)")
-                conn.commit()
                 try:
-                    os.chmod(RATELIMIT_DB_PATH, 0o600)
-                except OSError:
-                    pass
-                _rl_initialized = True
+                    conn.execute("PRAGMA journal_mode = WAL")
+                    conn.execute("PRAGMA synchronous = NORMAL")
+                    conn.execute("""
+                        CREATE TABLE IF NOT EXISTS rate_hits (
+                            bucket TEXT NOT NULL,
+                            ts REAL NOT NULL
+                        )
+                    """)
+                    conn.execute("CREATE INDEX IF NOT EXISTS idx_rl_bucket_ts ON rate_hits(bucket, ts)")
+                    conn.commit()
+                    _rl_initialized = True
+                except sqlite3.DatabaseError:
+                    conn.close()
+                    for suffix in ("", "-wal", "-shm"):
+                        try:
+                            os.remove(RATELIMIT_DB_PATH + suffix)
+                        except OSError:
+                            pass
+                    _ensure_rl_file_mode(RATELIMIT_DB_PATH)
+                    conn = sqlite3.connect(RATELIMIT_DB_PATH, timeout=5.0, check_same_thread=False)
+                    conn.execute("PRAGMA journal_mode = WAL")
+                    conn.execute("PRAGMA synchronous = NORMAL")
+                    conn.execute("""
+                        CREATE TABLE IF NOT EXISTS rate_hits (
+                            bucket TEXT NOT NULL,
+                            ts REAL NOT NULL
+                        )
+                    """)
+                    conn.execute("CREATE INDEX IF NOT EXISTS idx_rl_bucket_ts ON rate_hits(bucket, ts)")
+                    conn.commit()
+                    _rl_initialized = True
     return conn
 
 
@@ -345,23 +389,26 @@ def _is_trusted_proxy_ip(ip_str: str) -> bool:
 def get_client_ip(request: Request) -> str:
     peer_ip = request.client.host if (request.client and request.client.host) else ""
     if _is_trusted_proxy_ip(peer_ip):
-        # Caddy sits on loopback and forwards Cloudflare's normalized client IP when
-        # trusted_proxies is active, or X-Forwarded-For with real peer as first/rightmost.
-        cf_ip = request.headers.get("cf-connecting-ip")
-        if cf_ip and cf_ip.strip():
-            try:
-                ipaddress.ip_address(cf_ip.strip())
-                return cf_ip.strip()
-            except ValueError:
-                pass
+        # Trust CF-Connecting-IP only when explicitly deployed behind Cloudflare-only ingress.
+        if os.environ.get("OT_TRUST_CF_HEADERS", "").strip().lower() in ("1", "true", "yes"):
+            cf_ip = request.headers.get("cf-connecting-ip")
+            if cf_ip and cf_ip.strip():
+                try:
+                    ipaddress.ip_address(cf_ip.strip())
+                    return cf_ip.strip()
+                except ValueError:
+                    pass
         xff = request.headers.get("x-forwarded-for")
         if xff and xff.strip():
-            cand = xff.split(",")[0].strip()
-            try:
-                ipaddress.ip_address(cand)
-                return cand
-            except ValueError:
-                pass
+            # Walk right-to-left skipping trusted proxy hops to resist leftmost spoofing.
+            hops = [h.strip() for h in xff.split(",") if h.strip()]
+            for cand in reversed(hops):
+                try:
+                    ipaddress.ip_address(cand)
+                except ValueError:
+                    continue
+                if not _is_trusted_proxy_ip(cand):
+                    return cand
     if peer_ip:
         return peer_ip
     return "unknown"
@@ -377,6 +424,7 @@ def check_bucket_rate_limit(bucket: str, max_requests: int, window_seconds: int 
 
     conn = _get_rl_conn()
     try:
+        conn.execute("BEGIN IMMEDIATE")
         conn.execute("DELETE FROM rate_hits WHERE bucket = ? AND ts <= ?", (bucket, cutoff))
         row = conn.execute(
             "SELECT COUNT(*), MIN(ts) FROM rate_hits WHERE bucket = ?", (bucket,)
@@ -409,6 +457,14 @@ def check_bucket_rate_limit(bucket: str, max_requests: int, window_seconds: int 
             conn.execute("DELETE FROM rate_hits WHERE ts <= ?", (now - 300,))
         conn.commit()
         return max_requests, max(0, max_requests - count - 1)
+    except HTTPException:
+        raise
+    except sqlite3.DatabaseError:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        return max_requests, 0
     finally:
         conn.close()
 

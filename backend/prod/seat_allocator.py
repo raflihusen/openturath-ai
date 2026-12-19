@@ -639,7 +639,7 @@ def mark_seat_verified(
             c.execute(
                 """
                 UPDATE provisioning_outbox
-                SET status = 'completed', attempts = ?, last_error = NULL, next_retry_at_utc = NULL, updated_at_utc = ?
+                SET status = 'completed', attempts = ?, claimed_by = NULL, claimed_at_utc = NULL, last_error = NULL, next_retry_at_utc = NULL, updated_at_utc = ?
                 WHERE id = ?
                 """,
                 (attempts, now_iso, outbox_id),

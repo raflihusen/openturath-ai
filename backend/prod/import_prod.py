@@ -66,11 +66,11 @@ def run_prod_importer():
 
   prices_init = [
       ("harga_syafii_1m", "fiqh_syafii", "tholib_1m", 49000, 1, 1),
-      ("harga_syafii_6m", "fiqh_syafii", "tholib_6m", 299000, 6, 1),
+      ("harga_syafii_6m", "fiqh_syafii", "tholib_6m", 249000, 6, 1),
       ("harga_syafii_1y", "fiqh_syafii", "bahits_1y", 499000, 12, 1),
-      ("harga_tahawwulat_1m", "fiqh_tahawwulat", "tholib_1m", 49000, 1, 1),
-      ("harga_tahawwulat_6m", "fiqh_tahawwulat", "tholib_6m", 299000, 6, 1),
-      ("harga_tahawwulat_1y", "fiqh_tahawwulat", "bahits_1y", 499000, 12, 1),
+      ("harga_tahawwulat_1m", "fiqh_tahawwulat", "tholib_1m", 299000, 1, 1),
+      ("harga_tahawwulat_6m", "fiqh_tahawwulat", "tholib_6m", 1499000, 6, 1),
+      ("harga_tahawwulat_1y", "fiqh_tahawwulat", "bahits_1y", 1999000, 12, 1),
   ]
   c.executemany(
       """
@@ -364,4 +364,9 @@ def run_prod_importer():
 
 
 if __name__ == "__main__":
+  import os
+  if os.environ.get("OT_ALLOW_DESTRUCTIVE_REIMPORT", "").strip() != "1":
+    raise SystemExit(
+        "Refusing to run destructive one-shot importer without OT_ALLOW_DESTRUCTIVE_REIMPORT=1."
+    )
   run_prod_importer()

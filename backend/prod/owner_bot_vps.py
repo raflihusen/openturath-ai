@@ -76,7 +76,7 @@ def load_env() -> dict[str, str]:
 
 CONFIG = load_env()
 TOKEN = CONFIG.get("TELEGRAM_BOT_TOKEN", "")
-OWNERS = set(CONFIG.get("OWNER_TELEGRAM_IDS", "2015667548").split(","))
+OWNERS = {x.strip() for x in CONFIG.get("OWNER_TELEGRAM_IDS", "2015667548").split(",") if x.strip()}
 
 def get_offset() -> int:
     if os.path.exists(OFFSET_FILE):
@@ -258,8 +258,8 @@ def cmd_habis() -> str:
         
     res = ["⏳ <b>Pelanggan yang Akan Berakhir (3 Hari ke Depan):</b>"]
     for r in rows:
-        exp = r["expires_at_utc"][:16].replace("T", " ")
-        res.append(f"• <code>{r['email']}</code>\n  Modul: {r['scope']} | Exp: <code>{exp}</code>")
+        exp = (r["expires_at_utc"] or "")[:16].replace("T", " ")
+        res.append(f"• <code>{html.escape(str(r['email'] or '-'))}</code>\n  Modul: {html.escape(str(r['scope'] or '-'))} | Exp: <code>{html.escape(exp)}</code>")
     return "\n".join(res)
 
 def cmd_vip(arg: str) -> str:
@@ -268,35 +268,74 @@ def cmd_vip(arg: str) -> str:
         return "⚠️ Format: <code>/vip email catatan</code>"
     email = parts[0].strip().lower()
     notes = parts[1] if len(parts) > 1 else "VIP Sah via Telegram Bot"
+    now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
     
     conn = _connect_db()
     c = conn.cursor()
     c.execute(
-        "INSERT OR REPLACE INTO vip_registry (email, name, kind, granted_by, notes, created_at_utc) VALUES (?, ?, 'VIP_PERMANENT', 'owner_bot', ?, datetime('now'))",
-        (email, email.split("@")[0], notes),
+        "INSERT OR REPLACE INTO vip_registry (email, name, kind, granted_by, notes, created_at_utc) VALUES (?, ?, 'VIP_PERMANENT', 'owner_bot', ?, ?)",
+        (email, email.split("@")[0], notes, now_iso),
     )
-    c.execute("UPDATE users SET is_vip = 1, role = 'vip', plan = 'vip_permanent' WHERE lower(email) = ?", (email,))
+    existing_u = c.execute("SELECT id FROM users WHERE lower(email) = ?", (email,)).fetchone()
+    if existing_u:
+        c.execute("UPDATE users SET is_vip = 1, role = 'vip', plan = 'vip_permanent', updated_at_utc = ? WHERE lower(email) = ?", (now_iso, email))
+        uid = existing_u[0]
+    else:
+        uid = f"user_{email}"
+        c.execute(
+            "INSERT INTO users (id, email, name, role, is_vip, plan, subscription_expiry_utc, created_at_utc, updated_at_utc) VALUES (?, ?, ?, 'vip', 1, 'vip_permanent', NULL, ?, ?)",
+            (uid, email, email.split("@")[0], now_iso, now_iso),
+        )
+    # Enqueue NotebookLM sharing for all active non-private masters.
+    from prod.constants import get_share_notebooks_for_scope, resolve_entity_for_notebook_id
+    for ent, nid in get_share_notebooks_for_scope("all_ai", active_only=False):
+        real_ent = resolve_entity_for_notebook_id(nid, fallback_scope=ent, conn=conn)
+        c.execute(
+            "INSERT OR REPLACE INTO provisioning_outbox (id, user_id, email, notebook_id, entity, desired, attempts, status, last_error, next_retry_at_utc, created_at_utc, updated_at_utc) VALUES (?, ?, ?, ?, ?, 1, 0, 'pending', NULL, NULL, ?, ?)",
+            (f"vip_{uid}_{nid[:8]}", uid, email, nid, real_ent, now_iso, now_iso),
+        )
     conn.commit()
     conn.close()
     invalidate_vip_cache()
-    return f"🌟 <b>Sukses!</b> Akun <code>{html.escape(email)}</code> telah diangkat sebagai <b>VIP Permanen</b> (Hukum Sakral Rule 5)."
+    return f"🌟 <b>Sukses!</b> Akun <code>{html.escape(email)}</code> telah diangkat sebagai <b>VIP Permanen</b> (Hukum Sakral Rule 5) &amp; dijadwalkan berbagi ke seluruh Master Notebook."
 
 def cmd_cabut(email: str) -> str:
     email = email.strip().lower()
     if not email:
         return "⚠️ Format: <code>/cabut email</code>"
         
-    conn = _connect_db()
+    conn = _connect_db(with_row_factory=True)
     if is_user_vip(conn, email=email, use_cache=False):
         conn.close()
         return f"🛡️ <b>DITOLAK (HUKUM VIP MUTLAK):</b> Akun <code>{html.escape(email)}</code> adalah VIP Permanen / Asatidz / Masyayikh dan dilarang keras dicabut."
+    now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
     c = conn.cursor()
-    c.execute("UPDATE access_grants SET is_active = 0 WHERE user_id = (SELECT id FROM users WHERE lower(email) = ?) OR lower(user_id) = ?", (email, email))
-    c.execute("UPDATE users SET plan = 'trial', subscription_expiry_utc = NULL WHERE lower(email) = ? AND is_vip = 0", (email,))
+    from prod.constants import get_user_identifiers, get_revoke_notebook_ids_for_scope, resolve_entity_for_notebook_id
+    all_uids = get_user_identifiers(email, conn)
+    uid_eff = all_uids[0] if all_uids else f"user_{email}"
+    revoked_nids: set[str] = set()
+    if all_uids:
+        ph = ",".join("?" for _ in all_uids)
+        for row in c.execute(f"SELECT scope FROM access_grants WHERE user_id IN ({ph}) AND is_active = 1", tuple(all_uids)).fetchall():
+            revoked_nids.update(get_revoke_notebook_ids_for_scope(row["scope"]))
+        c.execute(f"UPDATE access_grants SET is_active = 0, updated_at_utc = ? WHERE user_id IN ({ph})", (now_iso, *all_uids))
+    for srow in c.execute("SELECT notebook_id FROM seat_assignments WHERE lower(email) = ?", (email,)).fetchall():
+        if srow["notebook_id"]:
+            revoked_nids.add(srow["notebook_id"])
+    for mrow in c.execute("SELECT notebook_id FROM access_memberships WHERE lower(email) = ? AND present_on_google = 1", (email,)).fetchall():
+        if mrow["notebook_id"]:
+            revoked_nids.add(mrow["notebook_id"])
+    for nid in sorted(revoked_nids):
+        real_ent = resolve_entity_for_notebook_id(nid, fallback_scope="", conn=conn)
+        c.execute(
+            "INSERT OR REPLACE INTO provisioning_outbox (id, user_id, email, notebook_id, entity, desired, attempts, status, last_error, next_retry_at_utc, created_at_utc, updated_at_utc) VALUES (?, ?, ?, ?, ?, 0, 0, 'pending', 'owner_cabut', NULL, ?, ?)",
+            (f"cabut_{uid_eff}_{nid[:8]}", uid_eff, email, nid, real_ent, now_iso, now_iso),
+        )
+    c.execute("UPDATE users SET plan = 'trial', subscription_expiry_utc = NULL, updated_at_utc = ? WHERE lower(email) = ? AND is_vip = 0", (now_iso, email))
     conn.commit()
     conn.close()
     invalidate_vip_cache()
-    return f"🔒 <b>Akses Dicabut!</b> Pengguna <code>{html.escape(email)}</code> telah diturunkan ke status <b>trial / paywall</b>."
+    return f"🔒 <b>Akses Dicabut!</b> Pengguna <code>{html.escape(email)}</code> diturunkan ke <b>trial / paywall</b> ({len(revoked_nids)} notebook dijadwalkan dicabut di Google)."
 
 def cmd_health() -> str:
     st = run_session_healthcheck(force_alert=False, bypass_cache=True)
@@ -489,9 +528,14 @@ def cmd_buat_kode_pesantren(arg: str) -> str:
     custom_code = parts[4].strip().upper().replace(" ", "").replace("-", "") if len(parts) >= 5 else ""
 
     unlimited = qty_raw in ("unlimited", "-1", "inf", "tanpabatas")
-    max_uses = -1 if unlimited else max(1, int(qty_raw))
-    is_perm = dur_raw in ("permanen", "permanent", "0", "unlimited", "tanpabatas")
-    duration_days = 36500 if is_perm else max(1, int(dur_raw))
+    try:
+        max_uses = -1 if unlimited else max(1, int(qty_raw))
+        is_perm = dur_raw in ("permanen", "permanent", "0", "unlimited", "tanpabatas")
+        duration_days = 36500 if is_perm else max(1, int(dur_raw))
+    except ValueError:
+        return "⚠️ Jumlah dan durasi harus berupa angka valid (atau <code>unlimited</code>/<code>permanen</code>)."
+    if mode not in ("single", "shared"):
+        return "⚠️ Mode harus <code>single</code> atau <code>shared</code>."
 
     conn = _connect_db(with_row_factory=True)
     try:
@@ -516,9 +560,12 @@ def cmd_buat_kode_pesantren(arg: str) -> str:
             return f"🏫 <b>{len(created)} Kode Unik 1x Pakai Terbit ({html.escape(scope)}):</b>\n{preview}"
 
         code_val = custom_code or f"PESANTREN{secrets.token_hex(2).upper()}"
+        existing_code = conn.execute("SELECT 1 FROM redeem_codes WHERE upper(code) = upper(?)", (code_val,)).fetchone()
+        if existing_code:
+            return f"⚠️ Kode <code>{html.escape(code_val)}</code> sudah terdaftar. Gunakan kode lain atau cabut terlebih dahulu dengan <code>/cabut_kode</code>."
         conn.execute(
             """
-            INSERT OR REPLACE INTO redeem_codes (
+            INSERT INTO redeem_codes (
                 code, promo_family, duration_days, duration_minutes, entitlement_scope,
                 max_uses, current_uses, is_active, expires_at_utc, bypass_device_limit, permanent_grant
             ) VALUES (?, ?, ?, 0, ?, ?, 0, 1, NULL, 1, ?)
@@ -653,9 +700,13 @@ def handle_update(up: dict):
     if not chat_id or not text:
         return
         
-    # Validasi Pemilik
+    # Validasi Pemilik + batasi ke chat pribadi agar PII tidak bocor di grup
+    chat_type = (msg.get("chat") or {}).get("type", "")
     if user_id not in OWNERS:
         send_msg(chat_id, "⛔ <i>Akses dibatasi hanya untuk Owner OpenTurath.</i>", msg_id)
+        return
+    if chat_type and chat_type != "private":
+        send_msg(chat_id, "⛔ <i>Perintah Owner hanya diizinkan di chat pribadi.</i>", msg_id)
         return
         
     cmd_parts = text.split(maxsplit=1)
@@ -733,9 +784,14 @@ def main():
                 data = r.json()
                 if data.get("ok"):
                     for up in data.get("result", []):
-                        offset = up["update_id"] + 1
-                        save_offset(offset)
-                        handle_update(up)
+                        next_offset = up["update_id"] + 1
+                        try:
+                            handle_update(up)
+                        except Exception as h_err:
+                            logger.error("handle_update error on %s: %s", up.get("update_id"), h_err, exc_info=True)
+                        finally:
+                            offset = next_offset
+                            save_offset(offset)
             elif r.status_code in [409, 502]:
                 time.sleep(5)
             else:

@@ -28,6 +28,7 @@ from prod.constants import (
     SHARING_ADAPTER_PATH,
     SHARING_PYTHON_PATH,
     duration_days_for_plan,
+    escape_tg,
     get_vip_email_set,
     normalize_canonical_scope,
     notify_owner_telegram,
@@ -197,6 +198,8 @@ def run_reshare(apply: bool = False, notify: bool = True) -> dict:
                 plan_summary["all_ok"] = False
                 plan_summary["error"] = "authentication_unavailable"
                 break
+        if plan_summary.get("error") == "authentication_unavailable":
+            break
 
     plan_summary["totals"] = {
         "added": total_added,
@@ -219,8 +222,8 @@ def run_reshare(apply: bool = False, notify: bool = True) -> dict:
             f"• <b>Baru Dibagikan:</b> {total_added} | <b>Sudah Ada:</b> {total_already} | <b>Gagal:</b> {total_failed}",
         ]
         for nb in plan_summary["notebooks"]:
-            st = "OK" if nb.get("ok") else f"ERR({nb.get('error') or nb.get('failedCount')})"
-            lines.append(f"  - <code>{nb['entity']}</code>: {st} (+{nb.get('addedCount', 0)}, total={nb.get('totalMembers', '?')})")
+            st = "OK" if nb.get("ok") else f"ERR({escape_tg(nb.get('error') or nb.get('failedCount'))})"
+            lines.append(f"  - <code>{escape_tg(nb['entity'])}</code>: {st} (+{nb.get('addedCount', 0)}, total={nb.get('totalMembers', '?')})")
         notify_owner_telegram("\n".join(lines))
 
     return plan_summary

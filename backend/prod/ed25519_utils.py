@@ -88,6 +88,10 @@ def load_or_create_signing_key(
         ).decode("ascii")
         return priv, pub_b64
 
+    if os.environ.get("OT_ENV", "").strip().lower() in ("prod", "production"):
+        # Fail closed in production instead of silently rotating keys and breaking pinned clients.
+        return None, None
+
     parent = os.path.dirname(private_key_path)
     if parent and os.path.isdir(parent):
         priv_pem, pub_b64 = generate_keypair_bytes()

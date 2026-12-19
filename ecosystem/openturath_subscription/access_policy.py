@@ -14,9 +14,13 @@ from datetime import datetime, timedelta, timezone
 
 ACTIVE_TX = {"SUCCESS", "PAID", "SETTLED", "TRANSFERRED", "COMPLETED", "ACTIVE"}
 ENDED_TX = {"EXPIRED", "FAILED", "CANCELLED"}
-ALL_ACCESS = {"all_access", "all_ai"}
+ALL_ACCESS = {"all_access", "all_ai", "maktabah_all"}
+ALL_SPECIALISTS = {"all_specialists", "all_disciplines", "semua_ai", "semua_ai_non_tahawwulat"}
+EXCLUDED_FROM_ALL_SPECIALISTS = {"fiqh_tahawwulat"}
+PRIVATE_EXCLUSIVE = {"hasyim_asyari", "kh_hasyim_asyari", "hasyim-asyari", "pesantren_hasyim_asyari"}
 VIP_ROLES = {"vip", "admin", "guru", "special"}
-ALL_ACCESS_PLAN_HINTS = ("all_ai", "all_access", "all-access", "full", "sultan")
+ALL_ACCESS_PLAN_HINTS = ("all_ai", "all_access", "all-access", "maktabah_all")
+ALL_SPECIALISTS_PLAN_HINTS = ("all_specialists", "all-specialists", "all_disciplines", "semua_ai")
 
 
 def billing_expiry(start: datetime, months: int) -> datetime:
@@ -73,9 +77,19 @@ def classify(transactions, users, akal_active, vip, modules, now):
     expired = {m: set() for m in modules}
 
     def mark(target, scopes, email):
+        non_private_modules = [m for m in modules if m not in PRIVATE_EXCLUSIVE]
         if any(s in ALL_ACCESS for s in scopes):
-            scopes = modules
-        for scope in scopes:
+            expanded = non_private_modules
+        else:
+            expanded = []
+            for s in scopes:
+                if s in ALL_SPECIALISTS:
+                    expanded.extend(
+                        m for m in non_private_modules if m not in EXCLUDED_FROM_ALL_SPECIALISTS
+                    )
+                else:
+                    expanded.append(s)
+        for scope in expanded:
             if scope in target:
                 target[scope].add(email)
 
@@ -92,12 +106,21 @@ def classify(transactions, users, akal_active, vip, modules, now):
         status = str(tx.get("status") or "").upper()
         scopes = _tx_scopes(tx)
         is_all_access = any(s in ALL_ACCESS for s in scopes) or any(hint in plan.lower() for hint in ALL_ACCESS_PLAN_HINTS)
+        is_all_specialists = any(s in ALL_SPECIALISTS for s in scopes) or any(hint in plan.lower() for hint in ALL_SPECIALISTS_PLAN_HINTS)
         if status in ACTIVE_TX and ends and ends > now:
-            # An unexpired all-access or unscoped purchase covers every module; scoped purchases cover only their modules.
-            mark(active, modules if (is_all_access or not scopes) else scopes, email)
+            # Explicit all_access grants non-private modules; all_specialists excludes fiqh_tahawwulat.
+            # Unscoped active transactions never silently unlock fiqh_tahawwulat or private scholars.
+            if is_all_access:
+                mark(active, ["all_access"], email)
+            elif is_all_specialists or not scopes:
+                mark(active, ["all_specialists", *scopes], email)
+            else:
+                mark(active, scopes, email)
         elif (status in ACTIVE_TX and ends and ends <= now) or status in ENDED_TX:
-            if is_all_access or not scopes:
+            if is_all_access or (not scopes and not is_all_specialists):
                 mark(expired, modules, email)
+            elif is_all_specialists:
+                mark(expired, ["all_specialists", *scopes], email)
             elif scopes:
                 mark(expired, scopes, email)
             elif "tholib" in plan.lower():

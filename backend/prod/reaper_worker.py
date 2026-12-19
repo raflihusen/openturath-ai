@@ -143,10 +143,10 @@ def run_session_healthcheck(force_alert: bool = False, bypass_cache: bool = Fals
         return _call_adapter(
             {
                 "operation": "healthcheck",
-                "notebookIds": ALL_ACTIVE_MASTER_IDS,
+                "notebookIds": ALL_24_MASTER_IDS,
                 "allNotebookIds": ALL_24_MASTER_IDS,
             },
-            timeout=90,
+            timeout=120,
         )[:2]
 
     rc = 1
@@ -155,7 +155,8 @@ def run_session_healthcheck(force_alert: bool = False, bypass_cache: bool = Fals
         try:
             rc, parsed = _run_hc_once()
             # Jika sesi kedaluwarsa (auth failure), coba otomatis perbarui dari browser Chrome VPS (DISPLAY :10)
-            if rc != 0 and parsed.get("code") in ("authentication_unavailable", "provider_unavailable"):
+            # Jangan timpa storage_state.json yang masih valid saat gangguan jaringan sementara (provider_unavailable).
+            if rc != 0 and parsed.get("code") == "authentication_unavailable":
                 logger.info("Mencoba auto-refresh storage_state.json dari Chrome VPS...")
                 ref_cmd = [
                     "/home/ubuntu/openturath-access/venv/bin/notebooklm",
@@ -261,9 +262,11 @@ def run_session_healthcheck(force_alert: bool = False, bypass_cache: bool = Fals
         "last_result": parsed,
     }
     try:
-        with open(HEALTH_STATE_PATH, "w", encoding="utf-8") as f:
+        tmp_path = f"{HEALTH_STATE_PATH}.tmp.{os.getpid()}"
+        fd = os.open(tmp_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(state, f, indent=2)
-        os.chmod(HEALTH_STATE_PATH, 0o600)
+        os.replace(tmp_path, HEALTH_STATE_PATH)
     except Exception as exc:
         logger.warning("Could not write health state: %s", exc)
 
@@ -541,14 +544,13 @@ def run_reaper_cycle():
     pending_reshare_marker = "/home/ubuntu/openturath-backend/prod/.reshare_hus180402_pending"
     if session_healthy and os.path.exists(pending_reshare_marker):
         try:
-            # Hapus file marker terlebih dahulu agar tidak terus memicu loop setiap tick
+            from prod.reshare_active_and_vip import run_reshare
+            logger.info("Master session hus180402 is healthy! Running automatic active/VIP re-share (once)...")
+            run_reshare(apply=True, notify=True)
             try:
                 os.remove(pending_reshare_marker)
             except Exception:
                 pass
-            from prod.reshare_active_and_vip import run_reshare
-            logger.info("Master session hus180402 is healthy! Running automatic active/VIP re-share (once)...")
-            run_reshare(apply=True, notify=True)
         except Exception as exc:
             logger.error("Automatic hus180402 re-share error: %s", exc)
 
@@ -605,9 +607,9 @@ def reconcile_pending_midtrans_orders(
         return {"skipped": True, "activated": 0, "closed": 0}
 
     now_dt = _now_utc()
-    cutoff_iso = (now_dt - datetime.timedelta(hours=24)).isoformat()
+    cutoff_iso = (now_dt - datetime.timedelta(hours=48)).isoformat()
     c = conn.cursor()
-    # SEC-15: Keyset cursor pagination across ALL <24h pending Midtrans orders (no LIMIT 20 truncation!)
+    # SEC-15: Keyset cursor pagination across ALL <48h pending Midtrans orders (no LIMIT truncation!)
     pending_orders = []
     last_created = ""
     last_id = ""
@@ -629,8 +631,6 @@ def reconcile_pending_midtrans_orders(
         pending_orders.extend(batch)
         last_created = batch[-1]["created_at_utc"]
         last_id = batch[-1]["id"]
-        if len(pending_orders) >= 1000:
-            break
 
     if not pending_orders:
         return {"checked": 0, "activated": 0, "closed": 0}
@@ -787,7 +787,7 @@ def settle_pending_referral_rewards(conn: sqlite3.Connection) -> dict[str, int]:
                         ph = ",".join("?" for _ in r_uids)
                         for cand in c.execute(
                             f"""
-                            SELECT id, user_id, scope, expires_at_utc, is_active
+                            SELECT id, user_id, scope, kind, expires_at_utc, is_active
                             FROM access_grants
                             WHERE user_id IN ({ph}) AND is_active = 1 AND expires_at_utc IS NOT NULL
                             ORDER BY expires_at_utc ASC
@@ -795,7 +795,15 @@ def settle_pending_referral_rewards(conn: sqlite3.Connection) -> dict[str, int]:
                             tuple(r_uids),
                         ).fetchall():
                             c_exp = parse_iso_utc(cand["expires_at_utc"])
-                            if c_exp and c_exp > now_dt and normalize_canonical_scope(cand["scope"]) not in PRIVATE_EXCLUSIVE_SCOPES:
+                            c_kind = (cand["kind"] or "").strip().lower()
+                            c_scope = normalize_canonical_scope(cand["scope"])
+                            # Never extend free trial/voucher grants (especially TURATH7/all_access) with paid referral rewards.
+                            if (
+                                c_exp
+                                and c_exp > now_dt
+                                and c_kind in ("payment", "legacy")
+                                and c_scope not in PRIVATE_EXCLUSIVE_SCOPES
+                            ):
                                 g_row = cand
                                 break
                 if g_row:
@@ -914,7 +922,7 @@ def _run_reaper_db_work(conn: sqlite3.Connection, session_healthy: bool):
 
     expired_grants = []
     for g in active_rows:
-        if (g["kind"] or "").upper() == "VIP_PERMANENT":
+        if "vip" in (g["kind"] or "").lower():
             continue
         exp_dt = parse_iso_utc(g["expires_at_utc"])
         if exp_dt and exp_dt <= now_dt:
@@ -931,7 +939,12 @@ def _run_reaper_db_work(conn: sqlite3.Connection, session_healthy: bool):
         expired_scope = normalize_canonical_scope(g["scope"])
         email = (g["email"] or "").strip().lower()
         if not email and "@" in user_id:
-            email = user_id.replace("user_", "").replace("web_", "").strip().lower()
+            cleaned_em = user_id.strip().lower()
+            if cleaned_em.startswith("user_"):
+                cleaned_em = cleaned_em.removeprefix("user_")
+            elif cleaned_em.startswith("web_"):
+                cleaned_em = cleaned_em.removeprefix("web_")
+            email = cleaned_em
 
         # ABSOLUTE SACRED VIP LAW: NEVER touch VIP accounts
         if email in vips or is_user_vip(conn, email=email, uid=user_id):
@@ -961,15 +974,17 @@ def _run_reaper_db_work(conn: sqlite3.Connection, session_healthy: bool):
         notebooks_to_revoke = expired_notebooks - still_allowed_notebooks
 
         if notebooks_to_revoke and email and "@" in email:
+            from prod.constants import resolve_entity_for_notebook_id
             logger.info("Queueing %d asynchronous revocation outbox job(s) for %s (scope=%s)", len(notebooks_to_revoke), email, expired_scope)
             for nid in sorted(notebooks_to_revoke):
+                real_entity = resolve_entity_for_notebook_id(nid, fallback_scope=expired_scope, conn=conn)
                 c.execute(
                     """
                     INSERT OR IGNORE INTO notebook_catalog (
                         id, title, entity, scope, is_master, max_capacity, current_viewers, is_active
                     ) VALUES (?, 'Revoke Target Notebook', ?, ?, 0, 2000, 0, 0)
                     """,
-                    (nid, expired_scope.upper(), expired_scope),
+                    (nid, real_entity, expired_scope),
                 )
                 c.execute(
                     """
@@ -977,7 +992,7 @@ def _run_reaper_db_work(conn: sqlite3.Connection, session_healthy: bool):
                         id, user_id, email, notebook_id, entity, desired, attempts, status, last_error, next_retry_at_utc, created_at_utc, updated_at_utc
                     ) VALUES (?, ?, ?, ?, ?, 0, 0, 'pending', NULL, NULL, ?, ?)
                     """,
-                    (f"revoke_{grant_id}_{nid[:8]}", user_id, email, nid, expired_scope, now_iso, now_iso),
+                    (f"revoke_{grant_id}_{nid[:8]}", user_id, email, nid, real_entity, now_iso, now_iso),
                 )
 
         # 4. Update users summary row cleanly (never touch VIPs!)

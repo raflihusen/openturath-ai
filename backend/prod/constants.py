@@ -617,6 +617,9 @@ STATIC_VIP_WHITELIST: frozenset[str] = frozenset({
     "apap77018@gmail.com",
     "macbookairm1ku@gmail.com",
     "macbookai1m1ku@gmail.com",
+    "atinrahmak@gmail.com",
+    "abdollah.aljelani@gmail.com",
+    "rwhmain@gmail.com",
 })
 
 VIP_ROLES: frozenset[str] = frozenset({"vip", "admin", "guru", "special"})
@@ -693,16 +696,16 @@ def normalize_canonical_scope(agent_or_scope: str | None) -> str:
     raw = (agent_or_scope or "").strip().lower()
     if not raw:
         return ""
+    if raw in ALL_AI_SCOPES:
+        return "all_ai"
+    if raw in ALL_SPECIALISTS_SCOPES:
+        return "all_specialists"
     if "tahawwulat" in raw or raw.startswith("06.") or raw in {
         "06_fikih_tahawwulat", "al_muhaqqiq", "al_bayan", "al_mukhtabir", "al_habib", "al_khatib"
     }:
         return "fiqh_tahawwulat"
     if "syafii" in raw or raw in {"01_fikih_syafii", "fikih_syafii", "fikih-syafii", "fikih-syafii-muhaqqiq"}:
         return "fiqh_syafii"
-    if raw in ALL_AI_SCOPES:
-        return "all_ai"
-    if raw in ALL_SPECIALISTS_SCOPES:
-        return "all_specialists"
     if raw in {
         "nahwu", "nahwu_sharaf", "nahwu_sharaf_muerib", "nahwu_sharaf_tashrif",
         "nahwu-sharaf-muerib", "nahwu-sharaf-tashrif",
@@ -860,7 +863,10 @@ def canonical_plan_name(plan: str | None, starts_at: str | None = None, expires_
 _vip_cache_lock = threading.Lock()
 _vip_cache_by_db: dict[str, dict[str, object]] = {}
 _VIP_CACHE_TTL_SEC = 60.0
-VIP_CACHE_BUST_PATH = "/tmp/.ot_vip_cache_bust"
+VIP_CACHE_BUST_PATH = os.environ.get(
+    "OT_VIP_CACHE_BUST_PATH",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), ".ot_vip_cache_bust"),
+)
 
 
 def invalidate_vip_cache() -> None:
@@ -936,7 +942,12 @@ def get_vip_email_set(conn: sqlite3.Connection, use_cache: bool = True) -> set[s
             WHERE upper(ag.kind) = 'VIP_PERMANENT'
         """):
             if r[0] and "@" in r[0]:
-                vips.add(r[0].replace("user_", "").replace("web_", "").strip().lower())
+                cleaned = r[0].strip().lower()
+                if cleaned.startswith("user_"):
+                    cleaned = cleaned.removeprefix("user_")
+                elif cleaned.startswith("web_"):
+                    cleaned = cleaned.removeprefix("web_")
+                vips.add(cleaned)
     except Exception as e:
         logger.warning("Error reading VIP_PERMANENT grants: %s", e)
 
@@ -1016,6 +1027,44 @@ def get_share_notebooks_for_scope(scope: str, active_only: bool = False) -> list
     return result
 
 
+def resolve_entity_for_notebook_id(
+    notebook_id: str,
+    fallback_scope: str = "",
+    conn: sqlite3.Connection | None = None,
+) -> str:
+    """Resolves a concrete Google notebook UUID to its real entity name (e.g. 01_FIKIH_SYAFII).
+
+    Prevents bundle scope names like 'all_specialists'/'all_ai' from leaking into
+    provisioning_outbox.entity (which would cause outbox_worker to skip revocations).
+    """
+    nid = (notebook_id or "").strip().lower()
+    if nid and conn is not None:
+        try:
+            row = conn.execute(
+                "SELECT entity FROM notebook_catalog WHERE lower(id) = ? LIMIT 1",
+                (nid,),
+            ).fetchone()
+            ent = str(row[0] or "").strip().upper() if row else ""
+            if ent and ent.lower() not in VIRTUAL_BUNDLE_IDS:
+                return ent
+        except Exception:
+            pass
+    for sc, items in MODULE_SHARE_NOTEBOOKS.items():
+        for ent, m_nid in items:
+            if (m_nid or "").strip().lower() == nid:
+                return ent.upper()
+    for sc, legacy_ids in LEGACY_REVOKE_NOTEBOOKS.items():
+        for l_nid in legacy_ids:
+            if (l_nid or "").strip().lower() == nid:
+                if sc in MODULE_SHARE_NOTEBOOKS and MODULE_SHARE_NOTEBOOKS[sc]:
+                    return MODULE_SHARE_NOTEBOOKS[sc][0][0].upper()
+                return f"LEGACY_{sc.upper()}"
+    fb = (fallback_scope or "").strip()
+    if fb and fb.lower() not in VIRTUAL_BUNDLE_IDS:
+        return fb.upper()
+    return f"NOTEBOOK_{nid[:8].upper()}" if nid else "UNKNOWN_NOTEBOOK"
+
+
 def get_revoke_notebook_ids_for_scope(scope: str) -> set[str]:
     """Returns Master + ALL Legacy Notebook IDs for a canonical scope for reaper cleanup."""
     sc = normalize_canonical_scope(scope)
@@ -1063,8 +1112,15 @@ def notify_owner_telegram(text: str) -> bool:
                 data=json.dumps(payload).encode("utf-8"),
                 headers={"Content-Type": "application/json"},
             )
-            urllib.request.urlopen(req, timeout=10)
-            ok_any = True
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                if 200 <= getattr(resp, "status", 200) < 300:
+                    body = json.loads(resp.read().decode("utf-8") or "{}")
+                    if body.get("ok") is True:
+                        ok_any = True
+                    else:
+                        logger.error("Telegram API rejected notification for %s: %s", oid, str(body)[:200])
+                else:
+                    logger.error("Telegram HTTP %s for %s", getattr(resp, "status", "?"), oid)
         except Exception as err:
             logger.error("Failed sending Telegram notification to %s: %s", oid, err)
     return ok_any

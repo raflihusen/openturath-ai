@@ -581,8 +581,10 @@ def _get_server_price_table(db: sqlite3.Connection) -> dict[str, dict[str, dict[
 @app.get("/api/v1/config/agents")
 def get_active_agent_config():
     """OTA availability configuration — exact modules currently open."""
+    soon_ids = _get_soon_sub_agent_ids()
     return {
-        "active_agent_ids": list(ACTIVE_AGENT_IDS),
+        "active_agent_ids": [aid for aid in ACTIVE_AGENT_IDS if aid.lower() not in soon_ids],
+        "soon_sub_agent_ids": sorted(soon_ids),
         "locked_comment": "Sedang diperbaiki / Coming Soon",
         "revision": OTA_REVISION,
     }
@@ -593,6 +595,7 @@ def get_active_agent_config():
 def get_catalog_offers(db: sqlite3.Connection = Depends(get_db)):
     """Server-authoritative pricing catalog for currently open OTA modules ONLY."""
     price_table = _get_server_price_table(db)
+    soon_ids = _get_soon_sub_agent_ids()
 
     def _build_plans(scope_key: str) -> list[dict[str, Any]]:
         plans_map = price_table[scope_key]
@@ -621,7 +624,7 @@ def get_catalog_offers(db: sqlite3.Connection = Depends(get_db)):
             "fiqh_tahawwulat_habib",
             "fiqh_tahawwulat_khatib",
         ]:
-            if aid not in seen:
+            if aid not in seen and aid.lower() not in soon_ids:
                 seen.add(aid)
                 offers.append({"agentId": aid, "plans": tahawwulat_plans})
 
@@ -699,6 +702,11 @@ DYNAMIC_CONFIG_DIR = os.environ.get(
 def _sign_if_key_present(payload: dict[str, Any]) -> dict[str, Any]:
     priv, _ = load_or_create_signing_key()
     if priv is None:
+        if os.environ.get("OT_ENV", "").strip().lower() in ("prod", "production"):
+            raise HTTPException(
+                status_code=503,
+                detail={"error": {"code": "signing_key_unavailable", "message": "Signing key Ed25519 tidak tersedia."}},
+            )
         return payload
     return sign_payload_envelope(payload, priv)
 
@@ -780,11 +788,11 @@ def _build_dynamic_config_bundle() -> dict[str, Any]:
     help_doc = _read_json("help.json", {"overrides": {}})
     bundle: dict[str, Any] = {
         "schemaVersion": 1,
-        "revision": int(selectors_doc.get("revision") or OTA_REVISION),
+        "revision": int(selectors_doc.get("revision") or 1),
         "minBuild": 90,
         "maxBuild": 999999,
         "rollout_percent": 100,
-        "active_agent_ids": list(ACTIVE_AGENT_IDS),
+        "active_agent_ids": [aid for aid in ACTIVE_AGENT_IDS if aid.lower() not in _get_soon_sub_agent_ids()],
         "selectors": selectors_doc.get("selectors") or {},
         "promoPhrases": selectors_doc.get("promoPhrases") or [],
         "requestAccessLabels": selectors_doc.get("requestAccessLabels") or [],
@@ -795,6 +803,34 @@ def _build_dynamic_config_bundle() -> dict[str, Any]:
         "copyOverrides": {},
     }
     return _sign_if_key_present(bundle)
+
+
+_CHECKOUT_IDEM_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
+_CHECKOUT_IDEM_TTL_SEC = 1800.0
+
+
+def _get_soon_sub_agent_ids() -> set[str]:
+    """Reads soon_sub_agent_ids from dynamic_config/flags.json + optional env var (P1-3)."""
+    ids: set[str] = set()
+    env_raw = os.getenv("OPENTURATH_SOON_SUB_AGENT_IDS", "").strip()
+    if env_raw:
+        for part in env_raw.split(","):
+            clean = part.strip().lower()
+            if clean:
+                ids.add(clean)
+    flags_path = os.path.join(DYNAMIC_CONFIG_DIR, "flags.json")
+    if os.path.exists(flags_path):
+        try:
+            with open(flags_path, "r", encoding="utf-8") as f:
+                flags_doc = json.load(f)
+            raw_soon = flags_doc.get("soon_sub_agent_ids") if isinstance(flags_doc, dict) else None
+            if isinstance(raw_soon, list):
+                for item in raw_soon:
+                    if isinstance(item, str) and item.strip():
+                        ids.add(item.strip().lower())
+        except Exception as exc:
+            logger.warning("Failed reading soon_sub_agent_ids from flags.json: %s", exc)
+    return ids
 
 
 @app.get("/v1/config/bundle")
@@ -1082,7 +1118,13 @@ def logout_vps_session(
     uid = verified.get("uid")
     c = db.cursor()
     if all_sessions and uid:
-        c.execute("DELETE FROM user_sessions WHERE user_id = ?", (uid,))
+        u_email = (verified.get("email") or "").strip().lower()
+        all_uids = get_user_identifiers(u_email, db, uid=str(uid))
+        if all_uids:
+            ph = ",".join("?" for _ in all_uids)
+            c.execute(f"DELETE FROM user_sessions WHERE user_id IN ({ph})", tuple(all_uids))
+        else:
+            c.execute("DELETE FROM user_sessions WHERE user_id = ?", (uid,))
     elif token_hash:
         c.execute("DELETE FROM user_sessions WHERE token_hash = ?", (token_hash,))
     db.commit()
@@ -1514,7 +1556,8 @@ def _resolve_agent_url_core(
         }
         return {"result": priv_payload, **priv_payload} if legacy_envelope else priv_payload
 
-    if agent_id not in ACTIVE_AGENT_ID_SET and not is_vip:
+    soon_ids = _get_soon_sub_agent_ids()
+    if (agent_id not in ACTIVE_AGENT_ID_SET or agent_id in soon_ids) and not is_vip:
         raise HTTPException(
             status_code=403,
             detail={
@@ -1522,7 +1565,7 @@ def _resolve_agent_url_core(
                     "status": "PERMISSION_DENIED",
                     "code": "agent_locked",
                     "reason": "agent_locked",
-                    "message": "Modul agen ini sedang ditutup / Coming Soon.",
+                    "message": "Sub-agen ini segera hadir." if agent_id in soon_ids else "Modul agen ini sedang ditutup / Coming Soon.",
                     "agentId": agent_id,
                 }
             },
@@ -2022,8 +2065,13 @@ async def create_checkout(
     agent_id_lower = agent_id_raw.lower()
     canonical_scope = normalize_canonical_scope(agent_id_lower)
 
-    # Reject closed / coming-soon / private-code-only modules strictly via server config
-    if canonical_scope in PRIVATE_EXCLUSIVE_SCOPES or agent_id_lower not in ACTIVE_AGENT_ID_SET or canonical_scope not in OPEN_CHECKOUT_SCOPES:
+    # Reject closed / coming-soon / soon-sub-agent / private-code-only modules strictly via server config
+    if (
+        canonical_scope in PRIVATE_EXCLUSIVE_SCOPES
+        or agent_id_lower in _get_soon_sub_agent_ids()
+        or agent_id_lower not in ACTIVE_AGENT_ID_SET
+        or canonical_scope not in OPEN_CHECKOUT_SCOPES
+    ):
         raise HTTPException(
             status_code=403,
             detail={
@@ -2088,9 +2136,120 @@ async def create_checkout(
 
     now_dt = _now_utc()
     now_utc = now_dt.isoformat()
-    invoice_number = f"OT-{hashlib.sha256(f'{now_utc}{email}{secrets.token_hex(8)}'.encode()).hexdigest()[:12].upper()}"
+    idem_hash = hashlib.sha256(f"idem:{email}:{idem_key}".encode("utf-8")).hexdigest() if idem_key else None
+    idem_source = f"idem_{idem_hash[:32]}" if idem_hash else "app"
 
+    # Preserve exact user-selected agent_id (never silently overwritten to fiqh_syafii)
+    stored_product_id = agent_id_lower
+    c = db.cursor()
+    attempt_suffix = ""
+    if idem_hash:
+        existing_idem = c.execute(
+            "SELECT id, status, product_id, plan, amount_idr FROM orders WHERE lower(customer_email) = ? AND source = ? ORDER BY created_at_utc DESC LIMIT 1",
+            (email, idem_source),
+        ).fetchone()
+        if existing_idem:
+            ex_status = str(existing_idem["status"] or "").lower()
+            if ex_status in {"pending", "paid", "settlement", "capture"}:
+                if (
+                    str(existing_idem["product_id"] or "").lower() != stored_product_id
+                    or str(existing_idem["plan"] or "").lower() != plan
+                ):
+                    raise HTTPException(
+                        status_code=422,
+                        detail={
+                            "error": {
+                                "code": "idempotency_key_payload_mismatch",
+                                "message": "Idempotency key sudah digunakan untuk produk atau paket berbeda.",
+                            }
+                        },
+                    )
+                raise HTTPException(
+                    status_code=409,
+                    detail={
+                        "error": {
+                            "code": "duplicate_idempotency_key",
+                            "message": "Permintaan checkout dengan idempotency key ini sudah diproses.",
+                            "invoiceNumber": str(existing_idem["id"]),
+                            "status": str(existing_idem["status"]),
+                        }
+                    },
+                )
+            # Previous attempt failed/expired/cancelled — allocate a fresh invoice id cleanly.
+            attempt_suffix = secrets.token_hex(4)
+
+    if idem_hash and not attempt_suffix:
+        invoice_number = f"OT-{idem_hash[:12].upper()}"
+    else:
+        invoice_number = f"OT-{hashlib.sha256(f'{now_utc}{email}{secrets.token_hex(8)}{attempt_suffix}'.encode()).hexdigest()[:12].upper()}"
+
+    # Validate Midtrans key BEFORE inserting pending order so failures never leave orphan rows.
     server_key = get_midtrans_server_key()
+
+    order_uid = uid
+    if order_uid:
+        u_existing = c.execute(
+            "SELECT id FROM users WHERE lower(email) = ? OR id = ? LIMIT 1",
+            (email, order_uid),
+        ).fetchone()
+        if u_existing:
+            order_uid = u_existing["id"]
+        else:
+            c.execute(
+                """
+                INSERT OR IGNORE INTO users (id, email, name, role, is_vip, plan, created_at_utc, updated_at_utc)
+                VALUES (?, ?, ?, 'user', 0, 'trial', ?, ?)
+                """,
+                (order_uid, email, name, now_utc, now_utc),
+            )
+
+    # P1-14: Insert pending order atomically BEFORE calling Midtrans Snap.
+    try:
+        c.execute(
+            """
+            INSERT INTO orders (
+                id, user_id, customer_name, customer_email, customer_phone,
+                product_id, plan, amount_idr, status, source, gateway,
+                referral_code, device_id, use_referral_credit,
+                created_at_utc, updated_at_utc
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, 'midtrans', ?, ?, ?, ?, ?)
+            """,
+            (
+                invoice_number,
+                order_uid,
+                name,
+                email,
+                phone,
+                stored_product_id,
+                plan,
+                amount,
+                idem_source,
+                validated_ref_code,
+                device_id_val,
+                1 if use_referral_credit else 0,
+                now_utc,
+                now_utc,
+            ),
+        )
+        if validated_ref_code:
+            c.execute(
+                "INSERT INTO referral_events (code, event_type, created_at_utc) VALUES (?, 'checkout_attached', ?)",
+                (validated_ref_code, now_utc),
+            )
+        db.commit()
+    except sqlite3.IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "error": {
+                    "code": "duplicate_idempotency_key",
+                    "message": "Permintaan checkout duplikat sedang diproses.",
+                    "invoiceNumber": invoice_number,
+                }
+            },
+        ) from exc
+
     auth_b64 = base64.b64encode((server_key + ":").encode("utf-8")).decode("utf-8")
     headers = {
         "Authorization": f"Basic {auth_b64}",
@@ -2138,6 +2297,11 @@ async def create_checkout(
         logger.error("Midtrans Snap Error: %s", exc)
 
     if not redirect_url:
+        c.execute(
+            "UPDATE orders SET status = 'failed', source = ?, updated_at_utc = ? WHERE id = ? AND status = 'pending'",
+            (f"failed_{invoice_number}", _now_utc().isoformat(), invoice_number),
+        )
+        db.commit()
         logger.error("Failed obtaining redirect_url from Midtrans: status/body=%s", str(snap_data)[:200])
         raise HTTPException(
             status_code=502,
@@ -2149,59 +2313,7 @@ async def create_checkout(
             },
         )
 
-    # Preserve exact user-selected agent_id (never silently overwritten to fiqh_syafii)
-    stored_product_id = agent_id_lower
-    c = db.cursor()
-    order_uid = uid
-    if order_uid:
-        u_existing = c.execute(
-            "SELECT id FROM users WHERE lower(email) = ? OR id = ? LIMIT 1",
-            (email, order_uid),
-        ).fetchone()
-        if u_existing:
-            order_uid = u_existing["id"]
-        else:
-            c.execute(
-                """
-                INSERT OR IGNORE INTO users (id, email, name, role, is_vip, plan, created_at_utc, updated_at_utc)
-                VALUES (?, ?, ?, 'user', 0, 'trial', ?, ?)
-                """,
-                (order_uid, email, name, now_utc, now_utc),
-            )
-    c.execute(
-        """
-        INSERT INTO orders (
-            id, user_id, customer_name, customer_email, customer_phone,
-            product_id, plan, amount_idr, status, source, gateway,
-            referral_code, device_id, use_referral_credit,
-            created_at_utc, updated_at_utc
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, 'midtrans', ?, ?, ?, ?, ?)
-        """,
-        (
-            invoice_number,
-            order_uid,
-            name,
-            email,
-            phone,
-            stored_product_id,
-            plan,
-            amount,
-            f"idem_{idem_key[:64]}" if idem_key else "app",
-            validated_ref_code,
-            device_id_val,
-            1 if use_referral_credit else 0,
-            now_utc,
-            now_utc,
-        ),
-    )
-    if validated_ref_code:
-        c.execute(
-            "INSERT INTO referral_events (code, event_type, created_at_utc) VALUES (?, 'checkout_attached', ?)",
-            (validated_ref_code, now_utc),
-        )
-    db.commit()
-
-    return {
+    result_payload = {
         "redirect_url": redirect_url,
         "redirectUrl": redirect_url,
         "paymentUrl": redirect_url,
@@ -2215,6 +2327,7 @@ async def create_checkout(
         "token": token,
         "status": "pending",
     }
+    return result_payload
 
 
 # =============================================================================
@@ -2269,6 +2382,7 @@ async def midtrans_webhook(
     background_tasks: BackgroundTasks,
     db: sqlite3.Connection = Depends(get_db),
 ):
+    check_rate_limit(request, "midtrans_webhook", max_requests=120, window_seconds=60)
     try:
         body = await request.json()
     except Exception:
@@ -2301,13 +2415,16 @@ async def midtrans_webhook(
         logger.warning("Midtrans webhook signature mismatch for order_id=%s", order_id)
         raise HTTPException(status_code=403, detail="Invalid Midtrans signature_key.")
 
-    # 2. Validate gross_amount numeric & > 0
+    # 2. Validate gross_amount numeric, finite & > 0
     try:
         gross_amount_val = float(gross_amount)
     except ValueError:
         raise HTTPException(status_code=400, detail="gross_amount tidak valid.")
-    if gross_amount_val <= 0:
-        raise HTTPException(status_code=400, detail="Transaksi dengan gross_amount <= 0 ditolak.")
+    if not math.isfinite(gross_amount_val) or gross_amount_val <= 0:
+        raise HTTPException(status_code=400, detail="Transaksi dengan gross_amount tidak valid / <= 0 ditolak.")
+    raw_currency = str(body.get("currency") or "IDR").strip().upper()
+    if raw_currency != "IDR":
+        raise HTTPException(status_code=400, detail="Mata uang transaksi harus IDR.")
 
     # 3. Webhook inbox idempotency check
     event_key = hashlib.sha256(
@@ -2346,15 +2463,25 @@ async def midtrans_webhook(
                 v_code = str(vdata.get("status_code") or "").strip()
                 v_tx = str(vdata.get("transaction_status") or "").strip().lower()
                 v_fraud = str(vdata.get("fraud_status") or "").strip().lower()
+                v_oid = str(vdata.get("order_id") or "").strip()
+                v_cur = str(vdata.get("currency") or "IDR").strip().upper()
+                if v_oid and v_oid != order_id:
+                    raise HTTPException(status_code=400, detail="order_id mismatch pada verifikasi Midtrans.")
+                if v_cur != "IDR":
+                    raise HTTPException(status_code=400, detail="currency mismatch pada verifikasi Midtrans.")
                 if v_tx and v_code != "404":
                     client_status, is_paid, db_status = _normalize_midtrans_status(v_tx, v_fraud)
                     transaction_status = v_tx
                     if vdata.get("gross_amount"):
                         gross_amount_val = float(vdata.get("gross_amount"))
+            else:
+                logger.warning("Midtrans live verify HTTP %s for %s; asking Midtrans to retry", verify_resp.status_code, order_id)
+                raise HTTPException(status_code=503, detail="Midtrans verification temporarily unavailable.")
         except HTTPException:
             raise
         except Exception as verify_err:
-            logger.warning("Midtrans live status cross-check warning for %s: %s", order_id, verify_err)
+            logger.warning("Midtrans live status cross-check error for %s: %s", order_id, verify_err)
+            raise HTTPException(status_code=503, detail="Midtrans verification temporarily unavailable.")
 
     if is_paid:
         result = _fulfill_paid_for_api(
@@ -2408,6 +2535,7 @@ async def get_payment_status(
     background_tasks: BackgroundTasks,
     invoiceNumber: str | None = None,
     order_id: str | None = None,
+    email: str | None = None,
     authorization: str | None = Header(None),
     db: sqlite3.Connection = Depends(get_db),
 ):
@@ -2418,6 +2546,11 @@ async def get_payment_status(
             "payment_status", str(verified.get("uid") or ""), max_requests=30, window_seconds=60
         )
     else:
+        if is_strict_bearer_enforced():
+            raise HTTPException(
+                status_code=426,
+                detail={"error": {"code": "app_update_required", "message": "Aplikasi Anda perlu diperbarui untuk memeriksa status pembayaran."}},
+            )
         limit, remaining = check_rate_limit(request, "payment_status", max_requests=15, window_seconds=60)
     response.headers["X-RateLimit-Limit"] = str(limit)
     response.headers["X-RateLimit-Remaining"] = str(remaining)
@@ -2434,11 +2567,18 @@ async def get_payment_status(
     if not order:
         return {"status": "NOT_FOUND", "success": False, "order_id": inv, "invoiceNumber": inv}
 
+    o_email = (order["customer_email"] or "").strip().lower()
     if verified is not None:
         v_email = (verified.get("email") or "").strip().lower()
-        o_email = (order["customer_email"] or "").strip().lower()
-        if v_email and o_email and v_email != o_email and not is_user_vip(db, email=v_email):
+        v_role_row = c.execute("SELECT lower(role) FROM users WHERE lower(email) = ? LIMIT 1", (v_email,)).fetchone() if v_email else None
+        is_admin = bool(v_role_row and (v_role_row[0] or "") == "admin")
+        if not v_email or (o_email and v_email != o_email and not is_admin):
             raise HTTPException(status_code=403, detail={"error": {"code": "forbidden", "message": "Invoice bukan milik akun ini."}})
+    else:
+        # P1-14: Tanpa Bearer, wajib cocokkan email pemilik invoice agar tidak bocor/di-enumerate
+        req_email = (email or "").strip().lower()
+        if not req_email or not o_email or req_email != o_email:
+            raise HTTPException(status_code=403, detail={"error": {"code": "forbidden", "message": "Autentikasi atau email pemilik invoice diperlukan."}})
 
     current_status = (order["status"] or "pending").strip().lower()
     client_status, is_paid, _ = _normalize_midtrans_status(current_status)
@@ -2485,9 +2625,13 @@ async def get_payment_status(
                 fraud_status = mdata.get("fraud_status")
                 m_client_status, m_is_paid, m_db_status = _normalize_midtrans_status(tx_status, fraud_status)
 
+                m_oid = str(mdata.get("order_id") or "").strip()
+                m_cur = str(mdata.get("currency") or "IDR").strip().upper()
+                if (m_oid and m_oid != inv) or m_cur != "IDR":
+                    raise HTTPException(status_code=400, detail="Invalid Midtrans status response.")
                 if m_is_paid:
                     gross_val = float(mdata.get("gross_amount") or 0)
-                    if gross_val > 0:
+                    if math.isfinite(gross_val) and gross_val > 0:
                         _fulfill_paid_for_api(
                             db=db,
                             order_id=inv,
@@ -2511,6 +2655,19 @@ async def get_payment_status(
                 else:
                     if m_db_status and m_client_status in terminal_statuses:
                         c.execute("UPDATE orders SET status = ?, updated_at_utc = ? WHERE id = ?", (m_db_status, _now_iso(), inv))
+                        if (tx_status or "").strip().lower() in ("refund", "chargeback") and not is_user_vip(db, email=o_email, uid=order["user_id"]):
+                            c.execute(
+                                "UPDATE access_grants SET is_active = 0, updated_at_utc = ? WHERE id = ? OR source_reference = ?",
+                                (_now_iso(), f"grant_{inv}", inv),
+                            )
+                            enqueue_refund_revocations_atomic(
+                                db=db,
+                                order_id=inv,
+                                customer_email=o_email,
+                                user_id=order["user_id"],
+                                scope=order["product_id"] or "",
+                                in_existing_tx=True,
+                            )
                         db.commit()
                     return {
                         "status": m_client_status,
@@ -2521,6 +2678,8 @@ async def get_payment_status(
                         "plan": order["plan"],
                         "amount": order["amount_idr"],
                     }
+    except HTTPException:
+        raise
     except Exception as exc:
         logger.warning("Error checking Midtrans status for %s: %s", inv, exc)
 
@@ -2611,9 +2770,10 @@ def _voucher_service_title(
     permanent_grant: bool = False,
 ) -> str:
     """Clean, duplication-free serviceTitle for voucher redemption responses."""
-    if duration_minutes > 0:
-        return f"Semua AI (Percobaan {duration_minutes} Menit)"
     sc = normalize_canonical_scope(entitlement_scope)
+    if duration_minutes > 0:
+        base_min_title = "Semua AI" if sc in (ALL_AI_SCOPES | ALL_SPECIALISTS_SCOPES) else get_service_title(entitlement_scope, kind="payment")
+        return f"{base_min_title} (Percobaan {duration_minutes} Menit)"
     if sc in ALL_SPECIALISTS_SCOPES:
         return f"Semua AI (Tanpa Fikih Tahawwulat · {duration_days} Hari)"
     if sc in ALL_AI_SCOPES:
@@ -2726,6 +2886,20 @@ def _check_voucher_anti_downgrade(
         or v_same
         or (norm_scope not in ("fiqh_tahawwulat", "all_ai") and v_all_spec)
     )
+    # Block short promo vouchers while an active REF_INSTALL grant exists (prevents Day-9 COBA7H bypass).
+    inst_ref_ent = ents.get("all_access")
+    if (
+        norm_scope in (ALL_AI_SCOPES | ALL_SPECIALISTS_SCOPES)
+        and inst_ref_ent
+        and inst_ref_ent.get("status") == "active"
+        and str(inst_ref_ent.get("source") or "").strip().upper().startswith("REF_INSTALL:")
+        and (parse_iso_utc(inst_ref_ent.get("expiry")) or now_dt) > now_dt
+    ):
+        return (
+            True,
+            "trial_active",
+            "Masa percobaan referral pasang aplikasi pada akun Anda masih aktif.",
+        )
     if voucher_active:
         return (
             True,
@@ -2874,7 +3048,10 @@ def _redeem_voucher_core(
         entitlement_scope, duration_days, duration_minutes, canonical_code, permanent_grant=permanent_grant
     )
 
-    is_owner_qa = email == "openturath@gmail.com"
+    is_owner_qa = (
+        os.environ.get("OT_ALLOW_OWNER_QA_BYPASS", "").strip().lower() in ("1", "true", "yes")
+        and email == "openturath@gmail.com"
+    )
     if not is_owner_qa:
         status_summary = _compute_authoritative_entitlements(email_clean=email, db=db, uid=uid)
         blocked, reason_code, reason_msg = _check_voucher_anti_downgrade(
@@ -2899,16 +3076,20 @@ def _redeem_voucher_core(
             ).fetchone():
                 raise HTTPException(status_code=409, detail={"error": {"code": "device_used", "reason": "device_used", "message": "Perangkat ini sudah pernah menukarkan kode voucher tersebut."}})
 
-        # Preserve any active +3d install-referral days when redeeming TURATH7 afterwards
+        # Preserve ONLY active +3d install-referral days (or matching all_access grants) when redeeming TURATH7.
+        # Never promote isolated REF_INVITER all_specialists days into free all_access / fiqh_tahawwulat!
         if not permanent_grant and not is_public_private and all_uids:
             ph_ref = ",".join("?" for _ in all_uids)
             ref_rows = c.execute(
                 f"""
-                SELECT expires_at_utc FROM access_grants
+                SELECT scope, expires_at_utc FROM access_grants
                 WHERE user_id IN ({ph_ref})
                   AND is_active = 1
                   AND lower(kind) IN ('voucher', 'trial')
-                  AND (upper(source_reference) LIKE 'REF_INSTALL:%' OR upper(source_reference) LIKE 'REF_INVITER:%')
+                  AND (
+                    upper(source_reference) LIKE 'REF_INSTALL:%'
+                    OR (upper(source_reference) LIKE 'REF_INVITER:%' AND lower(scope) IN ('all_access', 'all_ai'))
+                  )
                 """,
                 tuple(all_uids),
             ).fetchall()
@@ -3309,8 +3490,20 @@ def get_my_referral_profile(
         (email,),
     ).fetchall()
 
-    pending_cnt = sum(1 for h in history_rows if h["status"] == "pending_settlement")
-    credited_cnt = sum(1 for h in history_rows if h["status"] == "credited")
+    stats_row = c.execute(
+        """
+        SELECT
+            COUNT(*),
+            COALESCE(SUM(CASE WHEN status = 'pending_settlement' THEN 1 ELSE 0 END), 0),
+            COALESCE(SUM(CASE WHEN status = 'credited' THEN 1 ELSE 0 END), 0)
+        FROM referral_redemptions
+        WHERE lower(referrer_email) = ?
+        """,
+        (email,),
+    ).fetchone()
+    total_claims_cnt = int((stats_row[0] if stats_row else 0) or 0)
+    pending_cnt = int((stats_row[1] if stats_row else 0) or 0)
+    credited_cnt = int((stats_row[2] if stats_row else 0) or 0)
     inst_row = c.execute(
         "SELECT COUNT(*), COALESCE(SUM(referrer_bonus_days), 0) FROM install_referral_claims WHERE lower(referrer_email) = ?",
         (email,),
@@ -3334,7 +3527,7 @@ def get_my_referral_profile(
         "credit_expires_at_utc": earliest_exp,
         "stats": {
             "clicks": int((clicks_row[0] if clicks_row else 0) or 0),
-            "total_claims": len(history_rows),
+            "total_claims": total_claims_cnt,
             "pending_count": pending_cnt,
             "credited_count": credited_cnt,
             "install_claims_count": install_claims_count,
@@ -3393,10 +3586,16 @@ def rename_my_referral_code(
     new_code = f"{REFERRAL_CODE_PREFIX}{raw_tail}"
 
     try:
-        c.execute(
-            "UPDATE referral_codes SET code = ?, custom_renamed = 1 WHERE owner_email = ? COLLATE NOCASE",
+        cur_ren = c.execute(
+            "UPDATE referral_codes SET code = ?, custom_renamed = 1 WHERE owner_email = ? COLLATE NOCASE AND custom_renamed = 0",
             (new_code, email),
         )
+        if cur_ren.rowcount != 1:
+            db.rollback()
+            raise HTTPException(
+                status_code=409,
+                detail={"error": {"code": "already_renamed", "message": "Kode referral hanya dapat diubah 1 kali."}},
+            )
         db.commit()
     except sqlite3.IntegrityError as exc:
         db.rollback()
@@ -3535,20 +3734,20 @@ def claim_install_referral_endpoint(
                     """,
                     tuple(inviter_uids),
                 ).fetchall()
-                # Prefer non-Tahawwulat bundle grants first, then other non-Tahawwulat active grants.
-                # Never extend fiqh_tahawwulat gratis from install referrals.
+                # STRICT RULE 5: NEVER extend fiqh_tahawwulat OR all_ai/all_access from install referrals!
+                # Only extend existing isolated all_specialists or non-Tahawwulat module grants.
                 best_tier = -1
                 best_exp: datetime.datetime | None = None
                 for ig in ig_rows:
                     sc_norm = normalize_canonical_scope(ig["scope"])
                     if sc_norm in PRIVATE_EXCLUSIVE_SCOPES:
                         continue
-                    if sc_norm == "fiqh_tahawwulat" or sc_norm.startswith("fiqh_tahawwulat"):
+                    if sc_norm in ALL_AI_SCOPES or sc_norm == "fiqh_tahawwulat" or sc_norm.startswith("fiqh_tahawwulat"):
                         continue
                     exp_dt_i = parse_iso_utc(ig["expires_at_utc"])
                     if not exp_dt_i or exp_dt_i <= now_dt:
                         continue
-                    tier = 2 if sc_norm in (ALL_AI_SCOPES | ALL_SPECIALISTS_SCOPES) else 1
+                    tier = 2 if sc_norm in ALL_SPECIALISTS_SCOPES else 1
                     if tier > best_tier or (tier == best_tier and (best_exp is None or exp_dt_i < best_exp)):
                         best_tier = tier
                         best_exp = exp_dt_i
@@ -3570,14 +3769,17 @@ def claim_install_referral_endpoint(
         u_ref = c.execute("SELECT id, subscription_expiry_utc FROM users WHERE lower(email) = ?", (email,)).fetchone()
         referee_user_id = u_ref["id"] if u_ref else uid
         base_referee_dt = now_dt
+        # Only carry over remaining active all_access/TURATH7 voucher time into all_access;
+        # never upgrade isolated REF_INVITER all_specialists days into free fiqh_tahawwulat!
         if buyer_uids:
             ph_b = ",".join("?" for _ in buyer_uids)
             for bg in c.execute(
-                f"SELECT scope, expires_at_utc FROM access_grants WHERE user_id IN ({ph_b}) AND is_active = 1",
+                f"SELECT scope, kind, expires_at_utc FROM access_grants WHERE user_id IN ({ph_b}) AND is_active = 1",
                 tuple(buyer_uids),
             ).fetchall():
                 sc_b = normalize_canonical_scope(bg["scope"])
-                if sc_b in PRIVATE_EXCLUSIVE_SCOPES or sc_b == "fiqh_tahawwulat":
+                k_b = (bg["kind"] or "").strip().lower()
+                if sc_b not in ALL_AI_SCOPES or k_b not in ("voucher", "trial"):
                     continue
                 b_exp = parse_iso_utc(bg["expires_at_utc"])
                 if b_exp and b_exp > base_referee_dt:
