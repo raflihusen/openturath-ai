@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import '../core/answer_direction.dart';
 import '../core/design/ot_typography.dart';
 import '../core/design/ot_spacing.dart';
@@ -29,7 +29,7 @@ class ScholarlyAnswer extends StatelessWidget {
                   child: MarkdownBody(
                     data: isolateArabicPhrases(block),
                     selectable: true,
-                    sizedImageBuilder: (config) => Text(config.alt ?? ''),
+                    imageBuilder: (uri, title, alt) => Text(alt ?? ''),
                     styleSheet: MarkdownStyleSheet(
                       p: answerDirection(block) == TextDirection.rtl
                           ? ScholarlyFonts.scheherazadeNew(
