@@ -131,8 +131,14 @@ cat > "$deb_stage/DEBIAN/postrm" << 'EOF'
 #!/bin/sh
 set -e
 if [ "$1" = "purge" ] || [ "$1" = "remove" ]; then
+  if command -v apparmor_parser >/dev/null 2>&1 && [ -e /sys/kernel/security/apparmor/profiles ] && [ -f /etc/apparmor.d/com.openturath.ai ]; then
+    apparmor_parser -R /etc/apparmor.d/com.openturath.ai || true
+  fi
   if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database -q /usr/share/applications || true
+  fi
+  if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true
   fi
 fi
 exit 0

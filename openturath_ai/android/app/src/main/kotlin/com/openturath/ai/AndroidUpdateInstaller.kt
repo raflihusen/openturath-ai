@@ -82,21 +82,27 @@ class AndroidUpdateInstaller(private val activity: Activity) {
             }
         }
         val sessionId = packageInstaller.createSession(params)
-        packageInstaller.openSession(sessionId).use { session ->
-            FileInputStream(file).use { input ->
-                session.openWrite("base.apk", 0, file.length()).use { output ->
-                    input.copyTo(output)
-                    session.fsync(output)
+        Thread {
+            try {
+                packageInstaller.openSession(sessionId).use { session ->
+                    FileInputStream(file).use { input ->
+                        session.openWrite("base.apk", 0, file.length()).use { output ->
+                            input.copyTo(output)
+                            session.fsync(output)
+                        }
+                    }
+                    val callbackIntent = Intent(activity, InstallResultReceiver::class.java).apply {
+                        action = ACTION_INSTALL_RESULT
+                    }
+                    val piFlags = PendingIntent.FLAG_UPDATE_CURRENT or
+                        (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+                    val statusIntent = PendingIntent.getBroadcast(activity, sessionId, callbackIntent, piFlags)
+                    session.commit(statusIntent.intentSender)
                 }
+            } catch (_: Exception) {
+                prefs.edit().putString("status", "failed").apply()
             }
-            val callbackIntent = Intent(activity, InstallResultReceiver::class.java).apply {
-                action = ACTION_INSTALL_RESULT
-            }
-            val piFlags = PendingIntent.FLAG_UPDATE_CURRENT or
-                (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
-            val statusIntent = PendingIntent.getBroadcast(activity, sessionId, callbackIntent, piFlags)
-            session.commit(statusIntent.intentSender)
-        }
+        }.start()
         return "started"
     }
 

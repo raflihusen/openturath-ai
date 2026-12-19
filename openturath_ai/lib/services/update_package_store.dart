@@ -31,6 +31,12 @@ class UpdatePackageStore {
         await digest(file) == hash.toLowerCase();
   }
 
+  static String _packageExtension(String path) {
+    final lower = path.toLowerCase();
+    if (lower.endsWith('.tar.gz')) return '.tar.gz';
+    return p.extension(lower);
+  }
+
   Future<void> _prune(String prefix, File current) async {
     try {
       String? pending;
@@ -43,7 +49,8 @@ class UpdatePackageStore {
       await for (final entry in directory.list()) {
         if (entry is File &&
             p.basename(entry.path).startsWith(prefix) &&
-            RegExp(r'_[0-9]+_[a-f0-9]{64}\.(apk|dmg|exe)$')
+            RegExp(r'_[0-9]+_[a-f0-9]{64}\.(apk|dmg|exe|appimage|deb|tar\.gz)$',
+                    caseSensitive: false)
                 .hasMatch(entry.path) &&
             entry.path != current.path &&
             entry.path != pending) {
@@ -75,8 +82,9 @@ class UpdatePackageStore {
         !RegExp(r'^[a-z0-9_]+$').hasMatch('$platform$edition')) {
       throw const FormatException('Invalid update package');
     }
-    final ext = p.extension(url.path).toLowerCase();
-    if (!{'.apk', '.dmg', '.exe'}.contains(ext)) {
+    final ext = _packageExtension(url.path);
+    if (!const {'.apk', '.dmg', '.exe', '.appimage', '.deb', '.tar.gz'}
+        .contains(ext)) {
       throw const FormatException('Unsupported update package format');
     }
     _busy = true;

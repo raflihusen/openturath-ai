@@ -8,7 +8,6 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/app_config.dart';
-import '../core/firestore_public_doc.dart';
 import '../core/platform_release.dart';
 import '../core/localization.dart';
 import 'desktop_update_installer.dart';
@@ -127,7 +126,7 @@ class UpdateService extends ChangeNotifier {
   Future<Map<String, dynamic>?> Function()? _manifestLoader;
   Future<void> Function(UpdateInfo)? _installer;
   Future<bool> Function()? _meteredCheck;
-  bool _requireSignedManifest = false;
+  bool _requireSignedManifest = true;
   String? _stableRolloutIdOverride;
   UpdatePackageStore? _store;
   bool _meteredApproved = false;
@@ -207,53 +206,40 @@ class UpdateService extends ChangeNotifier {
   }
 
   static Future<Map<String, dynamic>?> _fetchUpdateManifest() async {
-    var signatureRejected = false;
-    try {
-      final resp = await http.get(
-        Uri.parse('https://maktabah.openturath.id/api/v1/config/update'),
-        headers: const {'Accept': 'application/json'},
-      ).timeout(const Duration(seconds: 6));
-      if (resp.statusCode == 200) {
-        final decoded = jsonDecode(resp.body);
-        if (decoded is Map) {
-          final map = Map<String, dynamic>.from(decoded);
-          final hasSig = (map['signature'] ?? '').toString().trim().isNotEmpty;
-          if (hasSig) {
-            final verified = await SignedPayloadVerifier.verifyEnvelope(map);
-            if (!verified) {
-              signatureRejected = true;
-              unawaited(TelemetryService.instance.reportError(
-                'Ed25519 manifest signature rejected',
-                StackTrace.current,
-                context: 'ota_manifest_signature_rejected',
-                severity: 'critical',
-              ));
-              throw const FormatException('signature_rejected');
-            }
-          } else {
-            signatureRejected = true;
-            unawaited(TelemetryService.instance.reportError(
-              'Update manifest missing Ed25519 signature',
-              StackTrace.current,
-              context: 'ota_manifest_signature_rejected',
-              severity: 'critical',
-            ));
-            throw const FormatException('signature_missing');
-          }
-          if (map['data'] is Map) {
-            return Map<String, dynamic>.from(map['data'] as Map);
-          }
-          return map;
-        }
-      }
-    } catch (e) {
-      if (signatureRejected || e is FormatException) rethrow;
+    final resp = await http.get(
+      Uri.parse('https://maktabah.openturath.id/api/v1/config/update'),
+      headers: const {'Accept': 'application/json'},
+    ).timeout(const Duration(seconds: 6));
+    if (resp.statusCode != 200) {
+      throw HttpException('Update manifest HTTP ${resp.statusCode}');
     }
-    return FirestorePublicDoc.fetch(
-      'app_config',
-      'version',
-      timeout: const Duration(seconds: 12),
-    );
+    final decoded = jsonDecode(resp.body);
+    if (decoded is! Map) {
+      throw const FormatException('Invalid update manifest envelope');
+    }
+    final map = Map<String, dynamic>.from(decoded);
+    final hasSig = (map['signature'] ?? '').toString().trim().isNotEmpty;
+    if (!hasSig) {
+      unawaited(TelemetryService.instance.reportError(
+        'Update manifest missing Ed25519 signature',
+        StackTrace.current,
+        context: 'ota_manifest_signature_rejected',
+        severity: 'critical',
+      ));
+      throw const FormatException('signature_missing');
+    }
+    final verified = await SignedPayloadVerifier.verifyEnvelope(map);
+    if (!verified) {
+      unawaited(TelemetryService.instance.reportError(
+        'Ed25519 manifest signature rejected',
+        StackTrace.current,
+        context: 'ota_manifest_signature_rejected',
+        severity: 'critical',
+      ));
+      throw const FormatException('signature_rejected');
+    }
+    // Pertahankan envelope lengkap beserta `signature` agar verifikasi hilir tetap utuh.
+    return map;
   }
 
   /// Arms silent background installation when the desktop app closes (`WM_CLOSE` / Cmd+Q).
@@ -331,9 +317,11 @@ class UpdateService extends ChangeNotifier {
               PackageInfo.fromPlatform()
                   .then((info) => int.tryParse(info.buildNumber) ?? 0))
           .timeout(const Duration(seconds: 15));
+      final fromCustomLoader = _manifestLoader != null;
       final data = await (_manifestLoader?.call() ?? _fetchUpdateManifest())
           .timeout(const Duration(seconds: 20));
-      if (data != null &&
+      if (fromCustomLoader &&
+          data != null &&
           (_requireSignedManifest ||
               (data['signature'] ?? '').toString().trim().isNotEmpty)) {
         final ok = await SignedPayloadVerifier.verifyEnvelope(data);

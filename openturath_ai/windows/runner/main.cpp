@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <flutter/dart_project.h>
 #include <flutter/flutter_view_controller.h>
 #include <windows.h>
@@ -43,8 +44,18 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 
   FlutterWindow window(project);
-  Win32Window::Point origin(10, 10);
-  Win32Window::Size size(920, 920);
+  // Keep fixed-size desktop window clamped inside the primary monitor workarea
+  // so small laptops (e.g. 1366x768 or 1080p at 125-150% scale) are never clipped.
+  RECT workArea = {0, 0, 1280, 960};
+  ::SystemParametersInfo(SPI_GETWORKAREA, 0, &workArea, 0);
+  const int maxW = std::max<int>(640, (workArea.right - workArea.left) - 24);
+  const int maxH = std::max<int>(540, (workArea.bottom - workArea.top) - 48);
+  const int winW = std::min<int>(920, maxW);
+  const int winH = std::min<int>(920, maxH);
+  Win32Window::Point origin(
+      workArea.left + std::max<int>(0, ((workArea.right - workArea.left) - winW) / 2),
+      workArea.top + std::max<int>(0, ((workArea.bottom - workArea.top) - winH) / 2));
+  Win32Window::Size size(winW, winH);
   if (!window.Create(L"OpenTurath AI", origin, size)) {
     return EXIT_FAILURE;
   }

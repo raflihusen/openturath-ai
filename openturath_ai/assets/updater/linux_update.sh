@@ -19,6 +19,7 @@ if [ "$mode" = prepare ]; then
   cp "$pkg" "$stage/next.AppImage"
   chmod 0755 "$stage/next.AppImage"
   printf '%s' "$target" > "$stage/target"
+  printf '%s' "$hash" > "$stage/sha256"
   printf '%s\n' "$stage"
 
 elif [ "$mode" = install ]; then
@@ -27,6 +28,12 @@ elif [ "$mode" = install ]; then
   case "$oldpid:$build" in *[!0-9:]*|:*) fail 'Invalid install request';; esac
   [ "$(cat "$stage/target")" = "$target" ] || fail 'Install target changed'
   [ "$(dirname "$stage")" = "$(dirname "$target")" ] || fail 'Invalid staging folder'
+
+  if [ -f "$stage/sha256" ]; then
+    expected=$(cat "$stage/sha256")
+    actual=$(sha256sum "$stage/next.AppImage" | awk '{print $1}')
+    [ "$actual" = "$expected" ] || fail 'Staged AppImage checksum changed'
+  fi
 
   echo waiting > "$stage/status"
   touch "$stage/ready"
@@ -40,12 +47,20 @@ elif [ "$mode" = install ]; then
   [ ! -f "$stage/cancelled" ] || fail 'Install cancelled'
 
   replaced=0
+  newpid=''
   rollback() {
     result=$?
     set +e
     if [ "$replaced" = 1 ] && [ -f "$stage/previous.AppImage" ]; then
+      if [ -n "$newpid" ]; then
+        kill "$newpid" 2>/dev/null || true
+      fi
       mv -f "$stage/previous.AppImage" "$target" 2>/dev/null || true
+      chmod 0755 "$target" 2>/dev/null || true
       echo rolled_back > "$stage/status"
+      if [ "$norelaunch" != "1" ] && [ "$norelaunch" != "norelaunch" ]; then
+        nohup "$target" >/dev/null 2>&1 &
+      fi
     fi
     if [ "$result" != 0 ]; then echo failed > "$stage/handoff_failed"; fi
   }
@@ -63,6 +78,14 @@ elif [ "$mode" = install ]; then
   fi
 
   nohup "$target" >/dev/null 2>&1 &
+  newpid=$!
+  c=0
+  while [ ! -f "$stage/confirmed" ]; do
+    kill -0 "$newpid" 2>/dev/null || fail 'Updated application exited before confirming startup'
+    c=$((c+1)); [ "$c" -lt 90 ] || fail 'Updated application did not confirm startup'
+    sleep 1
+  done
+  echo confirmed > "$stage/status"
   replaced=0
 else
   fail 'Unknown updater operation'

@@ -203,9 +203,7 @@ MembershipPassSummary resolveMembershipPass(UserModel? user, {DateTime? now}) {
   } else if (visibleActiveCount == 1) {
     accessLabel = _singleModuleTitle(selected.first.key);
   } else {
-    accessLabel = AppCopy.assistantsAvailableCount(
-      paid.isNotEmpty ? selected.length : visibleActiveCount,
-    );
+    accessLabel = AppCopy.assistantsAvailableCount(visibleActiveCount);
   }
   if (isPermanent) {
     return MembershipPassSummary(

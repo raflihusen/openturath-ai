@@ -36,10 +36,11 @@ void main() {
     );
     expect(refreshed, isTrue);
     expect(reloads, 1);
-    expect(ProductPricing.specialists.first.amount, 59000);
-    expect(ProductPricing.specialists.first.priceLabel, 'Rp 59.000');
+    expect(ProductPricing.forAgent('fiqh_syafii').first.amount, 59000);
+    expect(ProductPricing.forAgent('fiqh_syafii').first.priceLabel, 'Rp 59.000');
+    expect(ProductPricing.forAgent('hadits').first.amount, 49000);
     expect(ProductPricing.revision, 'fresh-revision');
-    expect(ProductPricing.specialists.last.amount, oldYear);
+    expect(ProductPricing.forAgent('fiqh_syafii').last.amount, oldYear);
     expect(ProductPricing.tahawwulat.first.amount, oldTahawwulat);
   });
 

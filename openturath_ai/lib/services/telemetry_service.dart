@@ -7,7 +7,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import '../core/firestore_public_doc.dart';
 import 'auth_service.dart';
 import 'persistent_google_session.dart';
 
@@ -107,17 +106,19 @@ class TelemetryService {
       'Bearer [REDACTED_TOKEN]',
     );
 
-    // 2. Mask password / apikey / secret / auth
+    // 2. Mask password / apikey / secret / auth / tokens / cookies
     sanitized = sanitized.replaceAllMapped(
       RegExp(
-          r'''(password|secret|apiKey|api_key|token|access_token|refreshToken)["':\s=]+[^,\s\n}]+''',
+          r'''(password|secret|apiKey|api_key|token|access_token|refreshToken|id_token|idToken|authorization|cookie|set-cookie)["':\s=]+[^,\s\n}]+''',
           caseSensitive: false),
       (match) => '${match.group(1)}: "[REDACTED]"',
     );
 
-    // 3. Mask Google SID/HSID/SSID cookies
+    // 3. Mask Google SID/HSID/SSID/__Secure-* cookies
     sanitized = sanitized.replaceAllMapped(
-      RegExp(r'(SID|HSID|SSID|APISID|SAPISID)=[^;\s]+', caseSensitive: false),
+      RegExp(
+          r'(__Secure-[A-Za-z0-9_]+|SID|HSID|SSID|APISID|SAPISID|OSID|LSID|NID|SIDCC)=[^;\s]+',
+          caseSensitive: false),
       (match) => '${match.group(1)}=[REDACTED_COOKIE]',
     );
 
@@ -223,7 +224,7 @@ class TelemetryService {
         'deviceTimestamp': now.toIso8601String(),
       };
 
-      // Kirim ke VPS mandiri agar Windows / 1-Login tanpa Firestore tetap terpantau.
+      // Kirim ke VPS mandiri (satu-satunya backend produksi; tanpa tulis Firestore).
       unawaited(
         http
             .post(
@@ -236,11 +237,8 @@ class TelemetryService {
             .then((_) {}, onError: (_) {}),
       );
 
-      // Pertahankan tulis ke Firestore hanya jika platform masih mengizinkan Firestore.
-      if (user != null &&
-          (_firestore != null ||
-              (!FirestorePublicDoc.preferRestOnCurrentPlatform &&
-                  Firebase.apps.isNotEmpty))) {
+      // Tulis ke Firestore hanya jika diinjeksi eksplisit oleh unit test.
+      if (user != null && _firestore != null) {
         final firestorePayload = {
           ...basePayload,
           'createdAt': FieldValue.serverTimestamp(),

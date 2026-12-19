@@ -250,6 +250,12 @@ def fail(msg):
 
 
 def main():
+    if os.environ.get("OPENTURATH_ALLOW_LEGACY_FIRESTORE_OTA", "0") != "1":
+        fail(
+            "Broadcast OTA via Firestore/Hosting dinonaktifkan secara permanen (fail-closed, P1-5). "
+            "Klien produksi mewajibkan manifest rilis VPS bertanda tangan Ed25519 (`maktabah.openturath.id`). "
+            "Set OPENTURATH_ALLOW_LEGACY_FIRESTORE_OTA=1 hanya jika secara eksplisit dibutuhkan."
+        )
     args = parse_args()
     guru = args.edition == 'guru'
     print("=" * 65)
@@ -364,7 +370,7 @@ def main():
     # yang belum ada akan membuat semua perangkat gagal mengunduh.
     if not args.skip_deploy:
         print("\n[4/5] Mengunggah APK ke Firebase Hosting CDN...")
-        deploy_cmd = ['npx', '-y', 'firebase-tools@latest', 'deploy', '--only', 'hosting:openturath', '--project', PROJECT_ID]
+        deploy_cmd = ['npx', '-y', 'firebase-tools@13.35.1', 'deploy', '--only', 'hosting:openturath', '--project', PROJECT_ID]
         if subprocess.run(deploy_cmd, cwd=FLUTTER_DIR).returncode != 0:
             fail("Upload Firebase Hosting gagal. Broadcast DIBATALKAN; Firestore tidak diubah.")
         print("   [OK] Deploy Hosting selesai.")
@@ -381,8 +387,7 @@ def main():
         fail(f"Isi berkas live tidak cocok ({why}). Broadcast DIBATALKAN; Firestore tidak diubah.")
     print("   [OK] SHA-256 berkas live cocok dengan APK lokal.")
 
-    # 6. Broadcast ke Firestore
-    print("\n[5/5] Menyiarkan (broadcast) pembaruan ke perangkat pengguna via Firestore...")
+    print("\n[5/5] Menyiarkan (broadcast) pembaruan ke perangkat pengguna via Firestore (legacy)...")
     success = update_firestore_version(version_name, version_code, apk_live_url, sha256_hash, release_notes, edition=args.edition)
 
     print("\n" + "=" * 65)

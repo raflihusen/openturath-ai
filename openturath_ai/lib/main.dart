@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'services/desktop_update_installer.dart';
 import 'core/app_platform.dart';
+import 'core/external_launcher.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/browser_workspace_screen.dart';
 import 'services/desktop_webview_runtime.dart';
@@ -489,6 +490,16 @@ class ForcedUpdateScreen extends StatelessWidget {
                     style: OTTypography.body(color: muted),
                   ),
                   const SizedBox(height: 20),
+                  if (update.lastError != null &&
+                      update.lastError!.trim().isNotEmpty) ...[
+                    Text(
+                      update.lastError!,
+                      textAlign: TextAlign.center,
+                      style: OTTypography.caption(
+                          color: OTColors.destructive(isDark)),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   if (update.status == UpdateStatus.downloading ||
                       update.isInstalling)
                     LinearProgressIndicator(
@@ -497,7 +508,7 @@ class ForcedUpdateScreen extends StatelessWidget {
                           : update.updateInfo?.downloadProgress,
                       color: ink,
                     )
-                  else
+                  else ...[
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton(
@@ -514,11 +525,38 @@ class ForcedUpdateScreen extends StatelessWidget {
                         ),
                         child: Text(
                           update.isUpdateReady
-                              ? Loc.tr('updateBannerActionMobile')
+                              ? Loc.tr(AppPlatform.isDesktop
+                                  ? 'updateBannerActionDesktop'
+                                  : 'updateBannerActionMobile')
                               : Loc.tr('updateRetry'),
                         ),
                       ),
                     ),
+                    if (update.canOpenPackageManually) ...[
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton(
+                          onPressed: () =>
+                              update.openDownloadedPackageManually(),
+                          child: Text(Loc.tr('updateOpenPackageManually')),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: () => ExternalLauncher.openUrl(
+                        Uri.parse('https://openturath.id/unduh'),
+                      ),
+                      child: Text(
+                        Loc.isArabic
+                            ? 'التحميل من openturath.id/unduh'
+                            : (Loc.language == 'en'
+                                ? 'Download from openturath.id/unduh'
+                                : 'Unduh dari openturath.id/unduh'),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

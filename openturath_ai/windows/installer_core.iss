@@ -88,24 +88,40 @@ begin
     Result := False;
 end;
 
-// Daftarkan aturan Windows Defender Firewall (Outbound & Inbound, Profile Any)
-// dan bersihkan aturan lama/Block agar aplikasi tidak terputus di jaringan Public.
+// Daftarkan aturan Windows Defender Firewall Outbound saja (bukan Inbound),
+// hanya pada instalasi interaktif (bukan /OTAUPDATE senyap agar tidak memicu UAC),
+// dengan jalur penuh System32 PowerShell dan nama aturan tepat.
+function IsOtaSilentMode: Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+  begin
+    if CompareText(ParamStr(I), '/OTAUPDATE') = 0 then
+    begin
+      Result := True;
+      Exit;
+    end;
+  end;
+end;
+
 procedure AddWindowsFirewallRules;
 var
-  ExePath, EscapedPath, Params: String;
+  ExePath, EscapedPath, PsExe, Params: String;
   ResultCode: Integer;
 begin
+  if IsOtaSilentMode then Exit;
   ExePath := ExpandConstant('{app}\{#MyAppExeName}');
   EscapedPath := ExePath;
   StringChangeEx(EscapedPath, '''', '''''', True);
+  PsExe := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
   Params :=
     '-NoProfile -NonInteractive -WindowStyle Hidden -Command "' +
     '$e = ''' + EscapedPath + '''; ' +
-    'Get-NetFirewallApplicationFilter -Program $e -ErrorAction SilentlyContinue | Get-NetFirewallRule -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue; ' +
-    'Get-NetFirewallRule -DisplayName ''OpenTurath AI*'' -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue; ' +
-    'New-NetFirewallRule -DisplayName ''OpenTurath AI Outbound'' -Direction Outbound -Program $e -Action Allow -Profile Any -Enabled True | Out-Null; ' +
-    'New-NetFirewallRule -DisplayName ''OpenTurath AI Inbound'' -Direction Inbound -Program $e -Action Allow -Profile Any -Enabled True | Out-Null"';
-  ShellExec('runas', 'powershell.exe', Params, '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    'Get-NetFirewallRule -DisplayName ''OpenTurath AI Outbound'',''OpenTurath AI Inbound'' -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue; ' +
+    'New-NetFirewallRule -DisplayName ''OpenTurath AI Outbound'' -Direction Outbound -Program $e -Action Allow -Profile Any -Enabled True | Out-Null"';
+  ShellExec('runas', PsExe, Params, '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
@@ -116,10 +132,14 @@ end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
+  PsExe: String;
   ResultCode: Integer;
 begin
   if CurUninstallStep = usPostUninstall then
-    ShellExec('runas', 'powershell.exe',
-      '-NoProfile -NonInteractive -WindowStyle Hidden -Command "Get-NetFirewallRule -DisplayName ''OpenTurath AI*'' -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue"',
+  begin
+    PsExe := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
+    ShellExec('runas', PsExe,
+      '-NoProfile -NonInteractive -WindowStyle Hidden -Command "Get-NetFirewallRule -DisplayName ''OpenTurath AI Outbound'',''OpenTurath AI Inbound'' -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue"',
       '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  end;
 end;

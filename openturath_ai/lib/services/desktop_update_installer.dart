@@ -92,6 +92,7 @@ class DesktopUpdateInstaller {
     }
     await File(p.join(stage.path, 'confirmed'))
         .writeAsString('$build', flush: true);
+    await status.writeAsString('confirmed', flush: true);
     await receipt.delete();
     await _pruneConfirmedBackups(target, stage.path);
   }
@@ -396,8 +397,11 @@ class DesktopUpdateInstaller {
       if (windows) {
         final planFile = File(p.join(stage, 'plan.json'));
         await planFile.writeAsString(jsonEncode(plan), flush: true);
+        final sysRoot = Platform.environment['SystemRoot'] ?? r'C:\Windows';
+        final psExe = p.join(
+            sysRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
         await Process.start(
-            'powershell.exe',
+            psExe,
             [
               '-NoLogo',
               '-NoProfile',
@@ -411,8 +415,24 @@ class DesktopUpdateInstaller {
             ],
             mode: ProcessStartMode.detached);
       } else {
+        final cleanEnv = Map<String, String>.from(Platform.environment)
+          ..removeWhere((k, _) => const {
+                'APPIMAGE',
+                'APPDIR',
+                'ARGV0',
+                'LD_LIBRARY_PATH',
+                'LD_PRELOAD',
+                'OWD',
+                'PYTHONHOME',
+                'PYTHONPATH',
+                'GTK_PATH',
+                'GIO_MODULE_DIR',
+                'GSETTINGS_SCHEMA_DIR',
+              }.contains(k));
         await Process.start(
             '/bin/sh', [helper.path, 'install', stage, target, '$pid', '$build'],
+            environment: cleanEnv,
+            includeParentEnvironment: false,
             mode: ProcessStartMode.detached);
       }
       final ready = File(p.join(stage, 'ready'));

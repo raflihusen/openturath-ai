@@ -12,10 +12,12 @@ $skipRelaunch = [bool]$NoRelaunch -or ([bool]$cfg.noRelaunch)
 try {
 if ($target.Contains('"') -or $target.Contains("`n") -or $target.Contains("`r")) { throw 'Invalid target' }
 if (!(Test-Path -LiteralPath (Join-Path $target 'openturath_ai.exe'))) { throw 'Installed application not found' }
-$localStageRoot = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'com.openturath.ai\openturath_ai\updates\stage'))
-$altStageRoot = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'OpenTurathAI\stage'))
-$stageParent = Split-Path $stage -Parent
-if (($stageParent -ne (Split-Path $target -Parent)) -and !$stageParent.StartsWith($localStageRoot, [StringComparison]::OrdinalIgnoreCase) -and !$stageParent.StartsWith($altStageRoot, [StringComparison]::OrdinalIgnoreCase) -and !((Split-Path $stage -Leaf).StartsWith('.ot-update-'))) {
+$localStageRoot = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'com.openturath.ai\openturath_ai\updates\stage')).TrimEnd('\') + '\'
+$altStageRoot = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'OpenTurathAI\stage')).TrimEnd('\') + '\'
+$stageParent = ([IO.Path]::GetFullPath((Split-Path $stage -Parent))).TrimEnd('\') + '\'
+$targetParent = ([IO.Path]::GetFullPath((Split-Path $target -Parent))).TrimEnd('\') + '\'
+$inAllowedParent = ($stageParent -eq $targetParent) -or $stageParent.StartsWith($localStageRoot, [StringComparison]::OrdinalIgnoreCase) -or $stageParent.StartsWith($altStageRoot, [StringComparison]::OrdinalIgnoreCase)
+if (!$inAllowedParent -or !((Split-Path $stage -Leaf).StartsWith('.ot-update-'))) {
   throw 'Invalid staging location'
 }
 if ((Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash.ToLower() -ne $cfg.sha256) { throw 'Package checksum changed' }
@@ -68,14 +70,17 @@ try {
 }
 $replaced = $false
 try {
-  $replaced = $true
   $arguments = '/OTAUPDATE /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /OTADIR="' + $target + '"'
   if ($targetWritable) {
     $install = Start-Process -FilePath $package -ArgumentList $arguments -Wait -PassThru
   } else {
     $install = Start-Process -FilePath $package -ArgumentList $arguments -Verb RunAs -Wait -PassThru
   }
-  if ($install.ExitCode -ne 0) { throw "Installer failed: $($install.ExitCode)" }
+  if ($install.ExitCode -ne 0) {
+    $replaced = $true
+    throw "Installer failed: $($install.ExitCode)"
+  }
+  $replaced = $true
   'installed' | Set-Content -LiteralPath $status
   if ($skipRelaunch) {
     $replaced = $false
@@ -99,14 +104,19 @@ try {
     $_.Path -and $_.Path.StartsWith($targetPrefix, [StringComparison]::OrdinalIgnoreCase)
   } | Stop-Process -Force -ErrorAction SilentlyContinue
   if ($replaced -and (Test-Path -LiteralPath $backup)) {
-    # Restore the previous application, never the user profile or cookies.
+    # Restore the previous application files, NEVER touching *.WebView2 user profiles or cookies.
     $failedDir = Join-Path $stage 'failed'
+    New-Item -ItemType Directory -Path $failedDir -Force | Out-Null
     for ($attempt = 0; $attempt -lt 6; $attempt++) {
       try {
         if (Test-Path -LiteralPath $target) {
-          Move-Item -LiteralPath $target -Destination $failedDir -Force
+          Get-ChildItem -LiteralPath $target -Force | Where-Object { $_.Name -notlike '*.WebView2' } | ForEach-Object {
+            Move-Item -LiteralPath $_.FullName -Destination $failedDir -Force
+          }
         }
-        Move-Item -LiteralPath $backup -Destination $target -Force
+        Get-ChildItem -LiteralPath $backup -Force | ForEach-Object {
+          Move-Item -LiteralPath $_.FullName -Destination $target -Force
+        }
         break
       } catch {
         if ($attempt -eq 5) { throw }
@@ -114,7 +124,9 @@ try {
       }
     }
     'rolled_back' | Set-Content -LiteralPath $status
-    Start-Process -FilePath (Join-Path $target 'openturath_ai.exe') -WorkingDirectory $target
+    if (!$skipRelaunch) {
+      Start-Process -FilePath (Join-Path $target 'openturath_ai.exe') -WorkingDirectory $target
+    }
   }
   throw
 }

@@ -50,4 +50,6 @@ $files | ForEach-Object {
 } | Set-Content (Join-Path $bundle 'SHA256SUMS.txt')
 $archive = Join-Path $PSScriptRoot '../build/windows/OpenTurath_AI_Windows_x64.zip'
 Compress-Archive -Path (Join-Path $bundle '*') -DestinationPath $archive -Force
+$zipHash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower()
+"$zipHash  OpenTurath_AI_Windows_x64.zip" | Set-Content "$archive.sha256" -Encoding ascii
 Get-FileHash $archive -Algorithm SHA256

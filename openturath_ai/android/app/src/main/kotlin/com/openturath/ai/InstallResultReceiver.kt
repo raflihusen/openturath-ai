@@ -36,6 +36,12 @@ class InstallResultReceiver : BroadcastReceiver() {
                         context.startActivity(confirmIntent)
                     } catch (_: Exception) {
                         prefs.edit().putString("status", "pending_user_action").apply()
+                        postActionNotification(
+                            context,
+                            "Konfirmasi pembaruan OpenTurath AI",
+                            "Ketuk untuk menyelesaikan pemasangan pembaruan",
+                            confirmIntent,
+                        )
                     }
                 }
             }
@@ -67,9 +73,38 @@ class InstallResultReceiver : BroadcastReceiver() {
             val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             } ?: return
+            postActionNotification(
+                context,
+                "OpenTurath AI diperbarui",
+                "Pembaruan terpasang — ketuk untuk membuka",
+                launch,
+            )
+        } catch (_: SecurityException) {
+            // POST_NOTIFICATIONS not granted on Android 13+; ignore safely.
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun postActionNotification(
+        context: Context,
+        title: String,
+        body: String,
+        targetIntent: Intent,
+    ) {
+        try {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+                ?: return
+            if (Build.VERSION.SDK_INT >= 26) {
+                val channel = NotificationChannel(
+                    CHANNEL_ID,
+                    "Pembaruan Aplikasi",
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                )
+                nm.createNotificationChannel(channel)
+            }
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or
                 (if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0)
-            val pi = PendingIntent.getActivity(context, 0, launch, flags)
+            val pi = PendingIntent.getActivity(context, targetIntent.hashCode(), targetIntent, flags)
             val builder = if (Build.VERSION.SDK_INT >= 26) {
                 android.app.Notification.Builder(context, CHANNEL_ID)
             } else {
@@ -78,14 +113,13 @@ class InstallResultReceiver : BroadcastReceiver() {
             }
             val notification = builder
                 .setSmallIcon(android.R.drawable.stat_sys_download_done)
-                .setContentTitle("OpenTurath AI diperbarui")
-                .setContentText("Pembaruan terpasang — ketuk untuk membuka")
+                .setContentTitle(title)
+                .setContentText(body)
                 .setContentIntent(pi)
                 .setAutoCancel(true)
                 .build()
             nm.notify(NOTIF_ID, notification)
         } catch (_: SecurityException) {
-            // POST_NOTIFICATIONS not granted on Android 13+; ignore safely.
         } catch (_: Exception) {
         }
     }

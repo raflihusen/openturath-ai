@@ -58,6 +58,14 @@ gh release upload "$TAG" \
 
 echo "==> Downloading Windows & Linux assets from $TAG to verify combined SHA256SUMS.txt"
 gh release download "$TAG" --dir "$stage_dir" --clobber
-(cd "$stage_dir" && shasum -a 256 OpenTurath_AI_* > SHA256SUMS.txt)
+(
+  cd "$stage_dir"
+  : > SHA256SUMS.txt
+  for f in OpenTurath_AI_*; do
+    [ -f "$f" ] || continue
+    case "$f" in *.sha256) continue ;; esac
+    shasum -a 256 "$f" >> SHA256SUMS.txt
+  done
+)
 cat "$stage_dir/SHA256SUMS.txt"
 echo "Done. Review release draft and broadcast OTA separately when ready."
