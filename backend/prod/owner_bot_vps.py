@@ -96,18 +96,36 @@ def save_offset(offset: int):
 
 def send_msg(chat_id: int | str, text: str, reply_to: int | None = None):
     url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
-    payload = {
-        "chat_id": chat_id,
-        "text": text[:4000],
-        "parse_mode": "HTML",
-        "disable_web_page_preview": True
-    }
-    if reply_to:
-        payload["reply_to_message_id"] = reply_to
-    try:
-        requests.post(url, json=payload, timeout=10)
-    except Exception as e:
-        logger.error("Failed to send telegram message: %s", e)
+    parse_mode: str | None = "HTML"
+    for attempt in range(1, 4):
+        payload: dict[str, object] = {
+            "chat_id": chat_id,
+            "text": text[:4000],
+            "disable_web_page_preview": True,
+        }
+        if parse_mode:
+            payload["parse_mode"] = parse_mode
+        if reply_to:
+            payload["reply_to_message_id"] = reply_to
+        try:
+            resp = requests.post(
+                url,
+                json=payload,
+                headers={"Connection": "close"},
+                timeout=12,
+            )
+            if resp.status_code == 200:
+                return
+            if resp.status_code == 400 and parse_mode == "HTML" and "parse" in resp.text.lower():
+                parse_mode = None
+                continue
+            logger.warning("Telegram sendMessage HTTP %s (attempt %d/3): %s", resp.status_code, attempt, resp.text[:200])
+        except Exception as e:
+            if attempt == 3:
+                logger.error("Failed to send telegram message after 3 attempts: %s", e)
+            else:
+                logger.warning("Telegram sendMessage retry %d/3: %s", attempt, e)
+        time.sleep(1.2 * attempt)
 
 def cmd_help() -> str:
     return (
@@ -779,7 +797,12 @@ def main():
     while True:
         try:
             url = f"https://api.telegram.org/bot{TOKEN}/getUpdates"
-            r = requests.get(url, params={"offset": offset, "timeout": 30}, timeout=40)
+            r = requests.get(
+                url,
+                params={"offset": offset, "timeout": 25},
+                headers={"Connection": "close"},
+                timeout=35,
+            )
             if r.status_code == 200:
                 data = r.json()
                 if data.get("ok"):
@@ -792,10 +815,13 @@ def main():
                         finally:
                             offset = next_offset
                             save_offset(offset)
-            elif r.status_code in [409, 502]:
+            elif r.status_code in [409, 502, 503, 504]:
                 time.sleep(5)
             else:
                 time.sleep(2)
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as e:
+            logger.warning("Transient Telegram poll reconnect: %s", e)
+            time.sleep(2)
         except Exception as e:
             logger.error("Polling error: %s", e)
             time.sleep(3)

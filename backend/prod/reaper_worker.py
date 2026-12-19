@@ -35,6 +35,7 @@ from prod.constants import (
     VIRTUAL_BUNDLE_IDS,
     duration_days_for_plan,
     escape_tg,
+    flush_pending_telegram_notifications,
     get_midtrans_server_key,
     get_revoke_notebook_ids_for_scope,
     get_share_notebooks_for_scope,
@@ -544,13 +545,14 @@ def run_reaper_cycle():
     pending_reshare_marker = "/home/ubuntu/openturath-backend/prod/.reshare_hus180402_pending"
     if session_healthy and os.path.exists(pending_reshare_marker):
         try:
-            from prod.reshare_active_and_vip import run_reshare
-            logger.info("Master session hus180402 is healthy! Running automatic active/VIP re-share (once)...")
-            run_reshare(apply=True, notify=True)
+            # Hapus file marker terlebih dahulu agar tidak terus memicu loop setiap tick
             try:
                 os.remove(pending_reshare_marker)
             except Exception:
                 pass
+            from prod.reshare_active_and_vip import run_reshare
+            logger.info("Master session hus180402 is healthy! Running automatic active/VIP re-share (once)...")
+            run_reshare(apply=True, notify=True)
         except Exception as exc:
             logger.error("Automatic hus180402 re-share error: %s", exc)
 
@@ -876,6 +878,12 @@ def settle_pending_referral_rewards(conn: sqlite3.Connection) -> dict[str, int]:
 def _run_reaper_db_work(conn: sqlite3.Connection, session_healthy: bool):
     c = conn.cursor()
 
+    # 00. Flush any queued Telegram alerts that failed during transient network blips
+    try:
+        flush_pending_telegram_notifications()
+    except Exception as exc:
+        logger.error("Telegram retry queue flush error: %s", exc)
+
     # 0. Self-healing Midtrans reconciliation for recent pending orders (catches dropped/delayed webhooks!)
     try:
         reconcile_pending_midtrans_orders(conn)
@@ -973,6 +981,30 @@ def _run_reaper_db_work(conn: sqlite3.Connection, session_healthy: bool):
         expired_notebooks = get_revoke_notebook_ids_for_scope(expired_scope) | assigned_for_expired
         notebooks_to_revoke = expired_notebooks - still_allowed_notebooks
 
+        # Resolve valid FK user_id in users(id) for legacy grants whose user_id stored raw email / user_<email>
+        u_match = c.execute(
+            """
+            SELECT id FROM users
+            WHERE id = ? OR (lower(email) = ? AND ? != '')
+            ORDER BY CASE WHEN id = ? THEN 0 ELSE 1 END
+            LIMIT 1
+            """,
+            (user_id, email, email, user_id),
+        ).fetchone()
+        if u_match:
+            fk_user_id = u_match["id"]
+        else:
+            fk_user_id = user_id or f"user_{email or grant_id}"
+            fallback_email = email if (email and "@" in email) else f"{fk_user_id}@legacy.openturath.local"
+            c.execute(
+                """
+                INSERT OR IGNORE INTO users (
+                    id, email, name, role, is_vip, plan, subscription_expiry_utc, created_at_utc, updated_at_utc
+                ) VALUES (?, ?, ?, 'user', 0, 'trial', NULL, ?, ?)
+                """,
+                (fk_user_id, fallback_email, fallback_email.split("@")[0], now_iso, now_iso),
+            )
+
         if notebooks_to_revoke and email and "@" in email:
             from prod.constants import resolve_entity_for_notebook_id
             logger.info("Queueing %d asynchronous revocation outbox job(s) for %s (scope=%s)", len(notebooks_to_revoke), email, expired_scope)
@@ -992,7 +1024,7 @@ def _run_reaper_db_work(conn: sqlite3.Connection, session_healthy: bool):
                         id, user_id, email, notebook_id, entity, desired, attempts, status, last_error, next_retry_at_utc, created_at_utc, updated_at_utc
                     ) VALUES (?, ?, ?, ?, ?, 0, 0, 'pending', NULL, NULL, ?, ?)
                     """,
-                    (f"revoke_{grant_id}_{nid[:8]}", user_id, email, nid, real_entity, now_iso, now_iso),
+                    (f"revoke_{grant_id}_{nid[:8]}", fk_user_id, email, nid, real_entity, now_iso, now_iso),
                 )
 
         # 4. Update users summary row cleanly (never touch VIPs!)
@@ -1003,9 +1035,9 @@ def _run_reaper_db_work(conn: sqlite3.Connection, session_healthy: bool):
                 SET plan = 'trial', subscription_expiry_utc = NULL, updated_at_utc = ?
                 WHERE id = ? AND is_vip = 0
                 """,
-                (now_iso, user_id),
+                (now_iso, fk_user_id),
             )
-            logger.info("User %s (%s) has no remaining active modules -> reset to trial", user_id, email)
+            logger.info("User %s (%s) has no remaining active modules -> reset to trial", fk_user_id, email)
         else:
             c.execute(
                 """
@@ -1013,11 +1045,11 @@ def _run_reaper_db_work(conn: sqlite3.Connection, session_healthy: bool):
                 SET subscription_expiry_utc = ?, updated_at_utc = ?
                 WHERE id = ? AND is_vip = 0
                 """,
-                (furthest_exp_dt.isoformat() if furthest_exp_dt else None, now_iso, user_id),
+                (furthest_exp_dt.isoformat() if furthest_exp_dt else None, now_iso, fk_user_id),
             )
             logger.info(
                 "User %s (%s) expired scope=%s revoked ONLY (%d notebooks), active scopes PRESERVED: %s",
-                user_id, email, expired_scope, len(notebooks_to_revoke), sorted(still_active_scopes),
+                fk_user_id, email, expired_scope, len(notebooks_to_revoke), sorted(still_active_scopes),
             )
 
         # 5. Audit log & Telegram notification (fixed scope variable bug!)

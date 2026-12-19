@@ -7,14 +7,17 @@ centralized under Google Master Account hus180402@gmail.com.
 from __future__ import annotations
 
 import datetime
+import fcntl
 import html
 import json
 import logging
 import math
 import os
+import re
 import sqlite3
 import threading
 import time
+import urllib.error
 import urllib.request
 
 logger = logging.getLogger("openturath_constants")
@@ -22,6 +25,10 @@ logger = logging.getLogger("openturath_constants")
 DB_PATH = os.environ.get("OT_DB_PATH", "/home/ubuntu/openturath-backend/prod/openturath_prod.db")
 MIDTRANS_ENV_PATH = "/home/ubuntu/openturath-backend/secrets/midtrans.env"
 OWNER_BOT_ENV_PATH = "/home/ubuntu/openturath-access/secrets/owner_bot.env"
+TELEGRAM_RETRY_QUEUE_PATH = os.environ.get(
+    "OT_TELEGRAM_RETRY_QUEUE_PATH",
+    "/home/ubuntu/openturath-backend/prod/.telegram_retry_queue.jsonl",
+)
 VIP_JSON_PATH = "/home/ubuntu/openturath-access/releases/current/shared/vip_emails.json"
 PRO_CATALOG_PATH = "/home/ubuntu/openturath-access/secrets/pro_account_master_catalog.json"
 NOTEBOOKLM_STORAGE_PATH = "/home/ubuntu/openturath-access/secrets/storage_state.json"
@@ -1089,40 +1096,173 @@ def escape_tg(value: object) -> str:
     return html.escape(str(value if value is not None else ""), quote=True)
 
 
+def _redact_tg_token(err_text: str) -> str:
+    return re.sub(r"bot\d{6,}:[A-Za-z0-9_-]{20,}", "bot[REDACTED]", err_text)
+
+
+def _send_telegram_single(token: str, chat_id: str, text: str, max_attempts: int = 4) -> tuple[bool, int | None, str]:
+    """Send one Telegram message with retries, Connection: close, HTML fallback, and message_id receipt."""
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    backoffs = (1.2, 2.8, 5.5)
+    parse_mode: str | None = "HTML"
+    last_err = "unknown_error"
+
+    for attempt in range(1, max_attempts + 1):
+        payload: dict[str, object] = {
+            "chat_id": chat_id,
+            "text": text[:4000],
+            "disable_web_page_preview": True,
+        }
+        if parse_mode:
+            payload["parse_mode"] = parse_mode
+
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json; charset=utf-8",
+                "Connection": "close",
+            },
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=12) as resp:
+                raw = resp.read().decode("utf-8", "ignore")
+            parsed = json.loads(raw) if raw else {}
+            if parsed.get("ok"):
+                msg_id = (parsed.get("result") or {}).get("message_id")
+                return True, msg_id, ""
+            last_err = f"telegram_not_ok:{str(parsed)[:200]}"
+        except urllib.error.HTTPError as http_err:
+            err_body = ""
+            try:
+                err_body = http_err.read().decode("utf-8", "ignore")[:300]
+            except Exception:
+                pass
+            last_err = _redact_tg_token(f"HTTP {http_err.code}: {err_body or http_err.reason}")
+            if http_err.code == 400 and parse_mode == "HTML" and "parse" in err_body.lower():
+                parse_mode = None
+                continue
+            if http_err.code in (401, 403, 404):
+                break
+        except Exception as err:
+            last_err = _redact_tg_token(f"{type(err).__name__}: {err}")
+
+        if attempt < max_attempts:
+            delay = backoffs[min(attempt - 1, len(backoffs) - 1)]
+            logger.warning(
+                "Telegram send retry %d/%d for chat_id=%s after error: %s (sleep %.1fs)",
+                attempt,
+                max_attempts,
+                chat_id,
+                last_err,
+                delay,
+            )
+            time.sleep(delay)
+
+    return False, None, last_err
+
+
+def _enqueue_failed_telegram(chat_id: str, text: str, last_err: str) -> None:
+    record = {
+        "chat_id": chat_id,
+        "text": text[:4000],
+        "last_error": last_err[:300],
+        "queued_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "retries": 0,
+    }
+    try:
+        os.makedirs(os.path.dirname(TELEGRAM_RETRY_QUEUE_PATH), exist_ok=True)
+        with open(TELEGRAM_RETRY_QUEUE_PATH, "a+", encoding="utf-8") as f:
+            fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+            try:
+                f.write(json.dumps(record, ensure_ascii=False) + "\n")
+                f.flush()
+            finally:
+                fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+        logger.warning("Queued undelivered Telegram alert for chat_id=%s to %s", chat_id, TELEGRAM_RETRY_QUEUE_PATH)
+    except Exception as q_err:
+        logger.error("Failed writing Telegram retry queue: %s", q_err)
+
+
+def flush_pending_telegram_notifications(max_items: int = 15) -> int:
+    """Flush any queued Telegram alerts that failed during transient network outages."""
+    if not os.path.exists(TELEGRAM_RETRY_QUEUE_PATH):
+        return 0
+    cfg = load_env_file(OWNER_BOT_ENV_PATH)
+    token = cfg.get("TELEGRAM_BOT_TOKEN", "")
+    if not token:
+        return 0
+
+    delivered = 0
+    try:
+        with open(TELEGRAM_RETRY_QUEUE_PATH, "r+", encoding="utf-8") as f:
+            fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+            try:
+                lines = [ln.strip() for ln in f.readlines() if ln.strip()]
+                if not lines:
+                    return 0
+                remaining: list[str] = []
+                for idx, ln in enumerate(lines):
+                    if idx >= max_items:
+                        remaining.append(ln)
+                        continue
+                    try:
+                        item = json.loads(ln)
+                    except Exception:
+                        continue
+                    cid = str(item.get("chat_id") or "").strip()
+                    txt = str(item.get("text") or "")
+                    if not cid or not txt:
+                        continue
+                    ok, msg_id, err = _send_telegram_single(token, cid, txt, max_attempts=2)
+                    if ok:
+                        delivered += 1
+                        logger.info(
+                            "Flushed queued Telegram notification to chat_id=%s message_id=%s",
+                            cid,
+                            msg_id,
+                        )
+                    else:
+                        retries = int(item.get("retries") or 0) + 1
+                        if retries < 40:
+                            item["retries"] = retries
+                            item["last_error"] = err[:300]
+                            remaining.append(json.dumps(item, ensure_ascii=False))
+                f.seek(0)
+                f.truncate(0)
+                if remaining:
+                    f.write("\n".join(remaining) + "\n")
+                f.flush()
+            finally:
+                fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+    except Exception as exc:
+        logger.error("Error flushing Telegram retry queue: %s", exc)
+    return delivered
+
+
 def notify_owner_telegram(text: str) -> bool:
-    """Send realtime HTML alert to Owner Telegram (@openturath_bot -> Rafli)."""
+    """Send realtime HTML alert to Owner Telegram (@openturath_bot -> Rafli) with retries + durable queue."""
     cfg = load_env_file(OWNER_BOT_ENV_PATH)
     token = cfg.get("TELEGRAM_BOT_TOKEN", "")
     owner_ids = [x.strip() for x in cfg.get("OWNER_TELEGRAM_IDS", "2015667548").split(",") if x.strip()]
     if not token:
         logger.warning("TELEGRAM_BOT_TOKEN not configured; skipping Telegram alert")
         return False
+    first_line = re.sub(r"<[^>]+>", "", (text or "").splitlines()[0])[:90].strip() if text else ""
     ok_any = False
     for oid in owner_ids:
-        try:
-            url = f"https://api.telegram.org/bot{token}/sendMessage"
-            payload = {
-                "chat_id": oid,
-                "text": text[:4000],
-                "parse_mode": "HTML",
-                "disable_web_page_preview": True,
-            }
-            req = urllib.request.Request(
-                url,
-                data=json.dumps(payload).encode("utf-8"),
-                headers={"Content-Type": "application/json"},
+        ok, msg_id, last_err = _send_telegram_single(token, oid, text, max_attempts=4)
+        if ok:
+            ok_any = True
+            logger.info(
+                "Telegram notification delivered to chat_id=%s message_id=%s header=%r",
+                oid,
+                msg_id,
+                first_line,
             )
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                if 200 <= getattr(resp, "status", 200) < 300:
-                    body = json.loads(resp.read().decode("utf-8") or "{}")
-                    if body.get("ok") is True:
-                        ok_any = True
-                    else:
-                        logger.error("Telegram API rejected notification for %s: %s", oid, str(body)[:200])
-                else:
-                    logger.error("Telegram HTTP %s for %s", getattr(resp, "status", "?"), oid)
-        except Exception as err:
-            logger.error("Failed sending Telegram notification to %s: %s", oid, err)
+        else:
+            logger.error("Failed sending Telegram notification to %s after 4 attempts: %s", oid, last_err)
+            _enqueue_failed_telegram(oid, text, last_err)
     return ok_any
 
 FREE_PUBLIC_NOTEBOOKS: dict[str, str] = {
