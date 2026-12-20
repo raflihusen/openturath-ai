@@ -72,7 +72,7 @@
        - **`muhaqqiq_ft_hadits`** (`06+02+10+17`, notebook `15637c30-ed73-4008-809f-348c20ce1f6a`): **SELESAI 100%** (`594/594` READY, `0` error, `double_locked: true`, selesai `2026-12-17 03:22 UTC`). Seluruh staging Hadits (`bundle_muhaqqiq_ft_hadits`, `02_HADITS`, `10_SYARAH_HADITS`, `17_MUSTHALAH_HADITS`) sudah dibersihkan; disk VPS kini kembali lega **`15 GB` kosong (`75%`)** dengan hanya `06_TAHAWWULAT` + `06_TAHAWWULAT_EXTRA` (`147 MB`) tersimpan untuk kluster berikutnya.
      - **Update Gelombang 2–5 (17 Desember 2026):**
        - 10 bundle lanjutan ditambahkan ke `scripts/khassah_ultra_pipeline.py` (`71791bc2`): `jami_tafsir`, `muhaqqiq_ft_tafsir`, `jami_fiqh_4mazhab`, `muhaqqiq_ft_fiqh`, `jami_ushul_qawaid`, `jami_tarikh_sirah`, `muhaqqiq_ft_tarikh`, `jami_tasawwuf`, `muhaqqiq_ft_tasawwuf`, `jami_bahasa_arab`.
-       - Worker **Gelombang 2 (`run_wave2_tafsir.sh`, PID `693696`)** sedang berjalan di VPS (`nice 19`, `ionice -c 3`) untuk menarik `05_TAFSIR` (`247`) + `15_TAJWID_QIRAAT` (`11`), memaketkan & mengunggah **`jami_tafsir`** serta **`muhaqqiq_ft_tafsir`** dengan auto-cleanup.
+       - Worker **Gelombang 2 (`run_wave2_tafsir.sh`)** selesai menarik `05_TAFSIR` (`1.2G`) + `15_TAJWID_QIRAAT` (`37M`) dan memaketkan `jami_tafsir` (`266` berkas, `1.2G`), tetapi berhenti saat `notebooks.create` karena sesi Ultra kedaluwarsa (`RPC CCqFvf status code 16 Unauthenticated`). Disk VPS tersisa `13G` (`79%`). Daftar lengkap notebook Ultra & antrean terdokumentasi di `docs/DAFTAR_NOTEBOOK_ULTRA_KHASSAH.md`.
 
 1. **Pop-up YouTube In-App Anti-`Redirect Notice` (Opsi 1A) & Redesain Beranda Minimalis Terfokus (Opsi 2C) (SELESAI — 16 Desember 2026):**
    - **Perbaikan Bug Fatal Tautan YouTube (`Redirect Notice` halaman putih):**
